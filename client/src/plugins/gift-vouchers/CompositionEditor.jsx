@@ -17,7 +17,7 @@ import {
 } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
 import AddIcon from '@mui/icons-material/Add';
-import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlined';
+import DeleteIcon from '@mui/icons-material/Delete';
 import SearchIcon from '@mui/icons-material/Search';
 import { QuantityField } from '../sdk';
 import { formatCents } from './giftVoucherFormat';
@@ -156,7 +156,7 @@ export default function CompositionEditor({
               <Stack direction="row" spacing={1} sx={{ alignItems: 'center', justifyContent: 'space-between' }}>
                 <Typography fontWeight={600} sx={{ overflowWrap: 'anywhere' }}>{resource.label}</Typography>
                 <Tooltip title={T.remove}>
-                  <IconButton aria-label={`${T.remove} ${resource.label}`} onClick={() => onChange({ ...value, resourceId: null })} sx={{ width: 44, height: 44 }}><DeleteOutlineIcon /></IconButton>
+                  <IconButton aria-label={`${T.remove} ${resource.label}`} onClick={() => onChange({ ...value, resourceId: null })} sx={{ width: 44, height: 44 }}><DeleteIcon /></IconButton>
                 </Tooltip>
               </Stack>
               <Stack spacing={1} role="radiogroup" aria-label={T.modes}>
@@ -196,7 +196,7 @@ export default function CompositionEditor({
                     error={Boolean(problem)} sx={{ maxWidth: 170 }}
                   />
                   <Tooltip title={T.remove}>
-                    <IconButton aria-label={`${T.remove} ${element ? element.label : option.articleRef}`} onClick={() => removeOption(index)} sx={{ width: 44, height: 44 }}><DeleteOutlineIcon /></IconButton>
+                    <IconButton aria-label={`${T.remove} ${element ? element.label : option.articleRef}`} onClick={() => removeOption(index)} sx={{ width: 44, height: 44 }}><DeleteIcon /></IconButton>
                   </Tooltip>
                 </Stack>
               </Stack>

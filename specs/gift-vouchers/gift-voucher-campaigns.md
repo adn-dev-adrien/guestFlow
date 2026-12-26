@@ -880,6 +880,24 @@ Rules are identities: a rule is never renumbered, new rules are appended
       a year as immutable) and proxied by WordPress; with no logo the back writes the company name in its
       place, as the PDF does.
 
+67. **The closing step of the back is the plugin's `backClosingLine` setting** (loop dec3, genericity-1, 2026-12-25).
+    The third step of the back of a voucher and of a merchant card (rule 66; « Savourez votre parenthèse en Ardèche » until then) no longer names a department
+    for every establishment: it is the declared setting `backClosingLine` (Réglages › Bons cadeaux › « Dernière étape », 80 characters at most), neutral by default
+    (« Savourez votre parenthèse »; empty = the default). The PDF (`backTexts(closingLine)` of `server/src/plugins/gift-vouchers/voucherPdf.js`), the print sheets
+    and the offer's `back.design.texts` / `steps` (`server/src/plugins/gift-vouchers/cardBack.js`) all read it, so the paper and the site cannot differ; the WordPress
+    connector's fallback (a GuestFlow older than the connector) takes the neutral sentence. A boot step (`gift_voucher_back_closing_line_v1`) stores the former
+    sentence « … en Ardèche » for an instance that already has an order or a campaign beyond the untouched seeded draft, so the documents of the instance in production do not move.
+    Test: `server/src/plugins/gift-vouchers/tests/gift-voucher-back-closing-line.unit.test.js`.
+68. **The back-office list and the plugin's words are generic** _(added 2026-12-25, loop dec3 hourly-gift-2, -4, -5)_. Rule 42's « Campagne » column is
+    dropped from the list (the content already names the offer; the campaign filter stays) and the phone card no longer prefixes it. The table
+    starts at `lg`; below it the cards carry the list (no sideways scroll from 900 px), « De la part de » and « Pour » are one « De → pour »
+    column and « Émis le » shows from `xl`. The plugins name no bath outside the terms seed's safety clauses (§5, §6, §8, §9), which await an owner decision: a resource's own name where one is in hand, « Séance(s) » otherwise
+    (« Séance à rembourser », « Les conditions de réservation ne sont pas encore publiées… », terms activity « Séances et activités »,
+    finance nature « Séance »). The terms seed (rule 37) is built from the establishment's name in the settings, for a new install only: a stored
+    draft or published version is never rewritten. « E-mail » is the word of the mail notices (« E-mail non envoyé », « E-mail envoyé »); the
+    voucher funnel's third step reads « 3 · Règlement » and the price of an offer never breaks the « € » onto its own line. Tests:
+    `GiftVouchersPage.list.test.jsx`, `terms-seed-establishment-name.unit.test.js`.
+
 ## 4. Architecture
 
 ### 4.1 Server side (`server/src/`)

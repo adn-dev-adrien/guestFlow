@@ -1,5 +1,5 @@
 /**
- * VisualsPage — « Bons cadeaux › Visuels » (specs/gift-voucher-campaigns.md rules 47-48): the library of card fronts, each with its thumbnail, name, use, the campaigns that
+ * VisualsPage — « Bons cadeaux › Visuels » (specs/gift-vouchers/gift-voucher-campaigns.md rules 47-48): the library of card fronts, each with its thumbnail, name, use, the campaigns that
  * use it and the valid vouchers that carry it, all read from the server. Add, rename, replace the image (a new version: the vouchers already issued keep theirs) and
  * delete, the server refusing a delete while an on-sale campaign uses the visual. A grid that goes to one column on `xs`. Admin only.
  */
@@ -7,9 +7,8 @@ import React, { useCallback, useEffect, useState } from 'react';
 import {
   Box, Card, CardContent, IconButton, Stack, Tooltip, Typography,
 } from '@mui/material';
-import AddIcon from '@mui/icons-material/Add';
-import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlined';
-import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
+import DeleteIcon from '@mui/icons-material/Delete';
+import EditIcon from '@mui/icons-material/Edit';
 import ImageOutlinedIcon from '@mui/icons-material/ImageOutlined';
 import {
   ConfirmDialog, EmptyState, ErrorAlert, LoadingState, PageActionBar, useToast,
@@ -32,10 +31,10 @@ function VisualCard({ visual, onEdit, onDelete }) {
           </Box>
           <Stack direction="row">
             <Tooltip title={`${T.rename} · ${T.replace}`}>
-              <IconButton aria-label={`${T.rename} ${visual.name}`} onClick={() => onEdit(visual)} sx={{ width: 44, height: 44 }}><EditOutlinedIcon /></IconButton>
+              <IconButton aria-label={`${T.rename} ${visual.name}`} onClick={() => onEdit(visual)} sx={{ width: 44, height: 44 }}><EditIcon /></IconButton>
             </Tooltip>
             <Tooltip title={T.delete}>
-              <IconButton aria-label={`${T.delete} ${visual.name}`} onClick={() => onDelete(visual)} sx={{ width: 44, height: 44 }}><DeleteOutlineIcon /></IconButton>
+              <IconButton color="error" aria-label={`${T.delete} ${visual.name}`} onClick={() => onDelete(visual)} sx={{ width: 44, height: 44 }}><DeleteIcon /></IconButton>
             </Tooltip>
           </Stack>
         </Stack>
@@ -92,7 +91,7 @@ export default function VisualsPage() {
     <Box>
       <PageActionBar
         title={T.title} tabs={<GiftVoucherTabs value="visuals" />}
-        actionsBefore={[{ icon: <AddIcon />, tooltip: T.add, onClick: () => setForm({ open: true, visual: null }), color: 'primary' }]}
+        create={{ label: T.add, onClick: () => setForm({ open: true, visual: null }) }}
       />
       <Stack spacing={2} sx={{ p: { xs: 1.5, sm: 3 } }}>
         <Typography variant="body2" color="text.secondary">{T.note}</Typography>

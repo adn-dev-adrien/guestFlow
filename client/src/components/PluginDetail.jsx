@@ -184,6 +184,7 @@ export default function PluginDetail({
           {failed && (
             <Typography variant="body2" color="error">
               {bundleFailed && plugin.state !== 'failed' ? 'Échec du chargement.' : 'Échec du démarrage.'}
+              {plugin.failureReason && <Box component="span" sx={{ display: 'block', color: 'text.secondary', overflowWrap: 'anywhere' }}>{plugin.failureReason}</Box>}
             </Typography>
           )}
           {incompatible && plugin.incompatible && (

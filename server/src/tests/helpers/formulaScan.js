@@ -27,6 +27,13 @@ function hitsOfFiles(files, guard) {
   return out;
 }
 
+// The guards that read the browser too (`guard.client`): the client files outside the guard's home and its not-clean list.
+function hitsOfClient(clientFiles, guard) {
+  if (!guard.client) return [];
+  const scanned = Object.fromEntries(Object.entries(clientFiles).filter(([file]) => !guard.client.notClean.includes(file)));
+  return hitsOfFiles(scanned, { ...guard, scope: null, isHome: (file) => guard.client.home.includes(file) });
+}
+
 const keyOf = ({ file, text }) => `${file} :: ${text}`;
 
 function tally(entries) {
@@ -68,4 +75,4 @@ function entriesOf(hits, previous, describe) {
   return out;
 }
 
-module.exports = { stripComments, hitsOfSource, hitsOfFiles, keyOf, tally, judge, entriesOf };
+module.exports = { stripComments, hitsOfSource, hitsOfFiles, hitsOfClient, keyOf, tally, judge, entriesOf };

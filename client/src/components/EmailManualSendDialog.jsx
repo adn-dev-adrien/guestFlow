@@ -14,6 +14,7 @@ import { useTheme } from '@mui/material/styles';
 import MailOutlineIcon from '@mui/icons-material/MailOutlined';
 import SendIcon from '@mui/icons-material/Send';
 import { emailsApi } from '../services/emailsApi';
+import { STACKED_ACTIONS_SX } from './FormDialog';
 import ConfirmDialog from './ConfirmDialog';
 import LanguageBadge from './LanguageBadge';
 import { displayDateTime } from '../utils/formatters';
@@ -204,7 +205,7 @@ function EmailManualSendForm({
 
   return (
     <Dialog open={open} onClose={sending ? undefined : onClose} maxWidth="md" fullWidth fullScreen={fullScreen}>
-      <DialogTitle>Aperçu de l'email</DialogTitle>
+      <DialogTitle>Aperçu de l'e-mail</DialogTitle>
       <DialogContent dividers>
         <Stack spacing={2}>
           <Box
@@ -231,7 +232,7 @@ function EmailManualSendForm({
                 </Box>
               ) : (
                 <TextField
-                  label="Adresse email du client"
+                  label="Adresse e-mail du client"
                   value={manualEmail}
                   onChange={(e) => setManualEmail(e.target.value)}
                   type="email"
@@ -329,7 +330,7 @@ function EmailManualSendForm({
 
         </Stack>
       </DialogContent>
-      <DialogActions sx={{ flexWrap: 'wrap', gap: 1 }}>
+      <DialogActions sx={{ ...STACKED_ACTIONS_SX, flexWrap: { xs: 'nowrap', sm: 'wrap' }, rowGap: 1 }}>
         {/* Next to the buttons, so a failure is seen without scrolling back through the body. */}
         {englishMissing && !error ? (
           <Typography role="alert" variant="body2" color="warning.main" sx={{ flex: '1 1 100%', px: 1 }}>{ENGLISH_MISSING}</Typography>

@@ -95,7 +95,7 @@ shouts « facturée » or « encaissé ».
    `offered` lines are unchanged.
 8. Under a covered line, a muted caption names its payment(s): « CB · 12/12 », « Bon BN-2412 · 08/12 »; two payments
    on one line: « CB · 12/12 + Espèces · 14/12 » (Q3).
-9. The summary lists the payments under « Déjà payé / Reste à payer » as chips, from the server's
+9. _(Amended 2026-12-26, loop dec3 hourly-gift-7: the SESSION summary no longer lists them — « Finance » says them once; the stay summary still does.)_ The summary lists the payments under « Déjà payé / Reste à payer » as chips, from the server's
    `summary.payments`: `[{ paymentKey, label, paidAt, amountCents, lineIds }]`, oldest first. Picking a chip marks
    the lines whose id is in its `lineIds` (green kept, outline in `success.main`) and mutes the others; picking it
    again, or another, changes the selection; nothing is written. `lineIds` is the server's.

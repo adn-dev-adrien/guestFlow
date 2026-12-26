@@ -10,6 +10,7 @@ export const BASE_SETTINGS = {
   meetchRatePercent: null,
   meetchRateCheckedAt: null,
   marginPoints: null,
+  marginVatRate: 20,
   totalPercent: null,
   example: null,
   documentsUrl: '',

@@ -6,7 +6,6 @@ import { vi } from 'vitest';
 import { render, screen, within, waitFor, fireEvent, act } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
-import dayjs from 'dayjs';
 import DialogProvider from '../../components/DialogProvider';
 
 vi.mock('../../services/calendarApi', () => ({
@@ -69,11 +68,7 @@ test('rule 62: closed then reopened as « Ajouter une fermeture », the late ans
 
 test('rule 62: the range made invalid while the look is in flight, the late answer is dropped', async () => {
   const { dialog, late } = await openClosurePending();
-  const end = within(dialog).getByRole('group', { name: 'Réouverture' });
-  const year = within(end).getByRole('spinbutton', { name: 'Année' });
-  act(() => year.focus());
-  fireEvent.keyDown(year, { key: 'ArrowDown' });
-  expect(year).toHaveTextContent(String(dayjs(CLOSURE.endDate).year() - 1));
+  fireEvent.change(within(dialog).getByLabelText('Réouverture'), { target: { value: CLOSURE.startDate } });
   await waitFor(() => expect(within(dialog).getByRole('button', { name: 'Enregistrer' })).toBeDisabled());
   await act(async () => { late.resolve(LATE); await late.promise; });
   expect(within(dialog).queryByRole('alert')).toBeNull();

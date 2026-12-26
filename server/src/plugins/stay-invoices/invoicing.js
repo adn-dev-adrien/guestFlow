@@ -76,8 +76,13 @@ function createStayInvoicing({
     const s = payment.split;
     const rank = rankOf(payment, stay.id);
     const heading = `${[KIND_LABELS[payment.kind], rank].filter(Boolean).join(' · ')} · Séjour ${stay.reservationNumber || stay.id} · ${property}`;
+    // Rule 36 of specs/payments/cancellation-insurance.md — the insurance line of the options is cut in its two parts: the premium exempt, the margin at its own rate (0 % under a franchise).
+    const insurance = payment.insurance || { premiumCents: 0, marginCents: 0, marginVatRate: 0 };
+    const marginRate = sdk.coreModule('vatRegimeModel').forRow(db, stay).regime === 'subject' ? insurance.marginVatRate : 0;
     const parts = [
-      [`Hébergement · ${property} · du ${dm(stay.startDate)} au ${dm(stay.endDate)}`, s.accommodationCents, rate], ['Options', s.optionsCents, rate],
+      [`Hébergement · ${property} · du ${dm(stay.startDate)} au ${dm(stay.endDate)}`, s.accommodationCents, rate],
+      ['Options', s.optionsCents - insurance.premiumCents - insurance.marginCents, rate],
+      ['Assurance annulation · prime', insurance.premiumCents, 0], ['Assurance annulation · frais de gestion', insurance.marginCents, marginRate],
       ['Prestations', s.resourcesCents, rate], ['Taxe de séjour', s.taxCents, 0],
     ].filter(([, cents]) => cents > 0);
     const gap = payment.amountCents - parts.reduce((sum, [, cents]) => sum + cents, 0);
@@ -219,8 +224,10 @@ function createStayInvoicing({
         if (!invoiceable(stay)) return;
         const all = allPaymentsOf(id);
         const due = invoicedFrom(all);
+        // A payment still paid but kept out of the books (« caisse interne ») never cancels the invoice already issued on it (a pending or failed row has none to protect): only an undone payment does.
+        const internal = new Set(payments().paidPaymentsOf(id, db, { includeInternal: true }).filter((p) => p.internalOnly).flatMap((p) => p.ledgerKeys));
         for (const row of model.activeFor(id)) {
-          if (!due.some((p) => p.ledgerKey === row.ledgerKey)) await cancelRow(row); // eslint-disable-line no-await-in-loop
+          if (!due.some((p) => p.ledgerKey === row.ledgerKey) && !(row.state === 'issued' && internal.has(row.ledgerKey))) await cancelRow(row); // eslint-disable-line no-await-in-loop
         }
         for (const payment of due) {
           let known = model.activeOf(id, payment.ledgerKey);
@@ -337,17 +344,21 @@ function createStayInvoicing({
   function ledgerRows({ reservationId }) {
     // Rule 16 — the exports read every live invoice, a stay cancelled since included: its kept payments stay in the journal.
     const numbers = {};
+    const days = {};
     model.activeFor(reservationId).filter((r) => r.state === 'issued' && r.number).forEach((r) => {
       const keys = (() => { try { return JSON.parse(r.ledgerKeys || 'null'); } catch { return null; } })();
-      (Array.isArray(keys) && keys.length ? keys : [r.ledgerKey]).forEach((key) => { numbers[key] = r.number; });
+      (Array.isArray(keys) && keys.length ? keys : [r.ledgerKey]).forEach((key) => {
+        numbers[key] = r.number;
+        if (r.issuedAt) days[key] = parisDay(new Date(r.issuedAt));
+      });
     });
     const stay = stayRow(reservationId);
-    if (!invoiceable(stay)) return { rows: {}, numbers };
+    if (!invoiceable(stay)) return { rows: {}, numbers, days };
     const rows = {};
     for (const payment of invoicedFrom(allPaymentsOf(reservationId))) {
       rows[payment.ledgerKey] = view(model.activeOf(reservationId, payment.ledgerKey), { ...payment, reservationId: Number(reservationId) });
     }
-    return { rows, numbers };
+    return { rows, numbers, days };
   }
 
   /** « Réessayer » / « Créer la facture » (rule 15) — the failed or waiting invoice of a row is tried again now; `{ ok, invoice }` or a refusal. */

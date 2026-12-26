@@ -82,6 +82,11 @@ e-mail history like every other guest mail.
 the client's main address only, as every other guest mail. A gate-less establishment → the default text mentions
 the gate; the owner edits the template (rule 1).
 
+9. **The default text promises only what the app shows** (loop dec3, genericity-4, 2026-12-25). The shipped sentence « l'ouverture du portail, les infos pratiques et la
+    boutique » is built from two conditions of this template only: `appHasGate` (the stay has its own app link, the lodging keeps its gate tile on, AND a gate access) and `appHasShop` (the app's shop shows an
+    article sold for the stay: the plugin's `hasStayAppShop`), both set by `server/src/domains/emails/utils/emailContextBuilder.js`; a bath-session send has neither. A stored
+    template is never rewritten: production keeps its own words. Test: `server/src/tests/emails-neutral-defaults-genericity.unit.test.js`.
+
 ## 4. Architecture
 
 ### 4.1 Server side (`server/src/`)

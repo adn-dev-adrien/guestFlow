@@ -10,7 +10,7 @@
  *   label:         string   — field label
  *   value:         string   — the override ('' = derived)
  *   derivedValue:  string   — what the setting is when the override is empty (server-computed)
- *   derivedFrom:   string   — the source, in words (« l'email de contact de l'Établissement »)
+ *   derivedFrom:   string   — the source, in words (« l'e-mail de contact de l'Établissement »)
  *   overrideLabel: string   — the link revealing the field (« Utiliser une autre adresse »)
  *   onChange:      (value: string) => void
  *   error?:        string   — server validation message

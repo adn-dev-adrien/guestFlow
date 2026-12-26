@@ -78,7 +78,7 @@ const CLEAN = [
   'Enregistrement', 'Devis à enregistrer', 'Connexion à vérifier', 'Option regroupée', 'Valider', 'Enregistrée',
   'Valide jusqu’au 3 mars', 'Identifiants enregistrés. « Connexion » autorise la nouvelle application', 'Copie de la fiche',
   'Option active', 'Active : oui', 'Enregistrement requis avant la demande de paiement.', 'Regroupement dans un menu dépliant (vide : aucun).',
-  'Une fois payé : « Vérifier le paiement ».', 'Envoi d’un « Email de test GuestFlow » à l’adresse du compte connecté.', 'Entre 1 et 14 jours.',
+  'Une fois payé : « Vérifier le paiement ».', 'Envoi d’un « E-mail de test GuestFlow » à l’adresse du compte connecté.', 'Entre 1 et 14 jours.',
   'Reste à payer', 'Mise à jour du tableau', 'Fixe',
 ];
 

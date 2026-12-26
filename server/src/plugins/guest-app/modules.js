@@ -31,10 +31,10 @@ const MODULES = Object.freeze([
     key: 'comeToEstate', on: true, label: { fr: 'Venir au domaine', en: 'Getting to the estate' }, icon: 'directions', hint: 'Une carte sur l’accueil, de deux jours avant l’arrivée jusqu’à l’arrivée. Pas de tuile.', unmet: 'Sans carte tant que le nom et la position manquent (Paramètres › Établissement).',
   },
   {
-    key: 'booklet', on: true, label: { fr: 'Livret', en: 'Booklet' }, icon: 'booklet', hint: 'Les pages publiées du livret de ce logement.', unmet: null,
+    key: 'booklet', on: true, label: { fr: 'Livret', en: 'Guide' }, icon: 'booklet', hint: 'Les pages publiées du livret de ce logement.', unmet: null,
   },
   {
-    key: 'orders', on: true, label: { fr: 'Mes commandes', en: 'My orders' }, icon: 'orders', hint: 'Un onglet « Commandes » et, sur l’accueil, les commandes en cours. Pas de tuile.', unmet: null,
+    key: 'orders', on: true, label: { fr: 'Mes commandes', en: 'My orders' }, icon: 'orders', hint: 'Un onglet « Ma note » et, sur l’accueil, les commandes en cours. Pas de tuile.', unmet: null,
   },
   {
     key: 'contacts', on: false, label: { fr: 'Urgences & contacts', en: 'Emergency & contacts' }, icon: 'contacts', hint: 'Les contacts de Paramètres › Établissement.', unmet: 'Sans tuile tant qu’aucun contact n’est saisi dans Paramètres › Établissement.',
@@ -105,6 +105,8 @@ function readModules(stored) {
 }
 
 /** specs/guest-app/guest-app-establishment-contacts-and-directions.md rule 12 — whether the lodging has the « Venir au domaine » card switched on (on by default). */
+/** Whether the lodging keeps its « Portail » tile switched on (the reminder mails only promise the gate then). */
+const gateOn = (stored) => readModules(stored).find((m) => m.key === 'gate').on;
 const cardOn = (stored) => readModules(stored).find((m) => m.key === 'comeToEstate').on;
 
 // Rule 11bis — a shortcut into another module's pages exists only while that module is shown: the bath's
@@ -182,5 +184,5 @@ function modulesInputError(input) {
 }
 
 module.exports = {
-  MODULES, MODULE_KEYS, PREREQUISITES, cardOn, defaultModules, modulesInputError, readModules, shownModules, tileEntries, tilesOf,
+  MODULES, MODULE_KEYS, PREREQUISITES, cardOn, gateOn, defaultModules, modulesInputError, readModules, shownModules, tileEntries, tilesOf,
 };

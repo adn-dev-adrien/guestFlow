@@ -33,7 +33,7 @@ test('rule 9 — from the ignition time on, a new day or a new start is refused 
     const out = model.update(id, change);
     assert.equal(out.status, 409);
     assert.equal(out.code, 'SESSION_MOVE_LOCKED');
-    assert.equal(out.error, 'Le bain est déjà en chauffe : l’heure ne peut plus être changée.');
+    assert.equal(out.error, 'La séance est déjà en chauffe : l’heure ne peut plus être changée.');
   }
   assert.deepEqual(slot(db, id), { date: DAY, startTime: '18:00', endTime: '20:00' });
 });
@@ -73,7 +73,7 @@ test('rule 9 — the controller answers the refusal 409 with the sentence and th
   const res = { code: 200, body: null, status(c) { this.code = c; return this; }, json(b) { this.body = b; return this; } };
   controller.update({ params: { id }, body: { date: NEXT_DAY } }, res);
   assert.equal(res.code, 409);
-  assert.deepEqual(res.body, { error: 'Le bain est déjà en chauffe : l’heure ne peut plus être changée.', code: 'SESSION_MOVE_LOCKED' });
+  assert.deepEqual(res.body, { error: 'La séance est déjà en chauffe : l’heure ne peut plus être changée.', code: 'SESSION_MOVE_LOCKED' });
 });
 
 test('rule 9, rule 8 of guest-bath-session-move — the preview prices a locked move (the warning is the save\'s), the stored slot is priced as before', () => {

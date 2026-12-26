@@ -175,7 +175,7 @@ function buildOrdersController({
   function judge(guest, body, at, lang) {
     const { stay, lodging } = guest;
     const T = labels.textOf(lang);
-    const { sold, extras } = shop.soldFor(guest);
+    const { sold, extras, catalogue } = shop.soldFor(guest);
     const party = Math.max(1, Number(stay.adults || 0) + Number(stay.teens || 0) + Number(stay.children || 0));
     const today = parisDate(at);
     const clock = (toParisIso(at) || '').slice(11, 16);
@@ -188,6 +188,7 @@ function buildOrdersController({
       };
       if (!item) return { ...base, asked, unavailable: true, unavailableReason: T.unavailable };
       if (item.alreadyTaken) return { ...base, asked, item, unavailable: true, unavailableReason: T.alreadyTaken };
+      if (item.personsLeft === 0) return { ...base, asked, item, unavailable: true, unavailableReason: T.allServed };
       const maxQuantity = shop.quantityBoundOf(item, stay);
       if (asked.kind === 'breakfast') {
         if (asked.persons > party) throw invalid('personsOverParty');
@@ -223,9 +224,12 @@ function buildOrdersController({
         };
         const cap = equipmentCapOf(asked.id);
         if (asked.sessions.some((x) => Number(x.equipment) > cap)) throw invalid('invalidEquipment');
+        // The lodging that does not sell the article bills nothing for it: a count is refused, never silently dropped.
+        if (asked.sessions.some((x) => Number(x.equipment) > 0) && !shop.equipmentSoldBy(item.row, catalogue.options)) throw invalid('invalidEquipment');
         const equipmentOf = (r) => {
           const asked_ = asked.sessions.find((x) => x.date === r.date && x.start === r.start && x.end === r.end);
-          return asked_ && Number(asked_.equipment) > 0 ? { equipment: Number(asked_.equipment) } : {};
+          return asked_ && Number(asked_.equipment) > 0
+            ? { equipment: Number(asked_.equipment), equipmentLabel: shop.equipmentTitle(item.row, catalogue.options, lang) } : {};
         };
         const sessions = verdict.results.map((r) => ({
           date: r.date, start: r.start, end: r.end, ...equipmentOf(r), ...(r.ok ? {} : { unavailable: true, reason: reasonOf(r), reasonLabel: T.slot[reasonOf(r)] || T.unavailable }),
@@ -673,7 +677,7 @@ function buildOrdersController({
     const gone = judged.lines.filter((l) => l.unavailable || (l.sessions || []).some((s) => s.unavailable) || l.unavailableMornings);
     const short = gone.find((l) => l.outOfStock);
     if (short) {
-      return fail(res, { ...refusal(409, 'OUT_OF_STOCK'), message: short.outOfStock.label }, {
+      return fail(res, { ...refusal(409, 'OUT_OF_STOCK'), message: `${short.shownTitle || short.title} — ${short.outOfStock.label}` }, {
         itemKey: `${short.kind}:${short.id}`, left: short.outOfStock.left, quote: answer,
       });
     }
@@ -792,8 +796,10 @@ function buildOrdersController({
   }
 
   /** Rules 38, 41ter — what a guest reads of an order. */
-  function orderView(order, { lang, resourceLines = null, demoStay = null }) {
+  function orderView(stored, { lang, resourceLines = null, demoStay = null }) {
     const T = labels.textOf(lang);
+    // The guest reads the article titles in their language; the stored French lines stay the team's (rule 61).
+    const order = labels.inLanguage(stored, translator ? translator(lang) : null);
     const chip = labels.deliveryChip(order, lang);
     const stay = demoStay || stays().byId(order.reservationId) || {};
     const composed = composedNameOf(demoStay ? null : stay, lang);

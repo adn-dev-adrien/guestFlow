@@ -13,8 +13,8 @@ const RETRY_STEADY_MS = 6 * 60 * 60 * 1000;
 
 const retryDelayMs = (attempts) => RETRY_DELAYS_MS[attempts - 1] || RETRY_STEADY_MS;
 
-// The stay money is engaged: an acompte collected, or no acompte to collect (switched off on the stay, or a 0 € acompte) and the solde paid.
-const MONEY_ENGAGED = '(r.depositPaid = 1 OR (r.balancePaid = 1 AND (r.depositDisabled = 1 OR COALESCE(r.depositAmount, 0) <= 0)))';
+// The stay money is engaged: an installment of a plan paid, an acompte collected, or no acompte to collect (switched off on the stay, or a 0 € acompte) and the solde paid.
+const MONEY_ENGAGED = '(COALESCE(r.installmentsPaidAmount, 0) > 0 OR r.depositPaid = 1 OR (r.balancePaid = 1 AND (r.depositDisabled = 1 OR COALESCE(r.depositAmount, 0) <= 0)))';
 
 // A line priced 0 is sold only when flagged « offert » (rule 14): a 0 left by a pricing fallback is not a sale.
 const HAS_INSURANCE_LINE = `EXISTS (
@@ -30,6 +30,20 @@ function buildModel(database) {
   return {
     getByReservationId(reservationId, environment) {
       return findByReservation.get(Number(reservationId), String(environment)) || null;
+    },
+
+    // Whether the stay's money is engaged (the same MONEY_ENGAGED the scan reads).
+    isMoneyEngaged(reservationId) {
+      return Boolean(database.prepare(`SELECT 1 FROM read_reservations r WHERE r.id = ? AND ${MONEY_ENGAGED}`).get(Number(reservationId)));
+    },
+
+    // Whether `soldAt` is no earlier than the first trace of Meetch pricing or subscribing in this instance's own tables (first job, or earliest cached premium).
+    // shortcut: a refreshed cache row moves its fetchedAt forward, so the first trace can be later than the real connection; no connection date is stored, add one if a missed alarm matters.
+    soldWhileLive(soldAt) {
+      return Boolean(database.prepare(`
+        SELECT 1 FROM (SELECT MIN(t) AS t FROM (SELECT datetime(createdAt) AS t FROM meetch_subscriptions UNION ALL SELECT datetime(fetchedAt) FROM meetch_price_cache))
+        WHERE t IS NOT NULL AND datetime(?) >= t
+      `).get(String(soldAt)));
     },
 
     // Direct, live, not-started, insured reservations with the stay money engaged and no job yet. The platform

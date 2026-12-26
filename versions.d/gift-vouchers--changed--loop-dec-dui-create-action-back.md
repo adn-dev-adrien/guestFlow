@@ -1,0 +1,1 @@
+- Le bouton de création et la flèche de retour des pages de réglages suivent désormais le gabarit commun.

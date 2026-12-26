@@ -1,0 +1,1 @@
+- A direct stay paid through an installment plan is now subscribed to the cancellation insurance (Meetch and Neat) from its first paid installment.

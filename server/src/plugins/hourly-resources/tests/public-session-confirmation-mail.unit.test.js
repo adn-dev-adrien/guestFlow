@@ -88,7 +88,7 @@ test('rules 2, 19 — the confirmation leaves in the order\'s language, recorded
   const [mail] = sent;
   assert.equal(mail.lang, 'en');
   assert.match(mail.subject, /^Your nordic bath on \w+ \d{1,2} \w+$/);
-  assert.match(mail.text, /Your nordic bath is booked: we look forward to seeing you on/);
+  assert.match(mail.text, /Your session is booked \(nordic bath\): we look forward to seeing you on/);
   assert.match(mail.text, /, from \d{1,2}(:\d{2})? (am|pm) to \d{1,2}(:\d{2})? (am|pm)\./);
   assert.match(mail.text, /- Guests: 2 people/);
   assert.match(mail.text, /- Paid online: €\d+\.\d{2}\n/);
@@ -98,7 +98,7 @@ test('rules 2, 19 — the confirmation leaves in the order\'s language, recorded
     [mail.record.kind, mail.record.label, mail.record.mailKey, mail.record.saleId, mail.record.ficheUrl, mail.record.clientLabel],
     ['session-booking', 'Confirmation de séance', `session-booking:${o.ref}`, booked.saleId, `/passages/${booked.bookingId}`, 'Marie Dupont'],
   );
-  assert.match(mail.record.placeLabel, /^Passage du \d{2}\/\d{2}\/\d{4}$/);
+  assert.match(mail.record.placeLabel, /^Séance du \d{2}\/\d{2}\/\d{4}$/);
   assert.equal(told.length, 0);
 });
 
@@ -125,8 +125,8 @@ test('rule 13 — a confirmation that cannot leave tells the operator at once, o
   assert.equal(sent.length, 0);
   assert.equal(told.length, 1);
   const [notice] = told;
-  assert.deepEqual([notice.channel, notice.title, notice.url], ['online-sales', 'Mail non envoyé', '/emails/historique?status=failed']);
-  assert.match(notice.body, /^Confirmation de séance pour Marie Dupont, .+ — à renvoyer depuis l’historique des emails\.$/);
+  assert.deepEqual([notice.channel, notice.title, notice.url], ['online-sales', 'E-mail non envoyé', '/emails/historique?status=failed']);
+  assert.match(notice.body, /^Confirmation de séance pour Marie Dupont, .+ — à renvoyer depuis l’historique des e-mails\.$/);
 });
 
 test('rule 20 — a template the operator switched off sends nothing and warns nobody', async () => {
@@ -171,7 +171,7 @@ test('rule 19 — an English order whose template has no English side leaves ent
   await settle();
   const [mail] = sent;
   assert.equal(mail.lang, 'fr');
-  assert.match(mail.text, /Votre bain nordique est réservé : nous vous attendons le/);
+  assert.match(mail.text, /Votre séance est réservée \(bain nordique\) : nous vous attendons le/);
   assert.doesNotMatch(mail.text, /Nordic bath|people|Paid online/);
   assert.match(mail.text, /- Personnes : 2 personnes\n/);
 });

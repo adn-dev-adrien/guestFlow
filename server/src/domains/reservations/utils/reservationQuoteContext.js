@@ -20,6 +20,7 @@ const { isTouristTaxFrozenInQuote } = require('../../pricing/utils/touristTaxFre
 const { DEFAULT_PAYOUT_DUE_DAYS } = require('../../../shared/platformPayout');
 const { isDirectChannel } = require('../../catalogue/utils/platformNameFormat');
 const { roundMoney } = require('../../../shared/money');
+const { refundedBackOf } = require('./complementPaidSplit');
 const reservationQuoteContextModel = require('../models/reservationQuoteContextModel');
 const { create: createStayRepository } = require('../ports/stayRepository');
 
@@ -99,12 +100,22 @@ function scheduleQuoteInputs(db, bookingId, { editedStartDate, newDevis = false 
     // platform's statement follows its figures, never this part.
     paidSoldeTaxTtc: Number(row.balancePaid || 0) === 1 && row.accommodationSoldeContribTtc != null && row.touristTaxSoldeContribTtc != null
       ? roundMoney(Number(row.touristTaxAcompteContribTtc || 0) + Number(row.touristTaxSoldeContribTtc)) : null,
+    // Only while the fiche still holds what was collected: once a fall was priced (stored total below it), the party and nights of the row are no longer those the solde was paid for.
+    paidTaxHeld: Number(row.balancePaid || 0) === 1 && row.accommodationSoldeContribTtc != null && row.touristTaxSoldeContribTtc != null
+      && roundMoney(Number(row.touristTaxTotal || 0)) >= roundMoney(Number(row.touristTaxAcompteContribTtc || 0) + Number(row.touristTaxSoldeContribTtc))
+      ? {
+        total: roundMoney(Number(row.touristTaxAcompteContribTtc || 0) + Number(row.touristTaxSoldeContribTtc)),
+        adults: Number(row.adults || 0),
+        occupants: Number(row.adults || 0) + Number(row.children || 0) + Number(row.teens || 0),
+        nights: Math.round((Date.parse(String(row.endDate).slice(0, 10)) - Date.parse(String(row.startDate).slice(0, 10))) / 86400000),
+      } : null,
     // specs/sas/arrival-complement-gap-lines.md rule 1 — what the acompte and the solde captured of the accommodation and of the tax: the complement's gap is read against it.
     gapContribs: {
       accommodationAcompteContribTtc: row.accommodationAcompteContribTtc,
       accommodationSoldeContribTtc: row.accommodationSoldeContribTtc,
       touristTaxAcompteContribTtc: row.touristTaxAcompteContribTtc,
       touristTaxSoldeContribTtc: row.touristTaxSoldeContribTtc,
+      refundedBack: refundedBackOf(db, row.id),
     },
     // Round 3 pass 3 (D-L2-3) — the party the paid solde was for: the sold party of a platform sale entered without a brut.
     soldPartyAdults: Number(row.balancePaid || 0) === 1 && row.touristTaxSoldAdults != null ? Number(row.touristTaxSoldAdults) : null,

@@ -1,8 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import {
-  Box, Button, Chip, Divider, FormControl, InputLabel, MenuItem, Select, Tooltip, Typography,
+  Box, Button, Chip, Divider, FormControl, InputLabel, MenuItem, Select, Tooltip, Typography, useMediaQuery,
 } from '@mui/material';
+import { useTheme } from '@mui/material/styles';
 import AddIcon from '@mui/icons-material/Add';
 import DeleteIcon from '@mui/icons-material/Delete';
 import MergeIcon from '@mui/icons-material/CallMerge';
@@ -67,6 +68,7 @@ function formatStayDates(startDate, endDate) {
 
 export default function ClientsPage() {
   const navigate = useNavigate();
+  const phone = useMediaQuery(useTheme().breakpoints.down('sm'));
   const { showSuccess, showError } = useToast();
   const { confirm } = useAppDialogs();
   const [urlParams, setUrlParams] = useSearchParams();
@@ -514,6 +516,7 @@ export default function ClientsPage() {
     setForm({ ...emptyClient, ...client });
     setSavedForm({ ...emptyClient, ...client });
     setMergeCount((n) => n + 1);
+    showSuccess('Fiches fusionnées.');
     await reload(listParams);
   };
 
@@ -557,6 +560,28 @@ export default function ClientsPage() {
       showError(error?.message || 'Impossible de supprimer les clients sélectionnés.');
     }
   };
+
+  // On a phone « Supprimer » and « Fusionner » end the sheet's content: only « Annuler » and « Enregistrer » stay pinned.
+  const sheetActions = (
+      <Box sx={{ display: 'flex', gap: 1, flexDirection: { xs: 'column', sm: 'row' } }}>
+        <Button size="small" startIcon={<DeleteIcon />} onClick={handleDeleteFromSheet} color="error" variant="outlined">
+          Supprimer
+        </Button>
+        {/* The merge reloads the sheet from the server: unsaved edits would vanish, so it stays focusable but inert until the sheet is saved. */}
+        <Tooltip describeChild title={sheetDirty ? "Enregistrez d'abord la fiche" : ''}>
+          <Button
+            size="small"
+            startIcon={<MergeIcon />}
+            onClick={sheetDirty ? undefined : () => setMergeOpen(true)}
+            aria-disabled={sheetDirty || undefined}
+            sx={sheetDirty ? { opacity: 0.38, cursor: 'default' } : undefined}
+            variant="outlined"
+          >
+            Fusionner
+          </Button>
+        </Tooltip>
+      </Box>
+  );
 
   const groups = directory?.groups || [];
   const orphanCount = directory?.orphanCount || 0;
@@ -658,26 +683,7 @@ export default function ClientsPage() {
         submitDisabled={!form.lastName || !form.firstName || emailError || phoneError}
         submitLabel="Enregistrer"
         maxWidth="md"
-        secondaryAction={editId ? (
-          <Box sx={{ display: 'flex', gap: 1, flexDirection: { xs: 'column', sm: 'row' } }}>
-            <Button size="small" startIcon={<DeleteIcon />} onClick={handleDeleteFromSheet} color="error" variant="outlined">
-              Supprimer
-            </Button>
-            {/* The merge reloads the sheet from the server: unsaved edits would vanish, so it stays focusable but inert until the sheet is saved. */}
-            <Tooltip describeChild title={sheetDirty ? "Enregistrez d'abord la fiche" : ''}>
-              <Button
-                size="small"
-                startIcon={<MergeIcon />}
-                onClick={sheetDirty ? undefined : () => setMergeOpen(true)}
-                aria-disabled={sheetDirty || undefined}
-                sx={sheetDirty ? { opacity: 0.38, cursor: 'default' } : undefined}
-                variant="outlined"
-              >
-                Fusionner
-              </Button>
-            </Tooltip>
-          </Box>
-        ) : null}
+        secondaryAction={editId && !phone ? sheetActions : null}
       >
         <ClientFormFields
           form={form}
@@ -698,6 +704,8 @@ export default function ClientsPage() {
             />
             <Divider sx={{ my: 3 }} />
             <ClientHistorySection key={`history-${editId}-${mergeCount}`} clientId={editId} />
+            {phone && <Divider sx={{ my: 3 }} />}
+            {phone && sheetActions}
           </>
         )}
       </FormDialog>

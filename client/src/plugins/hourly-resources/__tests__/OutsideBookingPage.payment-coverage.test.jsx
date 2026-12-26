@@ -66,13 +66,13 @@ test('rules 7-8 — the fiche as stored: the session is paid by the voucher, the
   expect(sum.getByText('CB · 04/03').closest('[data-coverage]')).toHaveAttribute('data-coverage', 'paid');
 });
 
-test('rule 9 — the payments are chips under « Reste à payer »; the card chip picks the tea and mutes the session', async () => {
+test('rule 9 (amended 2026-12-26, loop dec3 hourly-gift-7) — the summary no longer repeats the payments: no chips, no « Déjà payé », no « Reste à payer » (Finance says them)', async () => {
   await open();
   const sum = within(summaryCard());
-  expect(sum.getByText('Reste à payer')).toBeInTheDocument();
-  await userEvent.click(sum.getByRole('button', { name: /^CB · 04\/03/ }));
-  expect(sum.getByText('Bon BN-2412 · 02/03').closest('[data-coverage]')).toHaveStyle({ opacity: '0.45' });
-  expect(sum.getAllByText('CB · 04/03')[0].closest('[data-coverage]')).toHaveAttribute('data-picked', 'true');
+  expect(sum.queryByText('Reste à payer')).toBeNull();
+  expect(sum.queryByText('Déjà payé')).toBeNull();
+  expect(sum.queryByText('Paiements')).toBeNull();
+  expect(sum.queryByRole('button', { name: /^CB · 04\/03/ })).toBeNull();
 });
 
 test('rule 11 — a fiche being edited shows no coverage and no chips', async () => {

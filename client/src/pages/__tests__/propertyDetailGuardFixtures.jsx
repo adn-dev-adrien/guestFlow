@@ -16,7 +16,7 @@ export const PROPERTY = {
   defaultCheckIn: '15:00', defaultCheckOut: '10:00', cleaningHours: 3, pricingRules: [], documents: [], photo: null,
   pendingFacts: '', poolSeasonStart: '', poolSeasonEnd: '',
 };
-export const FACTS = { address: '', mapUrl: '', accessFr: '', accessEn: '', wifiName: 'Moulin', hasAccessCode: false, hasWifiPassword: false };
+export const FACTS = { address: 'Moulin', mapUrl: '', accessFr: '', accessEn: '', hasAccessCode: false };
 
 export function renderApp() {
   window.history.replaceState(null, '', '/prev');
@@ -40,9 +40,9 @@ export function renderApp() {
 
 export async function openDirty() {
   renderApp();
-  const wifi = await screen.findByLabelText('Réseau Wi-Fi');
-  await waitFor(() => expect(wifi).toHaveValue('Moulin'));
-  fireEvent.change(wifi, { target: { value: 'Autre' } });
+  const field = await screen.findByLabelText('Adresse');
+  await waitFor(() => expect(field).toHaveValue('Moulin'));
+  fireEvent.change(field, { target: { value: 'Autre' } });
   await waitFor(() => expect(typeof window.__guestflowBeforeBack).toBe('function'));
 }
 
@@ -52,7 +52,7 @@ export function resetLogementMocks() {
   catalogueApi.getOptions.mockResolvedValue([]);
   catalogueApi.getProperty.mockResolvedValue({ ...PROPERTY });
   catalogueApi.getPropertyArrivalFacts.mockResolvedValue({ ...FACTS });
-  catalogueApi.savePropertyArrivalFacts.mockResolvedValue({ ...FACTS, wifiName: 'Autre' });
+  catalogueApi.savePropertyArrivalFacts.mockResolvedValue({ ...FACTS, address: 'Autre' });
   catalogueApi.updateProperty.mockResolvedValue({});
   catalogueApi.getPropertyPlatforms.mockResolvedValue({ platforms: [] });
   calendarApi.getPlatformSettings.mockResolvedValue({ platforms: [] });

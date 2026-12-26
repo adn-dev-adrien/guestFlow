@@ -1,0 +1,1 @@
+- `npm run verify` runs the guest app, studio and control-plane suites and the four builds in a second lane beside the server suite (one step at a time, at most 4 test workers), about 50 s shorter.

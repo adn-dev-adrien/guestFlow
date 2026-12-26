@@ -2,7 +2,7 @@ import React, { useContext, useState } from 'react';
 import { Box, Stack, Typography, Divider, Button, Chip, IconButton, Tooltip } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
 import useMediaQuery from '@mui/material/useMediaQuery';
-import RefreshIcon from '@mui/icons-material/Refresh';
+import SyncIcon from '@mui/icons-material/Sync';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import StatusBadge from './StatusBadge';
 import { HeldContext, SummaryCard, SummaryRow, SummaryGroupLabel, OfferButton, OfferedAmount, CoverageFrame } from './fiche/SummaryRows';
@@ -157,6 +157,8 @@ export default function PricingSummary({
   const theme = useTheme();
   const wide = useMediaQuery(theme.breakpoints.up('lg'));
   const stored = mode === 'stored';
+  // A devis offering its installments: one payment line, no « Acompte 0,00 € » beside the plan (quote-full-or-installments rule 31).
+  const singlePaymentOffer = Array.isArray(quote?.paymentOffer?.installments) && !(Number(form.depositAmount) > 0) && !form.depositPaid;
   // specs/payments/fiche-payment-coverage.md rule 13 — the stored fiche says what paid each line; the live quote of a fiche being edited says nothing of it.
   const coverageOn = stored || showCoverage;
   const covered = (line) => (coverageOn && line ? line.coverage || null : null);
@@ -704,7 +706,7 @@ export default function PricingSummary({
                       <Tooltip title="Recalculer la taxe de séjour (figée — déjà encaissée ou déclarée)">
                         <span>
                           <IconButton size="small" onClick={onRefreshTouristTax} disabled={held} aria-label="Recalculer la taxe de séjour" sx={{ ml: 0.25, p: 0.25 }}>
-                            <RefreshIcon sx={{ fontSize: 16 }} />
+                            <SyncIcon sx={{ fontSize: 16 }} />
                           </IconButton>
                         </span>
                       </Tooltip>
@@ -975,7 +977,9 @@ export default function PricingSummary({
           })()}
 
           {ledger ? (
-            <>
+            // Below lg the sticky bar already names « Reste à percevoir » beside « Encaisser » (declutter rule 26).
+            !wide && collect && ledger.closing.amount != null ? null : (
+            <Box data-testid="summary-closing" sx={{ position: { lg: 'sticky' }, bottom: { lg: 0 }, zIndex: { lg: 1 }, bgcolor: 'background.paper', display: 'flex', flexDirection: 'column', gap: 1.5, pb: 0.5 }}>
               <Divider />
               <Box data-testid="summary-due" sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1 }}>
                 <Typography variant="body2" sx={{ fontWeight: 600, color: ledger.closing.tone === 'done' ? 'success.text' : ledger.closing.tone === 'muted' ? 'text.secondary' : 'text.primary' }}>{ledger.closing.label}</Typography>
@@ -988,7 +992,8 @@ export default function PricingSummary({
                   {collect.label}
                 </Button>
               )}
-            </>
+            </Box>
+            )
           ) : (
             <>
             {coverageOn && <PaymentCoverageChips payments={quote?.payments || []} />}
@@ -998,6 +1003,8 @@ export default function PricingSummary({
                 see the deposit was considered and explicitly removed, but the amount + due
                 date + "payé" chip are replaced by a single muted "Désactivé" line so the
                 summary stays consistent with FinanceSection. */}
+            {!singlePaymentOffer && (
+            <>
             <Divider />
             <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <Typography variant="body2" color="text.secondary">
@@ -1021,6 +1028,8 @@ export default function PricingSummary({
               </Typography>
             )}
             {!form.depositDisabled && form.depositPaid && paidBadge('deposit', 'Acompte payé')}
+            </>
+            )}
 
             {/* Solde — when `depositDisabled` is on, the displayed amount is the SUM of the
                 two form fields so the operator sees the consolidated total immediately on
@@ -1033,7 +1042,7 @@ export default function PricingSummary({
             <Divider />
             <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <Typography variant="body2" color="text.secondary">
-                {isPlatformReservation ? 'Montant solde payé par le client' : 'Solde'}
+                {isPlatformReservation ? 'Montant solde payé par le client' : singlePaymentOffer ? 'Paiement en une fois' : 'Solde'}
               </Typography>
               {/* specs/platforms/platform-per-echeance-commission.md — the stored solde is the GROSS the guest pays;
                   the commission + net « Versement plateforme » are in the cascade above. */}

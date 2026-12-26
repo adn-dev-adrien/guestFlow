@@ -106,7 +106,7 @@ export function buildPlan({ base, changed, metaTests, pluginTests = [], e2e = tr
   plan.push({ name: 'burn-in of the added test files (rule 18)', cmd: `node scripts/test-runner/burn-in.mjs --base ${base}` });
   const specs = e2eSpecsOf(changed);
   if (specs.length) {
-    plan.push({ name: `E2E specs the branch touches (${specs.length})`, cmd: `node e2e/wipe-db.js && npx playwright test ${specs.join(' ')}`, e2e: true, skip: !e2e });
+    plan.push({ name: `E2E specs the branch touches (${specs.length})`, cmd: `node e2e/wipe-db.js && npx playwright test --no-deps ${specs.join(' ')}`, e2e: true, skip: !e2e });
   }
   return plan;
 }
@@ -120,9 +120,9 @@ export function summarise(results) {
 
 const git = (args) => spawnSync('git', args, { cwd: ROOT, encoding: 'utf8' });
 
-/** Files the branch touches against its merge base with `base`, deleted ones excluded. */
-export function changedFiles(base) {
-  const r = git(['diff', '--name-only', '--diff-filter=d', `${base}...HEAD`]);
+/** Files the branch touches against its merge base with `base`, deleted ones excluded unless `keepDeleted`. */
+export function changedFiles(base, { keepDeleted = false } = {}) {
+  const r = git(['diff', '--name-only', ...(keepDeleted ? [] : ['--diff-filter=d']), `${base}...HEAD`]);
   if (r.status !== 0) throw new Error(`git diff ${base}...HEAD failed: ${(r.stderr || '').trim()}`);
   return r.stdout.split('\n').filter(Boolean);
 }

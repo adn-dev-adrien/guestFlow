@@ -1,0 +1,1 @@
+- La carte de saisie dit pourquoi la dernière relève n’a rien lu, au lieu d’indiquer une relève réussie.

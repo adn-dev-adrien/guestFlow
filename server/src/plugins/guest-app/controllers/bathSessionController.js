@@ -204,9 +204,10 @@ function buildBathSessionController({
     return { ...state, ...(gate.stateLabel(state.state, lang) ? { stateLabel: gate.stateLabel(state.state, lang) } : {}) };
   }
 
+  // The establishment's name is the one `/me` already carries (the Studio's name, else the company's).
   const ENDED_WORDS = Object.freeze({
-    fr: { thanks: 'Merci pour votre passage au Domaine Solio. Revenez quand vous voulez, nous serons ravis de vous retrouver.', gift: 'Offrir un bon cadeau', book: 'Réserver une autre séance' },
-    en: { thanks: 'Thank you for visiting Domaine Solio. Come back whenever you like, we would be delighted to see you again.', gift: 'Give a gift voucher', book: 'Book another session' },
+    fr: { thanks: (name) => `Merci pour votre passage au ${name}. Revenez quand vous voulez, nous serons ravis de vous retrouver.`, gift: 'Offrir un bon cadeau', book: 'Réserver une autre séance' },
+    en: { thanks: (name) => `Thank you for visiting ${name}. Come back whenever you like, we would be delighted to see you again.`, gift: 'Give a gift voucher', book: 'Book another session' },
   });
 
   function me(req, res) {
@@ -239,7 +240,7 @@ function buildBathSessionController({
       ...(guest.mode === 'before' ? { opensAt: guest.window.start.toISOString() } : {}),
       ...(guest.mode === 'ended' ? {
         ended: {
-          thanks: words.thanks,
+          thanks: words.thanks(String(appName() || '').trim() || guest.lodging.name),
           actions: [
             ...(guest.lodging.giftUrl ? [{ key: 'gift', label: words.gift, url: guest.lodging.giftUrl }] : []),
             ...(guest.lodging.bookUrl ? [{ key: 'book', label: words.book, url: guest.lodging.bookUrl }] : []),
@@ -613,8 +614,9 @@ function buildBathSessionController({
   });
 
   // ---------------------------------------------------------------- the orders the guest reads
-  function orderView(order, lang, booking) {
+  function orderView(stored, lang, booking) {
     const T = labels.textOf(lang);
+    const order = labels.inLanguage(stored, translator ? translator(lang) : null);
     const chip = labels.deliveryChip(order, lang);
     const promised = labels.promiseOf(order, { lodging: booking ? booking.resourceName : '', now: now(), lang, session: true });
     const notices = [];

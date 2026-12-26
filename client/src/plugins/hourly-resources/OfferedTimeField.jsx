@@ -11,9 +11,11 @@
  *   compact   boolean — the unit rides in the stepper (« 15 min ») instead of a caption beside it, so the field fits on one line next to a label (the summary rows)
  */
 import React from 'react';
-import { Box, IconButton, Typography } from '@mui/material';
+import { Box, Typography } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import RemoveIcon from '@mui/icons-material/Remove';
+import { IconAction } from '../sdk';
+
 
 export const OFFER_STEP = 15;
 
@@ -27,13 +29,13 @@ export default function OfferedTimeField({ value = 0, max = 0, onChange, refusal
           aria-label="Temps offert"
           sx={{ display: 'inline-flex', alignItems: 'center', border: 1, borderColor: refusal ? 'error.main' : 'divider', borderRadius: 999 }}
         >
-          <IconButton aria-label="Moins 15 minutes" disabled={disabled || minutes <= 0} onClick={() => onChange(Math.max(0, minutes - OFFER_STEP))} sx={{ minWidth: 44, minHeight: 44 }}>
+          <IconAction label="Moins 15 minutes" disabled={disabled || minutes <= 0} onClick={() => onChange(Math.max(0, minutes - OFFER_STEP))} sx={{ minWidth: 44, minHeight: 44 }}>
             <RemoveIcon fontSize="small" />
-          </IconButton>
+          </IconAction>
           <Typography aria-live="polite" sx={{ minWidth: compact ? 64 : 48, textAlign: 'center', fontWeight: 600, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>{compact ? `${minutes} min` : minutes}</Typography>
-          <IconButton aria-label="Plus 15 minutes" disabled={disabled || minutes + OFFER_STEP > max} onClick={() => onChange(minutes + OFFER_STEP)} sx={{ minWidth: 44, minHeight: 44 }}>
+          <IconAction label="Plus 15 minutes" disabled={disabled || minutes + OFFER_STEP > max} onClick={() => onChange(minutes + OFFER_STEP)} sx={{ minWidth: 44, minHeight: 44 }}>
             <AddIcon fontSize="small" />
-          </IconButton>
+          </IconAction>
         </Box>
         {!compact && <Typography variant="caption" color="text.secondary">min offertes</Typography>}
       </Box>

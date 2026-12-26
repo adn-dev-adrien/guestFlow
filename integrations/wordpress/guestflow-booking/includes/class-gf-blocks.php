@@ -79,6 +79,12 @@ final class GF_Blocks
         // (GuestFlow specs/resources/session-booking-billing-address.md rules 1-4a).
         wp_register_script('gf-billing-parts', GF_BOOKING_URL . 'assets/billing-parts.js', ['gf-runtime'], $this->asset_ver('assets/billing-parts.js'), true);
 
+        // The booking block's own parts, moved out of blocks/booking/view.js unchanged (no source file above 1 500 lines): its start (month names, date
+        // helpers, init, the payment success page), its option rows, and its insurance, voucher, promo and contact inputs.
+        wp_register_script('gf-booking-start', GF_BOOKING_URL . 'assets/booking-start-parts.js', ['gf-runtime'], $this->asset_ver('assets/booking-start-parts.js'), true);
+        wp_register_script('gf-booking-options', GF_BOOKING_URL . 'assets/booking-options-parts.js', ['gf-runtime'], $this->asset_ver('assets/booking-options-parts.js'), true);
+        wp_register_script('gf-booking-extras', GF_BOOKING_URL . 'assets/booking-extras-parts.js', ['gf-runtime'], $this->asset_ver('assets/booking-extras-parts.js'), true);
+
         // The card that turns, front and back, of the purchase page and of the page after payment (specs/gift-vouchers/gift-voucher-campaigns.md rule 66).
         wp_register_script('gf-voucher-card', GF_BOOKING_URL . 'assets/voucher-card.js', ['gf-runtime'], $this->asset_ver('assets/voucher-card.js'), true);
 
@@ -91,7 +97,7 @@ final class GF_Blocks
                 $this->asset_ver("blocks/{$name}/editor.js"),
                 true
             );
-            $deps = $name === 'booking' ? ['gf-runtime', 'gf-voucher-code', 'gf-pow'] : (strpos($name, 'gift-voucher') === 0 || $view === 'session-booking' ? ['gf-runtime', 'gf-voucher-code', 'gf-voucher-parts', 'gf-pow'] : ['gf-runtime']);
+            $deps = $name === 'booking' ? ['gf-runtime', 'gf-voucher-code', 'gf-pow', 'gf-booking-start', 'gf-booking-options', 'gf-booking-extras'] : (strpos($name, 'gift-voucher') === 0 || $view === 'session-booking' ? ['gf-runtime', 'gf-voucher-code', 'gf-voucher-parts', 'gf-pow'] : ['gf-runtime']);
             if ($name === 'booking' || strpos($name, 'gift-voucher') === 0) {
                 $deps[] = 'gf-funnel'; // the finer audience events (the session booking view does not report them)
             }
@@ -156,6 +162,7 @@ final class GF_Blocks
                 'loading'         => __('Chargement…', 'guestflow-booking'),
                 'unavailable'     => __('Réservation temporairement indisponible.', 'guestflow-booking'),
                 'genericError'    => __('Une erreur est survenue. Réessayez plus tard.', 'guestflow-booking'),
+                'pageExpired'     => __('La page a expiré. Rechargez-la, votre saisie est conservée.', 'guestflow-booking'),
                 'noAvailability'  => __('Aucune disponibilité sur cette période.', 'guestflow-booking'),
                 'blocked'         => __('Indisponible', 'guestflow-booking'),
                 'available'       => __('Disponible', 'guestflow-booking'),
@@ -241,7 +248,13 @@ final class GF_Blocks
                 'minNightsExtend' => __('Cliquez une date plus tard pour allonger le séjour.', 'guestflow-booking'),
                 'clearDates'      => __('Effacer les dates', 'guestflow-booking'),
                 'clearDatesShort' => __('Effacer', 'guestflow-booking'),
-                'travelers'       => __('Voyageurs', 'guestflow-booking'),
+                // specs/site/booking-drawer-friction.md rule 23 — the folded travellers line (« 2 adultes · 0 enfant »).
+                'adultOne'        => __('adulte', 'guestflow-booking'),
+                'adultMany'       => __('adultes', 'guestflow-booking'),
+                'childOne'        => __('enfant', 'guestflow-booking'),
+                'childMany'       => __('enfants', 'guestflow-booking'),
+                'babyOne'         => __('bébé', 'guestflow-booking'),
+                'babyMany'        => __('bébés', 'guestflow-booking'),
                 'guestsUnit'      => __('voyageurs', 'guestflow-booking'),
                 'babiesUnit'      => __('bébés', 'guestflow-booking'),
                 'supplements'     => __('Options & suppléments', 'guestflow-booking'),
@@ -472,6 +485,9 @@ final class GF_Blocks
                 'sbDurationVoucher' => __('%s comprise dans le bon', 'guestflow-booking'),
                 'sbPeople'        => __('Personnes', 'guestflow-booking'),
                 'sbPeopleHint'    => __('Pour préparer la séance · %s au plus', 'guestflow-booking'),
+                // specs/resources/per-person-equipment.md rule 35 read by the bath: what the price covers and what each further person costs.
+                'sbPeopleExtra'   => __('%s personnes comprises, %s par personne en plus', 'guestflow-booking'),
+                'sbPeopleExtraOne' => __('%s personne comprise, %s par personne en plus', 'guestflow-booking'),
                 'sbPeopleShort'   => __('%s pers.', 'guestflow-booking'),
                 'sbPeopleLocked'  => __('Fixé par le bon : %s personnes', 'guestflow-booking'),
                 'sbDate'          => __('Date', 'guestflow-booking'),
@@ -503,7 +519,6 @@ final class GF_Blocks
                 'sbToPay'         => __('À payer', 'guestflow-booking'),
                 'sbNothing'       => __('Rien à payer', 'guestflow-booking'),
                 'sbPickSlot'      => __('Choisir un créneau', 'guestflow-booking'),
-                'sbPickSlotBar'   => __('Choisissez un créneau', 'guestflow-booking'),
                 'sbBooked'        => __('Séance réservée', 'guestflow-booking'),
                 'sbBookedLine'    => __('%s · %s – %s', 'guestflow-booking'),
                 'sbBookedMail'    => __('Un e-mail de confirmation vous est envoyé, avec les conditions et l’accès.', 'guestflow-booking'),

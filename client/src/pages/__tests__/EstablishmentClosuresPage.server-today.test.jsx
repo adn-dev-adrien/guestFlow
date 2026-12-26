@@ -2,7 +2,7 @@
 // #938, F8) — the closure dialog judges the window from the server's day (`GET /api/today`), not the device's.
 import React from 'react';
 import { vi } from 'vitest';
-import { render, screen, within, waitFor, fireEvent, act } from '@testing-library/react';
+import { render, screen, within, waitFor, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import DialogProvider from '../../components/DialogProvider';
 
@@ -47,9 +47,7 @@ test('a start inside the device\'s window but before the server\'s is refused un
   fireEvent.click(await screen.findByText('Travaux'));
   const dialog = await screen.findByRole('dialog');
   expect(within(dialog).queryByText(TOO_OLD)).toBeNull();
-  const day = within(within(dialog).getByRole('group', { name: 'Premier jour fermé' })).getByRole('spinbutton', { name: 'Jour' });
-  act(() => day.focus());
-  fireEvent.keyDown(day, { key: 'ArrowUp' });
+  fireEvent.change(within(dialog).getByLabelText('Premier jour fermé'), { target: { value: addIsoDays(S, 41) } });
   expect(await within(dialog).findByText(TOO_OLD)).toBeInTheDocument();
-  expect(within(dialog).getByRole('button', { name: 'Enregistrer', hidden: true })).toBeDisabled();
+  expect(within(dialog).getByRole('button', { name: 'Enregistrer' })).toBeDisabled();
 });

@@ -21,6 +21,7 @@ import React, { forwardRef, useEffect, useImperativeHandle, useMemo, useState } 
 import { Box, Button, Card, CardContent, FormControlLabel, Stack, Switch, TextField, Typography } from '@mui/material';
 import { api } from './coreApi';
 import { displayDate } from '../../utils/formatters';
+import { localIsoToday } from '../../utils/isoDay';
 
 // The pass summary the server returns: { skipped } or { read, applied, needs_rent, proposed, pending, error, ignored }.
 function describePass(r) {
@@ -32,6 +33,18 @@ function describePass(r) {
   if (r.pending) parts.push(`${r.pending} en attente de la fiche iCal`);
   if (r.error) parts.push(`${r.error} à vérifier`);
   return `${parts.join(', ')}.`;
+}
+
+// What the card says of the last pass: why it read nothing, else when it read (local day and hour).
+function lastReadLine(mailbox) {
+  if (!mailbox) return '';
+  if (mailbox.lastOutcome) {
+    const why = mailbox.lastOutcome.replace(/\.$/, '');
+    return `Aucune relève : ${why.charAt(0).toLowerCase()}${why.slice(1)}.`;
+  }
+  if (!mailbox.lastRunAt) return '';
+  const at = new Date(mailbox.lastRunAt);
+  return `Dernière relève le ${displayDate(localIsoToday(at))} à ${at.toTimeString().slice(0, 5)}.`;
 }
 
 function MailIntakeSettings({ plugin, title, intro, mappingKey, getMailbox, testMailbox, runPass, renderMapping, onDirtyChange }, ref) {
@@ -90,7 +103,7 @@ function MailIntakeSettings({ plugin, title, intro, mappingKey, getMailbox, test
           <Box>
             {title && <Typography variant="sectionHeader">{title}</Typography>}
             <Typography variant="body2" color="text.secondary" sx={{ mt: title ? 0.5 : 0 }}>
-              {intro} Boîte lue : {mailbox ? `${mailbox.user || '—'}` : '…'} (celle de l’envoi des e-mails), en lecture seule.
+              {intro}{mailbox && !mailbox.hasPassword ? '' : ` Boîte lue : ${mailbox ? mailbox.user || '—' : '…'} (celle de l’envoi des e-mails), en lecture seule.`}
             </Typography>
           </Box>
 
@@ -147,8 +160,8 @@ function MailIntakeSettings({ plugin, title, intro, mappingKey, getMailbox, test
             <Button variant="outlined" sx={{ minHeight: 44 }} onClick={() => act('Relève', runPass, describePass)}>
               Relever maintenant
             </Button>
-            <Typography variant="body2" color="text.secondary" sx={{ flex: 1 }}>
-              {status || (mailbox && mailbox.lastRunAt ? `Dernière relève le ${displayDate(mailbox.lastRunAt.slice(0, 10))} à ${new Date(mailbox.lastRunAt).toTimeString().slice(0, 5)}.` : '')}
+            <Typography variant="body2" color={!status && mailbox && mailbox.lastOutcome ? 'warning.main' : 'text.secondary'} sx={{ flex: 1 }}>
+              {status || lastReadLine(mailbox)}
             </Typography>
           </Stack>
         </Stack>

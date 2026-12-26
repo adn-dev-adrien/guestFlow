@@ -293,7 +293,7 @@ CREATE TABLE IF NOT EXISTS platforms (
     hasVatOnCommission INTEGER NOT NULL DEFAULT 0
   , commissionPercent REAL NOT NULL DEFAULT 0, color TEXT,
     collectsTouristTax INTEGER NOT NULL DEFAULT 1,
-    touristTaxRemittedByPlatform INTEGER NOT NULL DEFAULT 1, platformTakesDeposit INTEGER NOT NULL DEFAULT 0, payoutDueDays INTEGER NOT NULL DEFAULT 10, commissionVatRegime TEXT NOT NULL DEFAULT 'no_vat', countsAsDirect INTEGER NOT NULL DEFAULT 0, forbidsGuestChores INTEGER NOT NULL DEFAULT 0, relaysGuestEmail INTEGER NOT NULL DEFAULT 0, reviewWhereFr TEXT, reviewWhereEn TEXT);
+    touristTaxRemittedByPlatform INTEGER NOT NULL DEFAULT 1, platformTakesDeposit INTEGER NOT NULL DEFAULT 0, payoutDueDays INTEGER NOT NULL DEFAULT 10, commissionVatRegime TEXT NOT NULL DEFAULT 'no_vat', countsAsDirect INTEGER NOT NULL DEFAULT 0, forbidsGuestChores INTEGER NOT NULL DEFAULT 0, babyBedFree INTEGER NOT NULL DEFAULT 0, relaysGuestEmail INTEGER NOT NULL DEFAULT 0, reviewWhereFr TEXT, reviewWhereEn TEXT);
 
 CREATE TABLE IF NOT EXISTS pricing_rules (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -443,7 +443,7 @@ CREATE TABLE IF NOT EXISTS "reservation_options" (
     unitPrice REAL NOT NULL DEFAULT 0,
     billedUnits REAL NOT NULL DEFAULT 0,
     priceType TEXT NOT NULL DEFAULT 'per_stay',
-    totalPrice REAL DEFAULT 0, offered INTEGER NOT NULL DEFAULT 0, inComplement INTEGER NOT NULL DEFAULT 0, acompteContribTtc REAL DEFAULT NULL, soldeContribTtc REAL DEFAULT NULL, cardOccurrences TEXT, cardPersons REAL, sasArrivalOrigin INTEGER NOT NULL DEFAULT 0, sasSessionUnits INTEGER, cardNights REAL, propertyId INTEGER, stayWide INTEGER NOT NULL DEFAULT 0, countFollowsParty INTEGER NOT NULL DEFAULT 0, lineId INTEGER, source TEXT NOT NULL DEFAULT 'fiche', collectAt TEXT, collectAtDefault TEXT, soldAt TEXT, settlementRef TEXT, discountCents INTEGER NOT NULL DEFAULT 0, stayDiscountShareCents INTEGER NOT NULL DEFAULT 0, allowanceUsed TEXT, orderRef TEXT, vatRate REAL, vatClass TEXT, fulfilmentRef TEXT, articleRef TEXT, family TEXT, label TEXT, components TEXT, addedOnReopen INTEGER NOT NULL DEFAULT 0,
+    totalPrice REAL DEFAULT 0, offered INTEGER NOT NULL DEFAULT 0, inComplement INTEGER NOT NULL DEFAULT 0, acompteContribTtc REAL DEFAULT NULL, soldeContribTtc REAL DEFAULT NULL, cardOccurrences TEXT, cardPersons REAL, sasArrivalOrigin INTEGER NOT NULL DEFAULT 0, sasSessionUnits INTEGER, cardNights REAL, propertyId INTEGER, stayWide INTEGER NOT NULL DEFAULT 0, countFollowsParty INTEGER NOT NULL DEFAULT 0, lineId INTEGER, source TEXT NOT NULL DEFAULT 'fiche', collectAt TEXT, collectAtDefault TEXT, soldAt TEXT, settlementRef TEXT, discountCents INTEGER NOT NULL DEFAULT 0, stayDiscountShareCents INTEGER NOT NULL DEFAULT 0, allowanceUsed TEXT, orderRef TEXT, vatRate REAL, vatClass TEXT, fulfilmentRef TEXT, articleRef TEXT, family TEXT, label TEXT, components TEXT, addedOnReopen INTEGER NOT NULL DEFAULT 0, insurancePremiumCents INTEGER, insuranceMarginVatRate REAL,
     FOREIGN KEY (reservationId) REFERENCES reservations(id) ON DELETE CASCADE,
     FOREIGN KEY (optionId) REFERENCES options(id) ON DELETE CASCADE
   );

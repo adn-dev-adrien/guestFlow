@@ -7,7 +7,7 @@ import { navigateBackWithFrom } from '../../utils/navigation';
 import { stayDiscountFieldsOf } from '../../utils/ficheQuoteBody';
 import { formatCurrency } from '../../utils/formatters';
 import { stayDatesMessage } from '../../utils/stayDates';
-import { SAVE_BLOCKED_REASON, STAY_COMPOSITION_REFUSALS, formatDate } from './reservationPageHelpers';
+import { SAVE_BLOCKED_REASON, STAY_COMPOSITION_REFUSALS, backUrlWithFocus } from './reservationPageHelpers';
 
 // Saving, deleting and cancelling the reservation, and the leave guard.
 export function useFicheSave(ctx) {
@@ -32,21 +32,12 @@ export function useFicheSave(ctx) {
 
   // Complement-request spec rule 7 — the operator's answer to « where does the raise go », sent with the second save only.
   const balanceRaiseChoiceRef = useRef(null);
-  const todayStr = formatDate(new Date().getFullYear(), new Date().getMonth(), new Date().getDate());
+  const todayStr = windowToday;
 
-  const buildBackUrlWithReservationFocus = useCallback(() => {
-    if (!from) return from;
-    const [basePath, rawQuery = ''] = from.split('?');
-    const params = new URLSearchParams(rawQuery);
-    if (basePath !== '/planning' || params.get('vue') !== 'occupation') return from;
-
-    if (selectedProp) params.set('logement', String(selectedProp));
-    if (form.startDate) params.set('focusStartDate', form.startDate);
-    if (form.endDate) params.set('focusEndDate', form.endDate);
-
-    const query = params.toString();
-    return query ? `${basePath}?${query}` : basePath;
-  }, [from, selectedProp, form.startDate, form.endDate]);
+  const buildBackUrlWithReservationFocus = useCallback(
+    () => backUrlWithFocus(from, selectedProp, form.startDate, form.endDate),
+    [from, selectedProp, form.startDate, form.endDate],
+  );
 
   // Re-read the money the server owns after a note was settled / cancelled. Only the finance fields
   // are patched: the rest of the form is the operator's (possibly dirty) draft and must not move.
@@ -581,7 +572,7 @@ export function useFicheSave(ctx) {
       // specs/guest-app/guest-bath-session-move.md rule 8 — a bath that heats or is lit is not moved without a word: confirmed, the same save goes again.
       if (err?.code === 'SESSION_MOVE_LOCKED' && !heatingMoveConfirmedRef.current) {
         const proceed = await confirm({
-          title: 'Le bain est déjà en chauffe',
+          title: 'La séance est déjà en chauffe',
           message: 'Le déplacer quand même ?',
           confirmLabel: 'Déplacer quand même',
           cancelLabel: 'Annuler',

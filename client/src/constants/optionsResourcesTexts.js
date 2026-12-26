@@ -56,7 +56,7 @@ export const TEXTS = {
   emptyOptionsMessage: 'Petit-déjeuner, ménage, boissons…',
   emptyOptionsAction: 'Ajouter une option',
   emptyResourcesTitle: 'Aucune ressource',
-  emptyResourcesMessage: 'Lit bébé, bain nordique, vélos…',
+  emptyResourcesMessage: 'Lit bébé, sauna, vélos…',
   emptyResourcesAction: 'Ajouter une ressource',
   archived: 'Archivées',
   restore: 'Restaurer',

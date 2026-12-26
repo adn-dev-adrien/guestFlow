@@ -28,6 +28,7 @@ const { stayTimesRefused } = sdk.coreModule('blockedDates');
 const { buildEngineQuote, clampBabyBeds, checkOptionApplicability, checkResourceApplicability } = require('./publicQuoteController');
 const { stayRuleBreach, hasUnpricedNights } = require('../publicProjections');
 const optionsModel = sdk.coreModule('optionsModel');
+const { dropInsuranceFromArrivalDay } = require('../publicSelectableOptions');
 const { engineOptionLine } = sdk.coreModule('siteOptionLines');
 // The engine's lines of the visitor's option lines: the count of the bath linen and the bathrobe rides along (specs/linen/bathrobe-stay-option.md rules 6-7).
 const siteLines = (propertyId, lines) => {
@@ -78,12 +79,9 @@ function findOpenSameStay(email, { propertyId, startDate, endDate }) {
                               AND NOT (COALESCE(p.origin, '') = 'site-quote-mail' AND p.status <> 'paid')) THEN 1 ELSE 0 END AS hasLinks
       FROM read_reservations r
       JOIN read_clients c ON c.id = r.clientId
-     WHERE r.kind = 'devis' AND r.requestOrigin = 'public'
+     WHERE ${publicPromo.OPEN_QUOTE_SQL}
        AND lower(trim(c.email)) = ?
        AND r.propertyId = ? AND r.startDate = ? AND r.endDate = ?
-       AND COALESCE(r.devisStatus, 'draft') IN ('draft', 'sent', 'accepted')
-       AND r.convertedReservationId IS NULL
-       AND NOT EXISTS (SELECT 1 FROM read_payment_links p WHERE p.reservationId = r.id AND p.status = 'paid')
      ORDER BY r.id DESC
      LIMIT 1
   `).get(normalisedEmail(email), Number(propertyId), startDate, endDate) || null;
@@ -198,6 +196,7 @@ function create(req, res) {
   const terms = checkTermsAcceptance(body.termsVersion);
   if (terms.error) return failT(res, req, terms.status, terms.code, terms.messageKey, terms.details);
 
+  dropInsuranceFromArrivalDay(v.value, { optionsModel, todayIso: sdk.coreModule('reservationHelpers').getTodayIsoDate() });
   clampBabyBeds(v.value);
 
   const optErrors = checkOptionApplicability(v.value.propertyId, v.value.options);
@@ -273,14 +272,16 @@ function create(req, res) {
   // inside it would roll back the try the visitor's counter just took). The use itself is held inside it. A refused code refuses the request on the code only, nothing is created.
   const promoCode = publicPromo.read(body);
   const lang = langOf(req);
+  // Rule 9 — the holder of the open quote (its token) is not refused their own use of a code at its cap.
+  const sameStay = findOpenSameStay(g.value.email, v.value);
+  const ownRef = sameStay && sameStay.publicToken && tokensMatch(sameStay.publicToken, body.publicToken) ? `lodging:${sameStay.id}` : undefined;
   const promoJudged = publicPromo.judge({
-    code: promoCode, engineInput: v.value, buildEngineQuote, visitor, lang,
+    code: promoCode, engineInput: v.value, buildEngineQuote, visitor, lang, ref: ownRef,
   });
   if (promoCode && !promoJudged.stayDiscount) return refusePromo(res, promoJudged.answer || promoCodes.unavailable(lang));
   const fingerprint = requestFingerprint(v.value, message, prepaidInput, promoCode);
 
   // Rules 12-16 — the same stay as an open website quote updates that quote instead of creating one.
-  const sameStay = findOpenSameStay(g.value.email, v.value);
   if (sameStay) {
     return updateSameStay(req, res, {
       sameStay, value: v.value, guest: g.value, message, fingerprint, terms, visitor, prepaidInput, promoCode, promoJudged,

@@ -19,7 +19,7 @@ export function buildFicheSections(ctx) {
     exceedsDoubleBedsLimit, bedsCapacityMismatch, guestsCount, reservationBedCapacity, requiredRegularBeds,
     maxBabyBedsByRule, remainingBabyBeds, babyBedsOffered, handleSuggestBeds, firstEnabledBedLinenOptionId,
     bedLinenOptionEnabled, bedLinenForcedOptionIds, lockedIncludedOptionIds, quantityPersons, quantityNights,
-    toDisplayedQuantity, toBaseQuantity, getQuantityMultiplier, setOptionEnabled, setOptionQuantity,
+    toDisplayedQuantity, toBaseQuantity, setOptionEnabled, setOptionQuantity,
     setResourceEnabled, setResourceQuantity, addCustomOption, updateCustomOption, removeCustomOption,
     setOptionInComplement, setResourceInComplement, setAutoOptionInComplement, setOptionCardOccurrences,
     setOptionCardPersons, setOptionTypedCount, setOptionStayCount, setOptionFollowsParty, captureOptionsState,
@@ -80,7 +80,7 @@ export function buildFicheSections(ctx) {
     // locked ON so they cannot be removed from the booking.
     lockedIncludedOptionIds,
     // extras
-    quantityPersons, quantityNights, toDisplayedQuantity, toBaseQuantity, getQuantityMultiplier,
+    quantityPersons, quantityNights, toDisplayedQuantity, toBaseQuantity,
     setOptionEnabled, setOptionQuantity, setResourceEnabled, setResourceQuantity,
     addCustomOption, updateCustomOption, removeCustomOption,
     setOptionInComplement, setResourceInComplement, setAutoOptionInComplement,

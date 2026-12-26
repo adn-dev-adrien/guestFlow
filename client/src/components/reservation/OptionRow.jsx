@@ -447,7 +447,7 @@ export default function OptionRow({ opt }) {
                 value={stayCount}
                 onCommit={(v) => setOptionStayCount(opt.id, v)}
                 disabled={extrasLocked}
-                helperText={sessionsCount > 0 ? `+ ${sessionsCount} pour le bain` : undefined}
+                helperText={sessionsCount > 0 ? `+ ${sessionsCount} pour ${sessionsCount > 1 ? 'les séances' : 'la séance'}` : undefined}
                 alert={bathrobeAlert}
                 onApply={() => setOptionFollowsParty(opt.id)}
                 defaultValue={selected?.countDefault}

@@ -1,7 +1,8 @@
 /**
  * PlanningPropertyFilter — the property filter of the planning's bar, shared by « À faire » and « Occupation »
  * (specs/planning/planning-two-views.md rule 4): one button that names the choice (« Tous les logements » or the property)
- * and opens a menu of the choices. On a phone it shrinks to its icon; its accessible name stays the choice.
+ * and opens a menu of the choices. On a phone it shrinks to its icon while all the properties are kept, and shows the property's name (truncated) beside the icon
+ * once one is chosen, so a filtered list is never mistaken for the whole (rule 4, 2026-12-26); its accessible name stays the choice.
  *
  * Props:
  *   properties  [{ id, name }]            the choices after « Tous les logements »
@@ -27,14 +28,14 @@ export default function PlanningPropertyFilter({ properties, value, onChange }) 
   const aria = { 'aria-label': accessibleName, 'aria-haspopup': 'menu', 'aria-expanded': Boolean(anchor), 'aria-controls': anchor ? menuId : undefined };
   return (
     <>
-      {compact ? (
+      {compact && !current ? (
         <Tooltip title={accessibleName}>
           <IconButton {...aria} color={current ? 'primary' : 'default'} onClick={open} sx={{ width: 44, height: 44, border: '1px solid', borderColor: 'divider' }}>
             <HomeWorkOutlinedIcon />
           </IconButton>
         </Tooltip>
       ) : (
-        <Button {...aria} color="inherit" startIcon={<HomeWorkOutlinedIcon />} onClick={open} sx={{ minHeight: 44, maxWidth: 240, justifyContent: 'flex-start', '& .MuiButton-startIcon + *': { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }}>
+        <Button {...aria} color="inherit" startIcon={<HomeWorkOutlinedIcon />} onClick={open} sx={{ minHeight: 44, maxWidth: compact ? 168 : 240, justifyContent: 'flex-start', '& .MuiButton-startIcon + *': { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }}>
           <span>{label}</span>
         </Button>
       )}

@@ -53,7 +53,7 @@ text of each of these e-mails on « Modèles », like every other e-mail.
    - `mailKey` — the message's identity (`session-booking:<order ref>`, `gift-voucher-use:<use id>`,
      `gift-voucher:<voucher id>`, `gift-voucher-link:<order id>`), the same key the plugins log today.
    - `saleId` — the standalone sale the mail belongs to (A, B; F through its existing `saleRef`) → `saleRef`.
-   - `ficheUrl` / `clientLabel` / `placeLabel` — where the row leads, whose it is and the words of « where » (« Passage du 12/12/2026 », « Bon n° 2026-014 », « Commande de bon »), as the plugin shapes them.
+   - `ficheUrl` / `clientLabel` / `placeLabel` — where the row leads, whose it is and the words of « where » (« Séance du 12/12/2026 », « Bon n° 2026-014 », « Commande de bon »), as the plugin shapes them.
      *(`placeLabel` added at implementation, 2026-11-30: the number of a voucher cannot be derived from a sale by the core.)*
 3. **Labels** are the template names (rule 16): A « Confirmation de séance » · B « Confirmation Mon bain » ·
    C and D « Bon cadeau » · E « Lien de paiement du bon » · F « Lien de paiement d'un passage ». Every
@@ -69,7 +69,7 @@ text of each of these e-mails on « Modèles », like every other e-mail.
 ### History page
 
 6. Out-of-stay rows are listed **with** stay rows, newest first, same columns. « Modèle » shows the
-   `label`; the caption under it shows `clientLabel · {where}`, where is the row's `placeLabel` (« Passage du 12/12/2026 »,
+   `label`; the caption under it shows `clientLabel · {where}`, where is the row's `placeLabel` (« Séance du 12/12/2026 »,
    « Bon n° 2026-014 » or « Commande de bon »; for the link of a visit, read from its sale) — a link to `ficheUrl` when there is one (E has no fiche
    until the order is paid: plain text).
 7. **Filters.** « Statut » applies to every row. « Modèle » lists every template, the five out-of-stay ones
@@ -248,7 +248,7 @@ already sent). `gift_vouchers.mailGaveUpAt` (`TEXT`, NULL) closes the retry of a
 ## 6. UI / UX
 
 See the interactive mock-up. « Historique des emails » keeps its `PageActionBar`, columns and filters:
-- An out-of-stay row: « Modèle » = label, caption « Marie Dupont · Passage du 12/12/2026 » (link) — no
+- An out-of-stay row: « Modèle » = label, caption « Marie Dupont · Séance du 12/12/2026 » (link) — no
   new column, no new chip.
 - « Renvoyer » → `ConfirmDialog` « Renvoyer « Confirmation de séance » à marie@… ? » [Annuler] [Renvoyer];
   refusal → error toast with the owner's sentence; disabled case → tooltip.

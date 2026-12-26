@@ -69,7 +69,7 @@ export const TAX_COLUMNS = {
 // specs/tourist-tax/tourist-tax-report-v2.md rules 56-58 — the per-logement sections and the redesigned bottom banner.
 export const TAX_PROPERTY = {
   declareError: 'Impossible de marquer ce logement déclaré.',
-  stays: (n) => `${n} séjour${n > 1 ? 's' : ''} à déclarer`,
+  stays: (n) => `${n} séjour${n > 1 ? 's' : ''}`,
   remaining: (amount) => `reste ${amount} à déclarer`,
   allDeclared: '✓ tout est déclaré',
   nothing: 'rien à déclarer sur cette période',

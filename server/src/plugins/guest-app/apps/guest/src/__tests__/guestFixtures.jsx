@@ -7,6 +7,7 @@ import App from '../App';
 
 export const ME_STAY = {
   mode: 'stay',
+  appName: 'Domaine Solio',
   lodging: { id: 1, name: 'La Granja', slug: 'la-granja' },
   language: 'fr',
   tiles: [

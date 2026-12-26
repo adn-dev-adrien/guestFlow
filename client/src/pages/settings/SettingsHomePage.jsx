@@ -3,7 +3,7 @@
  * 24–27; UI/UX review 2026-10-18, proposal 20 and decision 12).
  *
  * The four groups of constants/settingsMenu.js, each page on one row with its state line computed by
- * the server (GET /api/settings/summary), and a search that understands the owner's words (wifi,
+ * the server (GET /api/settings/summary), and a search that understands the owner's words (caution,
  * iban, smtp, 2fa…). `/settings#<group>` — what a group of the sidebar opens — scrolls to that group
  * and marks it for a moment. The Plugins row is searched with the words its plugins bring, and a
  * word of one plugin opens that plugin's page (specs/plugins/plugins-list-detail.md rule 2).
@@ -27,8 +27,8 @@ import { matchSettingsRow } from '../../utils/settingsSearch';
 import { settingsApi } from '../../services/settingsApi';
 
 // Short enough for a 390 px phone (specs/settings/settings-rationalization.md rule 31).
-const SEARCH_PLACEHOLDER = 'Chercher : wifi, iban, smtp…';
-const SEARCH_HINT = 'Essayer : wifi, iban, smtp, 2fa, caution.';
+const SEARCH_PLACEHOLDER = 'Chercher : iban, smtp, 2fa…';
+const SEARCH_HINT = 'Essayer : iban, smtp, 2fa, caution.';
 
 export default function SettingsHomePage() {
   const { user } = useAuth();
@@ -78,7 +78,7 @@ export default function SettingsHomePage() {
   return (
     <Box>
       <PageActionBar title="Paramètres" />
-      <Box sx={{ maxWidth: 1080, mx: 'auto', p: { xs: 1.5, sm: 3 } }}>
+      <Box sx={{ maxWidth: 1240, mx: 'auto', p: { xs: 1.5, sm: 3 } }}>
         <TextField
           type="search"
           fullWidth

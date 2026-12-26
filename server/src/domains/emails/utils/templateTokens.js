@@ -114,6 +114,7 @@ const VARIABLES = Object.freeze([
   { name: 'appUrl', label: 'Lien de l’application', in: ['app-link'], templates: ['guest_app_link'] },
   { name: 'appOccasion', label: 'Séjour ou séance concerné(e), avec ses dates', in: ['app-link'], templates: ['guest_app_link'] },
   { name: 'paymentLink', label: 'Lien de paiement', in: ['payment', 'quote', 'outside'], templates: ['voucher_payment_link', 'visit_payment_request'] },
+  { name: 'linkValidity', label: 'Durée de validité du lien', in: ['outside'], templates: ['voucher_payment_link'] },
   { name: 'paymentLinkValidUntil', label: 'Fin de validité du lien', in: ['payment', 'quote', 'outside'], templates: ['visit_payment_request'] },
   { name: 'paymentLinkAmount', label: 'Montant du lien', in: ['quote'] },
   { name: 'fullPaymentLink', label: 'Lien « Payer la totalité »', in: ['quote'] },
@@ -189,8 +190,9 @@ const VARIABLES = Object.freeze([
   { name: 'sessionStartLabel', label: 'Heure de début', in: ['outside'], templates: ['session_booking_confirmation', 'voucher_use_confirmation', 'session_cancellation_notice', 'session_payment_request'] },
   { name: 'sessionEndLabel', label: 'Heure de fin', in: ['outside'], templates: ['session_booking_confirmation', 'voucher_use_confirmation', 'session_cancellation_notice', 'session_payment_request'] },
   { name: 'sessionProvided', label: 'Ce qui est compris', in: ['outside'], templates: ['session_booking_confirmation', 'voucher_use_confirmation'] },
+  { name: 'sessionResourceText', label: 'Phrase de l’activité une fois réservée', in: ['outside'], templates: ['session_booking_confirmation', 'voucher_use_confirmation'] },
   { name: 'sessionPaid', label: 'Montant réglé en ligne', in: ['outside'], templates: ['session_booking_confirmation'] },
-  { name: 'sessionAppUrl', label: 'Lien Mon bain', in: ['outside'], templates: ['session_booking_confirmation', 'voucher_use_confirmation'] },
+  { name: 'sessionAppUrl', label: 'Lien de l’application de la séance', in: ['outside'], templates: ['session_booking_confirmation', 'voucher_use_confirmation'] },
   { name: 'routeUrl', label: 'Lien d’itinéraire', in: ['outside'], templates: ['session_booking_confirmation', 'voucher_use_confirmation'] },
   { name: 'sessionDate', label: 'Date de la séance', in: ['outside'], templates: ['session_booking_confirmation', 'voucher_use_confirmation'] },
   { name: 'sessionWhen', label: 'Jour et heures de la séance', in: ['outside'], templates: ['session_booking_confirmation', 'voucher_use_confirmation'] },
@@ -218,6 +220,8 @@ const FLAGS = Object.freeze([
   { name: 'hasReservationNumber', label: 'Si n° de réservation', in: STAY },
   { name: 'hasCgvUrl', label: 'Si CGV publiées', in: ['confirmation', 'payment', 'outside'], templates: ['session_booking_confirmation', 'voucher_use_confirmation'] },
   { name: 'hasCompanyPhone', label: 'Si téléphone de l’entreprise', in: null },
+  { name: 'appHasGate', label: 'Si le portail est dans l’application', in: ['app-link'], templates: ['guest_app_link'] },
+  { name: 'appHasShop', label: 'Si la boutique est dans l’application', in: ['app-link'], templates: ['guest_app_link'] },
   { name: 'hasRetainedDeposit', label: 'Si somme conservée', in: ['payment', 'cancellation'] },
   { name: 'hasPaymentLink', label: 'Si lien de paiement', in: ['payment', 'quote', 'outside'], templates: ['visit_payment_request'] },
   { name: 'hasPaymentLinkValidUntil', label: 'Si fin de validité du lien', in: ['payment', 'quote', 'outside'], templates: ['visit_payment_request'] },
@@ -277,13 +281,14 @@ const FLAGS = Object.freeze([
   // specs/emails/session-confirmation-warm-and-calendar.md rule 5 — the facts of the warm confirmation, one variable each, computed by the plugin.
   { name: 'hasClientFirstName', label: 'Si prénom connu', in: ['outside'], templates: ['session_booking_confirmation', 'voucher_use_confirmation', 'session_cancellation_notice'] },
   { name: 'hasSessionProvided', label: 'Si la séance comprend des articles', in: ['outside'], templates: ['session_booking_confirmation', 'voucher_use_confirmation'] },
+  { name: 'hasSessionResourceText', label: 'Si l’activité a sa phrase une fois réservée', in: ['outside'], templates: ['session_booking_confirmation', 'voucher_use_confirmation'] },
   { name: 'bringsTowel', label: 'Si le visiteur apporte sa serviette', in: ['outside'], templates: ['session_booking_confirmation', 'voucher_use_confirmation'] },
   { name: 'providedBoth', label: 'Si peignoirs et serviettes fournis', in: ['outside'], templates: ['session_booking_confirmation', 'voucher_use_confirmation'] },
   { name: 'providedRobesOnly', label: 'Si peignoirs seuls fournis', in: ['outside'], templates: ['session_booking_confirmation', 'voucher_use_confirmation'] },
   { name: 'providedNone', label: 'Si ni peignoirs ni serviettes fournis', in: ['outside'], templates: ['session_booking_confirmation', 'voucher_use_confirmation'] },
   { name: 'providedTowelsOnly', label: 'Si serviettes seules fournies', in: ['outside'], templates: ['session_booking_confirmation', 'voucher_use_confirmation'] },
   { name: 'hasSessionPaid', label: 'Si la séance a été réglée en ligne', in: ['outside'], templates: ['session_booking_confirmation'] },
-  { name: 'hasSessionApp', label: 'Si Mon bain est proposé', in: ['outside'], templates: ['session_booking_confirmation', 'voucher_use_confirmation'] },
+  { name: 'hasSessionApp', label: 'Si l’application de la séance est proposée', in: ['outside'], templates: ['session_booking_confirmation', 'voucher_use_confirmation'] },
   { name: 'hasRouteUrl', label: 'Si itinéraire connu', in: ['outside'], templates: ['session_booking_confirmation', 'voucher_use_confirmation'] },
   { name: 'hasVoucherParties', label: 'Si « Pour… de la part de… »', in: ['outside'], templates: ['voucher_receipt'] },
   { name: 'hasVoucherMessage', label: 'Si message', in: ['outside'], templates: ['voucher_receipt'] },
@@ -298,6 +303,7 @@ const STAY_TOKEN_LABELS = Object.freeze({
   propertyName: 'Logement', PropertyWith: 'Logement avec article (majuscule)', propertyWith: 'Logement avec article',
   list: 'Liste', date: 'Date', amount: 'Montant', link: 'Lien', platform: 'Plateforme', slots: 'Créneaux',
   address: 'Adresse', mapUrl: 'Lien carte', access: 'Accès', code: 'Code',
+  stayAppUrl: 'Lien Mon séjour', stayAppRouteUrl: 'Lien Mon séjour vers l’itinéraire',
 });
 
 // specs/emails/guest-email-texts-made-simple.md rule 11, reading of 2026-11-05 — own keys only: `constructor` or `__proto__`
@@ -366,7 +372,7 @@ const outsideScope = (entry, stableKey) => OUTSIDE_HOUSE.includes(entry.name)
 // specs/guest-app/guest-app-link-email.md rule 2 — « Lien de l'application » leaves from a stay AND from a bath session, so it reads only what both sends supply: the guest's first name,
 // the link, what it is for, the house's name and the house's contact (OUTSIDE_HOUSE). Chips and validator alike; every other name renders empty on one of the two sides.
 const SHARED_LINK_TEMPLATES = Object.freeze({
-  guest_app_link: ['clientFirstName', 'companyName', 'appUrl', 'appOccasion', ...OUTSIDE_HOUSE],
+  guest_app_link: ['clientFirstName', 'companyName', 'appUrl', 'appOccasion', 'appHasGate', 'appHasShop', ...OUTSIDE_HOUSE],
 });
 const inSharedLink = (entry, stableKey) => SHARED_LINK_TEMPLATES[stableKey].includes(entry.name);
 

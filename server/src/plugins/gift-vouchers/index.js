@@ -204,7 +204,7 @@ function buildGiftVouchersApi({
     offerService, terms, available: onlineSaleAvailable, brand: companyName, respond, orders, vouchers, proof, pepper, ipOf, payments, siteOrigin,
     decrypt, documents, campaigns, siteVisual: createSiteVisual({ campaigns, visuals, filesDir }),
     cardBack: createCardBack({
-      company, linkBase, baseContents: offerService.baseContents, now,
+      company, linkBase, baseContents: offerService.baseContents, now, closingLine: () => String(settingsStore().get('backClosingLine') || ''),
     }),
     pageUrl, now,
   });
@@ -283,6 +283,7 @@ function register(ctx) {
       email: String(stored.companyEmail || '').trim(),
       website: siteOrigin(),
       logo: await logoOf(stored.companyLogoPath, sdk.coreModule('instancePaths').uploadsDir()),
+      closingLine: String(ctx.settings.get('backClosingLine') || ''),
     };
   };
 
@@ -384,7 +385,7 @@ function register(ctx) {
   ctx.paymentBasket({
     source: USE_SOURCE,
     paid: (event) => api().useService.paid(event),
-    labels: { refundOne: 'Séance de bain à rembourser', refundMany: 'Séances de bain à rembourser' },
+    labels: { refundOne: 'Séance à rembourser', refundMany: 'Séances à rembourser' },
   });
   // Rules 43-44 — each voucher sold is a sale of the books, HT + VAT at its frozen rate.
   ctx.standaloneSales((window) => (tableHasRows(ctx.db) ? api().salesBetween(window) : []));

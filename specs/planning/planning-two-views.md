@@ -85,6 +85,21 @@ One « Planning » entry: « À faire » shows the day's work in one consistent,
     component: three drawings become one. What they list is unchanged, and so is what a click does: on those two
     screens a click on the line opens the fiche (the line does not fold there; the home's reception line, which has no
     fiche, folds). Only the planning folds the detail (rule 10).
+16. (2026-12-25, loop) « Retour » from a fiche opened in « Occupation · Tous les logements » comes back on « Tous »: the back
+    address keeps the `logement` of the screen left, and sets one only when that address already had one
+    (`client/src/pages/__tests__/reservationPageHelpers.back-url.test.js`, rule 4).
+17. (2026-12-25, loop) `?date=` that is not a real day (`2027-02-31`) is ignored like any invalid date: the day is checked by a round trip, not by `Date` parsing.
+18. (2026-12-26, loop dec3, planning-8) A closure seen in « Occupation » opens: its bar (« Tous »), the « Tout fermé » label of a week, its phone row, its ribbon and every closed day cell of a logement grid (the closed half of a start or
+    reopening day included; the phone agenda's closure rows too) are buttons (`onClosureClick`) that go to `/parametres/vacances-fermetures/fermetures?ouvrir=<id>`, back address kept; the section opens that closure's
+    dialog once its list is read and drops `ouvrir` from the address, an unknown id opens nothing. « Occupation » is the administrator's view, so no extra gate; the
+    dashboard's calendar passes no handler and stays inert. Amends calendar-property-parity rule 11 (« never opens a fiche »: a closure opens its closure, never a fiche). Tests:
+    `CumulativeMonthCalendar.closure-open.test.jsx`, `CalendarDayCell.closure-open.test.jsx`, `EstablishmentClosuresPage.open-from-planning.test.jsx`.
+19. (2026-12-26, loop dec3, planning-6) The two « Occupation » drawings are aligned lightly, the stay bars unchanged: one toolbar (« Aujourd'hui » and a folded
+    « Légende » on its right, `PlanningLegendToggle`; on a logement it holds « Ménage » and the plugins' dots), one day cell (paper, a hairline, a 2 px ring today, a past
+    free day not filled; on a closed day the dashed edges leave today's ring alone), « férié » and the plugins' zone dots in the day band of « Tous » as on a logement (the number sits top-left in both). Phone lists are unchanged.
+    Test: `CumulativeMonthCalendar.closure-open.test.jsx` (the grid), manual check at 390 / 900 / 1280 in Chromium and WebKit.
+20. (2026-12-26, loop dec3, planning-7) On a phone the property filter is the icon alone while « Tous » is chosen, and carries the property's name (truncated at 168 px)
+    beside the icon once one is kept; its accessible name is unchanged. Test: `PlanningPropertyFilter.phone-name.test.jsx`.
 
 **Edge cases:**
 - `?date=` far in the past or the future → that fortnight is loaded and shown; an invalid date is ignored.
@@ -118,7 +133,6 @@ No schema change. The calendar endpoints are untouched.
 | `components/` | `client/src/components/ReservationCard.jsx`, `client/src/components/DepartureMiniRow.jsx`, `client/src/components/OptionDayCard.jsx` | T | Rebuilt on `PlanningLine`; their own colours and sizes removed |
 | `components/` | `client/src/components/PlanningDayHeader.jsx` | T | Rule 11 |
 | `components/` | `client/src/components/DayEventTile.jsx`, `client/src/components/StayEventBody.jsx` | T | Rule 15 (home): `DayEventTile` takes `{kind, name, meta, time, done, badges, ticks, action, detail, onClick}` and draws a `PlanningLine`; `StayEventBody` renders its own tile |
-| `pages/` | `client/src/pages/ReservationsUpcomingPage.jsx` | T | Rule 15 |
 | `components/` | `client/src/components/CalendarDayCell.jsx`, `client/src/components/CalendarDayAgenda.jsx`, `client/src/components/CumulativeMonthCalendar.jsx` | T | Day link, visible note button |
 | `hooks/` | `client/src/hooks/usePlanningTimeline.js` | T | Loads the window of `?date=`; passes the property filter |
 | `constants/` | `client/src/constants/navMenu.js`, `client/src/constants/roles.js`, `client/src/constants/planningCopy.js` | T | « Calendrier » entry removed; the `calendar.menu` entries (« Ressources ») become top-level items after « Planning »; tab labels. `calendarMenu.js` is deleted |

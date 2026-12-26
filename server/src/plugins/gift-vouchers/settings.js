@@ -7,6 +7,9 @@
 
 const DEFAULT_LINK_BASE = 'bon-cadeau';
 const MAX_LINK_BASE = 40;
+// Rule 66 — the closing step of the back of a voucher and of a merchant card; neutral until the operator names the place.
+const DEFAULT_CLOSING_LINE = 'Savourez votre parenthèse';
+const MAX_CLOSING_LINE = 80;
 const SEGMENT = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
 function httpsUrlError(value) {
@@ -26,6 +29,11 @@ function linkBaseError(value) {
   return null;
 }
 
+function closingLineError(value) {
+  if (value === null || value === '') return null;
+  return typeof value === 'string' && value.length <= MAX_CLOSING_LINE ? null : `Phrase de fin : ${MAX_CLOSING_LINE} caractères au plus.`;
+}
+
 // week-weekend-and-print spec rule 16 — the catalogue option a cheaper slot gives away as « Boisson offerte »: `option:<id>`, or nothing (then the gap is only traced). Only an option the
 // drink line can give is accepted: the one the catalogue sells outside a stay, which is what the redemption reads (`useService.giftDrink`) — never a per-person or per-night one that would be
 // accepted here and silently never given.
@@ -41,10 +49,13 @@ function drinkRefError(value, catalogue = null) {
 const DECLARED = Object.freeze([
   { key: 'pageUrl', default: '', validate: httpsUrlError },
   { key: 'linkBase', default: DEFAULT_LINK_BASE, validate: linkBaseError },
+  { key: 'backClosingLine', default: DEFAULT_CLOSING_LINE, validate: closingLineError },
   { key: 'leftoverDrinkArticleRef', default: '', validate: (value) => drinkRefError(value) },
 ]);
 
 /** The declared settings with the drink judged against the live catalogue (`catalogue` is a getter: the plugin builds it on first use). */
 const declared = (catalogue) => DECLARED.map((entry) => (entry.key === 'leftoverDrinkArticleRef' ? { ...entry, validate: (value) => drinkRefError(value, catalogue) } : entry));
 
-module.exports = { DECLARED, declared, DEFAULT_LINK_BASE };
+module.exports = {
+  DECLARED, declared, DEFAULT_LINK_BASE, DEFAULT_CLOSING_LINE,
+};

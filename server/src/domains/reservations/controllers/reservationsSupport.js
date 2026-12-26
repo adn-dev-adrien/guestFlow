@@ -31,6 +31,7 @@ const { buildLedger } = require('../utils/reservationLedger');
 const decorateLedger = (...args) => paymentsPort.decorateLedger(...args);
 const { isDirectChannel } = require('../../catalogue/utils/platformNameFormat');
 const { buildStoredSummary } = require('../utils/storedSummary');
+const { touristTaxFigureOfStoredReservation } = require('../utils/storedReservationQuote');
 const { parseNotes: parseMidStayNotes } = require('../../pricing/utils/midStayExtras');
 const { roundMoneyOrZero: round2 } = require('../../../shared/money');
 const { isGeneralDepositOff } = require('../../settings/utils/directPaymentPolicy');
@@ -45,7 +46,7 @@ const withBankDays = (settlements) => (settlements.some((x) => (x.tenders || [])
 // input; answers 422 and returns false when the payload adds the insurance.
 function gateInsurance(res, engineInput, bookingId) {
   const gate = insuranceOffer.gateSelection({
-    db, bookingId, selectedOptions: engineInput.selectedOptions, lockedOptionLines: engineInput.lockedOptionLines,
+    db, bookingId, selectedOptions: engineInput.selectedOptions, lockedOptionLines: engineInput.lockedOptionLines, platform: engineInput.platform,
   });
   if (gate.error) {
     res.status(gate.error.status).json({ error: gate.error.error, code: gate.error.code });
@@ -408,6 +409,7 @@ function storedSummaryOf(row) {
   return buildStoredSummary({
     row,
     db,
+    touristTaxFigureOf: touristTaxFigureOfStoredReservation,
     vatRegime: vatRegimeModel.forRow(db, row),
     headline: storedHeadlineOf(row),
     refundsTotal,

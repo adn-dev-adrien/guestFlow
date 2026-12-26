@@ -22,7 +22,7 @@ const isDirectChannel = (platform) => sdk.coreModule('platformNameFormat').isDir
 
 const EMPTY_CFG = {
   environment: 'preprod', apiKey: '', productionApiBase: '', productId: '', productLabel: '',
-  ratePercent: null, rateCheckedAt: '', marginPoints: null, documentsUrl: '',
+  ratePercent: null, rateCheckedAt: '', marginPoints: null, marginVatRate: 20, documentsUrl: '',
 };
 
 const REFERENCE_AMOUNT = 1000;
@@ -62,6 +62,7 @@ function createMeetchController({
       meetchRatePercent: cfg.ratePercent,
       meetchRateCheckedAt: cfg.rateCheckedAt || null,
       marginPoints: cfg.marginPoints,
+      marginVatRate: cfg.marginVatRate,
       totalPercent: totalPercent(cfg.ratePercent, cfg.marginPoints),
       example: workedExample(cfg.ratePercent, cfg.marginPoints),
       documentsUrl: cfg.documentsUrl,
@@ -141,6 +142,12 @@ function createMeetchController({
           if (!validMargin(n) || round2(n) !== n) return invalid(res, 'marginPoints', 'Marge invalide (0 à 20 points, 2 décimales).');
           payload.marginPoints = n;
         }
+      }
+      if (body.marginVatRate !== undefined) {
+        const raw = body.marginVatRate;
+        const n = typeof raw === 'number' ? raw : (typeof raw === 'string' && raw.trim() !== '' ? Number(raw.trim().replace(',', '.')) : NaN);
+        if (!Number.isFinite(n) || n < 0 || n >= 100 || round2(n) !== n) return invalid(res, 'marginVatRate', 'Taux de TVA invalide (0 à 99,99 %).');
+        payload.marginVatRate = n;
       }
       const envName = payload.environment || cfg.environment;
       const base = payload.productionApiBase !== undefined ? payload.productionApiBase : cfg.productionApiBase;
@@ -249,7 +256,7 @@ function createMeetchController({
 
     /**
      * The fiche's `meetch` block (rule 22) — null when there is nothing to show: a platform stay, or no job.
-     * `warning` ∈ line_removed_active | amount_changed | dates_not_sent | null.
+     * `warning` ∈ line_removed_active | amount_changed | dates_not_sent | zero_amount | paid_not_subscribed | null.
      */
     buildFicheBlock(reservation) {
       if (!reservation || !isDirectChannel(reservation.platform)) return null;
@@ -257,17 +264,24 @@ function createMeetchController({
       const cfg = currentConfig();
       const job = model.getByReservationId(reservation.id, cfg.environment);
       const line = db.prepare(`
-        SELECT ro.totalPrice, ro.offered FROM read_reservation_options ro
+        SELECT ro.totalPrice, ro.offered, ro.soldAt FROM read_reservation_options ro
         JOIN read_options o ON o.id = ro.optionId
         WHERE ro.reservationId = ? AND o.isCancellationInsurance = 1
       `).get(reservation.id);
       const hasInsuranceLine = Boolean(line);
       if (!job) {
-        if (!line || !connectionReady(cfg) || reservation.kind !== 'reservation' || isLocked(reservation)) return null;
+        if (!line || !connectionReady(cfg) || reservation.kind !== 'reservation') return null;
         const bare = {
           reference: null, premiumAmount: null, billedAmount: null, marginAmount: null, totalPercent: null,
           insuredAmount: null, currentInsuredAmount: null, lastError: null,
         };
+        // Paid but the stay has started: the pass never subscribes it (rule 14), the guest is not covered (rule 22).
+        if (isLocked(reservation)) {
+          const sold = Number(line.offered) || Number(line.totalPrice) > 0;
+          // Only a line sold while Meetch was live: a stay insured under Neat, or before Meetch was connected, has no policy to buy (rule 27).
+          const soldWhileLive = model.soldWhileLive(line.soldAt || reservation.createdAt);
+          return sold && soldWhileLive && model.isMoneyEngaged(reservation.id) ? { ...bare, status: 'not_subscribed', warning: 'paid_not_subscribed', caption: null } : null;
+        }
         if (!Number(line.offered) && !(Number(line.totalPrice) > 0)) {
           return { ...bare, status: 'not_subscribed', warning: 'zero_amount', caption: null };
         }

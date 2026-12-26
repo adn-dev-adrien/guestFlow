@@ -1,0 +1,7 @@
+- Le peignoir du bain n’est proposé que si le logement vend l’article, et une commande qui en demande sans qu’il soit vendu est refusée.
+- Le linge de toilette s’ouvre sur ce qu’il reste à servir au séjour ; « Déjà prévu pour tout le monde » quand il n’en reste plus.
+- Les lignes de commande, la note et les promesses sont lues dans la langue du client, peignoir compris.
+- L’heure offerte n’est plus annoncée à la fois « à programmer » et « déjà utilisée » ; « Offert » ne marque que les premières heures encore comprises.
+- Le choix des peignoirs tient sur une ligne à deux colonnes sur téléphone, sans être masqué par le bouton.
+- Un article épuisé à la commande est nommé et la ligne se ferme ; une photo qui ne charge pas laisse la place au fond habituel ; les jours passés ne sont plus proposés pour la livraison.
+- Studio : texte du module Mes commandes (« Ma note »), titre de l’écran sur téléphone, cartes de la boutique.

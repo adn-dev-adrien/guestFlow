@@ -482,7 +482,9 @@ function buildLedger({
 
   // ── Solde / Versement de la plateforme (rules 4, 15, 17-19, 24-26) ───────
   if (!planRows) {
-    const label = ota ? `Versement ${platformName}` : 'Solde';
+    // A devis offering its installments shows the plan beside this line: it is the single payment, not a second « Solde ».
+    const singlePayment = isDevis && quote && quote.paymentOffer && Array.isArray(quote.paymentOffer.installments);
+    const label = ota ? `Versement ${platformName}` : singlePayment ? 'Paiement en une fois' : 'Solde';
     const shown = pickLink(links, 'balance');
     const link = linkDetail(shown, { stayYear, due: !paid.balance, canRequest, canWithdraw, providerLabel, settleContext });
     const detail = { warnings: [] };
@@ -999,7 +1001,10 @@ function decorateSplitRows(rows, { stay = null, settlements, canAct, stayYear, i
         paidDate: s.paidDate,
         // The row's state already says « Perçu le … · plusieurs moyens »: the first block is named for what it lists.
         label: i === 0 ? 'Moyens de paiement' : `Reste perçu le ${shortDate(s.paidDate, stayYear)}`,
-        lines: s.tenders.map((t) => ({
+        // One cheque, one row, nothing left over: the row's state already reads « Chèque n° … reçu le … » (reading of 2026-12-25).
+        lines: first.targetKind !== 'midStayNote' && list.length === 1 && s.tenders.length === 1 && isDatedCheque(s.tenders[0]) && !Number(s.tenders[0].internal) && !s.shortfallKind && dueCents === 0 && f.overpaidCents === 0
+          ? []
+          : s.tenders.map((t) => ({
           label: isDatedCheque(t)
             ? `${chequeSentence(t, s.paidDate, (d) => shortDate(d, stayYear))} · ${formatEuros(t.amountCents / 100)}`
             : `${lineLabel(t)} ${formatEuros(t.amountCents / 100)}`,

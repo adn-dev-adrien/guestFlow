@@ -741,7 +741,7 @@ is pushed every order.
     **Amended 2026-11-10 (Adrien, second message):** the day list the guest picks from holds **only the stay's days**
     (arrival day to departure day): a day that holds no time once presence, service hours and lead are combined (rule 77)
     is shown greyed with its reason (« Service fermé », « Complet ») and cannot be picked; a day before the arrival or
-    after the departure is never listed, not even greyed. The nordic bath follows the
+    after the departure is never listed, not even greyed (**amended 2026-12-25, rule 132(d): a day already past is no longer listed either**). The nordic bath follows the
     same presence bound with the bath's own hours (rules 78-80).
     > **Delivered by PR C** (pass 4, C26-C29, C31-C32): server `guest-app` 1.3.0 on `extraSale` / `saleDetail`; tests listed in §7 (`guest-order-*`, `guest-app-arrival-orders`, `guest-app-orders-from-j7`, …).
 70. **The J-7 e-mail gives the link and says what the guests can already do.** **Amended 2026-11-10 (Adrien, third
@@ -1052,7 +1052,7 @@ arrival.** Everything below is judged by the server; the apps render what it off
 102. **The bath slots follow the shop (fifth pass, 2026-11-10).** `GET /shop/resources/:id/slots` answers `open` beside its days; a
     shop that does not take orders answers `{ open: false, closedReason, days: [] }` (the shop's own sentence) and the slot picker draws
     that sentence, no day and no button; a crafted order for a session is refused before anything is priced (rule 94's refusal). *Test:*
-    `guest-app-sas-free-order`, guest app `SlotPickerPage.shop-closed`.
+    `guest-app-sas-free-order`, guest app `BathPlanPage.shop-door-closed`.
     > **Delivered by PR C** (pass 4, C26-C29, C31-C32): server `guest-app` 1.3.0 on `extraSale` / `saleDetail`; tests listed in §7 (`guest-order-*`, `guest-app-arrival-orders`, `guest-app-orders-from-j7`, …).
 103. **A 0 € order is an unpaid order for the SAS (fifth pass, 2026-11-10).** The free bath hour (`payment = 'none'`) reads « Offert »,
     never « À régler à l'arrivée » (nothing to settle: it adds nothing to « à percevoir »), is editable and removable like any unpaid
@@ -1224,6 +1224,45 @@ arrival.** Everything below is judged by the server; the apps render what it off
     so no wording is lost with the chip. A cancelled note stay order has no `onSiteLabel` (the bath order view still sends it; the timeline ignores it once cancelled) (its one « Annulée » is the chip, never also a green payment step): its timeline drops the payment step. The delivery time is likewise said once: the delivery chip is dropped on the detail, and the timeline's « En préparation » step carries `deliveryLabel` only when the order has no `promise` (a moved order); a standing order's `promise`, printed above the card, already says when and where;
     list rows keep the chip. _(Round 3, guest-app-stay-d1)_ The « Paiement par carte en attente » notice is gone from both order views (stay and « Mon bain »): the timeline step on the detail, the status chip in a row, say it. Tests: `OrderPage.said-once.test.jsx` (8), server `guest-app-order-view-onsite-label` (2), `guest-app-order-card` (notices empty while awaiting).
 
+120. **The stay app, as a guest of any establishment reads it** _(2026-12-25, loop December 3, guest-stay-1 to -7, genericity-2; makes rule 21's « on first load » true, extends rule 117)_.
+    (a) *The booklet is kept from the home.* As soon as the home knows the booklet index (the `booklet` module shown) it reads every page once per `lang:version`, at idle,
+    so the worker holds the arrival page and « En cas de pépin » whatever screen the guest opened; « Pratique » reads its list (`/places`) at idle the same way, so it opens offline
+    after a home-only visit. Nothing is read without the module or without network. (b) *Tablet portrait.* From 600 to 899 px a looped tile is at most 132 px wide, not a 330 px square.
+    (c) *The hero is read at the screen's size.* `GET /lodging` sends `heroSizes` (`{ 400, 800, 1600 }`, the copies next to the upload) beside `heroUrl`; `HeroHeader` and the Domotique
+    hero pass them to `Photo`. The « Ouverture de votre séjour » screen draws the CSS ground, not a photo; the default hero file stays the picture of a lodging with no photo of its own
+    (the worker still precaches it). Whether the host compresses the bundle is not decided here (production check). (d) *One word in English.* « Guide » everywhere (the tile too) and the
+    farewell's button reads « Ouvrir le livret » / « Open the guide ». (e) *A dead link has its own words.* A stay link that no longer opens (`/s/<token>`) reads « Ce lien n'est plus valable. »
+    and « Retrouvez votre séjour avec votre nom et votre numéro de réservation. » (the guest holds no code); the QR sentence stays for `/l/<code>` and `/a/<code>`; an `/a/<code>` is
+    sent in upper case. (f) *No lodging name on booklet cards* (the page's hero keeps it); a highlight or suggestion without a picture is drawn without thumbnail. (g) *The app names the
+    establishment the server names* (`/me.appName`: the Studio's name, else the company's): the farewell title, the native share text, « Mon bain »'s thanks (`ended.thanks`), the hero brand
+    and the opening screen (read from the install manifest) — no source of `apps/guest/src` holds a fixed establishment name (guard test). The install manifest's `description` lists the modules
+    some enabled lodging shows, `lang` is the request's language. Tests: `HomePage.booklet-warm.test.jsx` (3), `styles.tablet-tiles.test.js`, `HomePage.stay-details.test.jsx` (4),
+    `EntryPage.unknown-link.test.jsx` (4), `guest-app.no-establishment.test.js`, `guest-app-establishment-name.unit.test.js` (4).
+121. **Owner decisions of the December 2026 review on the stay app** _(Adrien, 2026-12-26, loop December 3 round 2, guest-stay-8, guest-shop-4, -7, -8; validated on the decisions page)_.
+    (a) *Contact in one tap.* While the lodging lists contacts (`/lodging.contacts`) and no `contacts` tile is on the home, a quiet « Nous contacter » button closes the home and opens the same « Urgences & contacts » sheet.
+    (b) *Compact booklet.* In the booklet index a page without a cover is a 56 px row (icon, title, chevron) in the same list, a page with a cover stays the photo card; a search result keeps its card (it carries the excerpt).
+    (c) *« Horaires non renseignés »* is the place rule 28 of `guest-app-local-amenities.md`. (d) *A card order waiting for its payment is found again.* The basket and the shop open with « Paiement en attente — Reprendre le paiement / Revenir au panier »
+    while `GET /orders` lists a non-arrival order `awaiting_payment` with its `paymentUrl` (the server sends the link only for the 30 minutes it lives); « Revenir au panier » is the order's abandon (rule 35) and gives its lines back to the basket. The basket stays emptied at the bank redirect.
+    (e) *The pay button sticks.* On the basket the button, with its hint, sits in a sticky block flush above the tab bar (`.cart-pay`; its sticky offset cancels the scroller's bottom padding, `--padb`, which the basket page shrinks to the tab bar's height); the terms hint is quiet until a tap without the box turns it red, the button stays open until then and sends nothing.
+    (f) *No unit for a per-stay article.* The shop and the Studio's article list send `priceUnitLabel: null` for a `per_stay` article (« 7,50 € », not « 7,50 € · au séjour »); « par personne », « par nuit », « par personne et par matin » stay.
+    Tests: `HomePage.contact-line.test.jsx` (3), `CartPage.pending-order.test.jsx` (4), `CartPage.terms.test.jsx`, `guest-app-shop.unit.test.js` (rule 24 unit).
+130. **The count offered is what the stay can still be served** _(2026-12-25, loop December 3, guest-shop-3; reads rules 55, 5-7 of `specs/linen/bathrobe-stay-option.md`)_. On the
+    bath linen (a per-person article), the shop's `count` is read from what the stay's own lines of the article already serve: the ceiling `max(1, party, lodging capacity)` less
+    the persons they serve (`cardPersons`, else the party). `count.default` is the party capped to what is left, `count.max` and the item's `maxQuantity` are what is left; at 0 the
+    item is unavailable with « Déjà prévu pour tout le monde » (« Already covered for everyone »), and an order or a quote of it answers the same unavailable line. The server
+    ceiling of rule 55 is unchanged. The check-in step's amend adds back the persons of the order's own line of the article to what is left (its line is already counted as served), so an order that fills the ceiling stays editable. Tests: `guest-shop-count-left.unit.test.js` (2), `guest-shop-count-left-sas.unit.test.js` (1).
+131. **The guest reads the article titles in their language everywhere** _(2026-12-25, loop December 3, guest-shop-5; reads rule 61)_. An order's lines (list, detail, confirmation,
+    « Mon bain » orders), its promises (« Bain nordique — … il sera chaud »), the paid card orders and the sales of « Ma note » read each article's title through the shop's
+    translation lookup (`translator(lang)`, the article id being on the line / its key); the stored French title stays the team's (the order's snapshot, the planning, the staff push).
+    The equipment of a bath session carries its own translated `equipmentLabel` on the quote's session, so the cart names it whatever the cart remembers of the article (an abandoned
+    order restored included). Tests: `guest-order-labels-lang.unit.test.js` (2), `CartPage.sold-out.test.jsx`.
+132. **Small things of the shop** _(2026-12-25, loop December 3, guest-shop-11; amends the day list of rules 69 and 77)_. (a) A photo that fails to load shows the surface's fallback ground,
+    never the browser's broken-image glyph (`Photo`). (b) An order refused `OUT_OF_STOCK` names the article in its sentence (« Cidre — Épuisé »); with nothing left the cart asks the quote again,
+    so the line reads gone (named, to remove) and the pay button closes. (c) A refused line with no count is labelled with the article alone, never « undefined × … ». (d) The delivery
+    picker's day chips start at today once the stay has begun (a day already past is no longer listed, not even greyed); before the arrival they start on the arrival day. (e) The Studio's
+    module text names the stay's tab « Ma note »; on a phone the Studio's top bar shows the open screen's title (the page bar leaves it to the top bar); the Boutique cards put their
+    badges under the title at 390 px. Tests: `Photo.error-fallback.test.jsx`, `CartPage.sold-out.test.jsx`, `guest-app-service-hours.unit.test.js` (picker days), `StudioShell.phone-title.test.jsx` (2).
+
 **Edge cases:**
 - Guest scans the La Granja poster while staying at L'Estiva → La Granja's visitor mode; their own stay opens
   from their stay link or the fallback lookup.
@@ -1353,7 +1392,7 @@ site's own Marcellus 400 and Karla variable woff2 in `server/src/plugins/guest-a
 |---|---|---|---|
 | `client/src/` | `server/src/plugins/guest-app/apps/guest/src/main.jsx`, `server/src/plugins/guest-app/apps/guest/src/App.jsx` | C | Mount, routes, the `.app` root (register tokens, `wide` / `desk` layout classes, `lang`), the service worker registration and its warm-up |
 | `client/src/` | `server/src/plugins/guest-app/apps/guest/src/theme.js`, `server/src/plugins/guest-app/apps/guest/src/styles.css` | C | Tokens (day / night) and the look |
-| `client/src/pages/` | `HomePage`, `BookletPages` (index + search + page, two panes from 900 px), `ShopPage`, `SlotPickerPage` (`/boutique/bain/:id`), `CartPage`, `OrdersPages` (`OrdersPage`, `OrderPage` — confirmation, detail, the Qonto return `/commande/:id`), `SoliomapPage` (`/activites`), `LookupPage` (`/retrouver`), `EntryPage` (`/s/:token`, `/l/:code`), `GateScreens` (unknown code, app unavailable) | C | Route-level views |
+| `client/src/pages/` | `HomePage`, `BookletPages` (index + search + page, two panes from 900 px), `ShopPage`, `BathPlanPage` (`/bain/programmer/:id`, also `/boutique/bain[/:id]`), `CartPage`, `OrdersPages` (`OrdersPage`, `OrderPage` — confirmation, detail, the Qonto return `/commande/:id`), `SoliomapPage` (`/activites`), `LookupPage` (`/retrouver`), `EntryPage` (`/s/:token`, `/l/:code`), `GateScreens` (unknown code, app unavailable) | C | Route-level views |
 | `client/src/components/` | `AppShell` (tab bar / rail, cart bar, offline pill), `AppBar`, `HeroHeader` (+ the language / day-night pill), `StayCard`, `QuickTile`, `MomentCard`, `PhotoCard`, `Photo`, `BlockRenderer` + `blocks/*` (one renderer per block type, props only), `ProductCard`, `ProductSheet`, `BreakfastSheet`, `QuantityStepper`, `SlotGrid`, `DeliveryTimeChips`, `ServiceHoursBanner`, `CartBar`, `CartBody` (phone page and tablet panel), `PaymentChoice`, `OrderCard`, `OrderTimeline`, `StatusChip`, `Banner`, `EmptyState`, `ErrorAlert`, `Skeleton`, `BottomSheet` (sheet on a phone, centred dialog from 900 px, pull-to-dismiss), `Toast`, `InstallPrompt`, `OfflineBanner`, `Icon` | C | Rendering only — anatomy in §6.4 |
 | `services/` | `server/src/plugins/guest-app/apps/guest/src/services/api.js`, `server/src/plugins/guest-app/apps/guest/src/services/device.js` | C | `fetch` with the cookie, the envelope → `ApiError`, `?lang=`, one re-exchange on `SESSION_EXPIRED`; what the device keeps (stay link, poster code, language, register, visits, the cart) |
 | `client/src/hooks/` | `useSession`, `useCart`, `useLineQuote`, `useOrderStatus`, `useLoad`, `useLayout`, `useOnline`, `useActions` | C | UI state: the session and its re-exchange (rules 4, 9), the cart and its quotes (rule 32), the price of one prospective line (§6.5 rule 4), the order poll, the layout of rule 51, the network, what a tile / button opens |

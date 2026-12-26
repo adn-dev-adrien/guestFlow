@@ -17,6 +17,7 @@ const { extraLineKey, isPricedCustomLine } = require('../storedLines');
 const { keyLines, lineRef, parseLineRef } = require('../lineKeys');
 const { lockedUnitPriceOr } = articles;
 const { resolveBathrobeCount } = require('../bathrobeCount');
+const { splitForLine } = require('../../insuranceSplit');
 
 // The ledger scope of the lines sold for the whole stay of a composed stay (composed-stay-shared-options rule 6): `stay:<optionId>`.
 const STAY_SCOPE = 'stay';
@@ -64,7 +65,7 @@ const step = {
   requires: [
     'adults', 'teens', 'equipmentSessions', 'clock',
     'autoOptionsInComplement', 'billableBabyBeds', 'cancellationInsuranceBase',
-    'cancellationInsurancePriceOverride', 'channel', 'checkInTime', 'checkOutTime', 'composedStay', 'customOptions',
+    'cancellationInsurancePriceOverride', 'cancellationInsuranceSplit', 'cancellationInsuranceExempt', 'channel', 'checkInTime', 'checkOutTime', 'composedStay', 'customOptions',
     'defaultOfferedOptionIds', 'endDate', 'families', 'isDirectBooking', 'lockedOptionLines', 'lockedOptionUnits',
     'lockedResourceLines', 'lockedResourceUnits', 'lockedTariff', 'nightlyBreakdown', 'nights', 'offeredOptionIds',
     'optionsById', 'persons', 'planningCardAsQuantity', 'resourcesById', 'rules', 'selectedOptions',
@@ -79,7 +80,7 @@ const step = {
     const {
       adults, teens, equipmentSessions, clock,
       autoOptionsInComplement, billableBabyBeds, cancellationInsuranceBase,
-      cancellationInsurancePriceOverride, channel, checkInTime, checkOutTime, composedStay, customOptions,
+      cancellationInsurancePriceOverride, cancellationInsuranceSplit, cancellationInsuranceExempt, channel, checkInTime, checkOutTime, composedStay, customOptions,
       defaultOfferedOptionIds, endDate, families, isDirectBooking, lockedOptionLines, lockedOptionUnits,
       lockedResourceLines, lockedResourceUnits, lockedTariff, nightlyBreakdown, nights, offeredOptionIds,
       optionsById, persons, planningCardAsQuantity, resourcesById, rules, selectedOptions,
@@ -236,6 +237,26 @@ const step = {
       return nightsAfterDiscount({
         discount: { percent: normalizedDiscountPercent }, accommodation: roundMoney(nightsOnly + surcharge), composedStay: { undiscountedNights: surcharge },
       });
+    };
+    // The processor prices the whole stay: a line sold on one property carries that property's share of it, the shares adding up to the stay-wide price to the cent (insurance-5).
+    const sharesOf = (() => {
+      if (cancellationInsurancePriceOverride == null) return null;
+      // Only the properties that carry an insurance line share the price: one line on one of two occupied properties carries all of it.
+      const carriers = new Set((Array.isArray(selectedOptions) ? selectedOptions : [])
+        .filter((line) => { const option = propertyOf(line) != null && (optionsByProperty.get(propertyOf(line)) || new Map()).get(Number(line.optionId)); return option && Number(option.isCancellationInsurance || 0) === 1; })
+        .map(propertyOf));
+      const ids = [...placedOf.keys()].filter((id) => insuranceBaseOf(id) != null && (!carriers.size || carriers.has(id)));
+      const bases = ids.map((id) => toCents(insuranceBaseOf(id)));
+      if (!bases.some((cents) => cents > 0)) return null;
+      const spread = (totalCents) => new Map(allocateCents(totalCents, bases).map((cents, index) => [ids[index], cents]));
+      // Rule 36 — the premium is spread over the same lines in the same proportion, so the premiums add up to the processor's premium to the cent.
+      const premium = Number(cancellationInsuranceSplit?.premium);
+      return { price: spread(toCents(cancellationInsurancePriceOverride)), premium: Number.isFinite(premium) && premium >= 0 ? spread(toCents(premium)) : null };
+    })();
+    const processorAmountOf = (lineProperty) => (sharesOf && sharesOf.price.has(lineProperty) ? sharesOf.price.get(lineProperty) / 100 : cancellationInsurancePriceOverride);
+    const processorPremiumCentsOf = (lineProperty) => {
+      if (cancellationInsuranceSplit == null) return null;
+      return sharesOf && sharesOf.premium && sharesOf.premium.has(lineProperty) ? sharesOf.premium.get(lineProperty) : toCents(cancellationInsuranceSplit.premium);
     };
     const stayOf = (propertyId) => {
       if (propertyId == null || !placedOf.has(propertyId)) return articleStay;
@@ -416,7 +437,7 @@ const step = {
           quantity,
           cardPersons: selected?.cardPersons,
           cardNights: selected?.cardNights,
-          stayWideAmount: cancellationInsurancePriceOverride,
+          stayWideAmount: stayLine ? cancellationInsurancePriceOverride : processorAmountOf(lineProperty),
         }, stay, allowance);
         if (!priced) return null;
         return {
@@ -428,6 +449,16 @@ const step = {
           titleEn: option.titleEn || null,
           ...priced.figures,
           ...priced.offeredFigures,
+          ...(cancellationInsuranceExempt && Number(option.isCancellationInsurance || 0) === 1 ? {
+            processorPriced: true,
+            // Rule 36 — the split the VAT and the books read: the stored line's own, else the processor's, shared over the property lines.
+            ...splitForLine({
+              totalCents: toCents(priced.offeredFigures.totalPrice),
+              premiumCents: stayLine ? (cancellationInsuranceSplit == null ? null : toCents(cancellationInsuranceSplit.premium)) : processorPremiumCentsOf(lineProperty),
+              locked,
+              split: cancellationInsuranceSplit,
+            }),
+          } : {}),
           ...(bathrobe ? {
             countFollowsParty: bathrobe.countFollowsParty,
             stayCount: bathrobe.stayCount,
@@ -659,6 +690,8 @@ const step = {
           ...appendedOf(selected),
           name: resource.name,
           nameEn: resource.nameEn || null,
+          // Billed units of one quantity on this stay: the fiche multiplies / divides by it, never recounts people and nights.
+          unitMultiplier: articles.unitsPerQuantity(resource.priceType, persons, nights),
           ...priced.figures,
           // Without a live plugin, a line keeps the sessions it carries: they still say when the hours
           // sold are used (specs/plugins/plugins-phase-3c-hourly-resources.md rule 18).

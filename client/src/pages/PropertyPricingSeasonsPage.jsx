@@ -3,7 +3,6 @@ import { useNavigate, useParams } from 'react-router';
 import 'dayjs/locale/fr';
 import { localIsoToday } from '../utils/isoDay';
 import { Box, Typography, Button, FormControl, InputLabel, Select, MenuItem, Alert, FormControlLabel, Switch, useMediaQuery, useTheme } from '@mui/material';
-import AddIcon from '@mui/icons-material/Add';
 import DateRangeIcon from '@mui/icons-material/DateRange';
 import ContentCopyIcon from '@mui/icons-material/ContentCopy';
 import PageActionBar from '../components/PageActionBar';
@@ -26,7 +25,7 @@ import SeasonsCalendarSection from './propertyPricingSeasons/SeasonsCalendarSect
 import SeasonsListCard from './propertyPricingSeasons/SeasonsListCard';
 import SeasonFormDialog from './propertyPricingSeasons/SeasonFormDialog';
 import AssignSeasonDialog from './propertyPricingSeasons/AssignSeasonDialog';
-import { DEFAULT_COLORS, parseTiers, parseDateRanges, getSortedDateRanges, upcomingRangesFrom, parseDecimalInput } from './propertyPricingSeasons/seasonsPageParts';
+import { DEFAULT_COLORS, monthIndexOf, parseTiers, parseDateRanges, getSortedDateRanges, upcomingRangesFrom, parseDecimalInput } from './propertyPricingSeasons/seasonsPageParts';
 
 export default function PropertyPricingSeasonsPage() {
   const { id } = useParams();
@@ -44,8 +43,8 @@ export default function PropertyPricingSeasonsPage() {
   const [platformRefresh, setPlatformRefresh] = useState(0);
   const [allProperties, setAllProperties] = useState([]);
   const [publicHolidays, setPublicHolidays] = useState(() => new Set());
-  const [displayStartYear, setDisplayStartYear] = useState(new Date().getFullYear());
-  const displayYears = 1; // one year per screen; the arrows move it
+  // The calendar opens on the 12 coming months (settings-11): a month is its absolute index year * 12 + month.
+  const [windowStart, setWindowStart] = useState(() => monthIndexOf(new Date()));
 
   const [seasonDialogOpen, setSeasonDialogOpen] = useState(false);
   const [editingSeasonId, setEditingSeasonId] = useState(null);
@@ -143,13 +142,7 @@ export default function PropertyPricingSeasonsPage() {
   // On a phone the year shows ONE month, browsed with its own arrows: twelve stacked grids pushed the
   // recipe card and the price grid ~4000 px down (2026-10-27 audit).
   const isPhone = useMediaQuery(theme.breakpoints.down('sm'));
-  const [phoneMonth, setPhoneMonth] = useState(new Date().getMonth());
-  const stepPhoneMonth = (delta) => {
-    const next = phoneMonth + delta;
-    if (next < 0) { setDisplayStartYear((y) => y - 1); setPhoneMonth(11); }
-    else if (next > 11) { setDisplayStartYear((y) => y + 1); setPhoneMonth(0); }
-    else setPhoneMonth(next);
-  };
+  const [phoneIndex, setPhoneIndex] = useState(() => monthIndexOf(new Date()));
 
   const seasons = property?.pricingRules || [];
   // Computed once per render: today in ISO, and the per-season upcoming ranges the table shows.
@@ -212,17 +205,21 @@ export default function PropertyPricingSeasonsPage() {
     return years.length ? Math.max(...years, new Date().getFullYear()) : new Date().getFullYear();
   }, [seasons]);
 
+  const clampIndex = useCallback((index) => Math.max(Math.min(index, maxYear * 12 + 11), minYear * 12), [minYear, maxYear]);
   useEffect(() => {
-    setDisplayStartYear((prev) => Math.max(Math.min(prev, maxYear), minYear));
-  }, [minYear, maxYear]);
+    setWindowStart(clampIndex);
+    setPhoneIndex(clampIndex);
+  }, [clampIndex]);
 
-  const yearsToDisplay = useMemo(() => {
-    const years = [];
-    for (let i = 0; i < displayYears; i++) {
-      years.push(displayStartYear + i);
-    }
-    return years;
-  }, [displayStartYear, displayYears]);
+  // Desktop: the 12 months from windowStart, the arrows move by 12. Phone: one month, the arrows move by 1.
+  const step = isPhone ? 1 : 12;
+  const shownStart = isPhone ? phoneIndex : windowStart;
+  const setShownStart = isPhone ? setPhoneIndex : setWindowStart;
+  const months = useMemo(
+    () => Array.from({ length: isPhone ? 1 : 12 }, (_, i) => ({ year: Math.floor((shownStart + i) / 12), month: (shownStart + i) % 12 })),
+    [shownStart, isPhone],
+  );
+  const yearsToDisplay = useMemo(() => [...new Set(months.map((m) => m.year))], [months]);
 
   // Public holidays are now server-computed; fetch them for the displayed years.
   const yearsKey = yearsToDisplay.join(',');
@@ -631,6 +628,7 @@ export default function PropertyPricingSeasonsPage() {
           <Typography variant="body2" color="text.secondary">{property.name}</Typography>
         )}
         backTo={backTarget}
+        create={{ label: 'Nouvelle saison', onClick: openCreateSeason }}
         // Compact: ICON actions, which PageActionBar collapses into its « … » overflow menu past two
         // items. As custom `node` buttons they stayed inline by design and stacked into a staircase
         // that squeezed the title out.
@@ -639,8 +637,6 @@ export default function PropertyPricingSeasonsPage() {
           onClick: openApplyDialog, disabled: otherProperties.length === 0,
         }, {
           icon: <DateRangeIcon />, tooltip: 'Affecter une période', onClick: () => openAssignDialog({}),
-        }, {
-          icon: <AddIcon />, tooltip: 'Nouvelle saison', onClick: openCreateSeason, color: 'primary',
         }] : [{
           node: (
             <Button key="apply-other" variant="outlined" size="small" onClick={openApplyDialog} disabled={otherProperties.length === 0}>
@@ -653,20 +649,15 @@ export default function PropertyPricingSeasonsPage() {
               Affecter une période
             </Button>
           ),
-        }, {
-          node: (
-            <Button key="new-season" variant="contained" size="small" startIcon={<AddIcon />} onClick={openCreateSeason}>
-              Nouvelle saison
-            </Button>
-          ),
         }]}
       />
       {/* Calendar first (specs/pricing/pricing-min-nights-per-range.md §6): it answers « what is configured
           on which dates » at a glance; the recipe card and the season table below are the editing
           surfaces. */}
       <SeasonsCalendarSection
-        yearsToDisplay={yearsToDisplay} setDisplayStartYear={setDisplayStartYear} displayStartYear={displayStartYear} minYear={minYear}
-        maxYear={maxYear} isPhone={isPhone} stepPhoneMonth={stepPhoneMonth} phoneMonth={phoneMonth}
+        months={months} isPhone={isPhone}
+        canPrev={shownStart - step >= (minYear - 1) * 12} canNext={shownStart + step <= (maxYear + 2) * 12}
+        onPrev={() => setShownStart((i) => i - step)} onNext={() => setShownStart((i) => i + step)}
         getSeasonForDate={getSeasonForDate} publicHolidays={publicHolidays} markersFor={markersFor} property={property}
         handleDayMouseDown={handleDayMouseDown} handleDayMouseEnter={handleDayMouseEnter} handleDayClick={handleDayClick} isInSelection={isInSelection}
         markerCaptions={markerCaptions}

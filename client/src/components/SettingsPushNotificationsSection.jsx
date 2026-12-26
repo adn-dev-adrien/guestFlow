@@ -104,7 +104,7 @@ export default function SettingsPushNotificationsSection() {
           {!supported ? (
             <Alert severity="info">Ce navigateur ne supporte pas les notifications push.</Alert>
           ) : !loading && !serverReady ? (
-            <Alert severity="info">Envoi push indisponible : renseigner l'email de l'entreprise.</Alert>
+            <Alert severity="info">Envoi push indisponible : renseigner l'e-mail de l'entreprise.</Alert>
           ) : loading ? (
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}><CircularProgress size={18} /><Typography variant="body2" color="text.secondary">Chargement…</Typography></Box>
           ) : (

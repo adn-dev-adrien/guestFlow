@@ -57,9 +57,12 @@ test('rule 23: a red or pending verdict on the tagged commit outranks a green on
 
 test('ci-lite-local-proof rule 22: the release skill reads the last weekly runs of unit-tests.yml and e2e.yml on master before it tags', () => {
   const skill = require('node:fs').readFileSync(path.join(ROOT, '.claude', 'skills', 'guestflow-release', 'SKILL.md'), 'utf8');
-  const step2 = skill.slice(skill.indexOf('## Step 2'), skill.indexOf('## Step 3'));
-  assert.match(step2, /gh run list --workflow unit-tests\.yml --branch master/);
-  assert.match(step2, /gh run list --workflow e2e\.yml --branch master/);
+  const step2 = skill.slice(skill.indexOf('## Step 5'), skill.indexOf('## Step 6'));
+  assert.match(step2, /npm run release:preflight/);
+  const script = require('node:fs').readFileSync(path.join(ROOT, 'scripts', 'release-preflight.mjs'), 'utf8');
+  assert.match(script, /weekly\('unit-tests\.yml'\)/);
+  assert.match(script, /weekly\('e2e\.yml'\)/);
+  assert.match(script, /'--branch', 'master'/);
   assert.ok(step2.indexOf('unit-tests.yml') < step2.indexOf('npm run removal:all'), 'read before the bump, ahead of the matrix');
   assert.ok(skill.indexOf('## Step 7') > skill.indexOf('## Step 2'));
 });

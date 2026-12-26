@@ -11,43 +11,21 @@
  *   offer()              → { percent, documentsUrl } | null — optional: what the public block shows before the dates
  *                          (the insurance as a percentage of the stay, and the link to its information notice)
  *
- * The output is closed: the core reads `cancellationInsurancePrice` and nothing else.
+ * The output is closed: the core reads `cancellationInsurancePrice` and, optionally, the two keys of its split (specs/payments/cancellation-insurance.md
+ * rule 36) — `cancellationInsurancePremium` (the insurer's part of that price, euros, 0 ≤ premium ≤ price) and `cancellationInsuranceMarginVatRate` (the VAT rate
+ * of the rest, the margin) — and nothing else. Without a premium the line is not split.
  */
 
 const pricingReads = require('../models/pricingReadsModel');
-const { registry } = require('../../settings/ports/pluginHost');
+const reservationsPort = require('../ports/reservations');
+const { declared, anotherLive, active, dynamicInsurance } = require('./insuranceProcessorState');
 
 const OUTPUT_KEY = 'cancellationInsurancePrice';
-
-// The processor of a live plugin, ready or not. Its mere presence is what offers the insurance (P13).
-function declared() {
-  const record = registry.all().find((r) => r.quotePostProcessor && registry.isLive(r.id));
-  return record ? record.quotePostProcessor : null;
-}
-
-// A live plugin other than `id` that declares a processor (Meetch's card warns about it).
-function anotherLive(id) {
-  return registry.all().some((r) => r.id !== id && r.quotePostProcessor && registry.isLive(r.id));
-}
-
-function active() {
-  const processor = declared();
-  if (!processor) return null;
-  try {
-    return processor.isReady() ? processor : null;
-  } catch {
-    return null;
-  }
-}
+const SPLIT_KEYS = ['cancellationInsurancePremium', 'cancellationInsuranceMarginVatRate'];
 
 // Rule 5 — the cancellation insurance is offered only while a live plugin prices it.
 function insuranceOffered() {
   return Boolean(declared());
-}
-
-// Rule 2 — a live, ready processor prices the insurance: the public label says « calculé pour vos dates ».
-function dynamicInsurance() {
-  return Boolean(active());
 }
 
 // Optional `offer()` of the ready processor: `{ percent, documentsUrl }` or null. Never throws.
@@ -82,7 +60,8 @@ function buildQuoteSnapshot({ startDate, endDate, engineQuote, insuranceLineTota
     endDate,
     nights: Number(engineQuote.nights || 0),
     guests: Number(engineQuote.persons || 0),
-    accommodationAmount: Number(engineQuote.cancellationInsuranceBase || 0),
+    // The processor prices what the guest really pays for the stay once every discount is off (the line excluded): the figure the insurer is later told (rule 30).
+    accommodationAmount: Number(engineQuote.cancellationInsuredAmount ?? engineQuote.cancellationInsuranceBase ?? 0),
     insuranceAmount: 0,
     totalAmount: Math.max(0, Number(engineQuote.totalStayPrice || 0) - Number(insuranceLineTotal || 0)),
     propertyName,
@@ -102,38 +81,56 @@ function snapshotFor({ engineInput, quote }) {
     insuranceOpt = pricingReads.firstInsuranceOption(db);
   }
   if (!insuranceOpt) return null;
-  const line = (quote.optionLines || []).find((l) => Number(l.optionId) === Number(insuranceOpt.id));
+  const lines = (quote.optionLines || []).filter((l) => Number(l.optionId) === Number(insuranceOpt.id));
   const property = pricingReads.propertyName(db, engineInput.propertyId);
   return buildQuoteSnapshot({
     startDate: engineInput.startDate,
     endDate: engineInput.endDate,
     engineQuote: quote,
-    insuranceLineTotal: line ? Number(line.totalPrice || 0) : 0,
+    insuranceLineTotal: lines.reduce((sum, l) => sum + Number(l.totalPrice || 0), 0),
     propertyName: property ? String(property.name || '') : '',
   });
 }
 
-// Rule 1 — only the one key, only a finite amount ≥ 0.
+// Rule 1 — the price key and the two keys of its split, only finite amounts ≥ 0. → `{ price, split }` (`split` null without a valid premium), or null.
 function priceFrom(processor, answer, logger) {
   if (answer == null) return null;
-  const extra = Object.keys(answer).filter((k) => k !== OUTPUT_KEY);
+  const extra = Object.keys(answer).filter((k) => k !== OUTPUT_KEY && !SPLIT_KEYS.includes(k));
   if (extra.length) logger.warn(`[quote-post-processor:${processor.id}] ignored output ${extra.join(', ')}`);
   const price = Number(answer[OUTPUT_KEY]);
   if (answer[OUTPUT_KEY] == null || !Number.isFinite(price) || price < 0) {
     if (answer[OUTPUT_KEY] != null) logger.warn(`[quote-post-processor:${processor.id}] ignored non-amount ${answer[OUTPUT_KEY]}`);
     return null;
   }
-  return price;
+  const [premiumKey, rateKey] = SPLIT_KEYS;
+  const premium = Number(answer[premiumKey]);
+  const rate = Number(answer[rateKey]);
+  const valid = answer[premiumKey] != null && Number.isFinite(premium) && premium >= 0 && premium <= price
+    && answer[rateKey] != null && Number.isFinite(rate) && rate >= 0 && rate < 100;
+  if (!valid && (answer[premiumKey] != null || answer[rateKey] != null)) logger.warn(`[quote-post-processor:${processor.id}] ignored split (premium ${answer[premiumKey]}, VAT rate ${answer[rateKey]})`);
+  return { price, split: valid ? { premium, marginVatRate: rate } : null };
+}
+
+// specs/payments/cancellation-insurance.md rule 8: the sold line follows the stay while no money is engaged (the insurer bills the real amount, so the
+// guest's line must follow it); the first payment freezes it. A devis keeps its price lock. Without a priced answer (cold cache) the stored line stays.
+function followingStay(engineInput) {
+  if (!engineInput.bookingId || !engineInput.db) return engineInput;
+  let unpaid;
+  try { unpaid = reservationsPort.isUnpaidReservation(engineInput.db, engineInput.bookingId); } catch { return engineInput; }
+  if (!unpaid) return engineInput;
+  const insuranceOpt = pricingReads.insuranceOptionOfProperty(engineInput.db, engineInput.propertyId);
+  if (!insuranceOpt || !Array.isArray(engineInput.lockedOptionLines)) return engineInput;
+  return { ...engineInput, lockedOptionLines: engineInput.lockedOptionLines.filter((l) => Number(l.optionId) !== Number(insuranceOpt.id)) };
 }
 
 function rerun({ engineInput, quote, calculate, price }) {
   if (price === null) return quote;
-  const repriced = calculate({ ...engineInput, cancellationInsurancePriceOverride: price });
+  const repriced = calculate({ ...followingStay(engineInput), cancellationInsurancePriceOverride: price.price, cancellationInsuranceSplit: price.split });
   return repriced.error ? quote : repriced;
 }
 
 /**
- * The insurance unit price the processor sets for this stay, or null. `engineInput` needs `db`,
+ * The insurance price the processor sets for this stay, `{ price, split }` (split null without a premium), or null. `engineInput` needs `db`,
  * `propertyId`, `startDate`, `endDate`; `quote` is the engine's first run. Never throws.
  */
 async function livePrice({ engineInput, quote, logger = console }) {

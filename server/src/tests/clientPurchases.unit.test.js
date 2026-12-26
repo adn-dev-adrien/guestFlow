@@ -28,7 +28,7 @@ function fake(id, provider, { live = true } = {}) {
   createContext(id, { db: {} }).clientPurchases(provider);
 }
 const line = (over = {}) => ({
-  key: 'x:1', kind: 'bath', kindLabel: 'Bain', title: 'Bain nordique', date: ago(3), dateLabel: 'd', amountCents: 5000, status: null, href: '/passages/1', parentRef: null, parentIncludes: false, ...over,
+  key: 'x:1', kind: 'bath', kindLabel: 'Séance', title: 'Bain nordique', date: ago(3), dateLabel: 'd', amountCents: 5000, status: null, href: '/passages/1', parentRef: null, parentIncludes: false, ...over,
 });
 
 test('rule 2 — a stay is a purchase, a devis and a superseded stay are not; a cancelled stay is listed', () => {
@@ -90,7 +90,7 @@ test('rule 2 — the sale that is the money side of a listed bath becomes its am
       { id: 2, soldAt: `${ago(2)}T10:00:00.000Z`, totalCents: 900, status: 'paid', originRef: 'resource-booking:99', noShowAt: null },
     ],
   });
-  assert.deepEqual(out.entries.map((e) => [e.kindLabel, e.amountCents, e.href]), [['Vente', 900, '/passages/99'], ['Bain', 6800, '/passages/1']]);
+  assert.deepEqual(out.entries.map((e) => [e.kindLabel, e.amountCents, e.href]), [['Vente', 900, '/passages/99'], ['Séance', 6800, '/passages/1']]);
   assert.equal(out.totalCents, 7700);
   const cancelled = shape({ today: TODAY, plugin: [line({ key: 'resource-booking:7' })], sales: [{ id: 1, soldAt: ago(5), totalCents: 6800, status: 'cancelled', originRef: 'resource-booking:7', noShowAt: null }] });
   assert.deepEqual([cancelled.entries[0].statusLabel, cancelled.totalCents], ['Annulé', 0]);
@@ -108,7 +108,7 @@ test('rule 17 — the plugins\' lines come through the host: a live plugin adds 
   let received;
   fake('fake-bath', (args) => { received = args; return [line({ key: 'resource-booking:1' })]; });
   const withBath = purchasesModel.create(db).purchasesOf(clientId);
-  assert.deepEqual(withBath.entries.map((e) => e.kindLabel), ['Bain', 'Séjour']);
+  assert.deepEqual(withBath.entries.map((e) => e.kindLabel), ['Séance', 'Séjour']);
   assert.deepEqual([received.clientId, received.email, received.emails], [clientId, 'marie@example.test', ['marie@example.test']]);
   assert.equal(withBath.incomplete, false);
   registry.reset();

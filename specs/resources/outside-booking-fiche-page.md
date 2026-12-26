@@ -184,7 +184,7 @@ like a stay's SAS: the same icon on the planning card, the same day lock for rec
 29. **Summary.** The « Résumé tarifaire » follows `PricingSummary`'s rows: subtitle (`<resource> · date · times`),
     « Prix séance » (struck brut + adjusted when adjusted) and its duration note, « Temps offert » with its stepper
     **vertically centred on its label**, « OPTIONS » group with « Offrir », « Total HT » / « TVA », « Total de la
-    séance » in fir, then « Déjà payé » / « Reste à payer ». Built from the shared summary row components, not
+    séance » in fir _(« Déjà payé » / « Reste à payer » and the payment chips left on 2026-12-26: « Finance » says them, rule 46)_. Built from the shared summary row components, not
     re-styled.
 
 30. **Reconciliation badge on a visit's payment** _(decided 2026-12-01, after the server pass found no per-payment
@@ -301,6 +301,37 @@ fonctionnement que pour les logements pour les ajouts d'option ou service durant
     search keys its options by client `id`, never by the label, so two clients with the same name are two rows (no duplicate-key
     error, no omitted row). A client with no e-mail is listed by its name alone: no bare « — ». Test:
     `ClientSectionCard.homonyms.test.jsx`.
+
+43. **The fiche of a session to create reads the same resource block as a stored one** _(added 2026-12-25, loop dec3 hourly-gift-3)_.
+    `GET /resource-bookings/new-resource?resourceId=N` answers `{ resource }` — the shape of the stored fiche's `resource`, equipment
+    `{ label, included }` included — so « Participants » says « 2 peignoirs compris ; au-delà, chaque peignoir en plus … » before the
+    first save, not « chaque équipement en plus … » (400 `RESOURCE_REQUIRED`, 404 `RESOURCE_NOT_FOUND`). The new-session page no longer
+    reads the raw `GET /resources` row. Test: `outside-booking-fiche-page.new-resource.unit.test.js`.
+44. **Layout on small and mid screens** _(added 2026-12-25, loop dec3 hourly-gift-1, -6)_. The « Personnes » stepper sits in a single
+    column on `xs` and two from `sm` (its field was 0 px wide in four columns at 900 px). The « Séance » strip shows 4 half-hour tiles
+    on `xs` (each at least 44 px wide), 8 above. Checked in a browser at 390 / 900 / 1280 px.
+
+    > **Sans test** — pure layout (CSS grid and tile width), proved in a real browser at 390 / 900 / 1280 px; jsdom has no layout.
+45. **One word for the object: « séance »** _(added 2026-12-25, loop dec3 hourly-gift-5)_. The Resource planning page says « Nouvelle séance »
+    and « 1 séance »; the mail history of a new e-mail reads « Séance du 23/12 »; a client's purchase line is « Séance »
+    (never « Bain »); the departure SAS step « Éléments remis » asks « Tous les éléments remis sont-ils rendus ? ». Stored mail-history
+    rows are not rewritten.
+    Tests: `ResourcePlanningPage.compact-bar.test.jsx`, `clientPurchases.unit.test.js`.
+
+46. **The session fiche takes the stay fiche's declutter** _(added 2026-12-26, Adrien, loop dec3 hourly-gift-7, « les quatre points »)_.
+    (a) « Prix séance brut » / « Prix séance ajusté » fold under « Ajuster le prix » on the Finance card (« Replier » once open; a billed or absent session
+    has no button); a set adjusted price or reduction stays as plain text while folded (« Prix séance ajusté : 50,00 € », « Réduction : 10 % »).
+    (b) « Ventes de la séance » is one line per sale « <label> · <state> » + amount; « Détail » (shown only when a line has a payer or is « Non pris ») unfolds « Réglé par … ».
+    (c) The summary no longer says « Déjà payé », « Reste à payer » nor the payment chips: the Finance ledger closes with them. The per-line coverage captions stay.
+    (d) A billed or absent session reads « Séance » as plain facts (Ressource, Date, Logement, Horaires), not greyed fields; the tile strip goes with it.
+    Phone: the card is shorter by the tiles, the sales box and the summary rows. Test: `OutsideBookingPage.declutter.test.jsx` (rule 9 of the coverage test amended).
+47. **The core's texts do not say « bain »** _(added 2026-12-26, Adrien, loop dec3 genericity-5, « Corriger seulement le cœur maintenant »)_. The core words the hourly resource
+    with « séance » (or the resource's own name where one is in hand): the quote refusals (« Les séances se placent sur une réservation… », « Des séances sont placées… »), the heating
+    lock (« La séance est déjà en chauffe… », server message and fiche dialog), the evening-supplement fallback label (« Séance — supplément soirée »), the bathrobe helper (« + 1 pour la séance »),
+    the absence and closure lists (« Séances »), the Studio contacts help, the e-mail section « Séances et bons cadeaux », the token labels of the app link, the preview samples
+    (« Sauna », « Séance du 12/12 »). Not touched: the guest app's brand « Mon bain » (and its template name « Confirmation Mon bain »), the stored templates, the stored mail history,
+    the lines already written in sales, the plugins' own texts, the seeded resource « Bain nordique », and the tokens `nordicBath*` (identifiers). Production keeps its mails word for word:
+    nothing rewrites a stored template for this rule. Tests: `core-texts-no-bain.unit.test.js`, `stored-templates-untouched.unit.test.js`.
 
 **Edge cases**
 - Unknown or deleted booking id → the page's `ErrorAlert` « Réservation introuvable. » with the back arrow; no blank page.

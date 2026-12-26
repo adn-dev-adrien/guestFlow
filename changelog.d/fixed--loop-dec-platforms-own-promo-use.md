@@ -1,0 +1,1 @@
+- A promo code at its cap stays valid for the visitor who holds its last use: changing or resending the website request (and re-quoting with its token) no longer counts their own held use against them.

@@ -124,6 +124,8 @@ UI redesign: replace `DataPageScaffold` with the shared `PageActionBar` (sticky 
     of the touch picker's « OK »). A typed start still pre-fills the reopening date to start + 1 under the
     same condition as a pick (empty, or not after the start). Test:
     `client/src/pages/__tests__/EstablishmentClosuresPage.keyboard-start.test.jsx`.
+    **Amended 2026-12-25** (`closures-absences-split` rule 14): the dates are native `DateField` inputs; the pick-opens-next-calendar
+    behaviour is gone, the pre-fill to start + 1 stays.
 22. **A malformed property never closes every property** _(2026-11-05, audit R23-2)_. On a body, `null`, `''` and `'null'` mean all; anything else is a positive id or its digits naming a row, else 400 `INVALID_PROPERTY`. `normalizePropertyId` read anything unusable as null: `propertyId: "abc"` closed the whole establishment for sale, with no refusal. A query string keeps its lenient reading. `label` is a string or absent, else 400 `INVALID_LABEL`. `DELETE` of an unknown id is 404. Test: `tests/closure-body-shape.unit.test.js`.
 23. **A closure of every lodging also blocks customers' bath sessions** from its start date 00:00 to its end
     date 00:00 (`specs/pricing/hourly-absences.md` rule 15); a closure of one lodging does not.
@@ -278,14 +280,13 @@ Speeds up the overlap-detection queries that look up closures by `(propertyId, d
 Fields:
 1. **Logement concerné** (`Select`): "Tous les logements" (default sentinel `'ALL'`) + list of properties from `api.getProperties()`. Sentinel converted to `null` in the save payload.
 2. **Libellé** (`TextField`).
-3. **Début de fermeture** (`DatePicker` MUI X, `AdapterDayjs`, locale `fr`, format `DD/MM/YYYY`).
-4. **Réouverture** (`DatePicker` MUI X, controlled `open` state, `minDate = startDate + 1`, helper text `"Premier jour à nouveau disponible. Ex : du 15 au 16 = un seul jour fermé (le 15)."`).
+3. **Début de fermeture** (house `DateField`, native date input).
+4. **Réouverture** (house `DateField`, native input, `min` = startDate + 1, helper text `"Premier jour à nouveau disponible. Ex : du 15 au 16 = un seul jour fermé (le 15)."`).
 
 **Two-step date-picking UX:**
-- The user clicks the **Début de fermeture** picker → chooses a date → `onAccept` fires.
-- On accept, the start date is stored and the **Réouverture** picker is opened programmatically (`open={endDateOpen}` controlled state).
+- The user picks or types a **Début de fermeture**; the start date is stored.
 - The reopening date is **pre-filled to `startDate + 1`** (= one closed day = the start day) whenever the current value is empty OR `<= startDate` (invalid range). This makes "fermer un seul jour" a single click: accept the start, accept the suggested reopening date, save.
-- The reopening picker has `minDate = startDate + 1` so the user can't pick an invalid range.
+- The reopening input has `min` = startDate + 1 so the user can't pick an invalid range.
 - A start date **typed** in the field pre-fills the reopening date the same way but opens no calendar:
   the focus stays in « Début de fermeture » (rule 21, 2026-11-02).
 

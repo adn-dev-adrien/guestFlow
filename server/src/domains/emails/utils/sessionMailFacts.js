@@ -14,6 +14,7 @@
  * Towels are told by the catalogue's data — an option counting towels per person (`towel*PerPerson` > 0) — never by a search on a word.
  */
 
+const { renderText } = require('../../reservations/utils/stayTextCatalogue');
 const emailLookupsModel = require('../models/emailLookupsModel');
 const { oneLineAddress } = require('../../catalogue/utils/oneLineAddress');
 
@@ -140,6 +141,11 @@ function sessionMailFacts({
     ...(drink ? [language === 'en' ? 'a drink offered' : 'une boisson offerte'] : []),
   ];
 
+  // The resource's own « phrase une fois réservée » (its words about the activity, `{{slots}}` = the session's day and hours): the letter holds no sentence about a bath.
+  const slots = language === 'en' ? `on ${dayLabel(date, 'en')} from ${clockLabel(start, 'en')} to ${clockLabel(end, 'en')}` : `le ${dayLabel(date, 'fr')} de ${clockLabel(start, 'fr')} à ${clockLabel(end, 'fr')}`;
+  const bookedText = resource ? renderText(String((language === 'en' && resource.emailBookedTextEn) || resource.emailBookedText || ''), { slots }, {
+    bringsTowel: !towels, providedBoth: robes && towels, providedRobesOnly: robes && !towels, providedTowelsOnly: !robes && towels, providedNone: !robes && !towels,
+  }).trim() : '';
   const name = String(resourceName || '').trim();
   const first = String(firstName == null ? '' : firstName).trim();
   return {
@@ -153,11 +159,13 @@ function sessionMailFacts({
       sessionEndLabel: clockLabel(end, language),
       sessionPeople: count ? (language === 'en' ? `${count} ${count > 1 ? 'people' : 'person'}` : `${count} personne${count > 1 ? 's' : ''}`) : '',
       sessionProvided: items.join(', '),
+      sessionResourceText: bookedText,
     },
     flags: {
       hasClientFirstName: first.length > 0,
       hasSessionPeople: count > 0,
       hasSessionProvided: items.length > 0,
+      hasSessionResourceText: bookedText.length > 0,
       bringsTowel: !towels,
       providedBoth: robes && towels,
       providedRobesOnly: robes && !towels,

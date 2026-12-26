@@ -1,4 +1,4 @@
-// specs/resources/outside-booking-fiche-page.md rule 39 — the departure SAS of a session: its steps (Départ → Pendant la séance → Serviettes / peignoirs → Éléments manquants on « Non » →
+// specs/resources/outside-booking-fiche-page.md rule 39 — the departure SAS of a session: its steps (Départ → Pendant la séance → Éléments remis → Éléments manquants on « Non » →
 // Récapitulatif), the quote-driven total, the settlement choice, the commit payload and the reception's lock.
 import React from 'react';
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
@@ -49,8 +49,8 @@ test('rule 39 — the steps in order; « Oui » skips « Éléments manquants »
   forward();
   await waitFor(() => expect(stepTitle()).toBe('Pendant la séance'));
   forward();
-  await waitFor(() => expect(stepTitle()).toBe('Serviettes / peignoirs'));
-  expect(screen.getByText(/tous rendus/)).toBeInTheDocument();
+  await waitFor(() => expect(stepTitle()).toBe('Éléments remis'));
+  expect(screen.getByText(/sont-ils rendus/)).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Non' }));
   await waitFor(() => expect(stepTitle()).toBe('Éléments manquants'));
   expect(screen.getByText('Serviette de bain')).toBeInTheDocument();
@@ -60,7 +60,7 @@ test('rule 39 — the steps in order; « Oui » skips « Éléments manquants »
 
 test('rule 39 — « Oui » goes straight to the recap: nothing to bill, nothing to collect, no settlement', async () => {
   open();
-  await goToStep('Serviettes / peignoirs');
+  await goToStep('Éléments remis');
   fireEvent.click(screen.getByRole('button', { name: 'Oui' }));
   await waitFor(() => expect(stepTitle()).toBe('Récapitulatif'));
   expect(screen.getByText('Rien à facturer en fin de séance.')).toBeInTheDocument();
@@ -74,7 +74,7 @@ test('rule 39 — an option and a missing item are quoted by the server: the rec
   fireEvent.click(await screen.findByLabelText('Bière locale'));
   await waitFor(() => expect(reservationsApi.quoteResourceDeparture).toHaveBeenLastCalledWith(5, { options: [{ articleRef: 'option:7', quantity: 1, offered: false }], missing: [] }, expect.anything()));
   forward();
-  await waitFor(() => expect(stepTitle()).toBe('Serviettes / peignoirs'));
+  await waitFor(() => expect(stepTitle()).toBe('Éléments remis'));
   fireEvent.click(screen.getByRole('button', { name: 'Non' }));
   await waitFor(() => expect(stepTitle()).toBe('Éléments manquants'));
   fireEvent.click(within(screen.getByText('Peignoir').closest('div').parentElement).getByRole('button', { name: '+' }));
@@ -101,7 +101,7 @@ test('rule 39 — « Pas maintenant » commits no payment; the departure is reco
   await goToStep('Pendant la séance');
   fireEvent.click(await screen.findByLabelText('Limonade'));
   forward();
-  await waitFor(() => expect(stepTitle()).toBe('Serviettes / peignoirs'));
+  await waitFor(() => expect(stepTitle()).toBe('Éléments remis'));
   fireEvent.click(screen.getByRole('button', { name: 'Oui' }));
   await waitFor(() => expect(stepTitle()).toBe('Récapitulatif'));
   await waitFor(() => expect(screen.getByTestId('remaining')).toHaveTextContent('4,00'));
@@ -115,7 +115,7 @@ test('rule 39 — a session and an arrival complement still owed are recalled fi
   reservationsApi.getResourceDeparture.mockResolvedValue({ departure: owed });
   reservationsApi.quoteResourceDeparture.mockImplementation(fakeDepartureQuote(owed));
   open();
-  await goToStep('Serviettes / peignoirs');
+  await goToStep('Éléments remis');
   fireEvent.click(screen.getByRole('button', { name: 'Oui' }));
   await waitFor(() => expect(stepTitle()).toBe('Récapitulatif'));
   expect(screen.getByText('Séance (non réglée)')).toBeInTheDocument();
@@ -139,7 +139,7 @@ test('rule 40 — locked for the reception: the intro says why and offers « Fer
 test('rule 39 — a refused commit keeps the SAS open and says the server’s reason', async () => {
   reservationsApi.commitResourceDeparture.mockRejectedValue(Object.assign(new Error('Facturée : le départ ne se modifie plus.'), { code: 'BOOKING_INVOICED' }));
   open();
-  await goToStep('Serviettes / peignoirs');
+  await goToStep('Éléments remis');
   fireEvent.click(screen.getByRole('button', { name: 'Oui' }));
   await waitFor(() => expect(stepTitle()).toBe('Récapitulatif'));
   fireEvent.click(screen.getByRole('button', { name: 'Valider et terminer' }));

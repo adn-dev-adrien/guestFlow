@@ -14,6 +14,7 @@ import EmailManualSendDialog from '../components/EmailManualSendDialog';
 import FicheLayout from '../components/fiche/FicheLayout';
 import FicheSectionCard from '../components/fiche/FicheSectionCard';
 import ClientSectionCard from '../components/fiche/ClientSectionCard';
+import FoldableClientCard from '../components/reservation/FoldableClientCard';
 import ClientDialog from '../components/fiche/ClientDialog';
 import ChoiceDialog from '../components/ChoiceDialog';
 import ManualPriceReviewContent, {
@@ -122,7 +123,7 @@ export default function ReservationPage() {
     handleManualPriceReviewCancel, unsavedDialog, stickyHeadline, collect, emailSendOpen, setEmailSendOpen, cancelDialogOpen, cancelBusy,
     pricingQuote, heldQuote, setCancelDialogOpen, handleCancelReservation, showSuccess,
   } = ctx;
-
+  const ClientCard = editingReservationId && !isDevisMode ? FoldableClientCard : ClientSectionCard;
 
   return (
     // Below lg the sticky total bar closes the page, flush with the bottom of the screen.
@@ -315,7 +316,7 @@ export default function ReservationPage() {
             bookingId={editingReservationId || editingDevisId || null}
           />
 
-          <ClientSectionCard
+          <ClientCard
             client={selectedClient}
             clients={clients}
             clientId={form.clientId}

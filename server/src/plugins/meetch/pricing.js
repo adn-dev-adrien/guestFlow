@@ -20,6 +20,7 @@ function resetPriceBreaker() { breakerOpenUntil.clear(); }
 
 const sdk = require('../sdk');
 const { resolveBase } = require('./client');
+const { DEFAULT_MARGIN_VAT_RATE } = require('./settingsStore');
 
 const { roundMoney: round2, toCents: cents } = sdk.coreModule('money');
 
@@ -67,7 +68,10 @@ async function resolveLive({ cfg, cacheModel, getClient, now, logger }, insured)
   const nowMs = now().getTime();
   const cached = cacheModel.getCachedPremium(cfg.environment, cfg.productId, amountCents);
   const age = cached ? nowMs - new Date(cached.fetchedAt).getTime() : Infinity;
-  const finish = (premium) => guestPrice(premium, insured, cfg.marginPoints);
+  const finish = (premium) => {
+    const price = guestPrice(premium, insured, cfg.marginPoints);
+    return price === null ? null : { price, premium: round2(premium) };
+  };
   if (cached && age < CACHE_FRESH_MS) return finish(cached.premium);
 
   const breakerKey = `${cfg.environment}:${cfg.productId}`;
@@ -91,7 +95,12 @@ async function resolveLive({ cfg, cacheModel, getClient, now, logger }, insured)
 function createInsuranceProcessor({ settings, cacheModel, buildClient, now = () => new Date(), logger = console }) {
   const ready = () => pricingReady(settings.config());
   const insuredOf = (snapshot) => Number(snapshot && snapshot.accommodationAmount) || 0;
-  const answer = (price) => (price === null ? null : { cancellationInsurancePrice: price });
+  // specs/payments/cancellation-insurance.md rule 36 — the price and its split: Meetch's premium, and the VAT rate of our margin (the plugin's setting).
+  const answer = (priced, cfg) => (priced === null ? null : {
+    cancellationInsurancePrice: priced.price,
+    cancellationInsurancePremium: Math.min(priced.premium, priced.price),
+    cancellationInsuranceMarginVatRate: Number.isFinite(Number(cfg.marginVatRate)) ? Number(cfg.marginVatRate) : DEFAULT_MARGIN_VAT_RATE,
+  });
   return {
     id: 'meetch',
     isReady: ready,
@@ -99,18 +108,19 @@ function createInsuranceProcessor({ settings, cacheModel, buildClient, now = () 
       const cfg = settings.config();
       if (!pricingReady(cfg)) return null;
       const insured = insuredOf(snapshot);
-      if (insured <= 0) return answer(0);
+      if (insured <= 0) return answer({ price: 0, premium: 0 }, cfg);
       const cached = cacheModel().getCachedPremium(cfg.environment, cfg.productId, cents(insured));
-      return cached ? answer(guestPrice(cached.premium, insured, cfg.marginPoints)) : null;
+      const price = cached ? guestPrice(cached.premium, insured, cfg.marginPoints) : null;
+      return price === null ? null : answer({ price, premium: round2(cached.premium) }, cfg);
     },
     async priceLive(snapshot) {
       const cfg = settings.config();
       if (!pricingReady(cfg)) return null;
       const insured = insuredOf(snapshot);
-      if (insured <= 0) return answer(0);
+      if (insured <= 0) return answer({ price: 0, premium: 0 }, cfg);
       // Built only when the cache cannot answer.
       const getClient = () => buildClient({ environment: cfg.environment, apiKey: cfg.apiKey, productionApiBase: cfg.productionApiBase });
-      return answer(await resolveLive({ cfg, cacheModel: cacheModel(), getClient, now, logger }, insured));
+      return answer(await resolveLive({ cfg, cacheModel: cacheModel(), getClient, now, logger }, insured), cfg);
     },
     offer() {
       const cfg = settings.config();

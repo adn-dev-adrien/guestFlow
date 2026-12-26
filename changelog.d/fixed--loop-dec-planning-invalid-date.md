@@ -1,0 +1,1 @@
+- `/planning?date=2027-02-31` is ignored like any invalid date instead of opening on 3 March.

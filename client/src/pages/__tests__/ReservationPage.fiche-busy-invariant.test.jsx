@@ -104,6 +104,7 @@ function barEntries(block) {
     const text = chunk.join('\n');
     const label = (text.match(/label: '([^']+)'/) || [])[1]
       || (text.match(/tooltip: (?:[\w.]+ \? )?'([^']+)'/) || [])[1]
+      || (/tooltip: c\.tooltip/.test(text) ? 'Action de plugin' : undefined) // the plugin contributions: the policy row's own name
       || (text.match(/<InputLabel>([^<]+)</) || [])[1]
       || (text.match(/aria-label="([^"]+)"/) || [])[1];
     return {

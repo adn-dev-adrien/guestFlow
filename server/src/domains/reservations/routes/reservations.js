@@ -7,7 +7,6 @@ const paymentController = require('../controllers/reservationsPaymentController'
 const arrivalPaymentController = require('../controllers/reservationsArrivalPaymentController');
 const lifecycleController = require('../controllers/reservationsLifecycleController');
 const cancellationController = require('../controllers/reservationCancellationController');
-const upcomingController = require('../controllers/upcomingReservationsController');
 const financePort = require('../ports/finance');
 const paymentsPort = require('../ports/payments');
 const { isReceptionOnly } = require('../../settings/constants/roles');
@@ -54,8 +53,6 @@ router.post('/mid-stay-note/preview', readController.previewMidStayNote);
 router.get('/', readController.list);
 // MUST stay before '/:id' — otherwise Express matches `:id = 'search'`.
 router.get('/search', readController.search);
-// « Réservations à venir » in one call (specs/planning/upcoming-reservations-cards.md rule 6) — also before '/:id'.
-router.get('/upcoming', upcomingController.upcoming);
 router.get('/occupied-dates/:propertyId', readController.occupiedDates);
 router.get('/:id', readController.getById);
 router.get('/:id/history', readController.getHistory);

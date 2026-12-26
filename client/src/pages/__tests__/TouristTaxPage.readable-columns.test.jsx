@@ -75,7 +75,7 @@ test('rule 9: below lg, dates and tax on line one, name, then « n majeurs · n 
   const name = await screen.findByText('Alice Un');
   const item = name.closest('[role="button"]');
   expect(item).toHaveTextContent('02/06 → 04/06');
-  expect(item).toHaveTextContent('2 majeurs · 1 mineur · 2 nuits · 210,50 €');
+  expect(item).toHaveTextContent('2 majeurs · 1 mineur · 2 nuits · 210,50 € HT');
   expect(item).toHaveTextContent('4,80 €');
   expect(item).not.toHaveTextContent(/nuitée/);
   const bob = screen.getAllByText('Bob Deux')[0].closest('[role="button"]');

@@ -230,6 +230,16 @@ with figures read from GuestFlow, never written into the site. This lifts « the
   > **Amended 2026-11-29 (implementation, kept by the coordinator):** the two edge cases cannot both hold on the public endpoints, so the old connector wins: on `sessions/quote`, `offer/price` and `use/quote` a missing `people` prices the party the price already includes (no equipment). `PEOPLE_REQUIRED` (400) applies to the team's own surfaces only: a team booking from the planning, and the visit's people.
 - An old connector (≤ 1.27.x) sends no `people` on quote → the server prices for `included` people and confirms with the people sent at confirm; confirm re-prices with the real people and refuses if the amount differs (`PRICE_CHANGED`, existing behaviour).
 
+36. **The guest app offers the equipment only where the lodging sells the article** _(2026-12-25, loop December 3, guest-shop-1; reads rule 21)_. The shop's bath item carries `equipment` only when
+    the stay's lodging sells the equipment article (`catalogue.options` of the lodging, the quote prices nothing else); without it there is no stepper, and an order or a quote
+    that carries `equipment > 0` on a session is refused 400 `INVALID_INPUT` (`invalidEquipment`), never silently left unbilled. The unit price is read from the engine for the stay's property
+    (rule 2 of `specs/linen/bathrobe-stay-option.md`). A quote's session with a count names the article in the guest's language (`equipmentLabel`). Test: `guest-shop-equipment-offered.unit.test.js` (2).
+    The picker's equipment rows are a two-column row (label, stepper) with the page's bottom padding equal to the sticky bar's, at 390 px.
+
+37. **The bath names the party price under « Personnes »** _(2026-12-26, loop December 3, owner decision ux-3; reads rule 35)_. The site's session block builds the hint from the served
+    `includedPeople` and `extraPersonCents`: « 2 personnes comprises, 15 € par personne en plus » (« 1 personne comprise » for one); both figures are the server's, the block only formats
+    them. A resource without them (or a voucher-only activity) keeps « Pour préparer la séance · 8 au plus ». Test: `wordpress-booking-view.travellers-fold.test.jsx`.
+
 ---
 
 ## 4. Architecture

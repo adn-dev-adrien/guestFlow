@@ -9,7 +9,7 @@
  */
 import React, { useCallback, useEffect, useState } from 'react';
 import { Alert, Box, Button, Stack, TableCell, TableRow, Typography } from '@mui/material';
-import RefreshIcon from '@mui/icons-material/Refresh';
+import SyncIcon from '@mui/icons-material/Sync';
 import DataPageScaffold from './DataPageScaffold';
 import StatusBadge from './StatusBadge';
 import { emailsApi } from '../services/emailsApi';
@@ -74,7 +74,7 @@ export default function EmailSequenceSimulation({ tabs }) {
           <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', alignItems: 'center' }}>
             <DateField size="small" label="Du" value={from} onChange={(e) => setFrom(e.target.value)} sx={{ width: { xs: '100%', sm: 170 } }} />
             <DateField size="small" label="Au" value={to} onChange={(e) => setTo(e.target.value)} sx={{ width: { xs: '100%', sm: 170 } }} />
-            <Button startIcon={<RefreshIcon />} onClick={load} variant="outlined" sx={{ width: { xs: '100%', sm: 'auto' }, minHeight: 40, '@media (pointer: coarse)': { minHeight: 44 } }}>
+            <Button startIcon={<SyncIcon />} onClick={load} variant="outlined" sx={{ width: { xs: '100%', sm: 'auto' }, minHeight: 40, '@media (pointer: coarse)': { minHeight: 44 } }}>
               Actualiser
             </Button>
           </Box>

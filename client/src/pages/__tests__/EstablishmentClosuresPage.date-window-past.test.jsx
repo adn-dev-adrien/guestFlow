@@ -3,7 +3,7 @@
 // dialog neither previews nor saves it. A closure already stored before the window opens without it.
 import React from 'react';
 import { vi } from 'vitest';
-import { render, screen, within, waitFor, fireEvent, act } from '@testing-library/react';
+import { render, screen, within, waitFor, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import DialogProvider from '../../components/DialogProvider';
 
@@ -48,12 +48,9 @@ test('a closure starting on today − 5 years is previewed; moved a year earlier
   const dialog = await openClosure(closureAt(S, addIsoDays(S, 30)));
   await waitFor(() => expect(calendarApi.getClosureConflicts).toHaveBeenCalledWith({ propertyId: 1, startDate: S, endDate: addIsoDays(S, 30) }));
   expect(within(dialog).queryByText(TOO_OLD)).toBeNull();
-  const year = within(within(dialog).getByRole('group', { name: 'Premier jour fermé' })).getByRole('spinbutton', { name: 'Année' });
-  act(() => year.focus());
-  fireEvent.keyDown(year, { key: 'ArrowDown' });
+  fireEvent.change(within(dialog).getByLabelText('Premier jour fermé'), { target: { value: addIsoDays(S, -365) } });
   expect(await within(dialog).findByText(TOO_OLD)).toBeInTheDocument();
-  // The start picker keeps its calendar open after the keystroke, so the dialog's buttons are read hidden.
-  expect(within(dialog).getByRole('button', { name: 'Enregistrer', hidden: true })).toBeDisabled();
+  expect(within(dialog).getByRole('button', { name: 'Enregistrer' })).toBeDisabled();
   expect(calendarApi.getClosureConflicts).toHaveBeenCalledTimes(1);
   expect(calendarApi.updateEstablishmentClosure).not.toHaveBeenCalled();
 });

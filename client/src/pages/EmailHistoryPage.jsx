@@ -12,7 +12,7 @@ import {
 import { Link as RouterLink, useSearchParams } from 'react-router';
 import VisibilityIcon from '@mui/icons-material/Visibility';
 import ReplayIcon from '@mui/icons-material/Replay';
-import RefreshIcon from '@mui/icons-material/Refresh';
+import SyncIcon from '@mui/icons-material/Sync';
 import DataPageScaffold from '../components/DataPageScaffold';
 import PageTabs from '../components/PageTabs';
 import StatusBadge from '../components/StatusBadge';
@@ -167,8 +167,8 @@ export default function EmailHistoryPage() {
 
   const rowActions = (r) => (
     <Box sx={{ display: 'inline-flex', whiteSpace: 'nowrap' }}>
-      <Tooltip title="Voir l'email">
-        <IconButton aria-label="Voir l'email" onClick={() => setViewing(r)} sx={{ minWidth: 44, minHeight: 44 }}>
+      <Tooltip title="Voir l'e-mail">
+        <IconButton aria-label="Voir l'e-mail" onClick={() => setViewing(r)} sx={{ minWidth: 44, minHeight: 44 }}>
           <VisibilityIcon fontSize="small" />
         </IconButton>
       </Tooltip>
@@ -200,7 +200,7 @@ export default function EmailHistoryPage() {
             <Box sx={{ mb: 1.5 }}>{tabs}</Box>
             <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
               Historique des e-mails pour les séjours en cours et à venir. Chaque envoi est retiré 3 jours
-              après l&apos;arrivée, ou après son envoi s&apos;il part plus tard. Les emails hors séjour
+              après l&apos;arrivée, ou après son envoi s&apos;il part plus tard. Les e-mails hors séjour
               (séance, bon cadeau, lien de paiement d&apos;un passage) restent 30 jours après leur envoi.
             </Typography>
             <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
@@ -229,7 +229,7 @@ export default function EmailHistoryPage() {
               onChange={(e) => { setReservationIdFilter(e.target.value); setPage(0); }}
               sx={{ width: 140 }}
             />
-            <Button startIcon={<RefreshIcon />} onClick={() => reload()} variant="outlined">
+            <Button startIcon={<SyncIcon />} onClick={() => reload()} variant="outlined">
               Actualiser
             </Button>
             </Box>
@@ -241,7 +241,7 @@ export default function EmailHistoryPage() {
         head={(
           <TableRow>
             <TableCell sx={{ fontWeight: 600 }}>Date / heure</TableCell>
-            <TableCell sx={{ fontWeight: 600 }}>Modèle</TableCell>
+            <TableCell sx={{ fontWeight: 600, minWidth: 170 }}>Modèle</TableCell>
             <TableCell sx={{ fontWeight: 600 }}>Destinataire</TableCell>
             <TableCell sx={{ fontWeight: 600 }}>Statut</TableCell>
             <TableCell sx={{ fontWeight: 600 }}>Sujet</TableCell>
@@ -265,7 +265,7 @@ export default function EmailHistoryPage() {
             </TableCell>
             <TableCell>{r.recipientEmail || '—'}</TableCell>
             <TableCell><EmailStatusBadge status={r.status} channel={r.channel} statusLabel={r.statusLabel} /></TableCell>
-            <TableCell sx={{ maxWidth: 260, textOverflow: 'ellipsis', whiteSpace: 'nowrap', overflow: 'hidden' }}>
+            <TableCell sx={{ maxWidth: 160, textOverflow: 'ellipsis', whiteSpace: 'nowrap', overflow: 'hidden' }}>
               {r.renderedSubject}
             </TableCell>
             <TableCell align="right">{rowActions(r)}</TableCell>
@@ -316,7 +316,7 @@ export default function EmailHistoryPage() {
         open={!!confirming}
         onClose={() => setConfirming(null)}
         onConfirm={resendOutsideStay}
-        title="Renvoyer l'email"
+        title="Renvoyer l'e-mail"
         message={confirming ? `Renvoyer « ${confirming.outsideStay.label} » à ${confirming.recipientEmail} ?` : ''}
         confirmLabel="Renvoyer"
         confirmColor="primary"

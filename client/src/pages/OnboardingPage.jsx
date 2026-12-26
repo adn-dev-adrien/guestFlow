@@ -177,7 +177,7 @@ export default function OnboardingPage({ onFullLoad = loadPage }) {
         phone: e.phone,
         senderName: e.senderName,
         properties: Object.fromEntries(e.properties.map((p) => [p.id, {
-          nameArticle: p.nameArticle, address: p.address, access: p.access, accessCode: '', wifiName: p.wifiName, wifiPassword: '',
+          nameArticle: p.nameArticle, address: p.address, access: p.access, accessCode: '',
           caution: p.caution == null ? '' : String(p.caution),
         }])),
       });
@@ -287,7 +287,7 @@ export default function OnboardingPage({ onFullLoad = loadPage }) {
             />
           )}
           <TextField label="Téléphone" {...field(company, setCompany, 'phone')} />
-          <TextField label="Adresse" {...field(company, setCompany, 'address')} />
+          <TextField label="Adresse" multiline minRows={2} {...field(company, setCompany, 'address')} />
           <TextField label="SIRET" {...field(company, setCompany, 'siret')} helperText={errors.siret || '14 chiffres'} />
         </Stack>
       )}

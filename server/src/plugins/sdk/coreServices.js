@@ -363,7 +363,7 @@ module.exports = Object.freeze({
   // `complement` link at the basket's exact total, read on demand, withdrawn; its paid effect is `ctx.paymentBasket`'s.
   payments: Object.freeze({
     basketLink: (reservationId, basket, options) => basketPayments().basketLink(reservationId, basket, options),
-    // SDK 2.33.0 — the same with no stay: `({ source, ref, title, amountCents, validityMinutes?, items? }, { redirectUrl })` (`items` — SDK 2.46.0 — `[{ title, quantity, totalCents, vatRatePercent, description? }]` summing to `amountCents`: one link item per line) (`validityMinutes`, 1 to 1440, the link's own life, 30 when absent); the link is billed to `<source>:<ref>`
+    // SDK 2.33.0 — the same with no stay: `({ source, ref, title, amountCents, validityMinutes?, items? }, { redirectUrl })` (`items` — SDK 2.46.0 — `[{ title, quantity, totalCents, vatRatePercent, description? }]` summing to `amountCents`: one link item per line) (`validityMinutes`, 1 to 2880, the link's own life, 30 when absent); the link is billed to `<source>:<ref>`
     // and its paid effect is `ctx.paymentBasket`'s, called with `reservationId: null`.
     saleLink: (sale, options) => basketPayments().saleLink(sale, options),
     refreshBasketLink: (linkId, options) => basketPayments().refreshBasketLink(linkId, options),
@@ -384,6 +384,8 @@ module.exports = Object.freeze({
     ledgerAttachmentView: (args) => basketPayments().ledgerAttachmentView(args),
     // specs/accounting/stay-invoices.md rule 18 — `ledgerInvoiceNumbers(reservationId)` → `{ [ledgerKey]: invoiceNumber }`: the live invoices of the stay's rows (`{}` while `stay-invoices` is off).
     ledgerInvoiceNumbers: (reservationId) => require('../../domains/payments/utils/pluginLedgerTranches').ledgerInvoiceNumbers(reservationId),
+    // The Paris day each of those invoices was issued on (`{ [ledgerKey]: 'YYYY-MM-DD' }`), what the invoice prints.
+    ledgerInvoiceDays: (reservationId) => require('../../domains/payments/utils/pluginLedgerTranches').ledgerInvoiceDays(reservationId),
   }),
 });
 require('../../domains/settings/ports/pluginHost').wire({ dayEvents });

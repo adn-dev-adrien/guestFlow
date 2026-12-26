@@ -22,7 +22,7 @@ const ago = (days) => addDaysToIsoDate(TODAY, -days);
 test.afterEach(() => registry.reset());
 
 const line = (over = {}) => ({
-  key: 'x:1', kind: 'bath', kindLabel: 'Bain', title: 'Bain nordique', date: ago(3), dateLabel: 'd', amountCents: 5000, status: null, href: '/passages/1', parentRef: null, parentIncludes: false, ...over,
+  key: 'x:1', kind: 'bath', kindLabel: 'Séance', title: 'Bain nordique', date: ago(3), dateLabel: 'd', amountCents: 5000, status: null, href: '/passages/1', parentRef: null, parentIncludes: false, ...over,
 });
 
 test('rule 6 — a voucher spent on the client\'s own session is a sub-line « Bon cadeau utilisé », outside the total; an unused voucher and one spent by someone else stay counted lines', { skip: skipWithout(['hourly-resources', 'gift-vouchers']) }, () => {
@@ -101,7 +101,7 @@ test('rule 3 — a bath added on the stay\'s page (a `reservation_resources` lin
   assert.equal(out.entries.length, 1);
   const [child, ...rest] = out.entries[0].children;
   assert.equal(rest.length, 0);
-  assert.deepEqual([child.kindLabel, child.title, child.amountCents, child.countedInTotal, child.includedLabel, child.href], ['Bain', 'Bain nordique', 5000, false, 'dans le prix du séjour', `/reservations/${stay}`]);
+  assert.deepEqual([child.kindLabel, child.title, child.amountCents, child.countedInTotal, child.includedLabel, child.href], ['Séance', 'Bain nordique', 5000, false, 'dans le prix du séjour', `/reservations/${stay}`]);
   assert.ok(child.dateLabel.endsWith('· 18 h 30'));
   assert.equal(out.totalCents, 50000);
 });

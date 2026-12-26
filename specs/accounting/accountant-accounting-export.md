@@ -358,6 +358,16 @@ standard).
     `client/src/plugins/accounting-export/__tests__/PlatformAccountsPage.drinks-label`.
     > 2026-12-15: amended by specs/accounting/finance-channels-and-stays.md rules 18-19 — the « Plan comptable » card is the fourth tab of Comptabilité (`/comptabilite?tab=plan`); the menu entry is removed and `/comptabilite/plateformes` opens the tab.
 
+42. **The Comptabilité page's journal cards and refusals** _(loop dec3, accounting-export-5 to -7, genericity-8, 2026-12-25)_. A card names its kind
+    (« Échéance n », « Vente hors séjour », « Pénalité plateforme », …), shows « Pièce <number> » (the CSV's `Pièce`) beside its date, and says
+    « N % du séjour » only for a stay entry; a sale outside a stay shows its own label. The Écritures tab shows the server's refusal message
+    (a missing account) with a « Plan comptable » button, never a « Réessayer » that cannot succeed. The operator's drinks account reads
+    « Boissons » on the card and in the synthesis. The « tax only » notice compares the tourist-tax account through the plan's role. Tests:
+    `client/src/plugins/accounting-export/__tests__/AccountingPage.journal-kinds`, `AccountingPage.load-refusal`,
+    `server/src/plugins/accounting-export/tests/drinks-account-label.unit.test.js`, `sales-json-tax-only-renamed-account.unit.test.js`.
+
+43. **The premium of a processor-priced insurance line is booked for the insurer** _(loop dec3, insurance-8, 2026-12-26; specs/payments/cancellation-insurance.md rule 36)_. The plan gains the role `insurancePremiumAccount` (« Prime d’assurance annulation (pour l’assureur) », Plan comptable › Taxes, default `46720000`): a third-party account, never revenue, 0 % VAT. A receipt on a stay the sale-line readers serve cuts the insurance line in its two parts (`receiptLineCut`): the premium is the bucket `insurancePremium` (one `revenue:insurancePremium` journal line at 0 %, which the VAT return shows as a 0 % row on that account), the margin stays in `options` at the VAT rate stored with the line. On a stay carrying a split line the options are weighed net of the stay discount's share on the other options (never off the insurance line; an absent stored share is 0), and the receipt is allocated over `[other options, premium, margin]` first — the vector the invoices use — then the other options over their classes; a stay without a split line cuts as before (`tests/receipt-cut.stay-discount-insurance.unit.test.js`, `tests/insurance-journal-invoice-same-vector.unit.test.js`). A stay without a split books as before; an exported month is never re-cut (no stay holds a split before this rule). Tests: `server/src/tests/insurance-premium-books.unit.test.js`.
+
 ## 4. Architecture
 
 > **Moved to plugin `accounting-export` (phase 2, `specs/plugins/plugins-phase-2-hosts.md`) — current file map

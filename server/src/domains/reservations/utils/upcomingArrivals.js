@@ -1,10 +1,10 @@
 /**
- * « Réservations à venir », shaped for display (specs/planning/upcoming-reservations-cards.md rule 6): the
- * arrivals grouped by day, each day with its French label, whether it is today, and how many of its
- * stays are ready. The page renders this and counts nothing (CLAUDE.md §6.0).
+ * What the Planning and the dashboard cards read of a reservation (specs/planning/upcoming-reservations-cards.md rule 6,
+ * specs/tech/inte-performance.md rule 12): French day label and the lean card / row shapes. Display shaping only (CLAUDE.md §6.0).
  */
 
 const { departureDueOf } = require('./departureDue');
+const { getNightBlocksFromTimes } = require('./occupancy');
 
 const DAY_LABEL = new Intl.DateTimeFormat('fr-FR', {
   weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC',
@@ -23,30 +23,6 @@ function frenchDayLabel(isoDate, today) {
   if (Number.isNaN(d.getTime())) return isoDate;
   const otherYear = today && String(isoDate).slice(0, 4) !== String(today).slice(0, 4);
   return (otherYear ? DAY_LABEL_WITH_YEAR : DAY_LABEL).format(d);
-}
-
-/**
- * @param {object[]} reservations detailed reservations, already in arrival order
- * @param {string} today `YYYY-MM-DD`, the server's calendar day
- * @returns {{ today: string, days: object[] }}
- */
-function groupArrivalsByDay(reservations, today) {
-  const days = [];
-  for (const reservation of reservations) {
-    let day = days[days.length - 1];
-    if (!day || day.date !== reservation.startDate) {
-      day = { date: reservation.startDate, label: frenchDayLabel(reservation.startDate, today), isToday: reservation.startDate === today, reservations: [] };
-      days.push(day);
-    }
-    day.reservations.push(reservation);
-  }
-  return {
-    today,
-    days: days.map((day) => {
-      const readyCount = day.reservations.filter((r) => Boolean(r.checkInReady)).length;
-      return { ...day, readyCount, total: day.reservations.length, allReady: readyCount === day.reservations.length };
-    }),
-  };
 }
 
 // What the arrival card and its page read, field by field (specs/tech/inte-performance.md rule 12). The
@@ -79,9 +55,10 @@ function toDepartureRow(reservation) {
 }
 
 /** One stay of a reservation list as the fiche's conflict checks and mini planning read it (colour by platform, name in the tooltip) (rule 20). */
-const OCCUPANCY_FIELDS = ['id', 'propertyId', 'startDate', 'endDate', 'checkInTime', 'checkOutTime', 'platform', 'firstName', 'lastName', 'past'];
+const OCCUPANCY_FIELDS = ['id', 'propertyId', 'startDate', 'endDate', 'checkInTime', 'checkOutTime', 'blocksPreviousNight', 'blocksNextNight', 'platform', 'firstName', 'lastName', 'past'];
 function toOccupancyRow(reservation) {
-  return pick(reservation, OCCUPANCY_FIELDS);
+  // The flags are derived from the times, as the availability check does, never read from the stored columns an iCal update leaves stale.
+  return { ...pick(reservation, OCCUPANCY_FIELDS), ...getNightBlocksFromTimes(reservation.checkInTime, reservation.checkOutTime) };
 }
 
-module.exports = { groupArrivalsByDay, frenchDayLabel, toArrivalCard, CARD_FIELDS, toDepartureRow, DEPARTURE_FIELDS, toOccupancyRow, OCCUPANCY_FIELDS };
+module.exports = { frenchDayLabel, toArrivalCard, CARD_FIELDS, toDepartureRow, DEPARTURE_FIELDS, toOccupancyRow, OCCUPANCY_FIELDS };

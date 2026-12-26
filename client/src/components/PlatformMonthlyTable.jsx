@@ -164,7 +164,7 @@ export default function PlatformMonthlyTable({ channels, months, measure, previo
   const openMonth = open && months.find((m) => m.month === open.month);
   const openChannel = open && channels.find((c) => c.key === open.key);
   const stickyMonth = { position: 'sticky', left: 0, bgcolor: 'background.paper', zIndex: 1 };
-  const soon = (m) => (m.over ? null : <Box component="span" sx={{ display: 'block', fontSize: 11, fontWeight: 600, color: 'warning.main' }}>{T.soon}</Box>);
+  const soon = (m) => (m.over ? null : <Box component="span" sx={{ display: 'block', fontSize: 11, fontWeight: 600, color: 'warning.main' }}>{m.current ? T.inProgress : T.soon}</Box>);
 
   const head = (
     <TableRow>

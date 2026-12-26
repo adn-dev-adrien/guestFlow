@@ -110,17 +110,17 @@ items are delivered only during their session — plus one more hour when the ne
     shown). The booklet stays readable behind them. _(Amended 2026-12-09, Adrien — loop December R1, guest-app-bath-demo-4:)_
     the ended screen is the lodgings' farewell in full: **no tab bar and no rail** (`hasEnded` also covers a session in mode
     `ended`), and, when the space's booklet module is on (it is one of the two modules the `ended` phase keeps), a third
-    button « Infos pratiques » / « Practical info » opens the booklet, after the gift-voucher and booking actions.
+    button « Ouvrir le livret » / « Open the guide » opens the booklet (_amended 2026-12-25, loop December 3, guest-stay-5: was « Infos pratiques » / « Practical info »; one key `home.endedAction` shared with the lodgings' farewell_), after the gift-voucher and booking actions.
 12. **Livret** _(Adrien 2026-12-07; renamed 2026-12-09, see below)_ = the booklet of the bath space: the Studio places existing booklet
     pages (the same page library as the lodgings) for the resource — how to come, parking, changing room and
     shower, the bath's rules, contacts. _(Q3, Adrien 2026-12-07)_ The bath space has **its own placements**
     (`guest_booklet_placements.resourceId`), chosen in the Studio; a lodging's placements are never reused.
     _(Amended 2026-12-09, Adrien: « je n'arrive pas à activer le livret d'accueil pour le bain » — he looked for
     « Livret » in the bath's Modules list and did not recognise « Infos pratiques ».)_ The module is named like a
-    lodging's: **« Livret » / « Booklet »**, in the Studio's Modules list, on the guest's tile, and in the Livret
+    lodging's: **« Livret » / « Guide »** _(EN « Booklet » until 2026-12-25, loop December 3, guest-stay-5)_, in the Studio's Modules list, on the guest's tile, and in the Livret
     screen of the bath in the Studio (no separate « Infos pratiques » section title; its empty-state line names
-    « Livret »). The ended screen's third action (rule 11, `home.endedAction`) keeps « Infos pratiques » /
-    « Practical info »: it is the same key as the lodgings' farewell (`guest-app-feedback-4-14.md`), not the module's name.
+    « Livret »). The ended screen's third action (rule 11, `home.endedAction`) reads « Ouvrir le livret » /
+    « Open the guide » (was « Infos pratiques » / « Practical info » until 2026-12-25): it is the same key as the lodgings' farewell (`guest-app-feedback-4-14.md`), not the module's name.
 
 ### 3.D Gate
 
@@ -235,7 +235,7 @@ items are delivered only during their session — plus one more hour when the ne
 |---|---|---|---|
 | guest app | `server/src/plugins/guest-app/apps/guest/src/pages/HomePage.jsx` | M | Session home: « Ma séance » card + tiles |
 | guest app | `server/src/plugins/guest-app/apps/guest/src/components/SessionCard.jsx` | C | The « Ma séance » card (state, countdown, extend) |
-| guest app | `server/src/plugins/guest-app/apps/guest/src/pages/SlotPickerPage.jsx` | M | Delivery times bounded by the session (read from the server) |
+| guest app | `server/src/plugins/guest-app/apps/guest/src/pages/BathPlanPage.jsx` | M | Delivery times bounded by the session (read from the server) |
 | guest app | `server/src/plugins/guest-app/apps/guest/src/components/PaymentChoice.jsx` | M | « Régler sur place » wording for a session |
 | studio | `apps/studio/src/…` | M | « Mon bain » entries |
 | admin | `client/src/plugins/guest-app/…` | M | « Lien Mon bain » card on the fiche « Passage » (shared with the stay card) |

@@ -148,8 +148,8 @@ test('rule 42: the next opening, and the banner that says when the service resum
 test('rules 41-42: the picker — « Dès que possible » on the first time while open, grouped by day with their labels', () => {
   const open = deliveryPicker({ now: paris('2099-07-07', '10:00'), stay: STAY, leadMinutes: 30, schedule: schedule(), lang: 'fr' });
   assert.deepEqual(open.asap, { at: '2099-07-07T10:30:00+02:00', label: 'Dès que possible — vers 10 h 30' });
-  assert.deepEqual(open.days.map((d) => d.label), ['lun. 6 juil.', 'Aujourd’hui', 'Demain', 'jeu. 9 juil.'], 'every day of the stay (rule 77), arrival day greyed once past');
-  assert.deepEqual(open.days.map((d) => d.available), [false, true, true, true]);
+  assert.deepEqual(open.days.map((d) => d.label), ['Aujourd’hui', 'Demain', 'jeu. 9 juil.'], 'the days of the stay from today (rule 77, rule 132): a day already past is no chip');
+  assert.deepEqual(open.days.map((d) => d.available), [true, true, true]);
   assert.deepEqual(open.days.filter((d) => d.available)[0].times[0], { at: '2099-07-07T10:30:00+02:00', label: '10 h 30' });
   assert.equal(open.days.filter((d) => d.available)[0].times[3].label, '12 h');
   const closed = deliveryPicker({ now: paris('2099-07-07', '21:00'), stay: STAY, leadMinutes: 30, schedule: schedule(), lang: 'en' });
@@ -299,7 +299,7 @@ withApi('rule 41: POST /shop/delivery-slots — the longest lead of the cart’s
   assert.deepEqual(drinks.asap, { at: '2099-07-07T17:00:00+02:00', label: 'Dès que possible — vers 17 h' });
   const both = await post([{ kind: 'option', id: 2 }, { kind: 'option', id: 1 }, { kind: 'option', id: 3 }]);
   assert.equal(both.asap.label, 'Dès que possible — vers 18 h', '16:10 + 1 h 30');
-  assert.deepEqual(both.days.map((d) => d.label), ['lun. 6 juil.', 'Aujourd’hui', 'Demain', 'jeu. 9 juil.'], 'every day of the stay (rule 77)');
+  assert.deepEqual(both.days.map((d) => d.label), ['Aujourd’hui', 'Demain', 'jeu. 9 juil.'], 'the days of the stay from today (rule 77, rule 132)');
   assert.equal(both.bannerLabel, undefined);
   assert.deepEqual(await post([{ kind: 'option', id: 3 }, { kind: 'option', id: 99 }]), {
     needed: false, asap: null, days: [], mode: 'delivery', question: 'Quand souhaitez-vous la recevoir ?',

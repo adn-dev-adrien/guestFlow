@@ -3,9 +3,8 @@
 // §3.2): sessions on the stay's days, slot-stepped, priced by the server.
 import React, { useEffect, useState } from 'react';
 import {
-  Box, Typography, Stack, Button, TextField, MenuItem, IconButton,
-} from '@mui/material';
-import { api, QuantityField } from '../sdk';
+  Box, Typography, Stack, Button, TextField, MenuItem, } from '@mui/material';
+import { api, QuantityField, IconAction } from '../sdk';
 import { countLabel } from './equipmentWords';
 import AddIcon from '@mui/icons-material/Add';
 import DeleteIcon from '@mui/icons-material/Delete';
@@ -154,9 +153,9 @@ export default function ResourceSessionsPicker({ resource, sessions: given, sess
                 onCommit={(count) => updateSession(idx, { equipment: count })}
               />
             )}
-            <IconButton size="small" color="error" onClick={() => removeSession(idx)} disabled={disabled} aria-label="Retirer la séance">
+            <IconAction size="small" color="error" onClick={() => removeSession(idx)} disabled={disabled} label="Retirer la séance">
               <DeleteIcon fontSize="small" />
-            </IconButton>
+            </IconAction>
           </Stack>
           );
         })}

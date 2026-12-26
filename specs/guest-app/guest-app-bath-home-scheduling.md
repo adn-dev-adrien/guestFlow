@@ -166,6 +166,18 @@ exact amount due (evening supplement, extra hours), computed by the server.
     in English) in the app's own error component, right above the card that was tapped (the scheduled card sits below the tiles: a banner at the top of the page would be
     off-screen on a phone), and the contacts stay closed. A fresh `/me` (the session ended, the card changed) drops the sentence. A movable session, or a check the app cannot read (offline),
     opens the contacts as before: the server refuses a move whatever the app did. Tests: `guest-bath-move-check.unit.test.js` (5), `HomePage.change-session-lock.test.jsx` (5).
+24. **One state of what the stay includes of a bath** _(2026-12-25, loop December 3, guest-shop-9; reads rules 1, 4-5, 17)_. The server states it once as `{ total, placed }` in hours — the hours
+    the stay's lines hold plus the offered minutes no line carries yet, and how many of them sessions use — and the home's card (`included`, served for the card's own wording, not read by the client yet), the shop's tile (its label is derived from it on the server) and the picker
+    (`included`, the one the client reads) all come from it: `total - placed` is what is left to place. An hour the stay holds and has not placed is never also told « offerte — déjà utilisée »: the tile and the picker say
+    it is included and to schedule, the used-up wording appears only when nothing is left. Each slot carries `fullPriceLabel` (what it costs once the included hours are gone) where it differs from
+    `priceLabel`, and the picker (`SlotGrid`, `includedMinutes`) tags « Offert » only on the first `total - placed` hours among the slots picked, the earliest first, the others at their price.
+    Tests: `guest-shop-included-state.unit.test.js` (3), `SlotGrid.included-hours.test.jsx` (4).
+
+25. **One page books the bath** _(Adrien, 2026-12-26, loop December 3 round 2, guest-shop-6; replaces the shop's own slot picker)_. The shop's bath tile opens this page (`/bain/programmer/:id`; the former `/boutique/bain[/:id]` paths render it too, and the home's tile
+    with no id). With no home card for the bath (no hour held, nothing booked yet) the page reads the shop's own bath article (name, category, `maxQuantity` as the extra hours' ceiling): one hour to pick, « Heures en plus » to add more, the closed shop's sentence instead of a grid.
+    When the article carries equipment (rule 21 of `specs/resources/per-person-equipment.md`) each picked session has a count stepper; the count rides on the session sent to the quote, the price stays the server's. The sessions the basket already holds
+    for this bath come back (once): a single session longer than one hour as the « À la suite » block, otherwise as picks of « Réparties ». A session the quote says is no longer free carries a « Retirer » button that takes it off; in « Réparties » its hour leaves the extra ones too, in « À la suite » the hours stay the guest's choice. The former `SlotPickerPage` no longer exists.
+    Tests: `ShopPage.bath-door.test.jsx` (1), `BathPlanPage.shop-door-equipment.test.jsx` (1), `BathPlanPage.shop-door-closed.test.jsx` (1), `cart.integrity.test.jsx` (rule 29 case).
 
 ## 4. Architecture
 

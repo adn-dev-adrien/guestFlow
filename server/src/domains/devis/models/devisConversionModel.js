@@ -226,7 +226,7 @@ function buildDevisConversion(ctx) {
   // with its own reason and is never listed: the operator is on that fiche. `locksStay` marks the refusals the stay
   // itself causes (its nights closed, or held by itself), which the fiche shows before the action is tried.
   function convertRefusalOf(reservation) {
-    const sessionsRefusal = () => ({ locksStay: true, refusal: { ...ctx.NO_SESSIONS_ON_DEVIS, error: 'Des séances de bain sont placées sur la fiche : retirez-les avant de la transformer en devis.' } });
+    const sessionsRefusal = () => ({ locksStay: true, refusal: { ...ctx.NO_SESSIONS_ON_DEVIS, error: 'Des séances sont placées sur la fiche : retirez-les avant de la transformer en devis.' } });
     const range = { propertyId: reservation.propertyId, startDate: reservation.startDate, endDate: reservation.endDate };
     const stayIds = ctx.propertyIdsOfStay({}, reservation, range);
     const closed = ctx.everyProperty(stayIds, ctx.closedDatesRefusal, range);

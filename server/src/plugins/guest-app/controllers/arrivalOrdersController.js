@@ -76,7 +76,9 @@ function buildArrivalOrdersController({
   /** The article's own per-order bound (rules 37, 37quater): `maxQuantity` of what the shop sells, else what the order holds. */
   function boundOf(line, sold, stay) {
     const found = sold.find((s) => s.kind === line.kind && Number(s.row.id) === Number(line.id));
-    return found ? shop.quantityBoundOf(found, stay) : Number(line.quantity);
+    if (!found) return Number(line.quantity);
+    // The order's own linen line already serves its persons: they are given back to what is left (rule 130).
+    return shop.quantityBoundOf(found.personsLeft == null ? found : { ...found, personsLeft: found.personsLeft + Number(line.quantity) }, stay);
   }
 
   /** What the stock still allows beside the units the order already holds; Infinity for an article that is not tracked. */

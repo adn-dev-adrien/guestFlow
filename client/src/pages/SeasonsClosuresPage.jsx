@@ -5,7 +5,7 @@
  * One page, several sections told apart by what they stop: « Fermetures » and « Absences » are core; the plugins add
  * theirs through the slot `closures.tabs` (the school holidays). From `md` a sub-menu column sits left of the open
  * section; below, the page opens on the list of sections and a section opens full width with a back arrow.
- * Each section owns its URL; its « add » action sits in the page bar (a button at the bottom of the phone), and the
+ * Each section owns its URL; its « add » action sits in the page bar, and the
  * open section hands its handler over through `addRef`.
  *
  * A plugin section is `{ key, label, description, Icon, tone, addLabel, order, Component, fetchCount }`:
@@ -13,9 +13,8 @@
  */
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Box, Button, useMediaQuery } from '@mui/material';
+import { Box, useMediaQuery } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
-import AddIcon from '@mui/icons-material/Add';
 import { Navigate, useNavigate, useParams } from 'react-router';
 import PageActionBar from '../components/PageActionBar';
 import LoadingState from '../components/LoadingState';
@@ -67,9 +66,6 @@ export default function SeasonsClosuresPage() {
     key: s.key, label: s.label, description: s.description, icon: <s.Icon />, tone: s.tone, count: counts[s.key],
   }));
   const nav = <SectionNav items={items} value={phone ? null : current.key} onSelect={go} chevron={phone} ariaLabel="Rubriques" />;
-  const addButton = current && (
-    <Button key="add" variant="contained" size="small" startIcon={<AddIcon />} onClick={add}>{current.addLabel}</Button>
-  );
 
   let content = null;
   if (current) {
@@ -83,8 +79,9 @@ export default function SeasonsClosuresPage() {
     <Box>
       <PageActionBar
         title={phone && current ? current.label : TITLE}
+        backTo="/settings"
         onBack={phone && current ? () => navigate(CLOSURES_PATH) : undefined}
-        actionsBefore={!phone && addButton ? [{ node: addButton }] : []}
+        create={current ? { label: current.addLabel, onClick: add } : undefined}
       />
       <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 3, px: { xs: 1.5, sm: 2, md: 3 }, py: { xs: 2, md: 3 }, maxWidth: 1240, mx: 'auto' }}>
         {(!phone || !current) && (
@@ -92,11 +89,6 @@ export default function SeasonsClosuresPage() {
         )}
         {current && <Box sx={{ flex: 1, minWidth: 0, maxWidth: 900 }}>{content}</Box>}
       </Box>
-      {phone && current && (
-        <Box sx={{ position: 'sticky', bottom: 0, p: 1.5, pb: 'calc(12px + env(safe-area-inset-bottom))', bgcolor: 'background.default' }}>
-          <Button fullWidth variant="contained" startIcon={<AddIcon />} onClick={add} sx={{ minHeight: 48 }}>{current.addLabel}</Button>
-        </Box>
-      )}
     </Box>
   );
 }

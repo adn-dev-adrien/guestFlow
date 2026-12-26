@@ -69,7 +69,6 @@ function buildContext({
     quantityNights: 2,
     toDisplayedQuantity: (q) => q,
     toBaseQuantity: (q) => q,
-    getQuantityMultiplier: () => 1,
     setOptionEnabled,
     setOptionQuantity: () => {},
     setResourceEnabled: () => {},

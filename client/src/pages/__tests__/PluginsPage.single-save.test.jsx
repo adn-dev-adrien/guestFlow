@@ -7,7 +7,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { ThemeProvider } from '@mui/material/styles';
 import { vi } from 'vitest';
-import theme from '../../theme';
+import theme from './jsdomDesktopTheme';
 
 const toast = { showSuccess: vi.fn(), showError: vi.fn() };
 let SECTIONS = [];

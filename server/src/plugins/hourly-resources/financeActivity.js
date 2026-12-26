@@ -18,7 +18,7 @@ const { weekdayOf } = require('./availability');
 
 const standaloneSale = () => sdk.coreModule('standaloneSale');
 const SALE_REF = /^standalone:([1-9]\d*)$/;
-const NATURE = 'Séance de bain';
+const NATURE = 'Séance';
 const REFUND_NATURE = 'Remboursement de séance';
 const ORDER = 10;
 const MAX_DAYS = 800;

@@ -13,206 +13,14 @@
   var GF = window.GFBooking;
   if (!GF) return;
 
-  // Month and weekday names come from the locale the SERVER resolved for this page, not from a
-  // list frozen in French. They were the last French left in an otherwise English drawer: every
-  // label here already goes through GF.t(), and the runtime already publishes GF.locale — only
-  // the calendar's own headings had been missed (specs/site/site-english-version.md rule 43).
-  //
-  // Built once, from a week that really starts on a Monday (2024-01-01 was one), so the order
-  // matches the grid below rather than the locale's own first day.
-  var MONTHS = (function () {
-    var fallback = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
-    try {
-      var f = new Intl.DateTimeFormat(GF.locale || 'fr-FR', { month: 'long' });
-      var out = [];
-      for (var m = 0; m < 12; m++) { out.push(f.format(new Date(2024, m, 1))); }
-      return out;
-    } catch (e) { return fallback; }
-  })();
+  // The month names, the date helpers, `init` and the success-page status live in assets/booking-start-parts.js; the option rows in
+  // booking-options-parts.js; the insurance, voucher, promo and contact inputs in booking-extras-parts.js (no source file above 1 500 lines).
+  var S = GF.bookingStart;
+  var MONTHS = S.MONTHS, MONTHS_SHORT = S.MONTHS_SHORT, todayIso = S.todayIso, addDaysIso = S.addDaysIso, firstOfMonth = S.firstOfMonth, shortDate = S.shortDate, stayFromUrl = S.stayFromUrl;
 
-  // The same, abbreviated, for the month chips (« janv. », « févr. »).
-  var MONTHS_SHORT = (function () {
-    try {
-      var f = new Intl.DateTimeFormat(GF.locale || 'fr-FR', { month: 'short' });
-      var out = [];
-      for (var m = 0; m < 12; m++) { out.push(f.format(new Date(2024, m, 1))); }
-      return out;
-    } catch (e) { return MONTHS; }
-  })();
-
-
-  var pad = GF.pad, isoOf = GF.isoOf, addMonths = GF.addMonths, queryParam = GF.query;
+  var pad = GF.pad, isoOf = GF.isoOf, addMonths = GF.addMonths;
   // The form, kept in this tab while the visitor fills it (specs/site/payment-failure-fallback.md rules 1-5, 15).
   var keep = GF.keepForm('booking');
-  function todayIso() { return isoOf(new Date()); }
-  function addDaysIso(s, n) { var d = new Date(s + 'T00:00:00'); d.setDate(d.getDate() + n); return isoOf(d); }
-  function firstOfMonth(d) { return addMonths(d, 0); }
-  // Numeric month on purpose: the read-only date fields sit two-per-row in a narrow drawer, and
-  // « 28 septembre 2026 » was clipped mid-word where « 28/09/2026 » fits whole. Day/month/year is
-  // read the same way in French and in British English, so this one format serves both.
-  function shortDate(s) { var d = new Date(s + 'T00:00:00'); return pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + '/' + d.getFullYear(); }
-
-  // GuestFlow specs/site/google-vacation-rentals-feed.md rule 19 — the landing link Google builds carries
-  // the stay: ?checkin=DD/MM/YYYY&checkout=DD/MM/YYYY&guests=N. A malformed, impossible or past value
-  // is ignored silently and the block opens empty, as without the link.
-  function frDateParam(name) {
-    var m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(queryParam(name) || '');
-    if (!m) return null;
-    var iso = m[3] + '-' + m[2] + '-' + m[1];
-    var d = new Date(iso + 'T00:00:00');
-    return isNaN(d.getTime()) || isoOf(d) !== iso ? null : iso;
-  }
-  function stayFromUrl() {
-    var start = frDateParam('checkin');
-    var end = frDateParam('checkout');
-    var datesOk = !!(start && end && start >= todayIso() && end > start);
-    var rawGuests = queryParam('guests') || '';
-    var guests = /^\d{1,2}$/.test(rawGuests) ? parseInt(rawGuests, 10) : 0;
-    return { start: datesOk ? start : null, end: datesOk ? end : null, guests: guests >= 1 ? guests : null };
-  }
-
-  function init(container) {
-    var propertyId = parseInt(container.dataset.propertyId, 10) || 0;
-    var showOptions = container.dataset.showOptions !== '0';
-    var payOnline = container.dataset.payOnline === '1';
-    // « Proposer aussi une demande sans paiement » (specs/site/booking-drawer-friction.md rule 1) only means
-    // something next to an online payment: a request-only block already sends nothing but a request.
-    var offerRequest = payOnline && container.dataset.offerRequest === '1';
-
-    // Returning from the Qonto payment page → show the live confirmation status instead of the wizard.
-    // The per-devis capability token travels in the return URL so the status poll can authorise itself.
-    var returnedDevisId = parseInt(queryParam('gf_payment'), 10) || 0;
-    if (returnedDevisId) {
-      renderStatus(container, returnedDevisId, queryParam('gf_token') || '');
-      return;
-    }
-
-    if (!GF.configured || !propertyId) {
-      container.innerHTML = '';
-      container.appendChild(GF.el('div', { class: 'gf-error' }, GF.t('unavailable')));
-      return;
-    }
-    container.innerHTML = '';
-    container.appendChild(GF.el('div', { class: 'gf-loading' }, GF.t('loading')));
-
-    Promise.all([
-      GF.api('GET', '/properties/' + propertyId),
-      showOptions ? GF.api('GET', '/properties/' + propertyId + '/options') : Promise.resolve({ status: 200, body: { data: { ungrouped: [], groups: [] } } }),
-      showOptions ? GF.api('GET', '/properties/' + propertyId + '/resources') : Promise.resolve({ status: 200, body: { data: [] } }),
-      // The CGV version the guest will accept (specs/reservations/terms-acceptance-record.md rule 10). Absent when
-      // nothing is published: GuestFlow then refuses the request itself, with its own message.
-      GF.api('GET', '/terms'),
-    ]).then(function (r) {
-      if (r[0].status < 200 || r[0].status >= 300 || !r[0].body || !r[0].body.data) {
-        container.innerHTML = '';
-        container.appendChild(GF.el('div', { class: 'gf-error' }, GF.errorMessage(r[0])));
-        return;
-      }
-      // No CGV published while GuestFlow requires them: every request would be refused at the end,
-      // so the form is not offered at all (specs/site/wordpress-plugin.md rule 21).
-      var termsError = r[3].body && r[3].body.error;
-      if (termsError && termsError.code === 'TERMS_NOT_CONFIGURED' && termsError.details && termsError.details[0]
-        && termsError.details[0].bookingClosed === true) {
-        container.innerHTML = '';
-        container.appendChild(GF.el('div', { class: 'gf-error', role: 'status' }, GF.t('bookingClosed')));
-        return;
-      }
-      var termsData = GF.ok(r[3]);
-      build(container, propertyId, r[0].body.data, (r[1].body && r[1].body.data) || {}, (r[2].body && r[2].body.data) || [], payOnline, termsData, offerRequest);
-    });
-  }
-
-  // Success-page view: poll the booking-request status until the payment confirms (the webhook/poll on
-  // the GuestFlow side converts the devis → reservation + sends the confirmation email). Read-only.
-  function renderStatus(container, devisId, token) {
-    container.innerHTML = '';
-    var box = GF.el('div', { class: 'gf-booking' });
-    container.appendChild(box);
-    function waiting() {
-      box.innerHTML = '';
-      box.appendChild(GF.el('div', { class: 'gf-loading' }, GF.t('confirmingPayment')));
-    }
-
-    function recap(d) {
-      box.innerHTML = '';
-      box.appendChild(GF.el('div', { class: 'gf-success' }, GF.t(d.status === 'conflict' ? 'paymentConflict' : 'paymentConfirmed')));
-      if (d.propertyName || d.startDate) {
-        var lines = GF.el('div', { class: 'gf-summary' });
-        lines.appendChild(GF.el('div', { class: 'gf-summary-line' }, GF.el('strong', {}, GF.t('stayRecap')), GF.el('span', {}, d.propertyName || '')));
-        if (d.startDate) lines.appendChild(GF.el('div', { class: 'gf-summary-line' }, GF.el('span', {}, GF.t('startDate') + ' → ' + GF.t('endDate')), GF.el('span', {}, d.startDate + ' → ' + d.endDate)));
-        var recapTotal = d.totalStayPrice != null ? d.totalStayPrice : d.finalPrice; // tax-inclusive when the server provides it
-        if (recapTotal != null) lines.appendChild(GF.el('div', { class: 'gf-summary-line gf-summary-total' }, GF.el('span', {}, GF.t('total')), GF.el('span', {}, GF.euro(recapTotal))));
-        // Online-deposit flow: only the acompte was collected — surface the solde still due. The server
-        // includes this block only when the balance is unpaid.
-        var depositFlow = d.payment && d.payment.mode === 'deposit' && d.payment.balanceAmount;
-        if (depositFlow) {
-          if (d.payment.depositAmount != null) lines.appendChild(GF.el('div', { class: 'gf-summary-line' }, GF.el('span', {}, GF.t('depositPaid')), GF.el('span', {}, GF.euro(d.payment.depositAmount))));
-          var solLabel = d.payment.balanceDueDate ? GF.t('balanceDueBefore', d.payment.balanceDueDate) : GF.t('balance');
-          lines.appendChild(GF.el('div', { class: 'gf-summary-line' }, GF.el('span', {}, solLabel), GF.el('span', {}, GF.euro(d.payment.balanceAmount))));
-        }
-        box.appendChild(lines);
-        if (depositFlow) box.appendChild(GF.el('div', { class: 'gf-inline-info' }, GF.t('balanceEmailFollows')));
-      }
-    }
-
-    // A reload of the return page must not count the payment twice (specs/site/site-traffic-analytics.md rule 10).
-    function trackPaidOnce(d) {
-      try {
-        var key = 'gf_paid_' + devisId;
-        if (window.sessionStorage.getItem(key)) return;
-        window.sessionStorage.setItem(key, '1');
-      } catch (e) { /* no storage: count it */ }
-      GF.track('booking-paid', { lodging: GF.slug(d.propertyName) });
-    }
-
-    function poll() {
-      var qs = token ? ('?token=' + encodeURIComponent(token)) : '';
-      GF.poll(function () {
-        return GF.api('GET', '/booking-requests/' + devisId + '/status' + qs).then(function (res) {
-          var d = (res.body && res.body.data) || {};
-          if (d.status === 'confirmed' || d.status === 'conflict') {
-            keep.clear();
-            if (d.status === 'confirmed') trackPaidOnce(d);
-            recap(d);
-            return true;
-          }
-          // The stay was cancelled after the request: nothing more will confirm, so the polling stops.
-          if (d.status === 'cancelled') {
-            box.innerHTML = '';
-            box.appendChild(GF.el('div', { class: 'gf-inline-warn' }, GF.t('paymentCancelled')));
-            return true;
-          }
-          // The link lapsed unpaid and none replaced it: nothing more will confirm, so the polling stops.
-          if (d.status === 'expired') {
-            box.innerHTML = '';
-            box.appendChild(GF.el('div', { class: 'gf-inline-warn' }, GF.t('paymentExpired')));
-            // Rule 15 — the same page without the return address: the form comes back as it was kept, with « Payer » and « Envoyer une demande sans payer ».
-            var resume = GF.el('button', { type: 'button', class: 'gf-btn gf-btn-alt' }, GF.t('bkResume'));
-            resume.addEventListener('click', function () {
-              var url = new URL(window.location.href);
-              url.searchParams.delete('gf_payment');
-              url.searchParams.delete('gf_token');
-              window.location.assign(url.toString());
-            });
-            box.appendChild(resume);
-            return true;
-          }
-          waiting();
-          return false;
-        });
-      }, {
-        every: 3000, tries: 20,
-        onGiveUp: function () {
-          box.innerHTML = '';
-          box.appendChild(GF.el('div', { class: 'gf-inline-warn' }, GF.t('paymentPending')));
-        },
-      });
-    }
-
-    waiting();
-    poll();
-  }
-
   function build(container, propertyId, detail, options, resources, payOnline, termsData, offerRequest) {
     var f = {}; // field refs
     var debounceTimer = null;
@@ -439,7 +247,8 @@
         }, label));
       }
       var on = calChips.querySelector('.gf-on');
-      if (on && on.scrollIntoView && calChips.scrollWidth > calChips.clientWidth) on.scrollIntoView({ inline: 'center', block: 'nearest' });
+      // The strip scrolls itself: an element scroll call would also scroll the closed drawer's overflow:hidden body (wp-booking-widget-redesign rule 34).
+      if (on && calChips.scrollWidth > calChips.clientWidth) calChips.scrollLeft = on.offsetLeft - (calChips.clientWidth - on.offsetWidth) / 2;
     }
     // « Voir » rebuilds the grid under the button that held the focus: the focus moves to the day
     // the box announced, so a keyboard or screen-reader user lands where the eye does.
@@ -656,6 +465,7 @@
       // (a cap lowered it), and re-quoting from here would loop.
       function repaint() {
         val.textContent = String(get());
+        paintTravelers();
         inc.disabled = get() >= ceiling();
         if (typeof min === 'function') dec.disabled = get() <= floor();
       }
@@ -774,8 +584,17 @@
       ? GF.t('includedGuestsNote', includedGuests)
       : null;
 
-    var guestsBox = GF.el('div', { class: 'gf-section' },
-      GF.el('div', { class: 'gf-section-title' }, GF.t('travelers')),
+    // Folded on one line (« 2 adultes · 0 enfant ▾ ») so the calendar and the first price stay on the
+    // first screen; the steppers open on tap (specs/site/booking-drawer-friction.md rule 23).
+    var travelersToggle = GF.el('button', {
+      type: 'button', class: 'gf-travelers-toggle', 'aria-expanded': 'false',
+      onClick: function () {
+        var open = travelersToggle.getAttribute('aria-expanded') !== 'true';
+        travelersToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+        travelersBody.hidden = !open;
+      },
+    });
+    var travelersBody = GF.el('div', { class: 'gf-travelers-body' },
       GF.el('div', { class: 'gf-line-sub' }, capacityNote),
       includedNote ? GF.el('div', { class: 'gf-line-sub' }, includedNote) : null,
       GF.el('div', { class: 'gf-lines' },
@@ -786,352 +605,32 @@
         babyBedsHolder
       )
     );
-
-    // Per-option server caps and the nodes that render them. Filled by each quote, read by the
-    // steppers: a cap is a stay's property, not the catalogue's (specs/site/site-meal-portions.md).
-    var optionCaps = {};
-    var optionNodes = {};
-    // `optionCounts` of the last quote, by option: absent against an older GuestFlow, and then no count shows.
-    var optionCounts = {};
-    var optionTitles = {};
-
-    function paintCount(id) {
-      var node = optionNodes[id];
-      var info = optionCounts[id];
-      if (!node) return;
-      var shown = Boolean(info) && info.selected != null && (state.opt[id] || 0) > 0;
-      node.countRow.style.display = shown ? '' : 'none';
-      if (!shown) return;
-      node.countLabel.textContent = GF.t(info.kind === 'bathrobes' ? 'countBathrobes' : 'countPersons');
-      // Told apart from the row's own − / + for a screen reader.
-      var name = (optionTitles[id] || '') + ' — ' + node.countLabel.textContent;
-      var btns = node.countStep.querySelectorAll('.gf-step-btn');
-      btns[0].setAttribute('aria-label', GF.t('stepRemove', name));
-      btns[1].setAttribute('aria-label', GF.t('stepAdd', name));
-      node.countStep.gfRepaint();
+    travelersBody.hidden = true;
+    var guestsBox = GF.el('div', { class: 'gf-section gf-travelers' }, travelersToggle, travelersBody);
+    // Counting words, not figures: « 0 enfant » in French, « 0 children » in English.
+    function plural(n, one, many) { return n + ' ' + GF.t(n === 1 || (n === 0 && /^fr/.test(GF.locale)) ? one : many); }
+    function paintTravelers() {
+      if (!travelersToggle) return;
+      var kids = (state.teens || 0) + (state.children || 0);
+      var text = plural(state.adults || 0, 'adultOne', 'adultMany') + ' · ' + plural(kids, 'childOne', 'childMany')
+        + (state.babies ? ' · ' + plural(state.babies, 'babyOne', 'babyMany') : '');
+      travelersToggle.textContent = '';
+      travelersToggle.appendChild(GF.el('span', {}, text));
+      travelersToggle.appendChild(GF.el('span', { class: 'gf-travelers-caret', 'aria-hidden': 'true' }, '▾'));
     }
+    paintTravelers();
 
-    // ---- Options & suppléments — ONE uniform list (spec §3.7-14) ----
-    var supplementsList = GF.el('div', { class: 'gf-lines' });
-    var groupsHolder = GF.el('div', {});
-    var supplementsBox = (pickable.length || supplements.length || optionGroups.length)
-      ? GF.el('div', { class: 'gf-section' }, GF.el('div', { class: 'gf-section-title' }, GF.t('supplements')), supplementsList, groupsHolder)
-      : null;
+    var opt = GF.bookingOptions({
+      state: state, pickable: pickable, supplements: supplements, optionGroups: optionGroups, openGroups: openGroups,
+      persons: persons, stepper: stepper, line: line, scheduleQuote: scheduleQuote, recompute: recompute,
+    });
+    var supplementsBox = opt.supplementsBox, renderSupplements = opt.renderSupplements, applyOptionLimits = opt.applyOptionLimits;
 
-    function priceText(item) {
-      if (!item.price) return null;
-      return GF.euro(item.price) + (item.priceUnitLabel ? ' · ' + item.priceUnitLabel : '');
-    }
 
-    // One selectable option row. `onChange` lets a category refresh its picked count without
-    // re-rendering the whole list (which would steal focus mid-click).
-    function optionLine(o, onChange) {
-      if (!(o.id in state.opt)) state.opt[o.id] = 0;
-      var progressive = o.priceType === 'per_participant_progressive';
-      if (progressive && state.opt[o.id] > Math.max(1, persons())) state.opt[o.id] = Math.max(1, persons());
-      var titleGroup = [o.title || ''];
-      var extras = [];
-      if (o.description) {
-        var descBox = GF.el('div', { class: 'gf-line-desc', style: 'display:none' }, o.description);
-        extras.push(descBox);
-        titleGroup.push(GF.el('button', {
-          type: 'button', class: 'gf-info-btn', title: o.description, 'aria-label': GF.t('moreInfo'),
-          onClick: (function (box) { return function () { box.style.display = box.style.display === 'none' ? 'block' : 'none'; }; })(descBox),
-        }, 'ⓘ'));
-      }
-      // No « à planifier » note on options — it belongs to host-scheduled resources only (spec §3.9).
-      // The cap of a per-person card option (« 12 petits déjeuners au maximum ») is the server's to
-      // decide and arrives with each quote, so it is read at click time from `optionCaps`
-      // (specs/site/site-meal-portions.md rules 7-8).
-      var max = function () {
-        var server = optionCaps[o.id];
-        if (progressive) return Math.max(1, persons());
-        // Taken or not: the count the quote announces says how many (specs/linen/bathrobe-stay-option.md rules 6-7).
-        if (optionCounts[o.id]) return 1;
-        return server == null ? 99 : server;
-      };
-      // Where that cap explains itself, once the stay has dates and guests.
-      var hint = GF.el('div', { class: 'gf-line-note', style: 'display:none' }, '');
-      extras.push(hint);
-      // The count of bath linen (people served) and of the bathrobe, with the bounds each quote announces.
-      // Untouched = nothing is sent and the server follows the party.
-      optionTitles[o.id] = o.title || '';
-      var countLabel = GF.el('span', { class: 'gf-count-label' }, '');
-      var countStep = stepper(
-        function () { return state.cnt[o.id] !== undefined ? state.cnt[o.id] : (optionCounts[o.id] ? optionCounts[o.id].selected : 1); },
-        function (v) { state.cnt[o.id] = v; },
-        function () { return optionCounts[o.id] ? optionCounts[o.id].min : 1; },
-        function () { return optionCounts[o.id] ? optionCounts[o.id].max : 99; },
-        o.title || ''
-      );
-      var countRow = GF.el('div', { class: 'gf-line-count', style: 'display:none' }, countLabel, countStep);
-      extras.push(countRow);
-      var step = stepper(
-        function () { return state.opt[o.id]; },
-        function (v) {
-          state.opt[o.id] = v;
-          if (!v) delete state.cnt[o.id];
-          paintCount(o.id);
-          if (onChange) onChange();
-        },
-        0,
-        max,
-        o.title || ''
-      );
-      optionNodes[o.id] = { step: step, hint: hint, onChange: onChange, countRow: countRow, countLabel: countLabel, countStep: countStep };
-      return line(
-        GF.el('span', {}, titleGroup),
-        o.quantityLabel || null,
-        priceText(o),
-        step,
-        extras
-      );
-    }
-
-    // A collapsible category (specs/options/option-categories.md §3 rules 15-16). Options the visitor has
-    // already picked render ABOVE the fold and stay visible when the section is closed — a folded
-    // section must never hide a charge.
-    function renderGroup(group) {
-      // Pinned = picked by the visitor, OR flagged `alwaysVisible` in the catalogue (rule 9bis) —
-      // that's how « Petit déjeuner » keeps showing even though it now sits inside a category.
-      function isPinned(o) { return o.alwaysVisible === true || (state.opt[o.id] || 0) > 0; }
-      var open = Boolean(openGroups[group.category]);
-
-      // The count is what's actually SELECTED — an always-visible line nobody picked must not
-      // inflate it.
-      function selectedCount() {
-        return group.options.filter(function (o) { return (state.opt[o.id] || 0) > 0; }).length;
-      }
-      var countNode = GF.el('span', { class: 'gf-group-count' }, selectedCount() ? String(selectedCount()) : '');
-      var head = GF.el('button', {
-        type: 'button',
-        class: 'gf-group-head',
-        'aria-expanded': open ? 'true' : 'false',
-        'aria-label': GF.t('categoryAria', group.category),
-      },
-        GF.el('span', { class: 'gf-group-title' }, group.category),
-        countNode,
-        GF.el('span', { class: 'gf-group-chevron' })
-      );
-
-      var pinnedBox = GF.el('div', { class: 'gf-lines' });
-      var bodyLines = GF.el('div', { class: 'gf-lines' });
-      var body = GF.el('div', { class: 'gf-group-body' + (open ? ' is-open' : '') }, bodyLines);
-      var toggle = GF.el('button', { type: 'button', class: 'gf-group-toggle' }, '');
-
-      // One node per option, built once. Picking a line MOVES its node between the pinned box and
-      // the folded body instead of re-rendering the group — a re-render would rebuild the stepper
-      // the visitor is clicking and steal its focus.
-      var nodes = {};
-      group.options.forEach(function (o) { nodes[o.id] = optionLine(o, sync); });
-
-      // Re-home the lines in the category's own order, so one that becomes pinned lands in its
-      // right place rather than at the end. Only nodes actually out of position are touched —
-      // re-inserting a node that is already correct would blur whatever is focused inside it.
-      function place(container, list) {
-        list.forEach(function (o, i) {
-          var node = nodes[o.id];
-          if (container.children[i] !== node) container.insertBefore(node, container.children[i] || null);
-        });
-      }
-      function sync() {
-        // Moving a node across parents blurs whatever is focused inside it — which is exactly what
-        // happens to the « + » button on the click that takes a line from 0 to 1. Restore it, or a
-        // keyboard user loses their place mid-interaction.
-        var active = document.activeElement;
-        var refocus = active && pinnedBox.parentNode && pinnedBox.parentNode.contains(active) ? active : null;
-        place(pinnedBox, group.options.filter(isPinned));
-        place(bodyLines, group.options.filter(function (o) { return !isPinned(o); }));
-        if (refocus && document.activeElement !== refocus) refocus.focus();
-        var n = selectedCount();
-        countNode.textContent = n ? String(n) : '';
-        syncToggle();
-      }
-
-      function syncToggle() {
-        var pinnedCount = group.options.filter(isPinned).length;
-        var restCount = group.options.length - pinnedCount;
-        // Nothing left to reveal → no affordance, rather than a button opening an empty box.
-        if (restCount === 0) { toggle.style.display = 'none'; return; }
-        toggle.style.display = '';
-        toggle.textContent = openGroups[group.category]
-          ? GF.t('collapse')
-          : (pinnedCount ? GF.t('showOthers', restCount) : GF.t('showCategory', restCount));
-      }
-      function flip() {
-        openGroups[group.category] = !openGroups[group.category];
-        var nowOpen = Boolean(openGroups[group.category]);
-        head.setAttribute('aria-expanded', nowOpen ? 'true' : 'false');
-        body.className = 'gf-group-body' + (nowOpen ? ' is-open' : '');
-        syncToggle();
-      }
-      head.addEventListener('click', flip);
-      toggle.addEventListener('click', flip);
-      sync();
-
-      return GF.el('div', { class: 'gf-group' }, head, pinnedBox, body, toggle);
-    }
-
-    function renderSupplements() {
-      supplementsList.innerHTML = '';
-      // The rows are rebuilt from scratch here, so the registry must not keep pointing at the old
-      // nodes (this runs when the party changes, which is also when the caps move).
-      optionNodes = {};
-      pickable.forEach(function (o) { supplementsList.appendChild(optionLine(o)); });
-      supplements.forEach(function (r) {
-        if (!(r.id in state.res)) state.res[r.id] = 0;
-        var extras = [];
-        // The offered allowance, worded by the server (« 1 h offerte par séjour »). It belongs on the
-        // row, not only in the summary: the visitor decides here, and a price alone read as « every
-        // hour costs 30 € ».
-        if (r.freeLabel) extras.push(GF.el('div', { class: 'gf-line-free' }, r.freeLabel));
-        if (r.showsSchedulingNote) extras.push(GF.el('div', { class: 'gf-line-note' }, GF.t('toBeScheduled')));
-        supplementsList.appendChild(line(
-          r.name || '',
-          r.quantityLabel || null,
-          priceText(r),
-          stepper(function () { return state.res[r.id]; }, function (v) { state.res[r.id] = v; }, 0, null, r.name || ''),
-          extras
-        ));
-      });
-      groupsHolder.innerHTML = '';
-      optionGroups.forEach(function (g) { groupsHolder.appendChild(renderGroup(g)); });
-    }
-
-    // ---- Assurance annulation — its own block, with a mandatory Oui/Non choice (spec §3.4) ----
-    // Rendered between the supplements and the price summary: the visitor sees what the stay costs
-    // to insure just before committing, and cannot submit without answering.
-    var insuranceAmount = GF.el('span', { class: 'gf-line-price' }, insurance ? insurance.priceLabel : '');
-    var insuranceNotice = GF.el('div', { 'aria-live': 'polite' });
-    var insuranceYes = null;
-    var insuranceNo = null;
-    var insuranceBox = null;
-    if (insurance) {
-      var paintInsurance = function () {
-        insuranceYes.className = 'gf-choice' + (state.insurance === true ? ' gf-choice-on' : '');
-        insuranceNo.className = 'gf-choice' + (state.insurance === false ? ' gf-choice-on' : '');
-        insuranceYes.setAttribute('aria-pressed', state.insurance === true ? 'true' : 'false');
-        insuranceNo.setAttribute('aria-pressed', state.insurance === false ? 'true' : 'false');
-      };
-      var answer = function (value) {
-        return function () {
-          if (state.insurance === value) return;
-          state.insurance = value;
-          insuranceNotice.innerHTML = '';
-          paintInsurance();
-          recompute();
-        };
-      };
-      insuranceYes = GF.el('button', { 'data-gf-field': 'insurance', type: 'button', class: 'gf-choice', onClick: answer(true) }, GF.t('insuranceYes'));
-      insuranceNo = GF.el('button', { 'data-gf-field': 'insurance', type: 'button', class: 'gf-choice', onClick: answer(false) }, GF.t('insuranceNo'));
-      insuranceBox = GF.el('div', { class: 'gf-section gf-insurance' },
-        GF.el('div', { class: 'gf-section-title' }, insurance.title || GF.t('insuranceTitle')),
-        insurance.description ? GF.el('div', { class: 'gf-line-sub' }, insurance.description) : null,
-        // The information notice of the insurer, when the server gives one (specs/plugins/meetch-cancellation-insurance.md rule 12).
-        /^https:\/\//i.test(insurance.documentsUrl || '')
-          ? GF.el('a', { class: 'gf-line-sub gf-insurance-notice', href: insurance.documentsUrl, target: '_blank', rel: 'noopener' }, GF.t('insuranceNotice'))
-          : null,
-        GF.el('div', { class: 'gf-insurance-price' }, insuranceAmount),
-        GF.el('div', { class: 'gf-choices' }, insuranceYes, insuranceNo),
-        insuranceNotice
-      );
-      paintInsurance();
-    }
-
-    // The quote and its refusals are spoken as they arrive (rule 15).
-    var summary = GF.el('div', { class: 'gf-summary', 'aria-live': 'polite' });
-    var warn = GF.el('div', { 'aria-live': 'polite' });
-
-    // ---- « Bon cadeau » (GuestFlow specs/gift-vouchers/gift-vouchers.md rules 36-38) ----
-    // A means of payment beside the card, offered only while the quote says a GuestFlow plugin takes one
-    // (`payment.prepaidKinds`). The code is normalised and its check character verified here, so a mistyped
-    // code never costs a call; GuestFlow re-checks it and prices what it is worth — the amounts shown are its.
-    var VC = GF.voucherCode;
-    var voucher = { kind: null, code: '', label: '' };
-    var voucherInput = null;
-    var voucherNotice = GF.el('div', { 'aria-live': 'polite' });
-    var voucherBox = GF.el('div', { class: 'gf-voucher', hidden: 'hidden' });
-    // The QR of a voucher PDF carries the code in the URL fragment, which browsers never send to a server.
-    var voucherFromUrl = (/[#&]bon=([^&]+)/.exec(window.location.hash || '') || [])[1] || '';
-    function voucherPrepaid() {
-      return voucher.kind && voucher.code ? { kind: voucher.kind, code: voucher.code } : null;
-    }
-    function voucherMessage(key, arg) {
-      voucherNotice.innerHTML = '';
-      if (key) voucherNotice.appendChild(GF.el('div', { class: 'gf-inline-warn gf-voucher-msg' }, GF.t(key, arg)));
-    }
-    function applyVoucher() {
-      var normalised = VC.normalise(voucherInput.value);
-      if (!normalised) { clearVoucher(); return; }
-      if (normalised.length !== VC.CODE_LENGTH) { voucherMessage('voucherLength', VC.CODE_LENGTH); return; }
-      if (!VC.hasValidCheck(normalised)) { voucherMessage('voucherMistyped'); return; }
-      voucherMessage(null);
-      voucher.code = normalised;
-      recompute();
-    }
-    function clearVoucher() {
-      voucher.code = '';
-      voucherInput.value = '';
-      voucherMessage(null);
-      recompute();
-    }
-    function paintVoucher(kinds) {
-      if (voucher.kind || !kinds || !kinds.length) return;
-      voucher.kind = kinds[0].kind;
-      voucher.label = kinds[0].label;
-      voucherInput = GF.el('input', {
-        type: 'text', class: 'gf-voucher-input', autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false', maxlength: '24', id: 'gf-voucher-code',
-        onInput: function () { voucherInput.value = VC.format(VC.normalise(voucherInput.value)); },
-        onKeydown: function (e) { if (e.key === 'Enter') { e.preventDefault(); applyVoucher(); } },
-      });
-      voucherBox.hidden = false;
-      voucherBox.appendChild(GF.el('label', { for: 'gf-voucher-code', class: 'gf-label' }, voucher.label));
-      voucherBox.appendChild(GF.el('div', { class: 'gf-voucher-row' },
-        voucherInput,
-        // Never `.gf-btn`: the drawer hides it and reads `.gf-btn-alt` as « send a request without paying ».
-        GF.el('button', { type: 'button', class: 'gf-voucher-apply', onClick: applyVoucher }, GF.t('voucherApply')),
-        GF.el('button', { type: 'button', class: 'gf-link gf-voucher-remove', hidden: 'hidden', onClick: clearVoucher }, GF.t('voucherRemove'))));
-      voucherBox.appendChild(voucherNotice);
-      if (voucherFromUrl) {
-        voucherInput.value = VC.format(VC.normalise(decodeURIComponent(voucherFromUrl)));
-        voucherFromUrl = '';
-        applyVoucher();
-      }
-    }
-    // What GuestFlow said of the typed code: its refusal on the field, or the amounts on the summary.
-    function voucherOutcome(q) {
-      var prepaid = q.payment && q.payment.prepaid;
-      var remove = voucherBox.querySelector('.gf-voucher-remove');
-      if (remove) remove.hidden = !(prepaid && !prepaid.refused);
-      if (!prepaid || !prepaid.refused) { voucherMessage(null); return; }
-      var r = prepaid.refused;
-      voucher.code = '';
-      var texts = {
-        VOUCHER_UNKNOWN: ['voucherUnknown', r.triesLeft != null ? r.triesLeft : 0],
-        VOUCHER_EXPIRED: ['voucherExpired', r.expiresOn ? GF.date(r.expiresOn + 'T00:00:00') : ''],
-        VOUCHER_EXHAUSTED: ['voucherExhausted'],
-        VOUCHER_CHECKS_EXCEEDED: ['voucherTooMany'],
-        VOUCHER_CHECKS_PAUSED: ['voucherTooMany'],
-        VOUCHER_CODE_MISTYPED: ['voucherMistyped'],
-      };
-      var known = texts[r.code];
-      voucherMessage(known ? known[0] : null, known ? known[1] : undefined);
-      if (!known) voucherNotice.appendChild(GF.el('div', { class: 'gf-inline-warn gf-voucher-msg' }, r.message || GF.t('genericError')));
-    }
-
-    // ---- « Code promo » (GuestFlow specs/site/promo-codes.md rules 5-10) ----
-    // Offered only while the quote says a code is active for a stay (`promoCodeTargets`); GuestFlow judges it, prices the discount and says every refusal.
-    var promo = GF.promoField({ kind: 'lodging', onChange: function () { recompute(); } });
-
-    // Contact + message + honeypot. The keyboard each field opens, and what autofill puts in it.
-    f.firstName = GF.el('input', { 'data-gf-field': 'firstName', type: 'text', autocomplete: 'given-name', enterkeyhint: 'next', maxlength: '100' });
-    f.lastName = GF.el('input', { 'data-gf-field': 'lastName', type: 'text', autocomplete: 'family-name', enterkeyhint: 'next', maxlength: '100' });
-    f.email = GF.el('input', { 'data-gf-field': 'email', type: 'email', autocomplete: 'email', inputmode: 'email', autocapitalize: 'none', enterkeyhint: 'next', maxlength: '254' });
-    f.phone = GF.el('input', { 'data-gf-field': 'phone', type: 'tel', autocomplete: 'tel', inputmode: 'tel', enterkeyhint: 'next', maxlength: '40' });
-    // GuestFlow refuses a message over 2 000 characters (specs/site/public-request-abuse-and-grouping.md rule 22).
-    f.message = GF.el('textarea', { rows: '3', maxlength: '2000' });
-    f.message.setAttribute('data-gf-field', 'message');
-    f.hp = GF.el('input', { type: 'text', tabindex: '-1', autocomplete: 'off' });
+    var ext = GF.bookingExtras({ state: state, insurance: insurance, f: f, recompute: recompute });
+    var insuranceAmount = ext.insuranceAmount, insuranceNotice = ext.insuranceNotice, insuranceYes = ext.insuranceYes, insuranceNo = ext.insuranceNo, insuranceBox = ext.insuranceBox;
+    var summary = ext.summary, warn = ext.warn, voucher = ext.voucher, voucherBox = ext.voucherBox, voucherPrepaid = ext.voucherPrepaid, paintVoucher = ext.paintVoucher;
+    var voucherOutcome = ext.voucherOutcome, promo = ext.promo;
 
     // Refused on the field (specs/site/wordpress-plugin.md rule 28): each required input has its own line
     // under it, filled by the local presence/format check or by the server's `details[].message`.
@@ -1364,7 +863,7 @@
       Object.keys(state.opt).forEach(function (id) {
         if (state.opt[id] > 0) {
           var line = { optionId: parseInt(id, 10), quantity: state.opt[id] };
-          if (state.cnt[id] !== undefined && optionCounts[id]) line.persons = state.cnt[id];
+          if (state.cnt[id] !== undefined && opt.optionCounts()[id]) line.persons = state.cnt[id];
           opts.push(line);
         }
       });
@@ -1417,7 +916,9 @@
       }
       summary.innerHTML = '';
       summary.appendChild(GF.el('div', { class: 'gf-loading' }, GF.t('loading')));
-      var asked = Object.assign({}, stay, voucherPrepaid() ? { prepaid: voucherPrepaid() } : {}, promo.code() ? { promoCode: promo.code() } : {});
+      var asked = Object.assign({}, stay, voucherPrepaid() ? { prepaid: voucherPrepaid() } : {}, promo.code() ? { promoCode: promo.code() } : {},
+        // The token of the quote this drawer created: its holder keeps a code at its cap (promo-codes rule 9).
+        pendingRequest && pendingRequest.token ? { publicToken: pendingRequest.token } : {});
       GF.api('POST', '/quote', asked).then(function (res) {
         if (seq !== quoteSeq) return;
         var datesKey = stay.startDate + '|' + stay.endDate;
@@ -1487,49 +988,6 @@
       });
     }
 
-    // What the server priced and what it allows (specs/site/site-meal-portions.md rules 3 + 8). The
-    // quantity comes back lowered when the stay can't serve what was asked — the drawer follows it
-    // rather than showing a number the price no longer matches.
-    function applyOptionLimits(q) {
-      (q.options || []).forEach(function (o) {
-        var node = optionNodes[o.optionId];
-        // On a counted option the quote's quantity is the count, not the « taken » flag.
-        if (!node || optionCounts[o.optionId] || state.opt[o.optionId] === o.quantity) return;
-        state.opt[o.optionId] = o.quantity;
-        node.step.gfRepaint();
-        if (node.onChange) node.onChange();
-      });
-      var announcedBefore = optionCounts;
-      optionCounts = {};
-      var raised = false;
-      (q.optionCounts || []).forEach(function (c) {
-        optionCounts[c.optionId] = c;
-        // A stepper raised before the quote announced the count is the « taken » toggle from now on: its quantity is 1, the count is the count's own.
-        var node = optionNodes[c.optionId];
-        if (!announcedBefore[c.optionId] && node && state.opt[c.optionId] > 1) {
-          state.opt[c.optionId] = 1;
-          node.step.gfRepaint();
-          raised = true;
-        }
-      });
-      if (raised) scheduleQuote();
-      Object.keys(state.cnt).forEach(function (id) {
-        var c = optionCounts[id];
-        if (!c || c.selected == null) delete state.cnt[id];
-        else if (state.cnt[id] !== c.selected) state.cnt[id] = c.selected;
-      });
-      optionCaps = {};
-      (q.optionLimits || []).forEach(function (l) { optionCaps[l.optionId] = l.maxQuantity; });
-      Object.keys(optionNodes).forEach(function (id) {
-        var node = optionNodes[id];
-        var limit = (q.optionLimits || []).filter(function (l) { return String(l.optionId) === String(id); })[0];
-        node.hint.textContent = limit ? limit.hint : '';
-        node.hint.style.display = limit ? 'block' : 'none';
-        node.step.gfRepaint();
-        paintCount(id);
-      });
-    }
-
     function drawSummary(q) {
       applyOptionLimits(q);
       paintVoucher(q.payment && q.payment.prepaidKinds);
@@ -1541,6 +999,8 @@
       summary.appendChild(GF.el('div', { class: 'gf-summary-head' }, GF.t('stayRecap')));
       summary.appendChild(GF.el('div', { class: 'gf-summary-dates' }, shortDate(state.start) + ' → ' + shortDate(state.end)));
       summary.appendChild(sline(q.nights + ' ' + GF.t(q.nights === 1 ? 'night' : 'nights'), GF.euro(q.accommodationTotal)));
+      // The sentence is GuestFlow's (`degressiveSavingLabel`, absent from an older one): the block only draws it.
+      if (q.degressiveSavingLabel) summary.appendChild(GF.el('div', { class: 'gf-summary-pp' }, q.degressiveSavingLabel));
       // Without this row the listed lines do not add up to the total.
       if (q.extraGuests) {
         summary.appendChild(sline(GF.t('extraGuests', q.extraGuests.count), q.extraGuests.offered ? GF.t('offered') : GF.euro(q.extraGuests.total)));
@@ -1907,5 +1367,6 @@
     proof.observe(contact);
   }
 
-  document.querySelectorAll('[data-gf-booking]').forEach(init);
+  S.bind(build, keep);
+  document.querySelectorAll('[data-gf-booking]').forEach(S.init);
 })();

@@ -184,7 +184,7 @@ export default function NewVoucherPage() {
       {bar}
       {/* A stepper at its bound, an answer swapping the recap, « Réessayer » gone: the focus stays in the page (specs/plugins/plugins-phase-1-sdk.md rule 58, I4). */}
       <FocusKeeper>
-        <Stack spacing={2} sx={{ p: { xs: 1.5, sm: 3 }, maxWidth: 760 }}>
+        <Stack spacing={2} sx={{ p: { xs: 1.5, sm: 3 }, maxWidth: 900 }}>
           <FormSection title={T.steps.offer}>
             <Stack spacing={1} role="group" aria-label={T.steps.offer}>
               {offer.campaigns.map((c) => (
@@ -193,7 +193,7 @@ export default function NewVoucherPage() {
                   sx={{ minHeight: 44, justifyContent: 'space-between', textAlign: 'left' }}
                 >
                   <span>{c.title}</span>
-                  {c.totalCents != null ? <span>{c.periods && c.periods.length > 1 ? `dès ${formatCents(c.totalCents)}` : formatCents(c.totalCents)}</span> : null}
+                  {c.totalCents != null ? <span style={{ whiteSpace: 'nowrap' }}>{c.periods && c.periods.length > 1 ? `dès ${formatCents(c.totalCents)}` : formatCents(c.totalCents)}</span> : null}
                 </Button>
               ))}
               <Button

@@ -174,7 +174,7 @@ test('the min–max column reads the season, and the recipe/manual origin is vis
 
   const row = rowFor('Haute saison');
   expect(row.textContent).toContain('1 – 7');
-  expect(row.textContent).toContain('recette · high');
+  expect(row.textContent).toContain('Recette');
 });
 
 test('a manual season is labelled as such — a recipe apply will never touch it', async () => {
@@ -186,17 +186,17 @@ test('a manual season is labelled as such — a recipe apply will never touch it
   expect(rowFor('Peinte à la main').textContent).toContain('Manuelle');
 });
 
-test('the calendar is navigated by year, and the removed controls stay removed', async () => {
+test('the calendar is navigated by 12 months, and the removed controls stay removed', async () => {
   mockProperty();
   renderPage();
   await screen.findByText('Haute saison');
 
-  // The current year is the entry point, FRAMED by the two chevrons — scoped to their own row,
-  // because « 2026 » also appears as a year separator inside the seasons table.
-  const prev = screen.getByRole('button', { name: /année précédente/i });
-  const next = screen.getByRole('button', { name: /année suivante/i });
+  // The coming 12 months are the entry point (settings-11), FRAMED by the two chevrons.
+  const prev = screen.getByRole('button', { name: /12 mois précédents/i });
+  const next = screen.getByRole('button', { name: /12 mois suivants/i });
   expect(prev.parentElement).toBe(next.parentElement);
-  expect(prev.parentElement.textContent).toContain('2026');
+  expect(prev.parentElement.textContent).toContain('août 2026');
+  expect(prev.parentElement.textContent).toContain('juil. 2027');
   // Deliberately deleted — their return would mean the redesign was reverted by a merge.
   expect(screen.queryByText(/Année de départ/i)).not.toBeInTheDocument();
   expect(screen.queryByText(/Nombre d'années affichées/i)).not.toBeInTheDocument();

@@ -16,8 +16,9 @@ const anyCaptured = (values) => values.some((value) => value != null);
 // specs/sas/arrival-complement-gap-lines.md rule 1 — what the stay's lines cover of the arrival complement's gap, read from the live lines and
 // from what the acompte and the solde captured (`gapContribs`): null while nothing was captured, the complement then has no gap to name.
 function gapBasisOf(ctx) {
-  const { gapContribs, finalOptionLines, resourceLines, midStayExtras, finalPrice, stayDiscount, nights, persons, lockedTariff, settings } = ctx;
-  if (!gapContribs) return null;
+  const { gapContribs: gapInput, finalOptionLines, resourceLines, midStayExtras, finalPrice, stayDiscount, nights, persons, lockedTariff, settings } = ctx;
+  if (!gapInput) return null;
+  const { refundedBack, ...gapContribs } = gapInput;
   const lines = [
     ...finalOptionLines.map((line) => ({ ...line, bucket: 'options', label: String(line.title || line.name || '') })),
     ...resourceLines.map((line) => ({ ...line, bucket: 'resources', label: String(line.title || line.name || '') })),
@@ -45,6 +46,7 @@ function gapBasisOf(ctx) {
     extraGuest: extraGuestFactsOf({ tariff, persons }),
     nights,
     hasContribs,
+    refundedBack,
   });
 }
 

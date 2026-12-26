@@ -5,14 +5,14 @@ import { PROPERTIES_PATH } from './settingsMenu';
 
 /**
  * Rule 27 — what the summary's search also understands, page by page: the words an owner types
- * (« wifi », « iban », « smtp », « 2fa »), written as the row then shows them (« Contient : Wi-Fi »).
+ * (« caution », « iban », « smtp », « 2fa »), written as the row then shows them (« Contient : Caution »).
  * The core's pages only: a plugin page brings its words on its `settings.menu` entry (`keywords`), and a
  * plugin adds words to a core page through `settings.keywords` — `{ key, path, keywords }`
  * (specs/platforms/platform-settings-relay-and-review.md rule 10), so the core names no plugin feature.
  */
 export const SETTINGS_KEYWORDS = Object.freeze({
-  '/settings/etablissement': ['IBAN', 'BIC', 'Banque', 'Titulaire du compte', 'SIRET', 'TVA intracommunautaire', 'Logo', 'Adresse', 'Téléphone', 'Raison sociale', 'Pied de devis', 'Horizon de réservation', 'Réservation en ligne'],
-  [PROPERTIES_PATH]: ['Wi-Fi', 'Adresse du logement', 'Code de la boîte à clés', 'Accès', 'Caution', 'Ménage', 'Linge de lit', 'Serviettes', 'Tarifs', 'Saisons', 'Taxe de séjour', 'Acompte', 'Calendrier iCal', 'Photos', 'Lits'],
+  '/settings/etablissement': ['IBAN', 'BIC', 'Banque', 'Titulaire du compte', 'SIRET', 'TVA intracommunautaire', 'Logo', 'Adresse', 'Téléphone', 'Raison sociale', 'Pied de devis', 'Horizon de réservation', 'Réservation en ligne', 'Acompte', 'Devis', 'Validité du devis', 'Paiement en plusieurs fois', 'Position GPS'],
+  [PROPERTIES_PATH]: ['Adresse du logement', 'Code de la boîte à clés', 'Accès', 'Caution', 'Ménage', 'Tarifs', 'Saisons', 'Taxe de séjour', 'Acompte', 'Calendrier iCal', 'Photos', 'Lits'],
   '/settings/plateformes': ['Airbnb', 'Booking', 'Abritel', 'Gîtes de France', 'Commission', 'iCal'],
   '/parametres/conditions-generales': ['CGV', 'CGL', 'Conditions de vente', 'Annulation'],
   '/parametres/options-ressources': ['Options', 'Repas', 'Petit-déjeuner', 'Ressources', 'Traductions', 'Options proposées', 'Proposés à l’arrivée', 'Ajouter à la séance'],

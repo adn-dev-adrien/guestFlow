@@ -120,6 +120,10 @@ the price or the minimum of the rest of the season.
     floor drops from 980 to 860 px, its two figures align right, and Modifier / Supprimer stack in a
     narrow column — « Supprimer » was clipped by 36 px at 1280.
 
+11. **The calendar opens on the 12 coming months** (owner, 2026-12-26, settings-11). From the current month, twelve months
+    (« déc. 2026 – nov. 2027 »), the arrows frame the title and move by 12 months (« 12 mois précédents / suivants »);
+    on a phone one month, the arrows move by one. It no longer opens on a calendar year that is over.
+
 ---
 
 ## 4. Architecture

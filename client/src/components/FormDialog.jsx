@@ -1,7 +1,7 @@
 /**
  * FormDialog — standard form dialog: title, content, Annuler/Enregistrer actions.
  * Transitions are off under `prefers-reduced-motion`.
- * fullScreen under the `sm` breakpoint (specs/ds-components.md §3.3 — CLAUDE.md dialog rule).
+ * fullScreen under the `sm` breakpoint (specs/design-system/ds-components.md §3.3 — CLAUDE.md dialog rule).
  *
  * Props: open, onClose, title, children, maxWidth ('sm'), fullWidth (true),
  *        cancelLabel ('Annuler'), submitLabel ('Enregistrer'), onSubmit, submitDisabled, submitColor,
@@ -18,6 +18,15 @@ import React from 'react';
 import { Dialog, DialogTitle, DialogContent, DialogActions, Button, Box, CircularProgress, useMediaQuery } from '@mui/material';
 import FocusKeeper from './FocusKeeper';
 import { useTheme } from '@mui/material/styles';
+
+export const STACKED_ACTIONS_SX = {
+  // On a phone the actions stack at full width, the primary last, each a 44 px touch target.
+  flexDirection: { xs: 'column', sm: 'row' },
+  alignItems: { xs: 'stretch', sm: 'center' },
+  gap: { xs: 1, sm: 0 },
+  '& > :not(style) ~ :not(style)': { ml: { xs: 0, sm: 1 } },
+  '& .MuiButton-root': { minHeight: { xs: 44, sm: 'auto' } },
+};
 
 export default function FormDialog({
   open,
@@ -51,17 +60,10 @@ export default function FormDialog({
     >
       <DialogTitle>{title}</DialogTitle>
       <DialogContent>{children}</DialogContent>
-      {/* specs/plugins-phase-1-sdk.md rule 58 (I4) — the submit goes busy (disabled) on its click: the focus stays in the row. */}
+      {/* specs/plugins/plugins-phase-1-sdk.md rule 58 (I4) — the submit goes busy (disabled) on its click: the focus stays in the row. */}
       <FocusKeeper
         component={DialogActions}
-        sx={{
-          // On a phone the actions stack at full width, the primary last, each a 44 px touch target.
-          flexDirection: { xs: 'column', sm: 'row' },
-          alignItems: { xs: 'stretch', sm: 'center' },
-          gap: { xs: 1, sm: 0 },
-          '& > :not(style) ~ :not(style)': { ml: { xs: 0, sm: 1 } },
-          '& .MuiButton-root': { minHeight: { xs: 44, sm: 'auto' } },
-        }}
+        sx={STACKED_ACTIONS_SX}
       >
         {secondaryAction}
         {secondaryAction && <Box sx={{ flex: 1, display: { xs: 'none', sm: 'block' } }} />}

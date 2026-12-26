@@ -11,7 +11,7 @@ import { FAR_YEAR } from '../../fixtures/farYear.js';
 test.use({ storageState: RECEPTION_STORAGE_STATE });
 
 test('a forbidden route redirects the reception user home instead of rendering', async ({ page }) => {
-  for (const forbidden of ['/finance', '/clients', '/reservations/upcoming', '/settings']) {
+  for (const forbidden of ['/finance', '/clients', '/settings']) {
     await page.goto(forbidden);
     // The confinement guard sends them to `/`; the reduced home is the only thing that renders.
     await expect(page).toHaveURL(/\/$/, { timeout: 15_000 });

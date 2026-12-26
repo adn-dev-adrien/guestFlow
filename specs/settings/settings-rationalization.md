@@ -281,10 +281,10 @@ one place.
     to the group of the entry it is placed next to (`after` / `before`), so no plugin changes; a
     group with no visible page is left out.
 27. **The summary has a search** that understands the owner's words: each page declares keywords
-    (`SETTINGS_KEYWORDS`: Wi-Fi, IBAN, SMTP, 2FA, caution, Qonto…). Every word typed must be found in
-    the name, the state line or a keyword; accents, case and punctuation are ignored (« wifi » finds
-    « Wi-Fi »), and a word is what is typed between spaces (« j-2 » finds « J-2 », not every row with
-    a 2). A row found through a keyword says it: « Contient : Wi-Fi ». Nothing found →
+    (`SETTINGS_KEYWORDS`: IBAN, SMTP, 2FA, caution, Qonto…). Every word typed must be found in
+    the name, the state line or a keyword; accents, case and punctuation are ignored (« caution » finds
+    « Caution »), and a word is what is typed between spaces (« j-2 » finds « J-2 », not every row with
+    a 2). A row found through a keyword says it: « Contient : Caution ». Nothing found →
     « Aucun réglage pour « zzz » » with suggestions.
 28. **The sending server is deduced from the sending address** (UI/UX review 2026-10-18, decision
     14). The operator types the address (or keeps the derived one, rule 12) and the password. The
@@ -326,8 +326,8 @@ one place.
     summary on that group, without `aria-expanded`; a separate chevron button « Déplier <groupe> » /
     « Replier <groupe> » carries `aria-expanded` and `aria-controls` and folds or unfolds the group
     without leaving the page. Opening another page brings back « the group of the open page » (rule 26).
-31. **The search's placeholder fits a phone** (integrated review, 2026-10-19, L7). « Chercher : wifi,
-    iban, smtp… » — the former « Chercher un réglage : … » was clipped at 390 px. The field's
+31. **The search's placeholder fits a phone** (integrated review, 2026-10-19, L7). « Chercher : iban,
+    smtp, 2fa… » (amended 2026-12-26, settings-3: no Wi-Fi field left on a property, so the word is no keyword) — the former « Chercher un réglage : … » was clipped at 390 px. The field's
     accessible name stays « Chercher un réglage ».
 
 32. **Property documents are private (2026-10-28, authz L2).** A document is stored in `private-documents`, a
@@ -405,6 +405,30 @@ one place.
 38. **« Options » and « Ressources » are one menu entry, « Options & ressources »** (`/parametres/options-ressources`),
     a tabbed page over the two views; `/options` and `/resources` stay reachable directly but leave the menu.
     _(Carried over 2026-11-26 from `settings-submenu-reorg` rule 4.)_
+39. **An active account is deactivated through the confirmation dialog only** (2026-12-25, loop dec3 settings-1). The one-click toggle
+    of Paramètres › Utilisateurs is gone for an active account (table and phone cards); the bin opens « Désactiver le compte »,
+    which deactivates or deletes for good. The toggle stays on an inactive account as « Réactiver » (password reset mailed to the user).
+40. **The company phone is judged like a guest contact's number** (2026-12-25, settings-6): `PUT /api/settings` (Établissement) and the
+    start assistant (`PUT /api/onboarding/company` and `/emails`) refuse a value that is not 2 to 15 digits with `+ . - ( ) /` and spaces,
+    or that exceeds 30 characters, « Un numéro de téléphone est attendu. »; empty is allowed and the stored value is exempt
+    (`validateCompanyPhone`, `settingsValidation.js`).
+41. **No internal key on a settings screen, one spelling, one way to write a figure** (2026-12-25, settings-9, the listed items only).
+    Plateformes, Utilisateurs, Conditions générales, Options & ressources (and its tabs), Logements and Mon compte carry the back arrow
+    to `/settings`; the E-mails list names a self-sending template « Automatique » (blue, like a locked mode); a platform's
+    commission on the logement sheet reads `formatPercent(…, 2)` (up to two decimals, like the Plateformes page: « 16,44 % »), the suggested articles' unit price the Options tab's way (« 5 € »);
+    a recipe-owned season reads « Recette », never its key; every stay-text token has a French label (`stayAppUrl`, `stayAppRouteUrl`);
+    the six time/cleaning fields of « Horaires & ménage » sit on three rows of two below `lg`, two rows of three from `lg`, the season range's « Min nuits » field is wide
+    enough for its label; the UI says « e-mail » (never « email ») on these screens; the top search field's buttons are « Ouvrir »,
+    « Fermer », « Effacer ».
+42. **The settings search finds what a page really holds** (settings-8): Établissement answers « Acompte », « Devis », « Validité du
+    devis », « Paiement en plusieurs fois », « Position GPS »; Logements no longer lists « Linge de lit » and « Serviettes ».
+43. **The summary counts the options the Options tab lists** (settings-7): the per-property early / late options and the cancellation
+    insurance while no plugin offers it are not counted (`settingsFactsModel.countActiveOptions`).
+44. **With the general « Aucun acompte » on, Plateformes says it once** (settings-4): `GET /api/platforms/settings` answers
+    `depositGeneralOffNote` (null otherwise; its own sentence « … : l’acompte par plateforme ne s’applique pas. »); the page prints it above the table, disables the « Acompte » choice of every platform and
+    prints no line under each row, so the seven columns fit at 1280 px; the « Taxe de séjour » select keeps 220 px and carries its value as a tooltip (the two long values stay cut in the cell). E-mails history: « Modèle » gets the width, « Sujet » less,
+    so « Actions » is whole at 1280 px.
+45. **The start assistant's address is a multiline field** (settings-5), like the one of Établissement: its line break shows and is saved.
 
 ## 4. Architecture
 

@@ -19,7 +19,9 @@ Production runs **published releases**, never a branch. The full model lives in
   merge is **squash**, and it happens **only once every check reports `pass`** — re-read immediately
   before merging, never trusted from an earlier look. `--admin` is forbidden: bypassing a pending or
   failing check is exactly what this authorisation is not.
-- A release is cut with the **`/guestflow-release` skill**: pre-flight suites → fold `changelog.d/`
+- **The release branch is cut first and its PR locks `master`** (loop dec3 release-3): the branch is cut, the changelog folded and the versions bumped, the PR opened at once, and the removal matrix, the package check and `npm run verify -- --full-e2e` run once, on that tree. While a `release:` PR is open no session merges into `master` (`CLAUDE.md` §5.1 step 7); only a fix the release run itself needs (or a hotfix's fix) is merged. A **hotfix** (an urgent fix) starts from the last published release, runs `release:preflight --hotfix` (no matrix) and the full proof, and changes no workflow (release-7; the skill's « Urgent fix » chapter).
+- **A release is a draft until it is signed** (release-8): `release.yml` creates it with `--draft`, `scripts/sign-release.mjs sign` checks the archive hash against the `package` job's log, signs and publishes it. An unsigned release is never offered to an installation.
+- A release is cut with the **`/guestflow-release` skill**: branch → fold `changelog.d/`
   into a `CHANGELOG.md` section → write the operator digest → bump the three `package.json` files → apply `versions.d/` (SDK, plugins, WordPress connector: `node scripts/apply-version-fragments.mjs --plan` then `--apply`; a pull request never sets those versions, `versions.d/README.md`) →
   `release/vX.Y.Z` PR → Claude squash-merges on a green CI → Claude tags `vX.Y.Z` on `master` →
   `.github/workflows/release.yml` publishes the archive, its `SHA256SUMS` and the WordPress plugin. It replays no suite: its `verify` job requires
@@ -44,7 +46,7 @@ Production runs **published releases**, never a branch. The full model lives in
   holds the guest database, the encryption key and the session secret; a runner there is arbitrary
   code execution from GitHub into the LAN. Production makes outbound calls only. Any PR adding
   `runs-on: self-hosted` to this repository is a security regression, whatever it automates.
-- The only sanctioned force-push in this repository is `git push --force origin vX.Y.Z` to re-point
-  a **tag** after a failed `verify`. §5.2's ban on force-pushing branches stands.
+- **A tag is never moved.** When the `verify` job of a tag fails (missing section or digest, version mismatch), the recovery is the next patch
+  version, not a moved tag: fix on `master` through a normal PR, rename the unpublished section, bump, tag vX.Y.(Z+1). §5.2's ban on force-pushing stands.
 
 ---

@@ -64,7 +64,7 @@ test('rule 10 — no kind toggle in the dialog: lodging, label, first closed day
   expect(within(dialog).queryByRole('button', { name: 'À l\'heure' })).not.toBeInTheDocument();
   expect(within(dialog).getByRole('combobox', { name: 'Logement' })).toBeInTheDocument();
   expect(within(dialog).getByLabelText('Libellé')).toBeInTheDocument();
-  expect(within(dialog).getByRole('group', { name: 'Premier jour fermé' })).toBeInTheDocument();
-  expect(within(dialog).getByRole('group', { name: 'Réouverture' })).toBeInTheDocument();
+  expect(within(dialog).getByLabelText('Premier jour fermé')).toBeInTheDocument();
+  expect(within(dialog).getByLabelText('Réouverture')).toBeInTheDocument();
   await waitFor(() => expect(calendarApi.getClosureConflicts).not.toHaveBeenCalled());
 });

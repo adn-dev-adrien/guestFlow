@@ -141,6 +141,9 @@ reader is made once — with no change the operator can see, and no change to an
     plugin package never loads on a core without the base, and the old packages keep working on the new core.
    > **Sans test** — versioning rule, checked by `check-plugin-versions`
 
+18. **The last pass says why it read nothing (2026-12-25, loop dec3).** The mount keeps the outcome of the last pass in the internal setting `lastOutcome` (declared by each mail-intake plugin): the pass's `skipped` sentence, `Boîte illisible : <error>` when it threw, empty when it read. `GET /mailbox` returns it beside `lastRunAt` (the stamp still paces the job). The card shows « Aucune relève : <reason>. » as a warning line instead of « Dernière relève… » while an outcome stands, « Boîte lue » only when `hasPassword`, and the last read's day in the browser's local zone (not the UTC day).
+    Tests: `server/src/tests/mail-intake-last-outcome.unit.test.js`, `client/src/plugins/sdk/__tests__/MailIntakeSettings.lastpass.test.jsx`.
+
 **Edge cases:**
 - Mailbox not configured **and** nothing mapped → « Boîte mail non configurée » first, as today (the base checks the
   mailbox before calling `skipReason()`).
@@ -256,7 +259,7 @@ text the plugin runs today. The migration names are unchanged, so `ctx.migration
 
 ## 6. UI / UX
 
-No visible change: same cards, strings, fields, order, buttons and messages in Réglages › Intégrations › Airbnb and
+One visible change (rule 18): the line under « Relever maintenant » warns when the last pass read nothing. Otherwise: same cards, strings, fields, order, buttons and messages in Réglages › Intégrations › Airbnb and
 › Gîtes de France; same banners and home lines. **Mobile:** unchanged — the card keeps today's responsive layout
 (`Stack direction={{ xs: 'column', sm: 'row' }}`, `p: { xs: 2, sm: 3 }`, 44 px buttons, full-width fields on `xs`).
 No page, so no `PageActionBar` change. No HTML summary: nothing to look at moves.

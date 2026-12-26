@@ -2,7 +2,7 @@
  * The booklet (rules 16-21, §6.6): the index with its search, and a page — its cover with the title inside,
  * the blocks at 24 px rhythm, « Page suivante » at the bottom. From 900 px the two are side by side (rule 51).
  *
- * Rule 21 — the first read of the index also reads every page once, in the background, so the service worker
+ * Rule 21 — the booklet's pages are read once in the background (from the home, or here), so the service worker
  * holds the whole booklet (texts and mobile-size photos) for the domain's weak coverage.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -22,26 +22,9 @@ import { useLoad } from '../hooks/useLoad';
 import { useLayout } from '../hooks/useLayout';
 import { useActions } from '../hooks/useActions';
 import { api } from '../services/api';
+import { warmBooklet } from '../services/warmBooklet';
 import { useT } from '../i18n';
 import { copyText } from '../utils/format';
-
-const warmed = new Set();
-
-/** Rule 21 — read every page once so the service worker caches the booklet, photos at mobile size included. */
-function warmBooklet(index, lang) {
-  const key = `${lang}:${index.version}`;
-  if (warmed.has(key) || typeof navigator === 'undefined' || navigator.onLine === false) return;
-  warmed.add(key);
-  index.pages.forEach((p, i) => {
-    setTimeout(() => {
-      api.bookletPage(p.slug).then((page) => {
-        const urls = [page.cover, ...(page.blocks || []).flatMap((b) => [b.image, ...(b.items || []).map((x) => x.image), ...(b.steps || []).map((x) => x.image)])]
-          .filter(Boolean).map((m) => (m.sizes && (m.sizes[800] || m.sizes[400])) || m.url);
-        urls.forEach((url) => { const img = new Image(); img.src = url; });
-      }).catch(() => {});
-    }, 400 * (i + 1));
-  });
-}
 
 function useSearch(query, lang) {
   const [state, setState] = useState({ results: null, loading: false });
@@ -62,7 +45,7 @@ function useSearch(query, lang) {
 
 function BookletIndex({ index, current, onOpen }) {
   const t = useT();
-  const { lodging, lang } = useSession();
+  const { lang } = useSession();
   const [query, setQuery] = useState('');
   const search = useSearch(query, lang);
   const searching = search.results !== null;
@@ -96,11 +79,20 @@ function BookletIndex({ index, current, onOpen }) {
         <div className="bkgrid">
           {list.map((p) => {
             const page = index.pages.find((x) => x.slug === p.slug) || p;
+            // guest-stay-8 — a page without a cover is a 56 px row, not a photo card of empty ground.
+            if (!searching && !page.cover) {
+              return (
+                <button key={p.slug} type="button" className="bkrow" aria-current={current === p.slug ? 'page' : undefined} onClick={() => onOpen(p.slug)}>
+                  <Icon name="booklet" />
+                  <b>{p.title}</b>
+                  <Icon name="chev" />
+                </button>
+              );
+            }
             return (
               <PhotoCard
                 key={p.slug}
                 cover={page.cover}
-                eyebrow={lodging.name}
                 title={p.title}
                 excerpt={searching ? p.excerpt : null}
                 highlight={searching ? p.highlight : null}

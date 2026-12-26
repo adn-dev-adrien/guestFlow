@@ -96,6 +96,17 @@ function isPhoneNumber(value) {
 }
 
 /**
+ * specs/settings/settings-rationalization.md rule 40 — the company phone (devis, mails): the guest contacts' judgement, 30
+ * characters at most. A value equal to the stored one is exempt, so a number saved before the guard never blocks a save.
+ */
+function validateCompanyPhone(value, stored) {
+  const v = trimOrEmpty(value);
+  if (v === '' || v === trimOrEmpty(stored)) return null;
+  if (v.length > CONTACT_LIMITS.phone) return `Au plus ${CONTACT_LIMITS.phone} caractères.`;
+  return isPhoneNumber(v) ? null : 'Un numéro de téléphone est attendu.';
+}
+
+/**
  * specs/guest-app/guest-app-establishment-contacts-and-directions.md rule 2 — the contacts the guest app shows: 0 to 20 rows
  * `{ name, role, phone, whatsapp, email }`, name required. → `{ contacts, errors }`: the cleaned list (trimmed, empty fields as '')
  * and one message per refused field, keyed `guestContacts.<index>.<field>` on the SUBMITTED index (`guestContacts` for the list).
@@ -249,6 +260,7 @@ module.exports = {
   validateIban,
   validateHousePosition,
   validateGuestContacts,
+  validateCompanyPhone,
   validateArrivalName,
   validateGooglePlaceId,
   MAX_GUEST_CONTACTS,

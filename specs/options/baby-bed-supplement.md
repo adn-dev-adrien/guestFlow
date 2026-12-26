@@ -127,18 +127,21 @@ saved keeps exactly the price it was sold at.
 
 ### 3.7 Booking.com — the cot is free (2026-11-30)
 
-20. **A reservation whose platform is Booking.com bills no cot.** Booking's own listing pages advertise
-    « Lit bébé : Gratuit » (0–3 ans) for both logements, and a guest cannot be asked on site for a
-    supplement the channel sold as included. The engine treats a Booking stay like a logement priced at
-    0 (rule 4): **no line at all**, whatever the cot count. The platform is the one the engine is
-    given: the fiche's current channel on a preview or a save (so changing the channel to Booking
-    reprices at once), the stored `platform` when a stored stay is replayed (sas, complément). It
-    matches when, lowercased and stripped of anything but letters and digits, it starts with `booking`
-    (`Booking`, `booking`, `Booking.com`). The cot counter of the fiche still shows the catalogue
-    price as its helper text on a Booking stay; the récapitulatif, which is what is billed, has no line. Every other channel — direct included — keeps billing 5 € per cot (rule 6).
-    Adrien chose to name Booking in the code rather than add a per-platform setting: Booking is the
-    only channel that advertises the cot as free today. If a second one appears, generalise to a
-    per-platform flag at that moment.
+20. **A reservation on a platform ticked « Lit bébé gratuit » bills no cot** (Booking.com is ticked by default). Booking's own
+    listing pages advertise « Lit bébé : Gratuit » (0–3 ans) for both logements, and a guest cannot be asked on site for a
+    supplement the channel sold as included. The engine treats such a stay like a logement priced at 0 (rule 4): **no line
+    at all**, whatever the cot count. The platform is the one the engine is given: the fiche's current channel on a preview
+    or a save (so changing the channel reprices at once), the stored `platform` when a stored stay is replayed (sas,
+    complément). The cot counter of the fiche still shows the catalogue price as its helper text on such a stay; the
+    récapitulatif, which is what is billed, has no line. Every other channel — direct included — keeps billing 5 € per cot (rule 6).
+    **Amended 2026-12-26 (owner, genericity-7):** the platform is no longer named in the code. « Lit bébé gratuit » is a
+    **platform setting** (`platforms.babyBedFree`, switch on « Paramètres › Plateformes », none on an own channel), ticked
+    by default for a platform added as Booking.com (`PLATFORM_STARTING_RULES`). A boot step adds the column and ticks the
+    platforms that were free before (any spelling that, lowercased and stripped of anything but letters and digits, starts
+    with `booking`), only when it adds the column — an operator's later choice is never overwritten — so no stored or
+    quoted stay changes price. The engine reads `isBabyBedFreeChannel(platform)` (set cached at boot, re-read after
+    every platform save and after every platform row inserted with the setting ticked, so the first Booking stay of a
+    fresh install is free at once; `Booking`, `BookingCom`, `Booking.com` are one channel). Everything else of this rule stands.
 21. **A Booking reservation that already carries a cot line keeps it** (Adrien, 2026-11-30). Rule 20
     exempts a Booking stay only while its stored booking has **no** baby-bed line in
     `reservation_options`; once a line is stored it stays and keeps following the cot count (rule 12),
@@ -186,7 +189,15 @@ saved keeps exactly the price it was sold at.
 | `server/src/domains/devis/models/` | `server/src/domains/devis/models/devisModel.js` | T | Passes `babyBeds` (`body ?? existing`) + `bookingId` (the devis on update) |
 | `server/src/domains/catalogue/models/` | `server/src/domains/catalogue/models/propertiesModel.js` | — | (none — the seed re-links on every boot, so a logement created later is covered without a hook) |
 | `server/src/middleware/` | — | — | (none) |
-| `server/src/domains/catalogue/utils/` | `server/src/domains/catalogue/utils/babyBedSupplement.js` | C | The whole rule, pure + testable: `findBabyBedOption` / `isBabyBedOption`, `normalizeBabyBedCount`, `buildBabyBedSupplementLine({ option, babyBeds, unitPrice })` (rules 3-5, 15), `isBabyBedSupplementGrandfathered(db, bookingId, optionId)` + `resolveBillableBabyBeds` (rules 10-14), `isBabyBedFreePlatform` + the `BABY_BED_FREE_PLATFORM` constant (rules 20-21: `resolveBillableBabyBeds` takes the engine's `platform` and returns 0 for Booking unless a cot line is already stored) |
+| `server/src/domains/catalogue/utils/` | `server/src/domains/catalogue/utils/babyBedSupplement.js` | C | The whole rule, pure + testable: `findBabyBedOption` / `isBabyBedOption`, `normalizeBabyBedCount`, `buildBabyBedSupplementLine({ option, babyBeds, unitPrice })` (rules 3-5, 15), `isBabyBedSupplementGrandfathered(db, bookingId, optionId)` + `resolveBillableBabyBeds` (rules 10-14), `resolveBillableBabyBeds` takes the engine's `platform` and returns 0 on a platform ticked « Lit bébé gratuit » unless a cot line is already stored (rules 20-21; the platform is read through `isBabyBedFreeChannel`, no name in the rule) |
+| `server/src/domains/catalogue/utils/` | `server/src/domains/catalogue/utils/platformNameFormat.js` | T | `isBabyBedFreeChannel` / `setBabyBedFreeChannels` / `refreshBabyBedFreeChannels`: the cached set of ticked platforms, spelling-proof (rule 20) |
+| `server/src/domains/calendar/models/` | `server/src/domains/calendar/models/platformsModel.js` | T | Starting rule `babyBedFree` for a platform added as Booking, `setBabyBedFree`, `babyBedFreeIds`, the flag served to the Plateformes page; refreshes the cache after an insert (rule 20) |
+| `server/src/domains/calendar/models/` | `server/src/domains/calendar/models/catalogueCalendarReadsModel.js` | C | `babyBedFreeChannelRows`: the read of the ticked platforms, owner-written SQL |
+| `server/src/domains/catalogue/ports/` | `server/src/domains/catalogue/ports/calendar.js` | T | Exposes `babyBedFreeChannelRows` to the catalogue (downward-only imports) |
+| `server/src/migrations/` | `server/src/migrations/babyBedFreePlatformMigration.js` + `server/src/migrations/steps/sinceInstalledRelease.js` | C | Adds `platforms.babyBedFree` once and ticks the platforms free before (rule 20), then refreshes the cache |
+| `server/src/` | `server/src/schema.sql` | T | `platforms.babyBedFree INTEGER NOT NULL DEFAULT 0` |
+| `client/src/pages/settings/` | `client/src/pages/settings/PlatformsSettingsPage.jsx` | T | The « Lit bébé gratuit » switch per platform (none on an own channel) |
+| `scripts/price-gate/` | `scripts/price-gate/recompute.js` | T | Loads the ticked platforms before recomputing the production quotes, so the golden proves no stay changes price |
 | `server/src/domains/reservations/models/` | `server/src/domains/reservations/models/pricingInputModel.js` | M | Passes the engine input's `platform` to `resolveBillableBabyBeds`, for the lead property and for each property of a composed stay — the same input feeds the preview and the save, so both give the same verdict (rule 20) |
 | `server/src/domains/catalogue/utils/` | `server/src/domains/catalogue/models/babyBedSupplementSeed.js` | C | `ensureBabyBedSupplementOption(db)` — the idempotent boot seed (§5) |
 | `server/src/domains/pricing/utils/` | `server/src/domains/pricing/utils/pricing.js` | T | Two new inputs (`babyBeds`, `bookingId`); resolves the billable cot count once, then builds the line **inside** the existing auto-option pipeline so it inherits offered / Complément / contribs / locked-snapshot handling with no new branch |
@@ -245,7 +256,7 @@ No new endpoint. Two request fields start being **read** where they were previou
 
 ## 5. Data model
 
-**No schema change.** Everything reuses existing columns: `reservations.babyBeds`, the `options` row
+**One column (2026-12-26, rule 20): `platforms.babyBedFree INTEGER NOT NULL DEFAULT 0`**, added by a boot migration that ticks the platforms free before. Otherwise everything reuses existing columns: `reservations.babyBeds`, the `options` row
 (`autoOptionType`, `autoEnabled`, `price`), `property_options` (applicability), `property_option_prices`
 (per-logement price), `reservation_options` (the persisted line).
 

@@ -53,7 +53,7 @@ Rules marked (Qn) carry the decision taken on that question (§9).
 11. The server names the next row to collect (`ledger.nextDueKey`): the first unpaid row, in ledger order, whose action records a
     payment and is not disabled, or the first unpaid installment of a plan (marked from the plan's card); never the caution. Its button
     is the only filled one. A row paid in part is still to collect: its reste carries the button (« Encaisser » too).
-12. (Q1) A platform payout is announced at its expected net. The summary shows « Reste à percevoir », its amount and « Encaisser · <row> <amount> ». Below `lg` the button sits in the
+12. (Q1, amended by rule 26 below lg) A platform payout is announced at its expected net. The summary shows « Reste à percevoir », its amount and « Encaisser · <row> <amount> ». Below `lg` the button sits in the
     sticky bottom bar. It brings « Finance » into view, opens that row's form and focuses its date. It writes nothing itself.
     A row paid in part is announced at its reste, and the form of that reste opens.
 13. That button is absent when nothing is due, on a cancelled or replaced stay and on a quote. With unsaved changes it behaves as the
@@ -86,6 +86,14 @@ Rules marked (Qn) carry the decision taken on that question (§9).
     change, transfer label, what remains to plan.
 24. A locked or cancelled fiche folds in the same way; « Modifier » is then absent. On a locked stay « Plateforme » stays editable, as before,
     beside the facts of « Séjour ».
+25. **Loop r1 reading of 2026-12-25 — polish.**
+    (a) « Reste à percevoir » and « Encaisser » are one footer of the summary's scroll area (`position: sticky; bottom: 0`, from `lg` only: below it the card does not scroll and the sticky bar carries « Encaisser »): in view on a laptop whatever the fiche's length.
+    (b) The caption under « Prix hébergement » prints its « · » only when something follows it (a stay paid by an installment plan names no payment).
+    (c) The reading cards name their facts « Dates » (card « Séjour ») and « Composition » (card « Voyageurs »), never the card's own title again; « Modifier » sits on the title line in both, the capacity line moves to the card's body.
+    (d) A plugin's bar action reads its own tooltip in the phone's overflow menu, never a generic label.
+    (e) The planning/arrival card says « Complément perçu : X » once collected (planning-arrival-alerts).
+26. **« Reste à percevoir » is said once below `lg` (2026-12-26, loop dec3 reservations-10 a, owner decision).** When the sticky bar carries « Reste à percevoir » beside « Encaisser » (something to collect), the summary opened from the bar ends on « Total du séjour » and does not print the closing line again; « Finance » keeps its row. With nothing to collect the closing line stays (the bar then carries the total). From `lg` unchanged (rule 25 a). Test `PricingSummary.reste-once.test.jsx`.
+27. **The « Client » card reads like « Séjour » and « Voyageurs » (2026-12-26, loop dec3 reservations-10 b, owner decision).** On a stored reservation (not a quote, not a fiche being created) « Changer le client » and « Nouveau client » sit behind « Modifier » on the title row (`FoldableClientCard`, a fold around `ClientSectionCard`), closed at each opening; the client chip, badges and CGV lines stay in view. Test `FoldableClientCard.test.jsx`.
 
 ## 4. Architecture
 
@@ -119,6 +127,8 @@ Rules marked (Qn) carry the decision taken on that question (§9).
 | `components/` | `client/src/components/reservation/ExtrasSection.jsx` | T | Taken lines in view, one fold for the rest |
 | `components/` | `client/src/components/reservation/OptionCategorySection.jsx` | T | Unfolded view and creation |
 | `components/` | `client/src/components/FoldToggle.jsx` | C | The button of a fold (« Détail », « Modifier », « Voir les N autres ») |
+| `components/` | `client/src/components/reservation/FoldableClientCard.jsx` | C | Rule 27 |
+| `components/` | `client/src/components/fiche/ClientSectionCard.jsx`, `client/src/components/PricingSummary.jsx` | T | Rules 26, 27 |
 | `components/` | `client/src/components/reservation/FactList.jsx` | C | Facts of a card in reading mode |
 | `components/` | `client/src/components/reservation/StaySection.jsx` | T | Reading mode, platform |
 | `components/` | `client/src/components/reservation/GuestsBedsSection.jsx` | T | Reading mode |
@@ -160,7 +170,7 @@ stack, targets are 44 px. Folds follow `DESIGN.md`: they keep the focus, expose 
 ## 8. Out of scope
 
 - Reordering the cards; changing any price, tax or accounting entry; the public site.
-- The content of the bath fiche (its options fold is `feature/bath-fiche-fold-unselected-options`); it inherits rules 10, 11 and 14.
+- The content of the bath fiche (its options fold is `feature/bath-fiche-fold-unselected-options`); it inherits rules 10, 11 and 14. _(Taken up on 2026-12-26: outside-booking-fiche-page rule 46.)_
 - Reading the number from a photo of the cheque.
 
 ## 9. Open questions

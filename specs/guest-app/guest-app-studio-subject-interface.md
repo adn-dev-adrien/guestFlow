@@ -245,6 +245,8 @@ phone preview from the information GuestFlow returns. The Studio holds no subjec
   pris en charge par cette version du Studio », never dropped silently; Save stays possible for the others.
 - A draft is refused while the preview is open → rule 19's frozen badge; Save shows the field errors.
 - Preview request fails (network) → the last model stays, a small « Aperçu hors ligne » caption under the phone.
+34. _(2026-12-25, loop December 3, guest-shop-11)_ **The phone's top bar carries the screen's title.** The shared page bar leaves its title to the top bar on a phone; the Studio's top bar reads it
+    (`PageTitleProvider`) and shows it below 900 px, « Studio du livret » otherwise or when no screen is open. Test: `StudioShell.phone-title.test.jsx` (2).
 
 ---
 
@@ -345,7 +347,7 @@ for the operator:
 
 - the addresses (`/logement/2/modules`), with redirects;
 - a bath's « Infos » gains a « Contacts » section (name, role, phone — like a lodging's emergency contacts);
-- module labels and hints are the server's (EN « Booklet », « Urgences & contacts » — the client's « Guide » /
+- module labels and hints are the server's (EN « Guide » since 2026-12-25 — « Booklet » before —, « Urgences & contacts » — the client's « Guide » /
   « Urgences » disappear), and a module without its prerequisite says so;
 - the preview shows only tiles a guest would see; the Domotique label limit shown is the real one (24);
 - a refused field is marked under itself on every screen (today only Domotique and Pratique do it);

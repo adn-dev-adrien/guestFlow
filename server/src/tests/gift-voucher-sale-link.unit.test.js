@@ -242,7 +242,7 @@ const lapse = (linkId) => {
   return retireLapsedAndWithdrawn(db, { now: new Date() });
 };
 
-test('rule 16 (one hour): a sale states its own link life — 60 minutes, handed back until it lapses, and never longer than a day', async () => {
+test('rule 16 (one hour): a sale states its own link life — 60 minutes, handed back until it lapses, and never longer than 48 h (rule 16 of payment-failure-fallback)', async () => {
   liveOwner(api.orderPaid);
   const order = newOrder();
   const first = await mintHour(order);
@@ -251,7 +251,7 @@ test('rule 16 (one hour): a sale states its own link life — 60 minutes, handed
   db.prepare('UPDATE payment_links SET expiresAt = ? WHERE id = ?').run(new Date(Date.now() + 2 * 60 * 1000).toISOString(), first.linkId);
   const again = await mintHour(order);
   assert.deepEqual([again.linkId, again.reused], [first.linkId, true], 'two minutes from its end the same link is still the buyer’s: the hour is a hard bound, not a rolling one');
-  for (const validityMinutes of [0, 1441, 1.5, '60', -5]) {
+  for (const validityMinutes of [0, 2881, 1.5, '60', -5]) {
     // eslint-disable-next-line no-await-in-loop
     await assert.rejects(sdk.core.payments.saleLink({ source: SOURCE, ref: order.id, title: 'x', amountCents: 100, validityMinutes }), (e) => e.error === 'BASKET_REQUIRED');
   }

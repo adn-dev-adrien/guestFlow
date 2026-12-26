@@ -14,6 +14,7 @@ export const reservationsApi = {
   // specs/planning/calendar-bath-sessions.md rule 2 — the hourly-resource sessions of a window, shaped by the server.
   getResourceBookingCalendarItems: (from, to, { signal } = {}) => request(`/resource-bookings/calendar-items?from=${from}&to=${to}`, { signal }),
   getOccupiedSlots: (resourceId, date) => request(`/resource-bookings/occupied-slots?resourceId=${resourceId}&date=${date}`),
+  getResourceForNewBooking: (resourceId) => request(`/resource-bookings/new-resource?resourceId=${resourceId}`),
   getResourceProposedOptions: (resourceId) => request(`/resource-bookings/proposed-options?resourceId=${resourceId}`),
   // specs/resources/resource-supplements-total-server-side.md rule 21 — the price of a booking draft, written nowhere.
   previewResourceBooking: (draft, { signal } = {}) => request('/resource-bookings/preview', {
@@ -63,8 +64,6 @@ export const reservationsApi = {
   setAsideReservationAsDuplicate: (id) => request(`/reservations/${id}/set-aside`, { method: 'POST' }),
   // J-7 hooks per property, edited from the J-7 template (rule 17c).
   getReservation: (id) => request(`/reservations/${id}`),
-  // Every arrival from today on, grouped by day and detailed, in one call (specs/planning/upcoming-reservations-cards.md rule 6).
-  getUpcomingReservations: (day) => request(day ? `/reservations/upcoming?day=${encodeURIComponent(day)}` : '/reservations/upcoming'),
   // Live "jump to a reservation" search by number / name (specs/reservations/reservation-number-and-search.md).
   searchReservations: (q) => request(`/reservations/search?q=${encodeURIComponent(q || '')}`),
   getReservationHistory: (id) => request(`/reservations/${id}/history`),

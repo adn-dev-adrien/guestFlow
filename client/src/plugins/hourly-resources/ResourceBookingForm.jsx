@@ -29,12 +29,12 @@ const when = (at) => {
 function SeanceStrip({ form, resource, editable }) {
   const theme = useTheme();
   const narrow = useMediaQuery(theme.breakpoints.down('sm'));
-  const visible = narrow ? 5 : 8;
+  const visible = narrow ? 4 : 8;
   const { values, patch, occupiedSlots } = form;
   const all = useMemo(() => dayTiles(resource.openTime, resource.closeTime), [resource.openTime, resource.closeTime]);
   const onSession = () => stripWindowStart({ tiles: all, visible, startTime: values.startTime, endTime: values.endTime });
   const [from, setFrom] = useState(onSession);
-  // The window holds 8 tiles on a wide screen and 5 on a narrow one: the width known after the first paint opens it on the session again.
+  // The window holds 8 tiles on a wide screen and 4 on a narrow one (a tile stays 44 px wide): the width known after the first paint opens it on the session again.
   useEffect(() => { setFrom(stripWindowStart({ tiles: all, visible, startTime: values.startTime, endTime: values.endTime })); }, [visible]); // eslint-disable-line react-hooks/exhaustive-deps
   const [pick, setPick] = useState('start');
   const first = Math.max(0, Math.min(from, all.length - visible));
@@ -107,6 +107,29 @@ export function SeanceCard({ form, resource, editable }) {
   };
   const showRefusal = Boolean(form.draft && preview.refusal && !preview.pending);
   const complete = values.startTime && values.endTime;
+
+  // Loop dec3 hourly-gift-7 — a billed or absent session reads as plain facts, as the stay fiche's locked cards do.
+  if (!editable) {
+    const property = properties.find((p) => String(p.id) === String(values.propertyId));
+    const facts = [
+      { label: 'Ressource', value: resource.name },
+      { label: 'Date', value: values.date ? displayDateLong(values.date) : '' },
+      { label: 'Logement', value: property ? property.name : '' },
+      { label: 'Horaires', value: complete ? `${values.startTime} → ${values.endTime}` : '' },
+    ].filter((fact) => fact.value);
+    return (
+      <FicheSectionCard title="Séance" data-testid="card-seance">
+        <Box component="dl" sx={{ m: 0, display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: 'repeat(2, minmax(0, 1fr))' }, gap: 1.5 }}>
+          {facts.map((fact) => (
+            <Box key={fact.label} sx={{ minWidth: 0 }}>
+              <Typography variant="caption" color="text.secondary" component="dt" sx={{ display: 'block' }}>{fact.label}</Typography>
+              <Typography component="dd" sx={{ m: 0, overflowWrap: 'anywhere', fontVariantNumeric: 'tabular-nums' }}>{fact.value}</Typography>
+            </Box>
+          ))}
+        </Box>
+      </FicheSectionCard>
+    );
+  }
 
   return (
     <FicheSectionCard title="Séance" data-testid="card-seance">
@@ -345,7 +368,7 @@ export function ParticipantsCard({ form, resource, editable }) {
       aside={<Typography variant="body2" color="text.secondary">{`Capacité : ${resource.capacity} personne${resource.capacity > 1 ? 's' : ''}`}</Typography>}
       data-testid="card-participants"
     >
-      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', md: 'repeat(4, minmax(0, 1fr))' }, gap: 2 }}>
+      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, minmax(0, 1fr))' }, gap: 2 }}>
         <QuantityField
           label="Personnes"
           value={values.people}

@@ -1,0 +1,1 @@
+- The release pre-flight is one command (`npm run release:preflight`) and no longer replays the suites that the release proof runs; the release compares plugin packages with the newest published release, the merge guard requires both `ci lite` and `local/verify`, and a failed release is recovered by a new patch version.

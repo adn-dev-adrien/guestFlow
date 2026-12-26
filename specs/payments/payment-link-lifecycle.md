@@ -580,7 +580,10 @@ Rules are numbered for identity; new ones are appended at the end, never inserte
     and both dates are set: `GET /api/establishment-closures/conflicts?propertyId&startDate&endDate`
     (`{ reservations: [...], requests: [...] }`, the same server checks, read-only), with the warning
     « Demande de paiement en cours sur ces dates. » and one « Ouvrir » link per row. Save stays enabled
-    (the server is the judge) and its refusal shows the same list. The operator withdraws each request by
+    (the server is the judge) and its refusal shows the same list. **Amended 2026-12-25 (loop dec3, planning-2,
+    closures-absences-split rule 15):** while a request is listed Save is disabled, and the list carries the
+    refusal wording « … : la retirer avant d’enregistrer la fermeture. » in the error block (the devis line
+    stays a separate warning). The operator withdraws each request by
     hand (rule 42), comes back, and saves. Order of the checks: `INVALID_RANGE`, `INVALID_PROPERTY`,
     `RESERVATION_OVERLAP`, `OPEN_PAYMENT_REQUEST`, `CLOSURE_OVERLAP`. A devis **without** an open link on
     those nights gets a warning line too (rule 49) but never blocks the save.

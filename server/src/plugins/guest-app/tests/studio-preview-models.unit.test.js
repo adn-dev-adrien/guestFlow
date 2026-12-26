@@ -99,7 +99,7 @@ test('rule 20: the home tiles equal `/me`’s for the same stay — keys, labels
     assert.deepEqual(model.tiles.map((t) => [t.key, t.label]), me.tiles.map((t) => [t.key, t.label]));
     assert.ok(model.tiles.length >= 3);
     const english = (await preview('lodging', 1, 'modules', {}, { lang: 'en' })).body.model;
-    assert.deepEqual(english.tiles.map((t) => t.label), model.tiles.map((t) => ({ contacts: 'Emergency & contacts', shop: 'Shop', wifi: 'Wifi', booklet: 'Booklet' }[t.key] || t.label)));
+    assert.deepEqual(english.tiles.map((t) => t.label), model.tiles.map((t) => ({ contacts: 'Emergency & contacts', shop: 'Shop', wifi: 'Wifi', booklet: 'Guide' }[t.key] || t.label)));
   } finally { await studio.close(); }
 });
 

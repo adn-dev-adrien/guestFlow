@@ -110,7 +110,7 @@ test('clicking the view icon opens the log detail dialog', async () => {
   const user = userEvent.setup();
   render(<MemoryRouter><DialogProvider><EmailHistoryPage /></DialogProvider></MemoryRouter>);
   const row = (await screen.findByText('jane@s.com')).closest('tr');
-  await user.click(within(row).getByRole('button', { name: "Voir l'email" }));
+  await user.click(within(row).getByRole('button', { name: "Voir l'e-mail" }));
 
   expect(await screen.findByText('Bonjour Jane,')).toBeInTheDocument();
 });

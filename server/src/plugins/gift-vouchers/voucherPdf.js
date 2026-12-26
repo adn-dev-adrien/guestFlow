@@ -78,6 +78,7 @@ const LEGAL_MENTION = 'Ne pas jeter sur la voie publique.';
  * Rule 66 — the fixed words of the backs, French as the PDF is: the website writes these and nothing else of its own. `{…}` is filled by the page with what the buyer typed.
  * `voucher` is the voucher's back (rule 20), `merchant` the merchant card's (rule 19).
  */
+const { DEFAULT_CLOSING_LINE } = require('./settings');
 const BACK_TEXTS = Object.freeze({
   title: 'BON CADEAU',
   lodgingTitle: 'Un séjour offert',
@@ -85,9 +86,9 @@ const BACK_TEXTS = Object.freeze({
   subtitleSender: 'offert par {sender}',
   subtitleRecipient: 'offert à {recipient}',
   scan: 'Scannez le QR code',
-  steps: Object.freeze(['Scannez le QR code avec votre téléphone', 'Choisissez votre créneau en ligne', 'Savourez votre parenthèse en Ardèche']),
+  steps: Object.freeze(['Scannez le QR code avec votre téléphone', 'Choisissez votre créneau en ligne', DEFAULT_CLOSING_LINE]),
   // A voucher for a stay is not used on « Mon bain »: its page points to the booking page, where the code fills itself in (rule 20).
-  lodgingSteps: Object.freeze(['Scannez le QR code avec votre téléphone', 'Réservez votre séjour en ligne : le code se remplit tout seul', 'Savourez votre parenthèse en Ardèche']),
+  lodgingSteps: Object.freeze(['Scannez le QR code avec votre téléphone', 'Réservez votre séjour en ligne : le code se remplit tout seul', DEFAULT_CLOSING_LINE]),
   codeLabel: 'Code du bon',
   // The dash, not a colon: the first line of the contents already has one (« Bain nordique : 1 h en journée · week-end »).
   includes: 'Votre bon comprend — {lines}',
@@ -100,7 +101,7 @@ const BACK_TEXTS = Object.freeze({
   merchant: Object.freeze({
     title: 'Offrez un bon cadeau',
     subtitle: 'en quelques minutes, depuis votre téléphone',
-    steps: Object.freeze(['Scannez le QR code avec votre téléphone', 'Choisissez et réglez le bon sur notre site', 'Recopiez ci-dessous le code reçu par mail, offrez la carte']),
+    steps: Object.freeze(['Scannez le QR code avec votre téléphone', 'Choisissez et réglez le bon sur notre site', 'Recopiez ci-dessous le code reçu par e-mail, offrez la carte']),
     validFor: 'Valable {months} mois à partir du paiement.',
     received: 'Vous avez reçu cette carte ? {link}',
   }),
@@ -561,14 +562,25 @@ function contentsText({
   return `${say(BACK_TEXTS.includes, { lines: cut })}${tail}${more}`;
 }
 
+/** Rule 66 — the back's words with the operator's closing sentence (the `backClosingLine` setting) as third step; empty → the neutral default. */
+function backTexts(closingLine) {
+  const closing = String(closingLine || '').trim();
+  if (!closing || closing === DEFAULT_CLOSING_LINE) return BACK_TEXTS;
+  const closed = (steps) => Object.freeze([...steps.slice(0, 2), closing]);
+  return Object.freeze({ ...BACK_TEXTS, steps: closed(BACK_TEXTS.steps), lodgingSteps: closed(BACK_TEXTS.lodgingSteps) });
+}
+
 const say = (template, values) => Object.entries(values).reduce((text, [key, value]) => text.replace(`{${key}}`, () => value), template);
 
 /** Rule 20 — the three steps of a voucher's back: those of a session voucher, or of a stay voucher (which is used on the booking page of a lodging). */
-const stepsOf = (contents) => (contents && contents.kind === 'lodging' ? BACK_TEXTS.lodgingSteps : BACK_TEXTS.steps);
+const stepsOf = (contents, closingLine) => {
+  const texts = backTexts(closingLine);
+  return contents && contents.kind === 'lodging' ? texts.lodgingSteps : texts.steps;
+};
 
 /** Rule 20 — what the voucher's back says: the campaign's public title, who gave it to whom, the three steps, the printed code, the contents, the message and the end of its validity. */
 function voucherBackSpec({
-  F, voucher, url, link,
+  F, voucher, url, link, closingLine,
 }) {
   const contents = rules.contentsOf(voucher);
   const title = contents && contents.title ? contents.title : BACK_TEXTS.lodgingTitle;
@@ -583,7 +595,7 @@ function voucherBackSpec({
     layout: VOUCHER_BACK_LAYOUT,
     title,
     subtitle,
-    steps: stepsOf(contents),
+    steps: stepsOf(contents, closingLine),
     url,
     link,
     printedCode: code.format(voucher.code),
@@ -632,7 +644,7 @@ async function renderVoucherPdf({
   drawFront(sheet, { image: front, F, companyName: company.name });
   addPageOf(sheet);
   drawBack(sheet, {
-    F, company, qrModules: qr, spec: voucherBackSpec({ F, voucher, url: redeemUrl({ origin, linkBase }, voucher.code), link: shortLink(redeemUrl({ origin, linkBase })) }),
+    F, company, qrModules: qr, spec: voucherBackSpec({ F, voucher, closingLine: company.closingLine, url: redeemUrl({ origin, linkBase }, voucher.code), link: shortLink(redeemUrl({ origin, linkBase })) }),
   });
   sheet.doc.end();
   return sheet.done;
@@ -717,7 +729,7 @@ function voucherDrawing({
   return {
     front: (card, F) => drawFront(card, { image: front, F, companyName: company.name }),
     back: (card, F) => drawBack(card, {
-      F, company, qrModules: qr, spec: voucherBackSpec({ F, voucher, url: redeemUrl({ origin, linkBase }, voucher.code), link: shortLink(redeemUrl({ origin, linkBase })) }),
+      F, company, qrModules: qr, spec: voucherBackSpec({ F, voucher, closingLine: company.closingLine, url: redeemUrl({ origin, linkBase }, voucher.code), link: shortLink(redeemUrl({ origin, linkBase })) }),
     }),
   };
 }
@@ -761,4 +773,5 @@ module.exports = {
   BACK_LAYOUT,
   VOUCHER_BACK_LAYOUT,
   BACK_TEXTS,
+  backTexts,
 };

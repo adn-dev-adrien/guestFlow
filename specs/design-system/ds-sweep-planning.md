@@ -267,7 +267,7 @@ business behavior, figure, or calendar geometry**.
 | pages | `client/src/pages/PlanningPage.jsx` | T | Bar+date center, window scroll + infinite-scroll rebind, states, failure toasts, alert rgba→alpha, sectionHeader. |
 | pages | `client/src/pages/CalendarPage.jsx` | T | Bar (toolbar split), loading/error surfacing, note toasts. |
 | pages | `client/src/plugins/hourly-resources/ResourcePlanningPage.jsx` | T | Bar + CTA « Nouvelle réservation », scroll fix, states, toasts, grid colors→tokens. |
-| pages | `client/src/pages/ReservationsUpcomingPage.jsx` | T | Bar, states, failure toast, tokens, sectionHeader. |
+| pages | ~~`client/src/pages/ReservationsUpcomingPage.jsx`~~ (removed 2026-12-26) | T | Bar, states, failure toast, tokens, sectionHeader. |
 | components | ~~`client/src/components/CalendarToolbar.js`~~ | T | Controls migrate into the bar/center; legend stays. |
 | components | `client/src/components/CalendarDayCell.jsx` | T | ~27 color literals → tokens/`alpha` (geometry untouched). |
 | components | `client/src/components/CalendarMonthGrid.jsx` | T | `common.white`; contained scroll documented. |

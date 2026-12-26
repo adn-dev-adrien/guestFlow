@@ -45,14 +45,37 @@ const parseList = (text) => { try { const list = JSON.parse(text); return Array.
 
 function buildNoteController({
   db, orders, stays, payments, reservations = () => sdk.coreModule('reservationsModel'), settlement = () => sdk.coreModule('stayNoteSettlement'),
-  notePayments, guestHost = () => null, now = () => new Date(),
+  notePayments, guestHost = () => null, now = () => new Date(), translator = null,
 }) {
   const money = (amount, lang) => emailAmount(amount, lang);
   const lineOf = (lang, label, amount, extra = {}) => ({
     label, amount, amountLabel: money(amount, lang), ...extra,
   });
-  const itemsOf = (order) => order.lines.filter((l) => Number(l.total) > 0)
+  const itemsOf = (order, lang) => labels.inLanguage(order, translator ? translator(lang) : null).lines.filter((l) => Number(l.total) > 0)
     .map((l) => (l.kind === 'option' ? `${Number(l.quantity)} × ${l.title}` : l.title)).join(', ');
+
+  /**
+   * A sale line's words in the guest's language: its article (read from the line key, the stored French title kept for the team) goes through the shop's translation lookup.
+   * A label that does not hold the article's French title (a custom line) is left as stored.
+   */
+  function saleLabel(stayId, sale, lang) {
+    const tr = lang !== 'fr' && translator ? translator(lang) : null;
+    if (!tr) return sale.label;
+    const key = String(sale.key || '');
+    const id = (table, column) => {
+      const found = /^line:[a-z_]+:(\d+)$/.exec(key);
+      const row = found && db().prepare(`SELECT ${column} AS id FROM ${table} WHERE reservationId = ? AND lineId = ?`).get(Number(stayId), Number(found[1]));
+      return row ? Number(row.id) : null;
+    };
+    const direct = /^(opt|res):(\d+)$/.exec(key);
+    const isResource = key.startsWith('line:reservation_resources:') || (direct && direct[1] === 'res');
+    const articleId = direct ? Number(direct[2]) : id(isResource ? 'read_reservation_resources' : 'read_reservation_options', isResource ? 'resourceId' : 'optionId');
+    if (!articleId) return sale.label;
+    const french = db().prepare(isResource ? 'SELECT name AS title FROM read_resources WHERE id = ?' : 'SELECT title FROM read_options WHERE id = ?').get(articleId);
+    if (!french || !french.title || !String(sale.label).includes(french.title)) return sale.label;
+    const shown = isResource ? tr.resourceName(articleId, french.title) : tr.optionTitle(articleId, french.title);
+    return shown ? String(sale.label).replace(french.title, shown) : sale.label;
+  }
 
   /** The page's payload for a stay. */
   function noteOf(stayId, lang = 'fr') {
@@ -65,16 +88,16 @@ function buildNoteController({
       payable.complement.lines.forEach((l) => due.push(lineOf(lang, (lang === 'en' && l.labelEn) || l.label, l.amount, { quantity: l.quantity })));
       if (!payable.complement.lines.length) due.push(lineOf(lang, T.arrivalComplement, payable.complement.amount));
     }
-    payable.sales.forEach((l) => due.push(lineOf(lang, l.label, l.amount, { quantity: l.quantity })));
+    payable.sales.forEach((l) => due.push(lineOf(lang, saleLabel(stayId, l, lang), l.amount, { quantity: l.quantity })));
     if (!payable.sales.length && payable.note > 0) due.push(lineOf(lang, T.purchases, payable.note));
     const paid = [];
     const standing = orders().listForStay(stayId);
     standing.filter((o) => o.status === 'cancelled' && Number(o.total) > 0).forEach((o) => {
-      const line = lineOf(lang, itemsOf(o), Number(o.total), { cancelled: true, cancelledLabel: T.cancelled });
+      const line = lineOf(lang, itemsOf(o, lang), Number(o.total), { cancelled: true, cancelledLabel: T.cancelled });
       (o.payment === 'card' && o.paidAt ? paid : due).push(line);
     });
     standing.filter((o) => ['paid', 'delivered'].includes(o.status) && o.payment === 'card' && Number(o.total) > 0).forEach((o) => {
-      paid.push(lineOf(lang, itemsOf(o), Number(o.total), { dateLabel: o.deliverAt ? labels.momentLabel(o.deliverAt, lang) : null }));
+      paid.push(lineOf(lang, itemsOf(o, lang), Number(o.total), { dateLabel: o.deliverAt ? labels.momentLabel(o.deliverAt, lang) : null }));
     });
     if (row) {
       const collected = Number(row.complementPaid || 0) === 1 || Number(row.complementPaidCash || 0) === 1;

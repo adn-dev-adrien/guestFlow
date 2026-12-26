@@ -1,0 +1,6 @@
+- Le tableau « Encaissements du mois » suit le jour de crédit bancaire, comme les cartes du journal.
+- Les cartes du journal nomment chaque type d'écriture, affichent la pièce et ne parlent plus de part du séjour pour une vente hors séjour.
+- L'onglet Écritures affiche la raison du refus du mois, avec un accès au Plan comptable.
+- Le journal Mollie s'enregistre avec le reste du Plan comptable.
+- Le compte des boissons porte son nom dans le journal et la synthèse.
+- L'avis « écriture ne portant que la taxe » suit le compte de taxe de séjour renommé.

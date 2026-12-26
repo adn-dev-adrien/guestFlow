@@ -77,6 +77,11 @@
       "data": {
         "name": "La Granja",
         "heroUrl": "/uploads/guest-app/hero.webp",
+        "heroSizes": {
+          "400": "/uploads/guest-app/hero-400.webp",
+          "800": "/uploads/guest-app/hero-800.webp",
+          "1600": "/uploads/guest-app/hero.webp"
+        },
         "modules": [
           {
             "key": "wifi",
@@ -270,7 +275,7 @@
             "driveLabel": "8 min en voiture",
             "open": {
               "state": "unknown",
-              "label": "Horaires non renseignés",
+              "label": null,
               "until": null
             },
             "hours": null,

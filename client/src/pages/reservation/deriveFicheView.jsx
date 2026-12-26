@@ -15,10 +15,10 @@ import { reservationsApi } from '../../services/reservationsApi';
 import { devisPrefillForm } from '../../utils/devisPrefill';
 import { navigateBack, navigateBackWithFrom } from '../../utils/navigation';
 import { midStayNoteAccess, countMidStayNotes } from '../../utils/midStayNoteAccess';
-import { formatCurrency, displayDate } from '../../utils/formatters';
+import { formatCurrency, displayDate, displayQuantity } from '../../utils/formatters';
 import { optionLineKey, resourceLineKey } from '../../utils/arrivalLineKey';
 import { stayDatesMessage } from '../../utils/stayDates';
-import { DEVIS_STATUS_OPTIONS, NO_ARRIVAL_LINES, NO_FROZEN_CUSTOM_IDS, SAVE_BLOCKED_REASON, SAVE_FIRST_REASON, formatDate } from './reservationPageHelpers';
+import { DEVIS_STATUS_OPTIONS, NO_ARRIVAL_LINES, NO_FROZEN_CUSTOM_IDS, SAVE_BLOCKED_REASON, SAVE_FIRST_REASON } from './reservationPageHelpers';
 
 // What the fiche shows once it is loaded: bounds, locks, quantities, devis handlers and the action bar.
 export function deriveFicheView(ctx) {
@@ -205,9 +205,8 @@ export function deriveFicheView(ctx) {
   // pricing summary (desktop panel and phone sheet) is the stored one, whole: never live lines next to
   // stored totals. Without a difference the live summary already says the same.
   const showStoredSummary = !showLiveMoney && Boolean(storedSummary) && Boolean(shownQuote?.storedDrift);
-  const todayIso = formatDate(new Date().getFullYear(), new Date().getMonth(), new Date().getDate());
   // A new reservation dated in the past can only be recorded by an admin who unlocks it.
-  const pastNewReservation = Boolean(!reservationId && !isDevisMode && form.startDate && form.startDate < todayIso);
+  const pastNewReservation = Boolean(!reservationId && !isDevisMode && form.startDate && form.startDate < windowToday);
   const lockedSectionSx = isReservationLocked ? { opacity: 0.55, pointerEvents: 'none' } : undefined;
   const extrasWindowOpen = Boolean(isReservationLocked && editLock?.extrasEditable);
   // Rules 27, 37 — a started stay still sells while the server keeps its mid-stay window open (`extrasEditable`); only a closed fiche or
@@ -238,21 +237,13 @@ export function deriveFicheView(ctx) {
   const liveTimeConflictMessage = liveTimeConflictState.message;
   const defaultCheckInTime = stayDefaultCheckIn;
   const defaultCheckOutTime = stayDefaultCheckOut;
-  const getQuantityMultiplier = (priceType) => {
-    if (priceType === 'per_person') return quantityPersons;
-    if (priceType === 'per_night') return quantityNights;
-    if (priceType === 'per_person_per_night') return quantityPersons * quantityNights;
-    return 1;
+  // The multiplier is the quote line's `unitMultiplier` (served): the fiche only multiplies and divides by it.
+  const toDisplayedQuantity = (baseQuantity, multiplier = 1) => {
+    return displayQuantity((Number(baseQuantity) || 0) * multiplier);
   };
-  const toDisplayedQuantity = (baseQuantity, priceType) => {
-    const multiplier = getQuantityMultiplier(priceType);
-    const value = (Number(baseQuantity) || 0) * multiplier;
-    return Number.isInteger(value) ? value : Number(value.toFixed(2));
-  };
-  const toBaseQuantity = (displayedQuantity, priceType) => {
+  const toBaseQuantity = (displayedQuantity, multiplier = 1) => {
     const parsed = Number(displayedQuantity);
     if (Number.isNaN(parsed)) return 0;
-    const multiplier = getQuantityMultiplier(priceType);
     if (!multiplier) return parsed;
     const value = parsed / multiplier;
     return Number.isInteger(value) ? value : Number(value.toFixed(4));
@@ -372,7 +363,7 @@ export function deriveFicheView(ctx) {
       ? barActions.map((c) => {
         const BarIcon = c.Icon;
         return {
-          icon: <BarIcon />, label: 'Action de plugin', tooltip: c.tooltip, color: 'info', onClick: () => setBarDialogKey(c.key),
+          icon: <BarIcon />, tooltip: c.tooltip, color: 'info', onClick: () => setBarDialogKey(c.key),
         };
       }) : []),
     // specs/emails/email-automation.md §6.6 — manual email send on an existing reservation. Disabled
@@ -492,7 +483,7 @@ export function deriveFicheView(ctx) {
     departureMin, departureMax, datesUnavailableForProperty, datesUnavailableMessage, stayDatesHint, minNightsWarning,
     liveTimeConflictState, liveTimeConflictMessage, defaultCheckInTime, defaultCheckOutTime, extrasWindowOpen,
     arrivalLines, frozenCustomOptionIds, paidCustomOptionIds, toDisplayedQuantity, toBaseQuantity,
-    getQuantityMultiplier, showStoredSummary, accommodationBasePriceDisplay, midStayNote, showLiveMoney,
+    showStoredSummary, accommodationBasePriceDisplay, midStayNote, showLiveMoney,
     parsedTotalPrice, accommodationDiscountedPriceDisplay, isFrozenArrivalLine, isRefundedOfferedLine, computedTitle,
     goBackToOrigin, devisValidityChip, actionBarBefore, actionBarAfter, headline, handleRestoreSuperseded,
     handleSetAsideAsDuplicate, pastNewReservation, hasExtrasSection, salesPanelLocked,

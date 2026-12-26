@@ -7,13 +7,15 @@ import {
 } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
 import SaveIcon from '@mui/icons-material/Save';
-import CancelIcon from '@mui/icons-material/Cancel';
+import CloseIcon from '@mui/icons-material/Close';
 import SyncIcon from '@mui/icons-material/Sync';
 import {
   api, ErrorAlert, LoadingState, ConfirmDialog, useDirtyFormGuard, useToast, formatPlatformLabel,
 } from '../sdk';
 import { accountGroupsFor } from './accountGroups';
-import MollieJournalCard from './MollieJournalCard';
+import MollieJournalCard, { mollieFormOf, molliePayload } from './MollieJournalCard';
+
+const PLUGIN = 'accounting-export';
 
 /**
  * PlatformAccountsPage — the « Plan comptable » tab of Comptabilité (`/comptabilite?tab=plan`,
@@ -36,7 +38,7 @@ import MollieJournalCard from './MollieJournalCard';
  * Each platform carries the VAT regime of its commission (« Régime de TVA », specs/platforms/platform-host-statement-and-commission-vat.md rules 13-14):
  * choosing one proposes its account — when the platform has none, or still holds the previous regime's proposal; a typed account stays.
  *
- * The page's bar belongs to Comptabilité: this tab reports its « Rafraîchir », « Enregistrer » and « Annuler » through `onBar`
+ * The page's bar belongs to Comptabilité: this tab reports its « Actualiser », « Enregistrer » and « Annuler » through `onBar`
  * (the props of the bar, plus `dirty`) while it is mounted, and `null` when it leaves.
  *
  * Props:
@@ -85,9 +87,17 @@ export default function PlatformAccountsPage({ onBar }) {
   const [savedPlan, setSavedPlan] = useState({});
   // « Sans TVA » in force (specs/accounting/vat-optional-mode.md rule 12g): the two VAT rates cannot apply, so they are not asked.
   const [notSubject, setNotSubject] = useState(false);
+  // The « Journal Mollie » settings join the page's draft; null while unreadable (a role that may not read them): the card is then not drawn.
+  const [mollie, setMollie] = useState(null);
+  const [savedMollie, setSavedMollie] = useState(null);
 
   useEffect(() => {
     let mounted = true;
+    api.getPluginSettings(PLUGIN).then((s) => {
+      if (!mounted) return;
+      setMollie(mollieFormOf(s));
+      setSavedMollie(mollieFormOf(s));
+    }).catch(() => {});
     (async () => {
       try {
         const data = await api.getPlatformAccounts();
@@ -122,7 +132,8 @@ export default function PlatformAccountsPage({ onBar }) {
 
   // Same fields the old manual comparator watched — projected so the guard's deep-equal doesn't
   // trip on unrelated platform metadata (specs/design-system/ds-sweep-settings.md §3.7).
-  const dirtyProjection = (account, compensation, list, vatCommission, vatCompensation, accounts) => ({
+  const dirtyProjection = (account, compensation, list, vatCommission, vatCompensation, accounts, mollieForm) => ({
+    mollie: mollieForm,
     account,
     compensation,
     vatCommission,
@@ -131,8 +142,8 @@ export default function PlatformAccountsPage({ onBar }) {
     rows: (list || []).map((x) => ({ id: x.id, c: x.commissionAccountNumber || '', r: x.commissionVatRegime || '' })),
   });
   const { isDirty, guardDialogOpen, dismissGuard, confirmLeave } = useDirtyFormGuard({
-    draft: dirtyProjection(defaultAccount, compensationAccount, platforms, vatRateCommission, vatRateCompensation, plan),
-    saved: dirtyProjection(savedDefaultAccount, savedCompensationAccount, savedPlatforms, savedVatRateCommission, savedVatRateCompensation, savedPlan),
+    draft: dirtyProjection(defaultAccount, compensationAccount, platforms, vatRateCommission, vatRateCompensation, plan, mollie),
+    saved: dirtyProjection(savedDefaultAccount, savedCompensationAccount, savedPlatforms, savedVatRateCommission, savedVatRateCompensation, savedPlan, savedMollie),
     navigate,
   });
 
@@ -144,7 +155,7 @@ export default function PlatformAccountsPage({ onBar }) {
     onBar({
       dirty: isDirty,
       actionsBefore: [
-        { icon: <SyncIcon />, tooltip: 'Rafraîchir la liste', onClick: () => handlers.current.handleRefresh(), color: 'info', disabled: refreshing || saving },
+        { icon: <SyncIcon />, tooltip: 'Actualiser', onClick: () => handlers.current.handleRefresh(), color: 'info', disabled: refreshing || saving },
       ],
       onSave: () => handlers.current.handleSave(),
       saveDisabled: !isDirty || saving,
@@ -241,6 +252,16 @@ export default function PlatformAccountsPage({ onBar }) {
       setRegimes(result.regimes || []);
       setPlan(planValues(result.plan));
       setSavedPlan(planValues(result.plan));
+      if (mollie && JSON.stringify(mollie) !== JSON.stringify(savedMollie)) {
+        try {
+          await api.savePluginSettings(PLUGIN, molliePayload(mollie));
+          setSavedMollie(mollie);
+        } catch (err) {
+          setErrors(Object.fromEntries(Object.entries((err && err.errors) || {}).map(([key, message]) => [`mollie-${key}`, message])));
+          showError(err && err.errors ? 'Champs en erreur à vérifier.' : ((err && err.message) || 'Enregistrement impossible.'));
+          return;
+        }
+      }
       showSuccess('Configuration enregistrée.');
     } catch (err) {
       const apiErrors = err?.errors || err?.body?.errors;
@@ -274,6 +295,7 @@ export default function PlatformAccountsPage({ onBar }) {
     setVatRateCompensation(savedVatRateCompensation);
     setPlatforms(savedPlatforms);
     setPlan(savedPlan);
+    setMollie(savedMollie);
     setErrors({});
   }
 
@@ -377,7 +399,7 @@ export default function PlatformAccountsPage({ onBar }) {
   );
 
   return (
-    <Box sx={{ p: { xs: 1.5, sm: 3 }, maxWidth: 1100, mx: 'auto' }}>
+    <Box sx={{ p: { xs: 1.5, sm: 3 }, maxWidth: 1240, mx: 'auto' }}>
       {loadError && (
         <ErrorAlert
           message="Impossible de charger la configuration."
@@ -411,8 +433,17 @@ export default function PlatformAccountsPage({ onBar }) {
             </CardContent>
           </Card>
 
-          {/* specs/payments/mollie-rolling-reserve-and-incoming-payments.md rules 28-29 — its own settings, saved by its own button. */}
-          <MollieJournalCard />
+          {/* specs/payments/mollie-rolling-reserve-and-incoming-payments.md rules 28-29 — its settings are part of the page's draft and of its single save. */}
+          {mollie && (
+            <MollieJournalCard
+              form={mollie}
+              errors={Object.fromEntries(Object.entries(errors).filter(([key]) => key.startsWith('mollie-')).map(([key, message]) => [key.slice(7), message]))}
+              onChange={(key, value) => {
+                setMollie((prev) => ({ ...prev, [key]: value }));
+                setErrors((prev) => { const next = { ...prev }; delete next[`mollie-${key}`]; return next; });
+              }}
+            />
+          )}
 
           <Card variant="outlined">
             <CardContent sx={{ p: { xs: 1, sm: 2 } }}>

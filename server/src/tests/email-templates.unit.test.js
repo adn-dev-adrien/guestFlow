@@ -64,7 +64,7 @@ test('testEmailBody is plain text, non-empty', () => {
   const { subject, text } = testEmailBody();
   assertPlainTextSubject(subject);
   assertPlainTextBody(text);
-  assert.equal(subject, 'Email de test GuestFlow');
+  assert.equal(subject, 'E-mail de test GuestFlow');
 });
 
 test('falsy name pieces fall back to a generic French greeting', () => {

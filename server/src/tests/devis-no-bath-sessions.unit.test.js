@@ -55,7 +55,7 @@ test('« Transformer en devis » is locked while the stay carries placed session
   const model = devisModel.buildModel(db);
   const stay = db.prepare("INSERT INTO reservations (kind, propertyId, clientId, startDate, endDate, adults) VALUES ('reservation', 1, 1, ?, ?, 2)").run(START, END).lastInsertRowid;
   db.prepare('INSERT INTO reservation_resources (reservationId, resourceId, quantity, unitPrice, totalPrice, sessions) VALUES (?, 1, 1, 30, 30, ?)').run(stay, JSON.stringify(SESSIONS));
-  assert.match(model.convertToDevisLockedReason(stay), /séances de bain/);
+  assert.match(model.convertToDevisLockedReason(stay), /séances sont placées/);
   const result = model.convertFromReservation(stay);
   assert.equal(result.code, 'DEVIS_NO_SESSIONS');
   assert.equal(db.prepare("SELECT COUNT(*) c FROM reservations WHERE kind = 'devis'").get().c, 0);

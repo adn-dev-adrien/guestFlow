@@ -1,5 +1,5 @@
 /**
- * What the operator reads of a ledger row (specs/gift-vouchers.md §4.3): the French label, the Paris day and the author's
+ * What the operator reads of a ledger row (specs/gift-vouchers/gift-vouchers.md §4.3): the French label, the Paris day and the author's
  * name, shaped here so the screen only renders.
  */
 
@@ -13,7 +13,7 @@ const LABELS = Object.freeze({
   refund: 'Remboursé sur le bon',
   cancel: 'Annulé',
   reveal: 'Code affiché',
-  mail: 'Mail envoyé',
+  mail: 'E-mail envoyé',
 });
 
 const FIXED_ACTORS = Object.freeze({ public: 'Site', system: 'Automatique' });

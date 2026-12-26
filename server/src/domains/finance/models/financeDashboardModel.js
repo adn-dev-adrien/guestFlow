@@ -650,6 +650,7 @@ function createDashboardModel(database, finance) {
           toCollect,
           internalCash: cashTile,
         };
+        out.cashProjection = cashProjectionOf(summary.reservations, { exercise, window: win, today, entries: windowEntries });
       }
       return out;
     };
@@ -741,10 +742,11 @@ function createDashboardModel(database, finance) {
   }
 
   // Rule 18 — « Trésorerie de l'exercice »: the window's stays, received and expected, on the exercise's months.
-  function cashProjectionOf(reservations, { exercise, window: win, today }) {
+  // The scope's plugin activity entries (finance-internal-cash-and-plugin-activity rule 11) are received on their date, or expected there.
+  function cashProjectionOf(reservations, { exercise, window: win, today, entries = [] }) {
     return buildCashProjection({
-      received: paymentsLedger(reservations),
-      expected: expectedOf(reservations, today),
+      received: [...paymentsLedger(reservations), ...entries.filter((e) => e.collected).map((e) => ({ date: e.date, amount: e.collected }))],
+      expected: [...expectedOf(reservations, today), ...entries.filter((e) => e.toCollect).map((e) => ({ date: e.date, amount: e.toCollect }))],
       exercise, window: win, today,
     });
   }

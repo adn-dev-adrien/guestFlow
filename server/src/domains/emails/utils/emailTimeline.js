@@ -53,13 +53,13 @@ const MOMENTS = Object.freeze([
   { id: 'season', label: 'Saison' },
   { id: 'cancellation', label: 'Annulation' },
   // specs/emails/outside-stay-email-log.md rule 21 — the e-mails of no stay.
-  { id: 'outside', label: 'Bain et bons cadeaux', when: 'Envoyés à la réservation ou à l’achat, hors séjour' },
+  { id: 'outside', label: 'Séances et bons cadeaux', when: 'Envoyés à la réservation ou à l’achat, hors séjour' },
 ]);
 
 // Within a moment, the order a guest receives the shipped emails.
 const ORDER = Object.freeze([
   'site_quote', 'reservation_confirmation', 'deposit_request', 'full_request', 'deposit_reminder', 'dates_unavailable_notice', 'balance_request', 'balance_reminder', 'balance_received',
-  'installment_request', 'arrival_reminder_7d', 'arrival_reminder_1d', 'guest_thanks_j1', 'season_gift_vouchers', 'season_new_year', 'cancellation_notice',
+  'installment_request', 'installment_upcoming', 'installment_overdue', 'arrival_reminder_7d', 'arrival_reminder_1d', 'guest_thanks_j1', 'season_gift_vouchers', 'season_new_year', 'cancellation_notice',
   'session_booking_confirmation', 'voucher_use_confirmation', 'voucher_receipt', 'voucher_payment_link', 'visit_payment_request', 'outside_invoice', 'stay_invoice', 'guest_app_link',
 ]);
 
@@ -74,7 +74,7 @@ function momentIdOf(template) {
   if (OUTSIDE_STAY_TEMPLATE_KEYS.includes(t.stableKey)) return 'outside';
   if (['site_quote', 'deposit_request', 'balance_request', 'full_request', 'dates_unavailable_notice', 'balance_received'].includes(t.stableKey)) return 'booking';
   // An installment falls due before the arrival, with the other payment emails of that moment.
-  if (t.stableKey === 'installment_request') return 'before';
+  if (['installment_request', 'installment_upcoming', 'installment_overdue'].includes(t.stableKey)) return 'before';
   const anchor = String(t.anchor || 'start');
   if (['created', 'depositDueDate', 'balanceDueDate', 'validUntil'].includes(anchor)) return 'booking';
   if (anchor === 'season') return 'season';

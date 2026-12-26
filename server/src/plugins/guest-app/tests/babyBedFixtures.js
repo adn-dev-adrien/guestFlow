@@ -3,6 +3,8 @@
 const fx = require('./guestArrivalFixtures');
 
 const { db } = fx;
+// « Lit bébé gratuit » is a platform setting (babyBedFree), ticked for Booking by the boot step; the fixture db holds no platform row, so the set is given.
+require('../../../domains/catalogue/utils/platformNameFormat').setBabyBedFreeChannels(['Booking']);
 let optionId = null;
 
 function cotStock(quantity) {

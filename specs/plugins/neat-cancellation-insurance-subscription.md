@@ -110,9 +110,9 @@ through.
 
 7. **Trigger = insured + deposit paid.** A subscription job exists for every **direct** (non-platform,
    non-cancelled) reservation that (a) carries the flagged insurance option line — **including an
-   « offert » line**: a free premium still insures the guest — and (b) has its stay money engaged:
+   « offert » line**: a free premium still insures the guest — but a line priced 0 € that is not « offert » is no sale (a 0 left by a pricing fallback; loop dec3 insurance-7) — and (b) has its stay money engaged:
    `depositPaid = 1`, or, for a schedule without an acompte, its single/balance payment recorded
-   (`balancePaid = 1`). A 0 € acompte with the solde paid counts as engaged (neat 1.3.7, `editable-deposit-amount` rule 12).
+   (`balancePaid = 1`). A 0 € acompte with the solde paid counts as engaged (neat 1.3.7, `editable-deposit-amount` rule 12). A first installment paid on a plan (`installmentsPaidAmount` > 0) counts too: a plan books neither flag (loop dec3 money-1).
 8. **Detection is a state scan, not a write hook.** A scheduled pass (every 5 min) scans for
    reservations matching rule 7 with no `neat_subscriptions` row and enqueues them. This makes the
    trigger robust to every way a deposit becomes paid (fiche edit, arrival SAS, Qonto poll) and
@@ -146,6 +146,7 @@ through.
       quote), asynchronously, and is handed to the pricing engine as a pre-resolved unit-price
       override — the engine itself stays pure and synchronous, and remains the single source of
       truth for the line (`quantity` still clamped to 1, price lock, « offert », VAT unchanged).
+    - **The premium and the margin's VAT** *(2026-12-26, insurance-8; specs/payments/cancellation-insurance.md rule 36)*: the processor's answer also carries Neat's own premium (`cancellationInsurancePremium`) and the plugin setting `neatMarginVatRate` (« TVA de la marge », 20 % by default, `PUT /api/neat/settings` `marginVatRate`, 400 `SETTINGS_INVALID` outside 0-99,99): the premium is exempt, the margin carries the rate. Tests: `server/src/plugins/neat/tests/neat-margin-vat-rate.unit.test.js`.
     - **Premiums are cached** (`neat_price_cache`, keyed by environment + contract + a hash of the
       priced fields, 24 h freshness) so the funnel stays fast and quoting does not hammer Neat.
     - **Fallback ladder** when no live answer: fresh cache → stale cache → the static tariff from
@@ -162,6 +163,7 @@ through.
 14. The insurance card on the fiche gains a **Neat status chip**: « Souscrite » (green, with the Neat
     id and premium), « En attente » (grey), « En échec » (red, tooltip = `lastError`), or nothing
     when the feature is off / the reservation is not insured / the deposit is unpaid yet.
+14bis. **Neat reads the net base** *(2026-12-26, loop dec3 insurance-1)*: the stay snapshot sent to Neat carries `accommodationAmount` = `cancellationInsuredAmount`, `insuranceAmount` = the net total of every insurance line (`cancellationInsuredLineTotal`) and `totalAmount` = the stay price less that. **Stated limit**: the Neat fiche block has no `paid_not_subscribed` warning (Meetch rule 27 only; the plugin is uninstalled).
 15. A failed job offers « Réessayer maintenant » (re-runs the job immediately). An `active`
     subscription offers « Résilier chez Neat » behind a `ConfirmDialog` — **voiding is always a
     manual act**: a guest cancelling their stay is precisely when the policy must live (the claim),
@@ -375,6 +377,8 @@ insurance is never sold nor subscribed once the stay began, mirroring
 ## 7. Test plan
 
 ### Server unit tests (new files, `node --test`)
+
+- [x] `neat-zero-insurance-line.unit.test.js` (1, rule 7, loop dec3 insurance-7) — a 0 € line that is not « offert » is not eligible, an offered one is, a pending job on the former is dropped.
 
 - [x] `tests/neat-client.unit.test.js` (9) — auth + token reuse, re-auth on 401 once, env base
       URLs, discovery/price/subscribe/void payloads, `getByExternalId` (404 → null), 400 per-field

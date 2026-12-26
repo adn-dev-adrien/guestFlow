@@ -15,7 +15,7 @@ export default function LightSwitch({
   const pending = Boolean(tap && tap.pending);
   const failed = Boolean(tap && !tap.pending);
   const shownOn = pending ? tap.on : light.on === true;
-  let line = light.status + (light.state === 'stale' && light.at ? ` · ${light.at}` : '');
+  let line = light.status;
   if (pending) line = tap.on ? texts.switchingOn : texts.switchingOff;
   if (failed) line = tap.message || texts.noAnswer;
   return (

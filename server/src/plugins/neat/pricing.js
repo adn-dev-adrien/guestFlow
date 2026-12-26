@@ -1,6 +1,6 @@
 /**
- * Neat-derived guest pricing (specs/neat-cancellation-insurance-subscription.md §3.2 rule 13), declared to
- * the core as its quote post-processor (specs/plugins-phase-3b-neat.md rules 1, 7).
+ * Neat-derived guest pricing (specs/plugins/neat-cancellation-insurance-subscription.md §3.2 rule 13), declared to
+ * the core as its quote post-processor (specs/plugins/plugins-phase-3b-neat.md rules 1, 7).
  *
  * Guest price = ceil(premium × (1 + marginPercent/100)) in whole euros — the premium being Neat's
  * own /price answer for the stay's mapped fields. Resolution is async and happens at the request
@@ -10,6 +10,8 @@
  */
 
 const crypto = require('crypto');
+const sdk = require('../sdk');
+const { roundMoneyStrict } = sdk.coreModule('money');
 const { parseMappingJson, validateMapping, buildServiceFieldValues } = require('./fieldMapping');
 
 const CACHE_FRESH_MS = 24 * 60 * 60 * 1000;
@@ -151,7 +153,12 @@ function createInsuranceProcessor({ settings, cacheModel, buildClient, now, logg
     if (!clients.has(key)) clients.set(key, buildClient(cfg));
     return clients.get(key);
   };
-  const answer = (pricing) => (pricing ? { cancellationInsurancePrice: pricing.unitPrice } : null);
+  // specs/payments/cancellation-insurance.md rule 36 — the price and its split: Neat's own premium, and the VAT rate of our margin (the plugin's setting).
+  const answer = (pricing) => (pricing ? {
+    cancellationInsurancePrice: pricing.unitPrice,
+    cancellationInsurancePremium: Math.min(roundMoneyStrict(pricing.premium), pricing.unitPrice),
+    cancellationInsuranceMarginVatRate: marginVatRateOf(settings),
+  } : null);
   return {
     id: 'neat',
     isReady: () => isNeatPricingActive(settings),
@@ -160,6 +167,11 @@ function createInsuranceProcessor({ settings, cacheModel, buildClient, now, logg
       settingsModel: settings, cacheModel: cacheModel(), buildClient: sharedClient, now, logger,
     }, snapshot)),
   };
+}
+
+function marginVatRateOf(settingsModel) {
+  const cfg = readNeatConfig(settingsModel);
+  return cfg && Number.isFinite(Number(cfg.marginVatRate)) ? Number(cfg.marginVatRate) : 20;
 }
 
 // Whether Neat-derived guest pricing is fully configured (drives the public visibility of a

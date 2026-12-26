@@ -15,14 +15,16 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
+const { skipWithout } = require('../plugins/sdk/testing');
 const { GUARDS, plugin } = require('./helpers/formulaGuards');
-const { sources } = require('./helpers/formulaSources');
-const { hitsOfFiles, judge, keyOf } = require('./helpers/formulaScan');
+const { sources, clientSources } = require('./helpers/formulaSources');
+const { hitsOfFiles, hitsOfClient, judge, keyOf } = require('./helpers/formulaScan');
 
 const SRC = path.join(__dirname, '..');
 const LISTS = path.join(__dirname, 'fixtures', 'no-duplicate-formulas');
 
 const tree = sources();
+const clientTree = clientSources();
 
 for (const guard of GUARDS) {
   const allowed = JSON.parse(fs.readFileSync(path.join(LISTS, `${guard.name}.json`), 'utf8'));
@@ -37,7 +39,7 @@ for (const guard of GUARDS) {
     }
   });
   test(`rule 66 — ${guard.name}: no copy of the formula outside its home but the listed ones, none listed that is gone`, () => {
-    const { unlisted, stale } = judge(hitsOfFiles(tree, guard), allowed);
+    const { unlisted, stale } = judge([...hitsOfFiles(tree, guard), ...hitsOfClient(clientTree, guard)], allowed);
     assert.deepEqual(unlisted, [], 'a copy of the formula: call its home, do not write it again');
     assert.deepEqual(stale, [], 'a listed copy is gone: regenerate the lists');
   });
@@ -72,4 +74,25 @@ test('rule 128 — a build output under dist is not scanned, the guards judge so
     fs.writeFileSync(path.join(root, 'apps', 'x', 'b.js'), 'const ok = 1;');
     assert.deepEqual(Object.keys(sources(root)), ['apps/x/b.js']);
   } finally { fs.rmSync(root, { recursive: true, force: true }); }
+});
+
+// specs/tech/architecture-boundaries.md rule 16 — the money, dates and families guards read the browser too.
+// The not-clean lists name client files of these plugins: a cell that ships none of them cannot read those files.
+const CLIENT_PLUGINS = skipWithout(['gift-vouchers', 'hourly-resources', 'meetch']);
+
+test('rule 16 — the browser is scanned: a planted rounding in a client file is a copy, the not-clean files are left out, the display home is not a copy', { skip: CLIENT_PLUGINS }, () => {
+  const money = GUARDS.find((g) => g.name === 'money');
+  assert.ok(GUARDS.filter((g) => g.client).map((g) => g.name).sort().join() === 'dates,families,money', 'only the three guards read client/src');
+  const planted = { 'client/src/components/Planted.jsx': 'const total = Math.round(a * 100) / 100;', 'client/src/utils/formatters.js': 'const r = Math.round(n * 100) / 100;', [money.client.notClean[0]]: 'const r = Math.round(n * 100) / 100;' };
+  assert.deepEqual(hitsOfClient(planted, money).map((h) => h.file), ['client/src/components/Planted.jsx']);
+  assert.deepEqual(hitsOfClient(planted, GUARDS.find((g) => g.name === 'vat')), [], 'a guard that does not read the browser finds nothing there');
+  const real = Object.keys(clientTree);
+  assert.ok(real.length > 300 && real.every((f) => f.startsWith('client/src/') && !/__tests__|\.test\./.test(f)), 'the real client tree: sources only');
+  GUARDS.filter((g) => g.client).forEach((g) => g.client.notClean.forEach((f) => assert.ok(clientTree[f], `${g.name}: ${f} is not a client file any more — remove it from the not-clean list`)));
+});
+
+test('rule 16 — every not-clean client file still holds a copy of the formula it is excused from (the list never outlives its copies)', { skip: CLIENT_PLUGINS }, () => {
+  GUARDS.filter((g) => g.client).forEach((g) => g.client.notClean.forEach((f) => {
+    assert.ok(hitsOfFiles({ [f]: clientTree[f] }, { ...g, scope: null, isHome: () => false }).length > 0, `${g.name}: ${f} is clean, take it off the not-clean list`);
+  }));
 });

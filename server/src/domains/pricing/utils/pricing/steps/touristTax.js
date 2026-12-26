@@ -24,7 +24,7 @@ const step = {
     'extraGuestInBrutSurcharge', 'finalOptionLines', 'freezeTouristTax', 'frozenTouristTaxBaseHt',
     'frozenTouristTaxOccupants', 'frozenTouristTaxRate', 'frozenTouristTaxTotal', 'includedGuests', 'nights',
     'normalizedDiscountPercent', 'persons', 'platform', 'platformGrossPin', 'platformPaidAdults',
-    'paidSoldeTaxTtc', 'soldPartyAdults', 'soldPartyOccupants', 'platformPaidOccupants', 'platformTouristTaxAmountInput', 'preArrivalOptionsResources',
+    'paidSoldeTaxTtc', 'paidTaxHeld', 'soldPartyAdults', 'soldPartyOccupants', 'platformPaidOccupants', 'platformTouristTaxAmountInput', 'preArrivalOptionsResources',
     'resolvedPlatformPaidGuests', 'settings', 'storedTouristTaxAddedGuests', 'storedTouristTaxAddedGuestsAdults', 'storedTouristTaxSoldParty',
     'teens', 'touristTaxInComplement', 'vatRate',
     'accommodationBaseTotal', 'accommodationDiscountShareCents', 'discountFixedAmount', 'extraGuestSurcharge', 'lineFacts', 'nightsFixedAmount', 'resourceLines', 'stayDiscountRequest',
@@ -43,7 +43,7 @@ const step = {
       extraGuestInBrutSurcharge, finalOptionLines, freezeTouristTax, frozenTouristTaxBaseHt,
       frozenTouristTaxOccupants, frozenTouristTaxRate, frozenTouristTaxTotal, includedGuests, nights,
       normalizedDiscountPercent, persons, platform, platformGrossPin, platformPaidAdults,
-      paidSoldeTaxTtc, soldPartyAdults, soldPartyOccupants, platformPaidOccupants, platformTouristTaxAmountInput, preArrivalOptionsResources,
+      paidSoldeTaxTtc, paidTaxHeld, soldPartyAdults, soldPartyOccupants, platformPaidOccupants, platformTouristTaxAmountInput, preArrivalOptionsResources,
       resolvedPlatformPaidGuests, settings, storedTouristTaxAddedGuests,
       storedTouristTaxAddedGuestsAdults, storedTouristTaxSoldParty, teens, touristTaxInComplement, vatRate,
       accommodationBaseTotal, accommodationDiscountShareCents, discountFixedAmount, extraGuestSurcharge, lineFacts, nightsFixedAmount, resourceLines, stayDiscountRequest,
@@ -178,6 +178,15 @@ const step = {
       // the declaration derives its own €/adulte/nuit from the amount in that case.
       if (frozenTouristTaxBaseHt == null || !Number.isFinite(Number(frozenTouristTaxBaseHt))) {
         touristTaxBreakdown.touristTaxUnitAmount = Number(frozenTouristTaxRate || 0);
+      }
+    }
+    // tourist-tax-matches-the-office-calculation rule 22 — a fall of the tax under 1 € with nobody fewer (nor a night) is not given back: the paid solde keeps what it collected.
+    if (!freezeTouristTax && !composedStay && !channel.platformSale && paidTaxHeld && Number(paidTaxHeld.total) > 0) {
+      const held = roundMoney(Number(paidTaxHeld.total));
+      const fall = roundMoney(held - touristTaxBreakdown.touristTaxTotal);
+      const occupants = Number(adults || 0) + Number(children || 0) + Number(teens || 0);
+      if (fall > 0 && fall < 1 && Number(adults || 0) >= paidTaxHeld.adults && occupants >= paidTaxHeld.occupants && nights >= paidTaxHeld.nights) {
+        touristTaxBreakdown.touristTaxTotal = held;
       }
     }
     // specs/reservations/domain-privatization.md rule 18 — the tax of a composed stay is the sum of its occupied properties', each with its own mode and

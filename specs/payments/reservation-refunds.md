@@ -356,6 +356,8 @@ and the monthly accounting export carries a **reversed journal entry (avoir)** d
     14,40 € came from the tourist tax, yet the dialog proposed « Hébergement »: accepted as is, the refund
     debited the turnover and the VAT and left 46710000 14,40 € too high. The same review saw the summary
     say « Taxe de séjour 21,60 € » beside a 14,40 € trop-perçu, with nothing to reconcile the two.*
+    *Reading 2026-12-25 (loop dec3 tourist-tax-4):* the excess of a collected complement is read from its frozen split first — a complement that collected only tax (`complementPaidSplit.taxCents`) gives its excess back on « Taxe de séjour », never on the prestations. Only the tax that LEFT the complement counts (its collected tax beyond what the stay still owes): an option removed from a complement that also collected tax leaves the tax line alone. Test: `server/src/tests/overpayment-lines-complement-tax.unit.test.js`.
+
 36. **A paid solde keeps what it collected; the refund is the only reduction (2026-10-18).** A save
     that reduces a stay whose solde is paid never lowers `balanceAmount` below the stored, collected
     amount: the engine re-prices the stay (`finalPrice` drops), the excess stays visible as
@@ -371,6 +373,8 @@ and the monthly accounting export carries a **reversed journal entry (avoir)** d
     and refunded it. The save had already lowered the paid solde to 355,20 € and the refund took the
     110,40 € off a second time: journal, « Encaissé » and « Total perçu » read 244,80 € for a real net
     of 355,20 €, and 46710000 read −7,20 €.*
+    *Reading 2026-12-25 (loop dec3 tourist-tax-1):* what the paid solde (or plan) still holds is what it collected **less the refunds on the trop-perçu already given back**, while the arrival complement is open: a price or tax cut, refunded, then raised back owes the refund again as the complement (`autoGapBetweenDepositAndBalance` adds `refundedStayCredit`, capped by what the paid buckets hold). Without a refund the excess stays on the solde and no complement appears; a collected complement keeps its own rules. The collected complement then books the tax given back on 46710000 (`complementTaxCents` nets `overpaymentTaxGivenCents` from the frozen tax of the solde). Test: `server/src/tests/complement-gap-after-refund.unit.test.js`.
+
 37. **The refund dialog's amounts are typed as text and say why they are refused (2026-10-18).** Every
     « Montant » field is a text field with the decimal keypad (`inputmode="decimal"`), read by the
     money parser of the fiche (`utils/arithmetic`): « 12,5 » is 12,50 €. On a line refunded by the
@@ -1147,6 +1151,7 @@ duplicate set aside none.
 
 ## 9. Open questions
 
+- Q (2026-12-26, loop dec3 verifier, tourist-tax-1): once the arrival complement is **collected**, a later cut refunded as trop-perçu then raised back is not asked again (`remainingDue` stays 0 while the stay holds less than its price; rule 36's reading nets the refund only while the complement is open). Three operator steps on one stay, not seen in production; known limit until the owner decides whether to reopen a due there.
 - **Resolved 2026-08-10** — where does the « encaissé » figure behind the dialog's over-refund caption
   come from? `financeModel.comptaCollected` was moved to `utils/reservationSettlement.js` and reused
   as-is, rather than re-deriving the number in the refunds controller: one authority, no drift.

@@ -47,7 +47,6 @@ const CORE_ROUTE_ROLES = Object.freeze({
   // (arrivals/departures), the Planning (+ SAS), and « Mon compte ».
   '/':                       [ADMIN, RECEPTION],
   '/planning':               [ADMIN, RECEPTION],
-  '/reservations/upcoming':  [ADMIN],
   '/finance':                [ADMIN],
   '/finance/tourist-tax':    [ADMIN],
   '/finance/canaux':         [ADMIN],

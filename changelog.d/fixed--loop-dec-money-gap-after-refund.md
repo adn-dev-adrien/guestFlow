@@ -1,0 +1,1 @@
+- A tax or price lowered after the solde, refunded on the trop-perçu, then raised back now owes the refund again as the arrival complement (open complement only); the books split the complement's tax correctly.

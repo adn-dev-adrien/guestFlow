@@ -385,7 +385,7 @@ function sortPlaces(places, lang = 'fr') {
 
 const labelled = (keys, table, lang) => (keys && keys.length ? keys.map((key) => ({ key, label: table[key][lang] || table[key].fr })) : null);
 
-function guestPlace(place, { now, lang }) {
+function guestPlace(place, { now, lang, hoursKnown = true }) {
   const category = categoryOf(place.category);
   return {
     id: place.id,
@@ -397,7 +397,8 @@ function guestPlace(place, { now, lang }) {
     lng: place.lng,
     driveMinutes: place.driveMinutes,
     driveLabel: driveLabel(place.driveMinutes, lang),
-    open: openState(place.hours, now, lang),
+    // Rule 28 — « Horaires non renseignés » is said only in a category where some place has hours; a waste point never has any.
+    open: hoursKnown || place.hours ? openState(place.hours, now, lang) : { ...openState(null, now, lang), label: null },
     hours: hoursTable(place.hours, now, lang),
     wasteKind: place.wasteKind ? { key: place.wasteKind, label: WASTE_KINDS[place.wasteKind][lang] || WASTE_KINDS[place.wasteKind].fr } : null,
     accepts: labelled(place.accepts, ACCEPTS, lang),
@@ -417,7 +418,8 @@ function guestPayload(places, { estate, now, lang = 'fr' }) {
   const categories = CATEGORIES
     .map((c) => ({ key: c.key, label: lang === 'en' ? c.en : c.fr, count: ordered.filter((p) => p.category === c.key).length }))
     .filter((c) => c.count > 0);
-  return { estate: { lat: estate.lat, lng: estate.lng }, categories, places: ordered.map((p) => guestPlace(p, { now, lang })) };
+  const withHours = new Set(ordered.filter((p) => p.hours).map((p) => p.category));
+  return { estate: { lat: estate.lat, lng: estate.lng }, categories, places: ordered.map((p) => guestPlace(p, { now, lang, hoursKnown: withHours.has(p.category) })) };
 }
 
 // --- The Studio's list (rules 14-15) -------------------------------------------------------------------------

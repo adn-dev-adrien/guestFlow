@@ -6,7 +6,6 @@
  */
 import React, { useCallback, useEffect, useState } from 'react';
 import { Box, ButtonBase, Typography } from '@mui/material';
-import AddIcon from '@mui/icons-material/Add';
 import DevicesOtherIcon from '@mui/icons-material/DevicesOther';
 import { catalogueApi } from '../services/catalogueApi';
 import PageActionBar from '../components/PageActionBar';
@@ -165,8 +164,9 @@ export default function ResourcesPage({ barTabs }) {
     <>
       <PageActionBar
         title={PAGE_TITLE}
+        backTo="/settings"
         tabs={barTabs}
-        actionsBefore={[{ icon: <AddIcon />, tooltip: TEXTS.newResource, onClick: () => setEditor({ id: null }), color: 'primary' }]}
+        create={{ label: TEXTS.newResource, onClick: () => setEditor({ id: null }) }}
       />
       <Box sx={{ mt: 2, maxWidth: 1240, mx: 'auto' }}>{body}</Box>
       <ResourceEditorPanel

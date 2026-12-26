@@ -40,6 +40,7 @@ function createDisplay({ db, model }) {
     if (!stored) return null;
     const ticks = model.ticks(reservationId);
     const kept = model.declaredRows(reservationId);
+    const stayPrice = stored.properties.reduce((t, p) => t + (Number(p.price) || 0), 0);
     const rows = stored.properties.filter((p) => p.occupied).map((p) => ({
       propertyId: p.propertyId,
       propertyName: propertyName(p.propertyId),
@@ -48,6 +49,8 @@ function createDisplay({ db, model }) {
       teens: 0,
       babies: p.babies,
       share: p.touristTax,
+      price: p.price,
+      stayPrice,
       declaredAt: ticks.get(p.propertyId) || null,
       declared: kept.get(p.propertyId) || null,
     }));

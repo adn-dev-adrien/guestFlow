@@ -3,6 +3,8 @@
  * (`theme.js`) and the layout classes (rule 51); the routes are the screens of §6.6.
  */
 import { Suspense, useEffect, useMemo } from 'react';
+import { warmWorker } from './services/api';
+import { whenIdle } from './services/warmBooklet';
 import { Navigate, Route, Routes, useLocation } from 'react-router';
 import { ThemeProvider } from '@mui/material/styles';
 import { cssVars, muiTheme } from './theme';
@@ -18,7 +20,6 @@ import HomePage from './pages/HomePage';
 import BookletScreen from './pages/BookletPages';
 import ShopPage from './pages/ShopPage';
 import CartPage from './pages/CartPage';
-import SlotPickerPage from './pages/SlotPickerPage';
 import BathPlanPage from './pages/BathPlanPage';
 import { OrderPage } from './pages/OrdersPages';
 import NotePage from './pages/NotePage';
@@ -59,7 +60,7 @@ function Screens() {
   if (pathname === '/retrouver' && session.status !== 'inactive') return <LookupPage />;
   if (session.status === 'loading' && !session.me) return <EntryPage kind="none" />;
   if (session.status === 'inactive') return <UnavailableScreen error={session.error} />;
-  if (session.status === 'unknown') return <UnknownCodeScreen />;
+  if (session.status === 'unknown') return <UnknownCodeScreen link={session.unknownLink === 'stay'} />;
   if (!session.me) return <FailedScreen error={session.error} onRetry={session.reload} />;
   // specs/guest-app/guest-app-bath-session-access.md — « Mon bain »: a session opened from an outside booking's link has its own home, and only the screens of its modules.
   if (session.me.kind === 'session') {
@@ -83,8 +84,8 @@ function Screens() {
       <Route path="/livret" element={<Guard module="booklet"><BookletScreen /></Guard>} />
       <Route path="/livret/:slug" element={<Guard module="booklet"><BookletScreen /></Guard>} />
       <Route path="/boutique" element={<Guard module="shop"><ShopPage /></Guard>} />
-      <Route path="/boutique/bain" element={<Guard module="shop"><SlotPickerPage /></Guard>} />
-      <Route path="/boutique/bain/:id" element={<Guard module="shop"><SlotPickerPage /></Guard>} />
+      <Route path="/boutique/bain" element={<Guard module="shop"><BathPlanPage /></Guard>} />
+      <Route path="/boutique/bain/:id" element={<Guard module="shop"><BathPlanPage /></Guard>} />
       <Route path="/bain/programmer/:id" element={<Guard module="shop"><BathPlanPage /></Guard>} />
       <Route path="/panier" element={<Guard module="shop"><CartPage /></Guard>} />
       <Route path="/commandes" element={<Guard module="orders"><NotePage /></Guard>} />
@@ -122,13 +123,11 @@ function Root() {
   const placesShown = Boolean(session.me) && has('places');
   useEffect(() => {
     if (!placesShown) return undefined;
-    const warm = () => { placesPageChunk.preload().then((page) => page && page.preloadMap && page.preloadMap()); };
-    if (typeof window.requestIdleCallback === 'function') {
-      const handle = window.requestIdleCallback(warm);
-      return () => window.cancelIdleCallback(handle);
-    }
-    const timer = setTimeout(warm, 1500);
-    return () => clearTimeout(timer);
+    return whenIdle(() => {
+      placesPageChunk.preload().then((page) => page && page.preloadMap && page.preloadMap());
+      // The list itself, so the worker holds it too (rule 117): the chunk alone leaves « Pratique » empty offline.
+      warmWorker(['/places']);
+    });
   }, [placesShown]);
 
   const demo = Boolean(session.me && session.me.demo && !bare);

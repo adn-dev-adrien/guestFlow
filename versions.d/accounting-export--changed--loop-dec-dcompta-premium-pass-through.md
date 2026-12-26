@@ -1,0 +1,2 @@
+- La prime d'une assurance annulation n'est plus comptée comme chiffre d'affaires : hors déclaration de TVA, hors ventilation par compte de produit et hors lignes de vente du connecteur.
+- Le moyen d'une vente hors séjour réglée par un lien de paiement s'affiche « Lien de paiement ».

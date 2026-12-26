@@ -13,6 +13,10 @@
  * Props:
  *   onReservationClick(id)        — open the reservation fiche.
  *   onCreateReservation(dateStr)  — empty-day click → new reservation prefilled with that date.
+ *   onClosureClick?(closureId)    — open a closure (administrator): its bars, its week label and its phone row become buttons;
+ *                                   absent (the dashboard), they stay inert (planning-two-views rule 18).
+ *   publicHolidays? (Set of YYYY-MM-DD) / markersFor?(dateStr) / markerLegend? — the « férié » word and the plugins' day dots in the day's band, as the
+ *                                   logement grid draws them (planning-two-views rule 19); absent (the dashboard), none is drawn.
  *   onItemClick(path)             — open the fiche of a session item (a plugin's `calendar.items` contribution).
  *   dayHref?(dateStr) / onOpenDay?(dateStr) — the day number of the month grid becomes a link to that day in « À faire »
  *                                   (specs/planning/planning-two-views.md rule 6).
@@ -22,7 +26,7 @@
  */
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { Box, Typography, Button, Stack, Tooltip, Chip, Collapse, useMediaQuery, useTheme } from '@mui/material';
-import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
+import PlanningLegendToggle from './PlanningLegendToggle';
 import { alpha } from '@mui/material/styles';
 import { calendarApi } from '../services/calendarApi';
 import { useSlot } from '../plugins/sdk/useSlot';
@@ -75,7 +79,7 @@ function closureBarLabel(item) {
   return `${closureLabel(item)} — ${item.label}, ${closedRange(item)}`;
 }
 
-function MonthBlock({ year, month, data, todayStr, isMobile, onReservationClick, onCreateReservation, onItemClick, onRetry, dayHref, onOpenDay }) {
+function MonthBlock({ year, month, data, todayStr, isMobile, onReservationClick, onCreateReservation, onItemClick, onClosureClick, publicHolidays, markersFor, onRetry, dayHref, onOpenDay }) {
   const theme = useTheme();
   const hatch = closureHatch(theme);
   const items = useMemo(() => normalizeItems(data && data.stays, data && data.closures), [data]);
@@ -86,6 +90,11 @@ function MonthBlock({ year, month, data, todayStr, isMobile, onReservationClick,
   );
   const list = useMemo(() => (isMobile ? monthItems(year, month, items, sessions) : []), [year, month, items, isMobile, sessions]);
   const openItem = (it) => { if (it.path && onItemClick) onItemClick(it.path); };
+  const closureProps = (it, label) => (onClosureClick ? {
+    role: 'button', 'aria-label': label, tabIndex: 0,
+    onClick: (e) => { e.stopPropagation(); onClosureClick(it.closureId); },
+    onKeyDown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); onClosureClick(it.closureId); } },
+  } : {});
   const sessionKeyDown = (it) => (e) => {
     if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); openItem(it); }
   };
@@ -159,14 +168,15 @@ function MonthBlock({ year, month, data, todayStr, isMobile, onReservationClick,
                 data-agenda-row="true"
                 data-past={!closure && it.past ? 'true' : undefined}
                 data-current-week={it.key === firstCurrentKey ? 'true' : undefined}
-                onClick={() => !closure && onReservationClick && onReservationClick(it.reservationId)}
+                {...(closure ? closureProps(it, `${closureLabel(it)} — ${it.label}, ${closedRange(it)}`) : {})}
+                onClick={closure ? closureProps(it).onClick : () => onReservationClick && onReservationClick(it.reservationId)}
                 sx={{
                   display: 'flex', alignItems: 'center', gap: 1, p: 1, borderRadius: 1,
                   ...(closure
                     ? { bgcolor: 'background.paper', backgroundImage: hatch, border: '1px solid', borderColor: 'divider' }
                     : { borderLeft: '5px solid', borderColor: it.color, bgcolor: 'background.paper', boxShadow: 1 }),
                   // Rule 8bis — a stay that is over (`past`, rule 36 of calendar-property-parity) fades like a past session.
-                  cursor: closure ? 'default' : 'pointer', minHeight: 48, opacity: !closure && it.past ? 0.55 : 1, '&:active': closure ? undefined : { bgcolor: 'action.selected' },
+                  cursor: closure && !onClosureClick ? 'default' : 'pointer', minHeight: 48, opacity: !closure && it.past ? 0.55 : 1, '&:active': closure && !onClosureClick ? undefined : { bgcolor: 'action.selected' },
                 }}
               >
                 <Box sx={{ flex: 1, minWidth: 0 }}>
@@ -237,8 +247,9 @@ function MonthBlock({ year, month, data, todayStr, isMobile, onReservationClick,
                 >
                   <Typography
                     variant="caption"
+                    component="div"
                     sx={{
-                      display: 'block', textAlign: 'right', pr: 0.5, pt: 0.25, lineHeight: 1.4,
+                      display: 'flex', alignItems: 'center', gap: 0.75, pl: 0.75, pr: 0.5, pt: 0.25, lineHeight: 1.4,
                       fontWeight: day.isToday ? 800 : 500,
                       color: day.isToday ? 'primary.main' : (day.inMonth ? 'text.primary' : 'text.disabled'),
                     }}
@@ -246,6 +257,13 @@ function MonthBlock({ year, month, data, todayStr, isMobile, onReservationClick,
                     {dayHref ? (
                       <DayNumberLink date={day.date} href={dayHref(day.date)} onOpen={() => onOpenDay(day.date)}>{Number(day.date.slice(8, 10))}</DayNumberLink>
                     ) : Number(day.date.slice(8, 10))}
+                    {publicHolidays && publicHolidays.has(day.date) && (
+                      <Box component="span" sx={{ color: 'error.main', fontSize: 10, fontWeight: 600 }}>férié</Box>
+                    )}
+                    <Box component="span" sx={{ flex: 1 }} />
+                    {markersFor && markersFor(day.date).map((mk) => (
+                      <Box key={mk.key} component="span" title={mk.title} sx={{ width: 7, height: 7, borderRadius: '50%', bgcolor: mk.color }} />
+                    ))}
                   </Typography>
                 </Box>
               ))}
@@ -298,7 +316,9 @@ function MonthBlock({ year, month, data, todayStr, isMobile, onReservationClick,
                   component="span"
                   tabIndex={0}
                   aria-label={closureBarLabel(c.item)}
+                  {...closureProps(c.item, closureBarLabel(c.item))}
                   sx={{
+                    ...(onClosureClick ? { cursor: 'pointer' } : {}),
                     '&:focus-visible': { outline: '2px solid', outlineColor: 'primary.main', outlineOffset: 1, borderRadius: 0.5 },
                     position: 'absolute',
                     left: `calc(${(c.startCol / 7) * 100}% + 6px)`,
@@ -330,7 +350,7 @@ function MonthBlock({ year, month, data, todayStr, isMobile, onReservationClick,
                 >
                   <Box
                     {...(closure
-                      ? { 'data-closure-bar': item.key, tabIndex: 0, role: 'img', 'aria-label': closureBarLabel(item) }
+                      ? { 'data-closure-bar': item.key, tabIndex: 0, role: 'img', 'aria-label': closureBarLabel(item), ...closureProps(item, closureBarLabel(item)) }
                       : {
                         'data-bar': item.key, role: 'button', tabIndex: 0,
                         'aria-label': `${item.label} — ${item.platformDisplay || formatPlatformLabel(item.platform)}, ${frRange(item.startDate, item.endDate)}`,
@@ -346,7 +366,7 @@ function MonthBlock({ year, month, data, todayStr, isMobile, onReservationClick,
                       fontSize: 11, fontWeight: 600, whiteSpace: 'nowrap', textOverflow: 'ellipsis',
                       ...(closure
                         ? {
-                          bgcolor: 'background.paper', backgroundImage: hatch, color: 'text.primary', cursor: 'default',
+                          bgcolor: 'background.paper', backgroundImage: hatch, color: 'text.primary', cursor: onClosureClick ? 'pointer' : 'default',
                           border: '1px solid', borderColor: alpha(theme.palette.text.primary, 0.25),
                           '&:focus-visible': { outline: '2px solid', outlineColor: 'primary.main', outlineOffset: 1 },
                         }
@@ -354,7 +374,7 @@ function MonthBlock({ year, month, data, todayStr, isMobile, onReservationClick,
                     }}
                   >
                     <Box component="span" sx={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                      {closure ? `Fermé · ${item.label}` : item.label}
+                      {closure ? `${closureLabel(item)} · ${item.label}` : item.label}
                     </Box>
                   </Box>
                 </Tooltip>
@@ -368,7 +388,7 @@ function MonthBlock({ year, month, data, todayStr, isMobile, onReservationClick,
 }
 
 export default function CumulativeMonthCalendar({
-  onReservationClick, onCreateReservation, onItemClick, initialMonth, onVisibleMonthChange, openOnCurrentWeek = false, dayHref, onOpenDay,
+  onReservationClick, onCreateReservation, onItemClick, onClosureClick, publicHolidays, markersFor, markerLegend = [], initialMonth, onVisibleMonthChange, openOnCurrentWeek = false, dayHref, onOpenDay,
 }) {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
@@ -423,19 +443,9 @@ export default function CumulativeMonthCalendar({
   // The legend is folded behind « Légende »: the colours are learnt once, the stays every day.
   const [legendOpen, setLegendOpen] = useState(false);
 
-  const legendToggle = (platformsInView.length > 0 || hasClosures || sessionTitles.length > 0) ? (
-    <Button
-      size="small"
-      variant="text"
-      onClick={() => setLegendOpen((v) => !v)}
-      aria-expanded={legendOpen}
-      aria-controls="cumulative-calendar-legend"
-      endIcon={<ExpandMoreIcon sx={{ transition: 'transform 200ms ease-out', transform: legendOpen ? 'rotate(180deg)' : 'none', '@media (prefers-reduced-motion: reduce)': { transition: 'none' } }} />}
-      sx={{ minHeight: 44 }}
-    >
-      Légende
-    </Button>
-  ) : null;
+  const legendToggle = (platformsInView.length > 0 || hasClosures || sessionTitles.length > 0 || markerLegend.length > 0)
+    ? <PlanningLegendToggle open={legendOpen} onToggle={() => setLegendOpen((v) => !v)} controls="cumulative-calendar-legend" />
+    : null;
 
   return (
     <InfiniteMonthScroller
@@ -461,6 +471,12 @@ export default function CumulativeMonthCalendar({
                 <Typography variant="caption" color="text.secondary">{title}</Typography>
               </Stack>
             ))}
+            {markerLegend.map(({ key, color, label }) => (
+              <Stack key={key} direction="row" spacing={0.75} sx={{ alignItems: 'center' }}>
+                <Box sx={{ width: 10, height: 10, borderRadius: '50%', bgcolor: color }} />
+                <Typography variant="caption" color="text.secondary">{label}</Typography>
+              </Stack>
+            ))}
             {hasClosures && (
               <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center' }}>
                 <Box sx={{ width: 14, height: 12, borderRadius: 0.5, backgroundImage: closureHatch(theme), border: '1px solid', borderColor: 'divider' }} />
@@ -481,6 +497,9 @@ export default function CumulativeMonthCalendar({
           onReservationClick={onReservationClick}
           onCreateReservation={onCreateReservation}
           onItemClick={onItemClick}
+          onClosureClick={onClosureClick}
+          publicHolidays={publicHolidays}
+          markersFor={markersFor}
           dayHref={dayHref}
           onOpenDay={onOpenDay}
           onRetry={() => cache.retry(year, month)}

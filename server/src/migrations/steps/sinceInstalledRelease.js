@@ -9,21 +9,29 @@
  * - specs/resources/resource-advised-ignition.md rule 1: `resources.ignitionLeadMinutes` is added.
  * - specs/guest-app/guest-app-early-late-booking.md rules 7-8, 16, 18: `properties.earliestCheckIn` / `latestCheckOut`, `reservations.lateDepartureDueTime`, the confirmation mail's stay-hours line.
  * - specs/devis/devis-send-by-email.md rule 6a: the quote template's default choices block puts each link under its option; the template is named « Devis ».
+ * - specs/options/baby-bed-supplement.md rule 20 (genericity-7): `platforms.babyBedFree` is added and ticked for the platforms that were free before.
  * - specs/payments/cheque-planned-bank-date.md §5: `payment_tenders.plannedBankDate` is added.
  * - specs/reservations/reservation-fiche-declutter.md §5: `payment_tenders.chequeNumber` is added.
+ * - specs/site/payment-failure-fallback.md rule 10: the gift voucher payment-link mail says its validity through `{{linkValidity}}`.
+ * - specs/payments/cancellation-insurance.md rule 36: `reservation_options.insurancePremiumCents` / `insuranceMarginVatRate` are added, NULL on every existing line (nothing is re-split).
  * - specs/sas/offer-whole-complement.md §5: `reservations.complementOfferedGaps` is added.
  */
 
 function run(db) {
   // specs/resources/resource-advised-ignition.md rule 1 — the advised ignition lead; NULL = same as heatUpMinutes.
   if (!db.prepare('PRAGMA table_info(resources)').all().some((c) => c.name === 'ignitionLeadMinutes')) db.exec('ALTER TABLE resources ADD COLUMN ignitionLeadMinutes INTEGER');
+  const optionColumns = db.prepare('PRAGMA table_info(reservation_options)').all();
+  if (optionColumns.length && !optionColumns.some((c) => c.name === 'insurancePremiumCents')) db.exec('ALTER TABLE reservation_options ADD COLUMN insurancePremiumCents INTEGER');
+  if (optionColumns.length && !optionColumns.some((c) => c.name === 'insuranceMarginVatRate')) db.exec('ALTER TABLE reservation_options ADD COLUMN insuranceMarginVatRate REAL');
   // specs/sas/offer-whole-complement.md §5 — the offered gap keys of the arrival complement; NULL = none.
   if (!db.prepare('PRAGMA table_info(reservations)').all().some((c) => c.name === 'complementOfferedGaps')) db.exec('ALTER TABLE reservations ADD COLUMN complementOfferedGaps TEXT');
   require('../guestEarlyLateBookingMigration').run(db);
+  require('../babyBedFreePlatformMigration').run(db);
   require('../chequePlannedBankDateMigration').run(db);
   require('../dropLegacySettingsColumns').dropLegacySettingsColumns(db);
   require('../settingsFewerFieldsMigration').run(db);
   if (require('../quoteChoicesLinkPlacementMigration').runQuoteChoicesLinkPlacementMigration(db).updated) console.log('[migration:quote-choices-link-placement] site_quote updated');
+  if (require('../voucherLinkValidityMigration').run(db).updated) console.log('[migration:voucher-link-validity] voucher_payment_link updated');
 }
 
 module.exports = { run };

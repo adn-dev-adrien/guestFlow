@@ -1,0 +1,1 @@
+- La fiche d’une séance reprend l’allègement de la fiche séjour : prix sous « Ajuster le prix », « Ventes de la séance » sur une ligne avec « Détail », résumé sans « Déjà payé » ni paiements, séance verrouillée en texte.

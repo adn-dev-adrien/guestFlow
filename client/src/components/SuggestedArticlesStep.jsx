@@ -24,12 +24,13 @@
  *   showVatRate   boolean — each priced line also names the server's `vatRate` (« TVA 20 % »), for a SAS that bills per line (outside-booking-sas, loop t1 AV-10)
  */
 import React, { useEffect, useRef, useState } from 'react';
-import { Box, Button, Chip, CircularProgress, IconButton, InputAdornment, TextField, Typography } from '@mui/material';
+import { Box, Button, Chip, CircularProgress, InputAdornment, TextField, Typography } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import RemoveIcon from '@mui/icons-material/Remove';
 import SearchIcon from '@mui/icons-material/Search';
 import { formatCents } from '../utils/formatters';
 import FocusKeeper from './FocusKeeper';
+import IconAction from './IconAction';
 
 const TEXTS = Object.freeze({
   title: 'Proposés à l’arrivée',
@@ -73,7 +74,7 @@ function Stepper({ value, max, onChange, disabled, invalid, label }) {
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
       <Box role="group" aria-label={`${TEXTS.quantity} ${label}`} sx={{ display: 'inline-flex', alignItems: 'center', border: 1, borderColor: invalid || hint ? 'error.main' : 'divider', borderRadius: 1.5, bgcolor: 'background.paper' }}>
-        <IconButton aria-label={TEXTS.less} disabled={disabled || value <= 1} onClick={() => onChange(value - 1)} sx={{ width: 44, height: 44 }}><RemoveIcon fontSize="small" /></IconButton>
+        <IconAction label={TEXTS.less} disabled={disabled || value <= 1} onClick={() => onChange(value - 1)} sx={{ width: 44, height: 44 }}><RemoveIcon fontSize="small" /></IconAction>
         <TextField
           value={text}
           onChange={(e) => commit(e.target.value)}
@@ -81,7 +82,7 @@ function Stepper({ value, max, onChange, disabled, invalid, label }) {
           variant="standard"
           slotProps={{ htmlInput: { inputMode: 'numeric', 'aria-label': `${TEXTS.quantity} ${label}`, 'aria-invalid': Boolean(invalid || hint), style: { textAlign: 'center', width: 40, fontSize: 16, fontVariantNumeric: 'tabular-nums' } }, input: { disableUnderline: true } }}
         />
-        <IconButton aria-label={TEXTS.more} disabled={disabled || (max != null && value >= max)} onClick={() => onChange(value + 1)} sx={{ width: 44, height: 44 }}><AddIcon fontSize="small" /></IconButton>
+        <IconAction label={TEXTS.more} disabled={disabled || (max != null && value >= max)} onClick={() => onChange(value + 1)} sx={{ width: 44, height: 44 }}><AddIcon fontSize="small" /></IconAction>
       </Box>
       {hint && <Typography role="alert" variant="caption" color="error">{hint}</Typography>}
     </Box>

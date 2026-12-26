@@ -1,0 +1,1 @@
+- Client sheet on a phone: only « Annuler » and « Enregistrer » stay pinned; « Fusionner » and « Supprimer » move to the end of the content.

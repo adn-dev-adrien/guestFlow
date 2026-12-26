@@ -18,7 +18,7 @@ const HOUR = 60 * MINUTE;
 const WORDS = Object.freeze({
   fr: {
     live: (n) => `il y a ${n} min`,
-    lastAt: (at) => `à ${at}`,
+    lastAt: (at) => `à\u00A0${at}`,
     on: 'Allumé',
     off: 'Éteint',
     unknown: 'État inconnu',
@@ -28,7 +28,7 @@ const WORDS = Object.freeze({
   },
   en: {
     live: (n) => `${n} min ago`,
-    lastAt: (at) => `at ${at}`,
+    lastAt: (at) => `at\u00A0${at}`,
     on: 'On',
     off: 'Off',
     unknown: 'Unknown',
@@ -60,7 +60,7 @@ function parisTime(iso, lang) {
     .formatToParts(new Date(iso));
   const h = Number(parts.find((p) => p.type === 'hour').value);
   const m = parts.find((p) => p.type === 'minute').value;
-  return lang === 'en' ? `${h}:${m}` : `${h} h ${m}`;
+  return lang === 'en' ? `${h}:${m}` : `${h}\u00A0h\u00A0${m}`;
 }
 
 /** « 18:42 » in Paris, the same for both languages (the heating room page's « EN DIRECT · 18:42 »). */
@@ -119,10 +119,8 @@ function buildHomeView({
   const read = (equipmentId, alias) => (alias ? readingOf(equipmentId, alias) : null);
   const live = houseLive(lastPollAt, now);
   const fresh = (r) => freshness(r, now, live);
-  const dated = (r) => {
-    const state = fresh(r);
-    return { state, ...(state === 'stale' && lastPollAt ? { at: w.lastAt(parisTime(lastPollAt, lang)) } : {}) };
-  };
+  // Rule 27 — a stale value carries no hour of its own: it can only be stale because the house is silent, and the page says that hour once (`updated`).
+  const dated = (r) => ({ state: fresh(r) });
   const value = (r, format) => (r && isNumber(r.value) && fresh(r) !== 'unavailable' ? format(r.value) : null);
 
   blocks.filter((b) => b.on).forEach((block) => {

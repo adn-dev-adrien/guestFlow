@@ -7,6 +7,7 @@
  *
  * Everything is read, nothing is computed here but the order of the journal: money comes from the sale document (SETTLEMENT), the journal from `standalone_sale_history`.
  *
+ *   resourceFor(resourceId) → the fiche's `resource` block for a booking to create (equipment label / included people)
  *   proposedOptionsOf(resourceId) → the resource's « Options proposées » with their price rule, none on (the fiche of a booking to create)
  *   pageOf(row, { booking }) → ficheOf(row) plus everything the fiche page renders (specs/resources/outside-booking-fiche-page.md rules 1-3, 24-29): the booking as every route answers it
  *       (`cardState`, `actions`, `arrivalSasDone`), `resource` (opening hours, step, minimum duration, capacity), `occupiedSlots` of its day, the resource's `options` (« Options proposées »,
@@ -245,7 +246,10 @@ function createFicheModel({
   /** Rule 26 — the « Options proposées » of a resource for a booking still to create: the same rows, none switched on. */
   const proposedOptionsOf = (resourceId) => optionsOf({ resourceId }, []);
 
-  return { ficheOf, pageOf, proposedOptionsOf };
+  /** The resource block of a fiche for a booking still to create: the same `{ …, equipment: { label, included } }` the stored fiche carries. */
+  const resourceFor = (resourceId) => resourceOf({ resourceId });
+
+  return { ficheOf, pageOf, proposedOptionsOf, resourceFor };
 }
 
 module.exports = { createFicheModel };

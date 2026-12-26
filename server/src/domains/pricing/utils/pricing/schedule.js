@@ -332,10 +332,16 @@ function planSchedule({
   // leaving it here would charge it twice.
   const ownerStayTotal = roundMoney(totalStayPrice);
   const planScheduled = installmentPlan ? installmentPlan.scheduled : 0;
+  // Loop dec3 tourist-tax-1 — a paid bucket keeps what it collected (rule 36) even after a refund on the trop-perçu gave part of it back: the money
+  // the stay still holds is the bucket less that refund, so a rise back to the old total owes the refund again. Only while the complement is open.
+  const refundedBack = complementPaid ? 0 : roundMoney(Math.min(
+    Number(refundedStayCredit || 0),
+    (depositPaid ? resolvedDepositAmount : 0) + (balancePaid ? resolvedBalanceAmount : 0) + (installmentPlan ? installmentPlan.paid : 0),
+  ));
   const autoGapBetweenDepositAndBalance = roundMoney(Math.max(
     0,
     ownerStayTotal - resolvedDepositAmount - resolvedBalanceAmount - planScheduled
-      - complementForcedItemsTotal - taxInComplement - midStayTotal,
+      - complementForcedItemsTotal - taxInComplement - midStayTotal + refundedBack,
   ));
   // specs/payments/reservation-refunds.md rule 34 — the other side of that gap: what the paid acompte and solde
   // hold beyond what they now have to cover, once the stay was reduced after they were paid. The engine

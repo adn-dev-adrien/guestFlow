@@ -20,6 +20,7 @@ const { noticesOf, noteBalanceOf } = require('../notices');
 const { DEFAULT_MOMENT, isMoment } = require('../demoStay');
 const { isNight } = require('../sun');
 const { stayLodgingName } = require('../stayNaming');
+const { variantPaths } = require('../models/mediaModel');
 
 const { languageOf } = require('../language');
 const { COOKIE } = require('../middleware/guestSession');
@@ -337,6 +338,8 @@ function buildSessionController({
     return publicHttp.ok(res, {
       name: stayLodgingName(guest && !guest.demo ? guest.stay : null, shownLodging.name, lang),
       heroUrl: heroPath ? `/uploads/${heroPath}` : null,
+      // The hero is read at the size of the screen, like every booklet cover (the original upload is the 1600 px copy).
+      ...(heroPath ? { heroSizes: Object.fromEntries(Object.entries(variantPaths(heroPath)).map(([width, path]) => [width, `/uploads/${path}`])) } : {}),
       modules: shown,
       ...(has('wifi') ? { wifi: await wifiView(shownLodging.wifi) } : {}),
       // The « appelez-nous » sheets (arrival hour, bath move) read the list whatever the tile's switch says (establishment rule 22).

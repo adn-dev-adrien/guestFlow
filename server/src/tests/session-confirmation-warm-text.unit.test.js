@@ -69,7 +69,7 @@ test('rule 1 — the subject names the resource and the day, from the catalogue,
 
 test('rules 2, 4 — the warm body: first name, welcome, a recap without any price per line, arrival, bag, CGV, question, signature', () => {
   const { text } = site();
-  assert.match(text, /^Bonjour Camille,\n\nMerci pour votre réservation\. Votre bain nordique est réservé : nous vous attendons le samedi 12 décembre, de 18 h à 20 h\./);
+  assert.match(text, /^Bonjour Camille,\n\nMerci pour votre réservation\. Votre séance est réservée \(bain nordique\) : nous vous attendons le samedi 12 décembre, de 18 h à 20 h\./);
   assert.match(text, /Votre séance :\n- Date : samedi 12 décembre 2026\n- Horaire : de 18 h à 20 h\n- Personnes : 4 personnes\n- Compris : 4 peignoirs\n- Réglé en ligne : 80,00 €\n/);
   assert.match(text, /Votre arrivée\n- Adresse : 215 Côte de Japperenard, 07290 Satillieu\n- Itinéraire : https:\/\/www\.google\.com\/maps\/dir\/\?api=1&destination=45\.1615892,4\.6299588&travelmode=driving\n- Arrivez une dizaine de minutes avant 18 h, le temps de vous installer\./);
   assert.match(text, /L'invitation jointe ajoute la séance à votre agenda en un clic\./);
@@ -81,31 +81,30 @@ test('rules 2, 4 — the warm body: first name, welcome, a recap without any pri
 
 test('rule 3 — bathrobes provided (the resource has a per-person article), none taken: the visitor brings a swimsuit and a towel, robes wait', () => {
   const { text } = site();
-  assert.match(text, /- Dans votre sac : un maillot de bain et une serviette\. Peignoirs et chaussures vous attendront sur place\./);
+  assert.doesNotMatch(text, /Dans votre sac|In your bag|maillot|swimsuit/, 'the bag sentence is the resource\'s own text, never the letter\'s');
 });
 
 test('rule 3 — towels taken as an add-on: never asked in the bag, listed in « Compris » with the bathrobes', () => {
   const { text } = site({ extras: [towelLine] });
   assert.match(text, /- Compris : 4 peignoirs, 4 serviettes de bain\n/);
-  assert.match(text, /- Dans votre sac : un maillot de bain\. Peignoirs, serviettes et chaussures vous attendront sur place\./);
-  assert.doesNotMatch(text, /un maillot de bain et une serviette/);
+  assert.doesNotMatch(text, /Dans votre sac|In your bag|maillot|swimsuit/, 'the bag sentence is the resource\'s own text, never the letter\'s');
 });
 
 test('rule 3 — a towel is told by the catalogue\'s per-person count, never by the word: « Linge de bain » is one, « Serviette brodée » is not', () => {
-  assert.match(site({ extras: [{ articleRef: 'option:12', label: 'Linge de bain', qty: 2, cents: 600 }] }).text, /- Dans votre sac : un maillot de bain\. Peignoirs, serviettes et chaussures vous attendront/);
-  assert.match(site({ extras: [{ articleRef: 'option:13', label: 'Serviette brodée à offrir', qty: 1, cents: 600 }] }).text, /- Dans votre sac : un maillot de bain et une serviette\. Peignoirs et chaussures/);
+  assert.match(site({ extras: [{ articleRef: 'option:12', label: 'Linge de bain', qty: 2, cents: 600 }] }).text, /- Compris : 4 peignoirs, 2 linges de bain\n/);
+  assert.match(site({ extras: [{ articleRef: 'option:13', label: 'Serviette brodée à offrir', qty: 1, cents: 600 }] }).text, /- Compris : 4 peignoirs, Serviette brodée à offrir\n/);
 });
 
 test('rule 3 — no equipment and no towel taken: swimsuit and towel, no « Compris » line, no sentence about what waits', () => {
   const { text } = site({ resource: noEquipment });
-  assert.match(text, /- Dans votre sac : un maillot de bain et une serviette\. Les chaussures vous attendront sur place\.\n/);
+  assert.doesNotMatch(text, /Dans votre sac|In your bag|maillot|swimsuit/, 'the bag sentence is the resource\'s own text, never the letter\'s');
   assert.doesNotMatch(text, /Compris/);
 });
 
 test('rule 3 — towels only (no equipment): « Serviettes et chaussures vous attendront sur place » ; other add-ons join « Compris » by label and quantity', () => {
   const { text } = site({ resource: noEquipment, extras: [{ articleRef: 'option:9', label: 'Serviette de bain', qty: 1, cents: 300 }, { articleRef: 'option:11', label: 'Boisson chaude', qty: 2, cents: 600 }] });
   assert.match(text, /- Compris : 1 serviette de bain, 2 × Boisson chaude\n/);
-  assert.match(text, /- Dans votre sac : un maillot de bain\. Serviettes et chaussures vous attendront sur place\./);
+  assert.doesNotMatch(text, /Dans votre sac|In your bag|maillot|swimsuit/, 'the bag sentence is the resource\'s own text, never the letter\'s');
 });
 
 test('edge — one person: « 1 personne », « 1 peignoir »', () => {
@@ -147,20 +146,20 @@ test('edge — a session at 18:30 reads « 18 h 30 », in English « 6:30 pm »'
 
 test('rules 1-3, 5 — the English side: hello, welcome, recap, arrival, bag, signature; amounts as €80.00; the catalogue\'s English article names', () => {
   const { text } = site({ resourceName: 'Nordic bath', extras: [{ articleRef: 'option:9', label: 'Bath towel', qty: 4, cents: 1200 }] }, 'en');
-  assert.match(text, /^Hello Camille,\n\nThank you for your booking\. Your nordic bath is booked: we look forward to seeing you on Saturday 12 December, from 6 pm to 8 pm\. All that will be left is to slip into the hot water\./);
+  assert.match(text, /^Hello Camille,\n\nThank you for your booking\. Your session is booked \(nordic bath\): we look forward to seeing you on Saturday 12 December, from 6 pm to 8 pm\./);
   assert.match(text, /Your session:\n- Date: Saturday 12 December 2026\n- Time: 6 pm to 8 pm\n- Guests: 4 people\n- Included: 4 bathrobes, 4 bath towels\n- Paid online: €80\.00\n/);
   assert.match(text, /Your arrival\n- Address: 215 Côte de Japperenard, 07290 Satillieu\n- Directions: https:\/\//);
-  assert.match(text, /- In your bag: a swimsuit\. Bathrobes, towels and shoes will be waiting for you\./);
+  assert.doesNotMatch(text, /Dans votre sac|In your bag|maillot|swimsuit/, 'the bag sentence is the resource\'s own text, never the letter\'s');
   assert.match(text, /You can find the terms and conditions of your booking here at any time: https:\/\/domainesolio\.com\/cgv\/\?activity=resource&v=3/);
   assert.match(text, /A question or something unexpected\? Simply reply to this email, or call us on 06 15 73 93 37\.\n\nSee you very soon,\nDomaine Solio$/);
 });
 
 test('rule 2 — « Mon bain »: booked with the gift voucher, « Réglé par : bon cadeau n° … », the use\'s first name, 18:30', () => {
   const { text } = voucher();
-  assert.match(text, /^Bonjour Léa,\n\nMerci pour votre réservation\. Votre bain nordique est réservé avec votre bon cadeau : nous vous attendons le samedi 12 décembre, de 18 h 30 à 20 h 30\./);
+  assert.match(text, /^Bonjour Léa,\n\nMerci pour votre réservation\. Votre séance est réservée avec votre bon cadeau \(bain nordique\) : nous vous attendons le samedi 12 décembre, de 18 h 30 à 20 h 30\./);
   assert.match(text, /- Personnes : 2 personnes\n- Compris : 2 peignoirs\n- Réglé par : bon cadeau n° BC-2026-0142\n/);
   assert.doesNotMatch(text, /Réglé en ligne/);
-  assert.match(text, /- Dans votre sac : un maillot de bain et une serviette\. Peignoirs et chaussures vous attendront sur place\./);
+  assert.doesNotMatch(text, /Dans votre sac|In your bag|maillot|swimsuit/, 'the bag sentence is the resource\'s own text, never the letter\'s');
 });
 
 test('rule 3 — « Mon bain »: the towels the voucher includes are provided, the offered drink joins « Compris »', () => {
@@ -171,7 +170,7 @@ test('rule 3 — « Mon bain »: the towels the voucher includes are provided, t
   };
   const { text } = voucher({ view });
   assert.match(text, /- Compris : 2 peignoirs, 2 serviettes de bain, une boisson offerte\n/);
-  assert.match(text, /un maillot de bain\. Peignoirs, serviettes et chaussures vous attendront sur place\./);
+  assert.doesNotMatch(text, /Dans votre sac|In your bag|maillot|swimsuit/, 'the bag sentence is the resource\'s own text, never the letter\'s');
 });
 
 test('rule 2 — « Mon bain » with no party stated: no « Personnes » line, nothing invented', () => {
@@ -182,7 +181,7 @@ test('rule 2 — « Mon bain » with no party stated: no « Personnes » line, n
 
 test('rule 3 — « Mon bain » in English: the voucher sentence and the English article name', () => {
   const { text } = voucher({ resourceName: 'Nordic bath' }, 'en');
-  assert.match(text, /Your nordic bath is booked with your gift voucher: we look forward/);
+  assert.match(text, /Your session is booked with your gift voucher \(nordic bath\): we look forward/);
   assert.match(text, /- Included: 2 bathrobes\n- Paid with: gift voucher no\. BC-2026-0142\n/);
 });
 
@@ -214,28 +213,6 @@ test('helpers — day, date, clock and money labels in both languages', () => {
   assert.equal(facts.moneyText(8000, 'fr'), '80,00 €');
   assert.equal(facts.moneyText(8000, 'en'), '€80.00');
   assert.equal(facts.pluralOf('Serviette de bain', 'fr'), 'serviettes de bain');
-});
-
-test('rule 3 (shoes, 2026-12-07) — the shoes are always provided: one sentence, four cases, FR and EN, never in « Compris »', () => {
-  const cases = [
-    { over: {}, fr: 'Peignoirs et chaussures vous attendront sur place.', en: 'Bathrobes and shoes will be waiting for you.' },
-    { over: { extras: [towelLine] }, fr: 'Peignoirs, serviettes et chaussures vous attendront sur place.', en: 'Bathrobes, towels and shoes will be waiting for you.' },
-    { over: { resource: noEquipment, extras: [towelLine] }, fr: 'Serviettes et chaussures vous attendront sur place.', en: 'Towels and shoes will be waiting for you.' },
-    { over: { resource: noEquipment }, fr: 'Les chaussures vous attendront sur place.', en: 'Shoes will be waiting for you.' },
-  ];
-  for (const { over, fr, en } of cases) {
-    const viewOver = (extra) => ({ ...extra, view: { ...VIEW, included: [...VIEW.included, ...(extra.extras || [])] } });
-    for (const render of [site, (extra, lang) => voucher(viewOver(extra), lang)]) {
-      const text = render(over).text;
-      assert.equal(text.split('attendront sur place').length - 1, 1, 'exactly one sentence');
-      assert.ok(text.includes(fr), fr);
-      assert.doesNotMatch(text, /chaussures[^\n]*\n- /, 'not a recap line');
-      const english = render({ ...over, resourceName: 'Nordic bath' }, 'en').text;
-      assert.ok(english.includes(en), en);
-      assert.equal(english.split('will be waiting for you').length - 1, 1);
-    }
-  }
-  assert.doesNotMatch(site().text.split('Votre arrivée')[0], /chaussures/);
 });
 
 test('rule 3 (review 2026-12-07) — a drink left at the schema\'s towel counts is no towel: the towel is still asked, the drink listed as « 2 × label »', () => {

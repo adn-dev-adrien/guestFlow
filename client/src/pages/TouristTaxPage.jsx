@@ -8,7 +8,7 @@ import {
   Table, TableHead, TableBody, TableContainer, useMediaQuery,
 } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
-import FileDownloadOutlinedIcon from '@mui/icons-material/FileDownloadOutlined';
+import DownloadIcon from '@mui/icons-material/Download';
 import PageActionBar from '../components/PageActionBar';
 import PeriodSelector from '../components/PeriodSelector';
 import SegmentedSelect from '../components/SegmentedSelect';
@@ -415,7 +415,7 @@ export default function TouristTaxPage() {
             {[
               ...(row.noGuestAdded ? [] : [TAX_PROPERTY.adultsCount(row.taxedPersons), TAX_PROPERTY.minorsCount(row.exemptPersons)]),
               TAX_PROPERTY.nightsCount(row.nightsCount),
-              ...(row.stayAmount == null ? [] : [formatCurrency(row.stayAmount)]),
+              ...(row.stayAmount == null ? [] : [`${formatCurrency(row.stayAmount)} HT`]),
             ].join(' · ')}
           </Typography>
           <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>{row.platformLabel}</Typography>
@@ -526,7 +526,7 @@ export default function TouristTaxPage() {
         title={TAX_PAGE.title}
         center={viewSwitch}
         centerFrom="md"
-        actionsBefore={[{ icon: <FileDownloadOutlinedIcon />, tooltip: TAX_PAGE.exportTooltip, onClick: handleExport, color: 'info', disabled: !data }]}
+        actionsBefore={[{ icon: <DownloadIcon />, tooltip: TAX_PAGE.exportTooltip, onClick: handleExport, color: 'info', disabled: !data }]}
       />
       <Box sx={{ px: { xs: 1.5, sm: 3 }, pt: { xs: 1.5, sm: 3 }, maxWidth: 1240, mx: 'auto' }}>
         {known && (
@@ -575,7 +575,7 @@ export default function TouristTaxPage() {
                 <Box sx={DENSE}>{nightTable}</Box>
               </Panel>
             )}
-            <TouristTaxDock totals={data.totals} windowLabel={data.window.label} />
+            {(view !== 'list' || data.byProperty.length !== 1) && <TouristTaxDock totals={data.totals} windowLabel={data.window.label} />}
           </>
         )}
       </Box>

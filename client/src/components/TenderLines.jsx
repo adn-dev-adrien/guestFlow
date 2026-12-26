@@ -42,7 +42,7 @@
  * An untyped last line left at 0 (the others cover the amount) is not a line: it is not sent and blocks nothing.
  */
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Box, Button, ButtonBase, FormControlLabel, IconButton, InputAdornment, Switch, TextField, Typography } from '@mui/material';
+import { Box, Button, ButtonBase, FormControlLabel, InputAdornment, Switch, TextField, Typography } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import CloseIcon from '@mui/icons-material/Close';
 import { evaluateArithmetic } from '../utils/arithmetic';
@@ -52,6 +52,7 @@ import FocusKeeper from './FocusKeeper';
 import ChequeDateField from './ChequeDateField';
 import { chequeDateOf } from '../utils/chequeDate';
 import { localIsoToday } from '../utils/isoDay';
+import IconAction from './IconAction';
 
 const MAX_LINES = 4;
 const DEFAULT_SHORTFALL_KINDS = ['due', 'waived'];
@@ -265,14 +266,14 @@ export default function TenderLines({
                 }}
               />
               {lines.length > 1 && (
-                <IconButton
-                  aria-label={T.remove}
+                <IconAction
+                  label={T.remove}
                   disabled={disabled}
                   onClick={() => remove(index)}
                   sx={{ width: 44, height: 44, gridColumn: { xs: 2 }, '@container (min-width: 560px)': { gridColumn: 3 } }}
                 >
                   <CloseIcon fontSize="small" />
-                </IconButton>
+                </IconAction>
               )}
               {line.method === 'cash' && !noCaisse && (
                 <FormControlLabel

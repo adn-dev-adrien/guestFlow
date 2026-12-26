@@ -54,7 +54,7 @@ function CreditRow({ credit, checked, disabled, onToggle }) {
       <Typography variant="caption" color="text.secondary" component="div" sx={{ overflowWrap: 'anywhere' }}>
         {credit.counterparty}{credit.reference ? ` · « ${credit.reference} »` : ''}
       </Typography>
-      <Stack direction="row" gap={0.5} sx={{ mt: 0.5, flexWrap: 'wrap' }}>
+      <Stack direction="row" sx={{ gap: 0.5, mt: 0.5, flexWrap: 'wrap' }}>
         {(credit.reasons || []).map((r) => <Chip key={r} size="small" label={REASON_LABELS[r]} color={r === 'exact' ? 'success' : 'default'} variant="outlined" />)}
         {credit.partlyUsedLabel && <Chip size="small" label={credit.partlyUsedLabel} variant="outlined" />}
         {credit.proposedElsewhere && <Chip size="small" label="proposé ailleurs" />}

@@ -62,7 +62,7 @@ function createBookingLinesModel(database) {
   // `lineId`, and the sale columns of rule 74. Read before the DELETE, by article.
   const WRITTEN = {
     reservation_options: ['reservationId', 'optionId', 'quantity', 'unitPrice', 'billedUnits', 'priceType', 'totalPrice', 'offered', 'inComplement',
-      'acompteContribTtc', 'soldeContribTtc', 'cardOccurrences', 'cardPersons', 'cardNights', 'countFollowsParty', 'sasArrivalOrigin', 'allowanceUsed', 'propertyId', 'stayWide', 'stayDiscountShareCents'],
+      'acompteContribTtc', 'soldeContribTtc', 'cardOccurrences', 'cardPersons', 'cardNights', 'countFollowsParty', 'sasArrivalOrigin', 'allowanceUsed', 'propertyId', 'stayWide', 'stayDiscountShareCents', 'insurancePremiumCents', 'insuranceMarginVatRate'],
     reservation_resources: ['reservationId', 'resourceId', 'quantity', 'unitPrice', 'billedUnits', 'priceType', 'totalPrice', 'offered', 'inComplement',
       'acompteContribTtc', 'soldeContribTtc', 'sessions', 'stayDiscountShareCents'],
   };
@@ -174,6 +174,9 @@ function createBookingLinesModel(database) {
           totalPrice: opt.grossTotalPrice ?? opt.totalPrice ?? 0,
           offered: opt.offered ? 1 : 0,
           stayDiscountShareCents: shareOf(opt),
+          // The split of a processor-priced insurance line (cancellation-insurance rule 36): stored with the line, frozen with it.
+          insurancePremiumCents: opt.insurancePremiumCents != null ? Math.round(Number(opt.insurancePremiumCents)) : null,
+          insuranceMarginVatRate: opt.insurancePremiumCents != null && opt.insuranceMarginVatRate != null ? Number(opt.insuranceMarginVatRate) : null,
           inComplement: forced,
           acompteContribTtc: forced ? null : (opt.acompteContribTtc != null ? Number(opt.acompteContribTtc) : null),
           soldeContribTtc: forced ? null : (opt.soldeContribTtc != null ? Number(opt.soldeContribTtc) : null),
@@ -435,7 +438,7 @@ function createBookingLinesModel(database) {
       ].join(', ');
       const lockedOptionLines = database.prepare(`
         SELECT ${OPTION_COLUMNS.has('lineId') ? 'lineId, ' : ''}${OPTION_COLUMNS.has('propertyId') ? 'propertyId, ' : ''}${OPTION_COLUMNS.has('stayWide') ? 'stayWide, ' : ''}optionId, quantity, unitPrice, billedUnits, priceType, totalPrice, offered,
-          ${routingSelect(OPTION_COLUMNS)}${OPTION_COLUMNS.has('allowanceUsed') ? ', allowanceUsed' : ''}${OPTION_COLUMNS.has('cardOccurrences') ? ', cardOccurrences' : ''}
+          ${routingSelect(OPTION_COLUMNS)}${OPTION_COLUMNS.has('allowanceUsed') ? ', allowanceUsed' : ''}${OPTION_COLUMNS.has('cardOccurrences') ? ', cardOccurrences' : ''}${OPTION_COLUMNS.has('insurancePremiumCents') ? ', insurancePremiumCents, insuranceMarginVatRate' : ''}
         FROM reservation_options WHERE reservationId = ?
       `).all(bookingId)
         // Rule 41 — what a line consumed is the line's own stored fact; a line stored without it keeps the snapshot's reading.
