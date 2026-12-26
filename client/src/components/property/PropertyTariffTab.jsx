@@ -32,11 +32,13 @@ export default function PropertyTariffTab({
   // Without the tariff-recipes plugin the seasons read as manual ones (specs/plugins/plugins-phase-0-foundation.md rule 16).
   const recipesOn = usePlugin(TARIFF_RECIPES);
   const recipe = recipesOn ? property.tariffRecipeId : null;
-  const seasons = [...(property.pricingRules || [])]
-    .sort((a, b) => String(a.startDate || '').localeCompare(String(b.startDate || '')));
+  const today = localIsoToday();
+  // The next range of each season, the seasons in the order they come; one with nothing left to sell goes last.
+  const seasons = (property.pricingRules || [])
+    .map((r) => ({ ...r, next: getSortedSeasonRanges(r).find((range) => range.endDate >= today) || null }))
+    .sort((a, b) => (a.next ? a.next.startDate : '9999').localeCompare(b.next ? b.next.startDate : '9999'));
   // Seasons that carry their own extra-guest price are priced with it, plugin or not: the column and
   // the notice follow the data the engine applies, not the plugin.
-  const today = localIsoToday();
   const perSeason = seasons.some((r) => r.extraGuestPrice != null || (r.extraGuestTiers && r.extraGuestTiers !== '[]'));
   const number = (field, label, helperText, step = 0.01) => (
     <TextField
@@ -71,7 +73,7 @@ export default function PropertyTariffTab({
           {/* One line per season (settings-10): the full table, with its ranges, lives on « Gestion tarifaire ». */}
           <Box component="ul" aria-label="Saisons" sx={{ listStyle: 'none', m: 0, p: 0, display: 'flex', flexDirection: 'column' }}>
             {seasons.map((r) => {
-              const next = getSortedSeasonRanges(r).find((range) => range.endDate >= today);
+              const { next } = r;
               return (
                 <Box
                   component="li"
