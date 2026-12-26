@@ -1,4 +1,4 @@
-// specs/clients/clients.md rule 33 — on a phone the client sheet pins only « Annuler » and « Enregistrer »: « Supprimer » and « Fusionner » end the content, after « Historique ».
+// specs/clients/clients.md rule 21 — on a phone the client sheet pins only « Annuler » and « Enregistrer »: « Supprimer » and « Fusionner » end the content, after « Historique ».
 import React from 'react';
 import { vi } from 'vitest';
 import { render, screen, within } from '@testing-library/react';

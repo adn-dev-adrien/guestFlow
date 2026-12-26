@@ -14,6 +14,7 @@ import EmailManualSendDialog from '../components/EmailManualSendDialog';
 import FicheLayout from '../components/fiche/FicheLayout';
 import FicheSectionCard from '../components/fiche/FicheSectionCard';
 import ClientSectionCard from '../components/fiche/ClientSectionCard';
+import FoldableClientCard from '../components/reservation/FoldableClientCard';
 import ClientDialog from '../components/fiche/ClientDialog';
 import ChoiceDialog from '../components/ChoiceDialog';
 import ManualPriceReviewContent, {
@@ -71,7 +72,9 @@ export default function ReservationPage() {
   } = ctx;
 
   if (notFound) {
-    return (
+    const ClientCard = editingReservationId && !isDevisMode ? FoldableClientCard : ClientSectionCard;
+
+  return (
       <Box>
         <PageActionBar title={isDevisMode ? 'Devis' : 'Réservation'} onBack={() => navigateBack(navigate, isDevisMode ? '/devis' : DEFAULT_BACK_PATH)} />
         <EmptyState
@@ -315,12 +318,11 @@ export default function ReservationPage() {
             bookingId={editingReservationId || editingDevisId || null}
           />
 
-          <ClientSectionCard
+          <ClientCard
             client={selectedClient}
             clients={clients}
             clientId={form.clientId}
             searchOpen={clientSearchOpen}
-            foldable={Boolean(editingReservationId) && !isDevisMode}
             onSearchOpenChange={setClientSearchOpen}
             onSearchInput={setClientSearch}
             onPick={(val) => { setPendingClient(null); updateForm({ clientId: val.id }); setSelectedClient(val); }}

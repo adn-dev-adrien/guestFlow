@@ -168,7 +168,7 @@ list.
     preview reopened a popup the operator had just closed.*
 19. **A client named by an outside session is not deletable (2026-12-10, loop 2 r4).** `deletionBlocker` refuses, with « Ce client a une séance hors séjour : changez d’abord son client. », a client that a session outside a stay (plugin `hourly-resources`, `resource_bookings.clientId`, no stay) names, paid or not: the delete would blank the session's client, which every later write of the session refuses (outside-booking-client-record rule 21). The impact dialog shows it as any blocker.
 20. **A refused address reads « Adresse e-mail invalide. » (2026-12-26, loop dec3 ui-uniformity-11).** `validateClientPayload` spells « e-mail » with a hyphen like every other screen of the application; the `400` carries that sentence.
-21. **On a phone the client sheet pins only « Annuler » and « Enregistrer » (2026-12-26, loop dec3 reservations-9, owner decision).** Under `sm`, « Supprimer » and « Fusionner » (rules 10 and the merge, same guards) end the sheet's content after « Historique » instead of stacking four buttons at the foot of the screen; from `sm` up the four stay in the pinned row, unchanged. Test `ClientsPage.sheet-phone-actions.test.jsx`.
+21. **On a phone the client sheet pins only « Annuler » and « Enregistrer » (2026-12-26, loop dec3 reservations-9, owner decision).** Under `sm`, « Supprimer » and « Fusionner » (rule 10 and the merge, same guards) end the sheet's content after « Historique » instead of stacking four buttons at the foot of the screen; from `sm` up the four stay in the pinned row, unchanged. Test `ClientsPage.sheet-phone-actions.test.jsx`.
 
 **Edge cases:**
 - Client with only devis (no reservations) → `409` now also triggers (was silently deleted); impact shows
