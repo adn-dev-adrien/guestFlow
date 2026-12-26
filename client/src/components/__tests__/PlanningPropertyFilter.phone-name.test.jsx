@@ -1,4 +1,4 @@
-// specs/planning/planning-two-views.md rule 4 (2026-12-26, planning-7) — on a phone the filter is the icon alone while all the properties are shown,
+// specs/planning/planning-two-views.md rule 20 (2026-12-26, planning-7) — on a phone the filter is the icon alone while all the properties are shown,
 // and carries the property's name once one is kept.
 import React from 'react';
 import { render, screen } from '@testing-library/react';

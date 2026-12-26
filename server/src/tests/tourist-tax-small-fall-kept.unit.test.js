@@ -13,6 +13,7 @@ function createDb() {
   return db;
 }
 const BASE = {
+  // date-literal-ok: the quote is priced for these dates only, nothing compares them with today
   propertyId: 1, startDate: '2026-07-10', endDate: '2026-07-12', checkInTime: '15:00', checkOutTime: '10:00',
   adults: 2, children: 0, teens: 0, babies: 0, selectedOptions: [], customOptions: [], selectedResources: [],
   discountPercent: 0, customPrice: '', depositPaid: false, balancePaid: false, platform: 'direct',
