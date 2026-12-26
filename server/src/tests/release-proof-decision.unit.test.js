@@ -57,7 +57,7 @@ test('rule 23: a red or pending verdict on the tagged commit outranks a green on
 
 test('ci-lite-local-proof rule 22: the release skill reads the last weekly runs of unit-tests.yml and e2e.yml on master before it tags', () => {
   const skill = require('node:fs').readFileSync(path.join(ROOT, '.claude', 'skills', 'guestflow-release', 'SKILL.md'), 'utf8');
-  const step2 = skill.slice(skill.indexOf('## Step 2'), skill.indexOf('## Step 3'));
+  const step2 = skill.slice(skill.indexOf('## Step 5'), skill.indexOf('## Step 6'));
   assert.match(step2, /npm run release:preflight/);
   const script = require('node:fs').readFileSync(path.join(ROOT, 'scripts', 'release-preflight.mjs'), 'utf8');
   assert.match(script, /weekly\('unit-tests\.yml'\)/);

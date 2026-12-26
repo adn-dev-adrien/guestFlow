@@ -63,14 +63,15 @@ test('rule 36: the failing titles of a step log are the node `✖` lines and the
 
 test('rule 37: the release skill\'s pre-flight runs `removal:all` before any bump, stops on a red and loops through the ordinary cycle until green', () => {
   const skill = read('.claude', 'skills', 'guestflow-release', 'SKILL.md');
-  const step2 = skill.slice(skill.indexOf('## Step 2 — Pre-flight'), skill.indexOf('## Step 3'));
+  // rule 63 of self-update-and-releases: the pre-flight runs at step 5b, on the release branch cut at step 2
+  const step2 = skill.slice(skill.indexOf('## Step 5 — Release PR'), skill.indexOf('## Step 6'));
   assert.match(step2, /npm run removal:all/);
   assert.match(step2, /npm run release:preflight/);
   assert.match(step2, /Any red stops the release/);
   assert.match(step2, /fix branch,\s+`npm run verify`, a PR, green CI, squash-merge/);
   assert.match(step2, /again — repeat until one run is\s+entirely green/);
   assert.match(step2, /Never skip a red, never rerun « to see »/);
-  assert.ok(skill.indexOf('npm run removal:all') < skill.indexOf('## Step 4 — Version bump'), 'before any bump');
+  assert.ok(skill.indexOf('npm run removal:all') > skill.indexOf('gh pr create'), 'after the release PR is open, on its tree');
   const report = skill.slice(skill.indexOf('## Step 9 — Report'), skill.indexOf('## Step 9b'));
   assert.match(report, /removal:all/);
 });

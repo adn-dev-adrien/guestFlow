@@ -25,6 +25,9 @@ export function formatCurrency(n) {
   return `${rounded < 0 ? '-' : ''}${grouped},${dec} €`;
 }
 
+/** A quantity as shown: whole when it is, otherwise rounded to two decimals. */
+export const displayQuantity = (value) => (Number.isInteger(value) ? value : Number(value.toFixed(2)));
+
 /** An amount held in cents (absent or non-numeric reads as 0). */
 export const formatCents = (cents) => formatCurrency((Number(cents) || 0) / 100);
 

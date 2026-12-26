@@ -70,6 +70,8 @@ export function loadBlock(view, {
   assets.forEach(run);
   // As the plugin's blocks.php does: the two forms that ask for a billing address depend on the shared group.
   if (/gift-voucher|session-booking/.test(view)) run('assets/billing-parts.js');
+  // As the plugin's blocks.php does: the booking block's own parts (start, options, extras) load before it.
+  if (view === 'blocks/booking/view.js') ['start', 'options', 'extras'].forEach((part) => run(`assets/booking-${part}-parts.js`));
   run(view);
   return { calls, GF: window.GFBooking };
 }

@@ -5,18 +5,19 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { GUARDS, removedByOf, reasonOf } = require('./formulaGuards');
-const { sources } = require('./formulaSources');
-const { hitsOfFiles, entriesOf } = require('./formulaScan');
+const { sources, clientSources } = require('./formulaSources');
+const { hitsOfFiles, hitsOfClient, entriesOf } = require('./formulaScan');
 
 const SRC = path.join(__dirname, '..', '..');
 const LISTS = path.join(__dirname, '..', 'fixtures', 'no-duplicate-formulas');
 
 const tree = sources();
+const clientTree = clientSources();
 const write = process.argv.includes('--write');
 for (const guard of GUARDS) {
   const file = path.join(LISTS, `${guard.name}.json`);
   const previous = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : [];
-  const entries = entriesOf(hitsOfFiles(tree, guard), previous, (f, text, pr) => {
+  const entries = entriesOf([...hitsOfFiles(tree, guard), ...hitsOfClient(clientTree, guard)], previous, (f, text, pr) => {
     const removedBy = pr || removedByOf(guard, f, text);
     return { removedBy, reason: reasonOf(guard, f, text, removedBy) };
   });

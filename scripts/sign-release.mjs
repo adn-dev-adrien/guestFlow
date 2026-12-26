@@ -5,10 +5,11 @@
  *   node scripts/sign-release.mjs keygen <private-key-file>       writes the private key (PEM, mode 0600), prints the public key
  *   node scripts/sign-release.mjs sign <private-key-file> vX.Y.Z  downloads SHA256SUMS, signs it, uploads SHA256SUMS.sig
  *
- * `sign` never signs blindly: it downloads the release archive too, hashes it locally and refuses to sign
- * unless the published SHA256SUMS lists exactly that hash, then prints the sums so they can be compared by
- * eye with the CI log of the release. (If the GitHub account were taken over, a forged archive and forged
- * sums would still agree with each other: the printed sums and the CI log are the human check.)
+ * The release workflow creates the release as a DRAFT (rule 41: an unsigned release is never visible, so never offered by the hourly check).
+ * `sign` never signs blindly: it downloads the draft's archive too, hashes it locally and refuses to sign unless the
+ * SHA256SUMS lists exactly that hash AND the `package` job's log of the tag's Release run printed the same line (the archive on GitHub is
+ * the one CI built); it then uploads the signature and PUBLISHES the draft. (If the GitHub account were taken over, a forged archive and
+ * forged sums would still agree with each other, but not with the log of a run that built the tag.)
  *
  * The printed public key is what installs put in GUESTFLOW_RELEASE_PUBLIC_KEY.
  */
@@ -17,6 +18,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
+import { logListsHash, releaseRunLog } from './release-log-hash.mjs';
 
 const [command, keyFile, tag] = process.argv.slice(2);
 
@@ -38,10 +40,15 @@ if (command === 'keygen' && keyFile) {
       throw new Error(`SHA256SUMS does not list the hash of the downloaded ${archive} (${local}): not signing`);
     }
     const signature = crypto.sign(null, sums, crypto.createPrivateKey(fs.readFileSync(keyFile))).toString('base64');
+    if (!logListsHash(releaseRunLog(tag), archive, local)) {
+      throw new Error(`the Release run's log does not print ${local}  ${archive}: the archive on GitHub is not the one CI built, not signing`);
+    }
+    console.log('the package job of the Release run printed the same hash');
     const sigFile = path.join(dir, 'SHA256SUMS.sig');
     fs.writeFileSync(sigFile, `${signature}\n`);
     execFileSync('gh', ['release', 'upload', tag, sigFile, '--clobber'], { stdio: 'inherit' });
-    console.log(`SHA256SUMS.sig uploaded to ${tag}`);
+    execFileSync('gh', ['release', 'edit', tag, '--draft=false'], { stdio: 'inherit' });
+    console.log(`SHA256SUMS.sig uploaded to ${tag}, release published`);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }

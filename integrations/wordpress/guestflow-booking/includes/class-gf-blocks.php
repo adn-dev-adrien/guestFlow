@@ -79,6 +79,12 @@ final class GF_Blocks
         // (GuestFlow specs/resources/session-booking-billing-address.md rules 1-4a).
         wp_register_script('gf-billing-parts', GF_BOOKING_URL . 'assets/billing-parts.js', ['gf-runtime'], $this->asset_ver('assets/billing-parts.js'), true);
 
+        // The booking block's own parts, moved out of blocks/booking/view.js unchanged (no source file above 1 500 lines): its start (month names, date
+        // helpers, init, the payment success page), its option rows, and its insurance, voucher, promo and contact inputs.
+        wp_register_script('gf-booking-start', GF_BOOKING_URL . 'assets/booking-start-parts.js', ['gf-runtime'], $this->asset_ver('assets/booking-start-parts.js'), true);
+        wp_register_script('gf-booking-options', GF_BOOKING_URL . 'assets/booking-options-parts.js', ['gf-runtime'], $this->asset_ver('assets/booking-options-parts.js'), true);
+        wp_register_script('gf-booking-extras', GF_BOOKING_URL . 'assets/booking-extras-parts.js', ['gf-runtime'], $this->asset_ver('assets/booking-extras-parts.js'), true);
+
         // The card that turns, front and back, of the purchase page and of the page after payment (specs/gift-vouchers/gift-voucher-campaigns.md rule 66).
         wp_register_script('gf-voucher-card', GF_BOOKING_URL . 'assets/voucher-card.js', ['gf-runtime'], $this->asset_ver('assets/voucher-card.js'), true);
 
@@ -91,7 +97,7 @@ final class GF_Blocks
                 $this->asset_ver("blocks/{$name}/editor.js"),
                 true
             );
-            $deps = $name === 'booking' ? ['gf-runtime', 'gf-voucher-code', 'gf-pow'] : (strpos($name, 'gift-voucher') === 0 || $view === 'session-booking' ? ['gf-runtime', 'gf-voucher-code', 'gf-voucher-parts', 'gf-pow'] : ['gf-runtime']);
+            $deps = $name === 'booking' ? ['gf-runtime', 'gf-voucher-code', 'gf-pow', 'gf-booking-start', 'gf-booking-options', 'gf-booking-extras'] : (strpos($name, 'gift-voucher') === 0 || $view === 'session-booking' ? ['gf-runtime', 'gf-voucher-code', 'gf-voucher-parts', 'gf-pow'] : ['gf-runtime']);
             if ($name === 'booking' || strpos($name, 'gift-voucher') === 0) {
                 $deps[] = 'gf-funnel'; // the finer audience events (the session booking view does not report them)
             }

@@ -147,6 +147,26 @@ const GUARDS = [
 
 for (const guard of GUARDS) guard.patterns = guard.rules.map((rule) => rule.re);
 
+// architecture-boundaries rule 16 (loop dec3 architecture-4): the browser is read too, by the guards of the formulas that must not come back in it.
+// `home` is the client's own place for the formula (display formatting); `notClean` the files that still hold a copy, left out of the scan with
+// the reason below instead of listed in an allow-list: a NEW copy in any other client file fails. Each leaves when its page is touched.
+const CLIENT_FILE = (f) => `client/src/${f}`;
+const CLIENT_GUARDS = {
+  money: {
+    home: [CLIENT_FILE('utils/formatters.js')],
+    // Roundings and cents conversions of what is typed or shown: the field's own calculator, a tender line, a payout, a season price, a percent label.
+    notClean: ['components/ArithmeticTextField.jsx', 'components/TenderLines.jsx', 'components/reservation/PaymentMarkForm.jsx', 'components/reservation/PlatformStatementEditor.jsx',
+      'pages/PropertyPricingSeasonsPage.jsx', 'pages/options/optionForm.js', plugin('gift-vouchers', 'CampaignEditor.jsx'), plugin('hourly-resources', 'ResourceArrivalDialog.jsx'),
+      plugin('hourly-resources', 'ResourceBookingMoney.jsx'), plugin('hourly-resources', 'ResourceDepartureDialog.jsx'), plugin('meetch', 'MeetchInsuranceStatus.jsx'),
+      plugin('meetch', 'SettingsMeetchSection.jsx')].map(CLIENT_FILE),
+  },
+  // The fiche's « past new reservation » hint and the save's past-date check: UX hints with a server twin.
+  dates: { home: [], notClean: ['pages/reservation/deriveFicheView.jsx', 'pages/reservation/useFicheSave.js'].map(CLIENT_FILE) },
+  // The displayed quantity of an option line multiplies persons by nights itself (architecture-1).
+  families: { home: [], notClean: ['pages/reservation/deriveFicheView.jsx'].map(CLIENT_FILE) },
+};
+for (const guard of GUARDS) guard.client = CLIENT_GUARDS[guard.name] || null;
+
 // The PR that empties each list (rule 66: the lists must be empty at the end of PR C).
 // Rule 45's table of today's call sites, by file: B moves the decisions of the fiche, the mid-stay window, the checkout and
 // the SAS; C the lock, the lists, the guest app, the intakes and the module `arrivalMoment`. Date-window checks of an entered
