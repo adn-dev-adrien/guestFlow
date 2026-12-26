@@ -286,10 +286,10 @@ export default function DevisPage() {
       </TableCell>
       <TableCell onClick={(e) => e.stopPropagation()}>{statusCell(d)}</TableCell>
       <TableCell>
-        <Typography variant="body2" sx={{ maxWidth: 160, overflowWrap: 'anywhere' }}>{d.firstName} {d.lastName}</Typography>
+        <Typography variant="body2" sx={{ maxWidth: 160, overflowWrap: 'break-word' }}>{d.firstName} {d.lastName}</Typography>
       </TableCell>
       <TableCell>
-        <Typography variant="body2" sx={{ maxWidth: 160, overflowWrap: 'anywhere' }}>{d.propertyName || '—'}</Typography>
+        <Typography variant="body2" sx={{ maxWidth: 160, overflowWrap: 'break-word' }}>{d.propertyName || '—'}</Typography>
         <Typography variant="caption" color="text.secondary" sx={AMOUNT}>{displayDate(d.startDate)} → {displayDate(d.endDate)}</Typography>
       </TableCell>
       <TableCell align="right" sx={AMOUNT}>

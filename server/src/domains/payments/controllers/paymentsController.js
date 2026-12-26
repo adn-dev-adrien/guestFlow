@@ -130,6 +130,14 @@ function resolveVatComponents(id, type, quoteOf = runDevisEngineQuote, storedOf 
   return { components, vatRatePercent };
 }
 
+// The tax the stay's arrival complement holds (the books' own split of it: tax riding the complement, or the gap of a raised tax).
+function complementTaxOf(db, id) {
+  try {
+    const split = require('../../reservations/utils/complementPaidSplit').computeComplementPaidSplit(db, id);
+    return split ? Math.max(0, Number(split.taxCents) || 0) : 0;
+  } catch { return 0; }
+}
+
 // specs/payments/payment-links-vat.md rule 8 — a reservation's basket, from its stored columns: the VAT
 // rate of its regime, and the tourist tax on the solde unless it is collected on arrival (the Suivi taxe de séjour's
 // own predicate). Devis rows never reach here: the engine replays them.
@@ -143,6 +151,7 @@ function storedReservationComponents(id, type, db = database) {
     vatRatePercent: vatRegime.forRow(db, { id }).rate,
     taxOnArrival: Boolean(row.taxOnArrival),
     titles: LINK_TITLES,
+    complementTaxCents: type === 'complement' ? complementTaxOf(db, id) : 0,
   }));
 }
 

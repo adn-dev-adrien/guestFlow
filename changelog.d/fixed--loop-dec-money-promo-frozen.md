@@ -1,0 +1,1 @@
+- The promo-code dialog freezes the fields the server keeps frozen for a code whose only use was given back.

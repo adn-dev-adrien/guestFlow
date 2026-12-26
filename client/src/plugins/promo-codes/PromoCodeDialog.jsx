@@ -98,7 +98,7 @@ export default function PromoCodeDialog({
   const [kinds, setKinds] = useState([]);
   const [errors, setErrors] = useState({});
   const [busy, setBusy] = useState(false);
-  const frozen = Boolean(code && code.used > 0);
+  const frozen = Boolean(code && !code.deletable);
 
   useEffect(() => {
     if (!open) return;

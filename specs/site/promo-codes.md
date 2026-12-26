@@ -57,7 +57,7 @@ to pay less. Adding a property, a resource or, later, a new thing sold on the si
    (after `endsAt` or `maxUses` reached — then « Épuisé »), « Désactivé » (operator switch, reversible).
 4. **Editing.** While a code has **never been used** (no use held, confirmed or released), everything is editable. Once used, only `endsAt`, `maxUses` (not below the
    uses already counted), `note` and the switch stay editable — even once every use was given back, so a late payment still
-   finds its code: the code, mode, value and targets that sold are frozen
+   finds its code: the code, mode, value and targets that sold are frozen (the dialog freezes them on `deletable = false`, the server's `everUsed`, so a code whose only use was given back opens frozen too — loop dec3 money-8)
    (the server refuses with a French message naming the field). A code is **deleted** only while it has no use;
    otherwise « Désactiver ».
 

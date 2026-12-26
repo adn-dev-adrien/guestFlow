@@ -1,0 +1,1 @@
+- A tourist-tax-only arrival complement's excess is refunded on « Taxe de séjour » instead of « Prestations complémentaires ».

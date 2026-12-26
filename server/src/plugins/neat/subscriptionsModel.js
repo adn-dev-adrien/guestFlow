@@ -22,8 +22,8 @@ function retryDelayMs(attempts) {
   return RETRY_DELAYS_MS[attempts - 1] || RETRY_STEADY_MS;
 }
 
-// The stay money is engaged: an acompte collected, or no acompte to collect (switched off on the stay, or a 0 € acompte) and the solde paid.
-const MONEY_ENGAGED = '(r.depositPaid = 1 OR (r.balancePaid = 1 AND (r.depositDisabled = 1 OR COALESCE(r.depositAmount, 0) <= 0)))';
+// The stay money is engaged: an installment of a plan paid, an acompte collected, or no acompte to collect (switched off on the stay, or a 0 € acompte) and the solde paid.
+const MONEY_ENGAGED = '(COALESCE(r.installmentsPaidAmount, 0) > 0 OR r.depositPaid = 1 OR (r.balancePaid = 1 AND (r.depositDisabled = 1 OR COALESCE(r.depositAmount, 0) <= 0)))';
 
 function buildModel(database) {
   const findByReservation = database.prepare(

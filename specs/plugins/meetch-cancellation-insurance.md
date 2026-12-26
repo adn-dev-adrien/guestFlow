@@ -125,7 +125,7 @@ is subscribed at Meetch without any manual step once the stay is paid.
     a platform stay is never subscribed), not a devis, not cancelled, it carries the insurance line (an
     **« offert » line at 0 € is still subscribed**, the operator pays the premium; a line priced 0 € WITHOUT « offert »,
     left by a pricing fallback — Meetch down, cold cache — is not a sale and is not subscribed), its arrival is in the future, and it is **engaged** — its first payment is received (deposit
-    paid, or balance paid when no deposit is due; same definition as `neat` 1.3.7).
+    paid, or balance paid when no deposit is due, or **an installment of a plan paid** — `installmentsPaidAmount` > 0, a plan books neither flag; same definition as `neat` 1.3.7, amended loop dec3 money-1).
 15. **The subscription sent** (`POST /subscriptions`):
 
     | Meetch field | Value |
