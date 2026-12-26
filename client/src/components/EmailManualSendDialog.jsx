@@ -103,7 +103,7 @@ function EmailManualSendForm({
     setError('');
     setManualEmail('');
     setLangOverride(null);
-    emailsApi.getEmailTemplates('stay-picker')
+    emailsApi.getEmailTemplates('stay-picker', reservationId)
       .then((rows) => {
         if (onlyStableKey) {
           const only = rows.find((r) => r.stableKey === onlyStableKey);
@@ -121,7 +121,7 @@ function EmailManualSendForm({
           : null;
         setTemplates(forced ? [...enabled, forced] : enabled);
         if (!templateId && (enabled.length > 0 || forced)) {
-          setTemplateId(defaultTemplateId || enabled[0].id);
+          setTemplateId(defaultTemplateId || (enabled.find((r) => r.isDefault) || enabled[0]).id);
         }
       })
       .catch((e) => setError(e?.message || 'Erreur lors du chargement des modèles.'));
