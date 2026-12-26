@@ -1,4 +1,4 @@
-// specs/reservations/composed-stay-shared-options.md rule 4 (loop dec3 insurance-5) — the insurance price a processor sets is the WHOLE stay's: a line sold on
+// specs/reservations/composed-stay-shared-options.md rule 23 (loop dec3 insurance-5) — the insurance price a processor sets is the WHOLE stay's: a line sold on
 // each property of a composed stay carries that property's share, so the guest never pays the whole-stay price twice.
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -12,7 +12,7 @@ if (requirePlugins(['domain-privatization'])) {
   const insurance = (quote) => (quote.optionLines || []).filter((line) => line.optionId === 50).map((line) => line.totalPrice);
   const sum = (values) => Math.round(values.reduce((a, b) => a + b, 0) * 100) / 100;
 
-  test('rule 4 — a processor price on a line per property adds up to the stay-wide price', () => {
+  test('rule 23 — a processor price on a line per property adds up to the stay-wide price', () => {
     const db = fx.seed();
     fx.addOption(db, { id: 50, title: 'Assurance annulation', priceType: 'percent_of_stay', stayWide: 1, extra: { isCancellationInsurance: 1, price: 4 }, prices: { 1: [4], 2: [4] } });
     fx.register(db);
