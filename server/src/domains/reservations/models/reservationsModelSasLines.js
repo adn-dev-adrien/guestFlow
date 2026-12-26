@@ -457,7 +457,7 @@ function build(ctx) {
     return gap !== 0 && sum(stored) === sum({ ...quote, complementAmount: quote.complementAmountAuto ?? quote.complementAmount }) ? gap : 0;
   };
   const writeArrivalComplement = (reservationId, {
-    items, hosted = [], sales, upsells, offeredExtras, intents, arithmetic,
+    items, hosted = [], sales, upsells, offeredExtras, intents, arithmetic, offeredGapKeys, removeAddedGuests: removeGuests = false,
   }) => {
     // Rule 33 of domain-privatization — the engine would price a stay composed by a plugin that is off as a one-property stay: the commit is refused (the plan only shows the arithmetic).
     const unavailable = arrivalComplementEngine ? require('../utils/staySeams').writeRefusal(database, reservationId) : null;
@@ -473,6 +473,8 @@ function build(ctx) {
       billedCents: () => Math.round(Number(billedLinesOf(reservationId) || 0) * 100),
       midStay: (lines) => model.syncMidStayComplement(reservationId, lines),
     }) : null;
+    // specs/sas/offer-whole-complement.md rule 5 — before anything is priced: the added people leave, the stay is re-priced without them.
+    if (removeGuests) ctx.removeAddedGuests(reservationId);
     const routedElsewhere = arrivalComplementEngine ? complementRoutedElsewhereCents(reservationId) : 0;
     applyOfferedComplementExtras(reservationId, offeredExtras, { skipSasOrigin: true });
     const upsellOptionIds = upsellIdsOf(upsells);
@@ -482,6 +484,7 @@ function build(ctx) {
     writeSoldOptions(reservationId, sales, upsellOptionIds);
     const engineAfter = arrivalComplementEngine ? round2(Math.max(0, toCents(arrivalComplementEngine(reservationId)) + routedElsewhere) / 100) : arithmetic;
     database.prepare("UPDATE reservations SET complementAmount = ?, updatedAt = datetime('now') WHERE id = ?").run(engineAfter, reservationId);
+    ctx.storeOfferedGaps(reservationId, offeredGapKeys, engineAfter);
     reapplyComplementOverride(reservationId, engineAfter);
     if (paidWayBack) paidWayBack.settle();
     const stored = round2(database.prepare('SELECT complementAmount FROM reservations WHERE id = ?').get(reservationId).complementAmount);

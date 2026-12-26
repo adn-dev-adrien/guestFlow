@@ -129,6 +129,13 @@ function offeredInput(refs) {
   };
 }
 
+// specs/sas/offer-whole-complement.md §4.3 — `offeredGapKeys` absent = leave as is; `removeAddedGuests` is a plain intent, the server resolves the party.
+const GAP_KEY = /^gap:[A-Za-z0-9:_-]+$/;
+function offeredGapsInput(body) {
+  const keys = Array.isArray(body.offeredGapKeys) ? [...new Set(body.offeredGapKeys.map(String).filter((key) => GAP_KEY.test(key)))] : undefined;
+  return { offeredGapKeys: keys, removeAddedGuests: body.removeAddedGuests === undefined ? undefined : body.removeAddedGuests === true };
+}
+
 function normaliseOfferedRefs(refs) {
   if (!Array.isArray(refs)) return undefined;
   return refs
@@ -366,6 +373,8 @@ function normaliseArrivalDraft(req, reservation) {
       soldOptions: soldOptionsOf(body, plugins, reservation),
       // specs/sas/sas-offer-complement-lines.md §3.2 rule 8 — the upsell stays activated, billed 0 €; one input (pricing-components rule 14).
       ...offeredInput(body.offered),
+      // specs/sas/offer-whole-complement.md §4.3 — intent only: the gap lines offered by key, and the added people taken off the stay.
+      ...offeredGapsInput(body),
     },
   };
 }
@@ -934,6 +943,7 @@ function normaliseDepartureDraft(req, reservation) {
       // specs/sas/sas-offer-complement-lines.md §3.2 rule 6 — gestes commerciaux on the RECALLED arrival
       // lines; whether the set counts is the plan's call (rule 11).
       offeredArrivalExtras: normaliseOfferedRefs(body.offeredArrivalExtras),
+      ...offeredGapsInput(body),
     },
   };
 }

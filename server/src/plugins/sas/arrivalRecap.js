@@ -96,6 +96,7 @@ function shapeArrivalRecap(plan, {
     nothingToCollect: Boolean(nothingToCollect),
     supplementOutsideComplement: round2(plan.supplementOutsideComplement),
     adjusted: plan.adjusted,
+    ...(plan.addedGuestsRemoval ? { addedGuestsRemoval: plan.addedGuestsRemoval } : {}),
     sales: salesBlock(plan, saleOffers),
   };
 }

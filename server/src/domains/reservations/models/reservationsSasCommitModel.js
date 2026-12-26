@@ -18,7 +18,7 @@ const captureBucketSplit = (...args) => paymentsPort.captureBucketSplit(...args)
 const { SAS_UPSELL_NAMES, anyUpsellDecided, clearArrivalPaymentAdjustment, markEndOfStayPaidAtDeparture, retireSettledLinksOf, settledByThisSas, traceGroupDissolved, upsellCountsOf, upsellIdsOf, upsellIntentsOf } = require('./reservationsModelShared');
 
 function build(ctx) {
-  const { applyOfferedComplementExtras, applyUpsell, billedLinesOf, database, frozenRouting, model, moveFinalPriceBy, persistBreakfastTime, persistComplementDeferred, rewriteSasCustomItems, runNamingPaidOffers, sasCustomRowsOf, sasLinesAfter, sasOptionRowsOf, writeArrivalComplement, writeEndOfStayDetail, writeSoldOptions } = ctx;
+  const { applyOfferedComplementExtras, applyOfferedGaps, applyUpsell, billedLinesOf, database, frozenRouting, model, moveFinalPriceBy, persistBreakfastTime, persistComplementDeferred, rewriteSasCustomItems, runNamingPaidOffers, sasCustomRowsOf, sasLinesAfter, sasOptionRowsOf, writeArrivalComplement, writeEndOfStayDetail, writeSoldOptions } = ctx;
 
   return {
     /**
@@ -71,6 +71,8 @@ function build(ctx) {
       // (so the laundry + the linen stock keep counting it), and each `complementItems` entry carries
       // its own `offered` flag.
       offeredExtras, cleaningOffered, bathLinenOffered, bathrobeOffered,
+      // specs/sas/offer-whole-complement.md §4.3 — the gap lines offered by key (`undefined` = leave as is), and the added people taken off the stay.
+      offeredGapKeys, removeAddedGuests,
       // specs/plugins/plugins-phase-3c-hourly-resources.md rule 6 — what the plugins' steps write, each a
       // `(db) => void` already validated by the controller. They run inside this transaction, so a
       // throwing one rolls the whole commit back.
@@ -101,7 +103,7 @@ function build(ctx) {
           cleaningAdded, cleaningOffered, bathLinenAdded, bathLinenOffered, bathLinenPersons, bathrobeAdded, bathrobeOffered, bathrobeCount,
         });
         const plan = model.planArrivalSas(reservationId, {
-          complementItems, cleaningAdded, bathLinenAdded, cleaningOffered, bathLinenOffered, bathLinenPersons, bathrobeAdded, bathrobeOffered, bathrobeCount, soldOptions, offeredExtras,
+          complementItems, cleaningAdded, bathLinenAdded, cleaningOffered, bathLinenOffered, bathLinenPersons, bathrobeAdded, bathrobeOffered, bathrobeCount, soldOptions, offeredExtras, offeredGapKeys, removeAddedGuests,
         }, { withExistingLines: false });
         const billedBefore = billedLinesOf(reservationId);
         const reopened = Boolean(database.prepare('SELECT arrivalSasDoneAt FROM reservations WHERE id = ?').get(reservationId)?.arrivalSasDoneAt);
@@ -190,7 +192,7 @@ function build(ctx) {
           // Rule 90.1 — the very write the plan played and rolled back: the gestes commerciaux on the pre-existing lines
           // (specs/sas/sas-offer-complement-lines.md §3.3), the SAS-origin rows replaced, the complement the engine gives them.
           writeArrivalComplement(reservationId, {
-            items, hosted: plan.hosted, sales, upsells, offeredExtras, intents, arithmetic: plan.engineAfter,
+            items, hosted: plan.hosted, sales, upsells, offeredExtras, intents, arithmetic: plan.engineAfter, offeredGapKeys, removeAddedGuests: removeAddedGuests === true,
           });
         } else if (compRow && (sales || items.length > 0 || anyUpsellDecided(intents)
           || database.prepare('SELECT 1 FROM reservation_custom_options WHERE reservationId = ? AND sasArrivalOrigin = 1').get(reservationId))) {
@@ -415,6 +417,8 @@ function build(ctx) {
       // contract as the arrival `offeredExtras` (every in-complement line is addressable at check-out,
       // including the ones the arrival SAS wrote).
       offeredArrivalExtras,
+      // specs/sas/offer-whole-complement.md §4.3 — the recalled gap lines offered by key, and the added people taken off the stay.
+      offeredGapKeys, removeAddedGuests,
       forceOverpayment = false,
       holdOwedLines = false,
     } = {}) {
@@ -422,8 +426,10 @@ function build(ctx) {
       const tx = database.transaction(() => {
         const today = localTodayIso();
         const plan = model.planDepartureSas(reservationId, {
-          endOfStayComplementDetail, extinguisherSealOkAtDeparture, extinguisherCharges, offeredArrivalExtras,
+          endOfStayComplementDetail, extinguisherSealOkAtDeparture, extinguisherCharges, offeredArrivalExtras, offeredGapKeys, removeAddedGuests,
         }, { withLines: false });
+        // Rules 4-5 — only while the arrival complement is still owed (the plan hands nothing back otherwise); before the lines' own gestures.
+        if (plan.recall) applyOfferedGaps(reservationId, { keys: offeredGapKeys, removeGuests: removeAddedGuests === true });
         // specs/sas/sas-offer-complement-lines.md §3.2 rule 6.ter — the check-out recap only RECALLS the
         // arrival complement when something is still owed on it; when it is not recalled, the recap
         // rendered no arrival line, so it holds no authority over their `offered` flags (the plan

@@ -11,11 +11,14 @@
  * - specs/devis/devis-send-by-email.md rule 6a: the quote template's default choices block puts each link under its option; the template is named « Devis ».
  * - specs/payments/cheque-planned-bank-date.md §5: `payment_tenders.plannedBankDate` is added.
  * - specs/reservations/reservation-fiche-declutter.md §5: `payment_tenders.chequeNumber` is added.
+ * - specs/sas/offer-whole-complement.md §5: `reservations.complementOfferedGaps` is added.
  */
 
 function run(db) {
   // specs/resources/resource-advised-ignition.md rule 1 — the advised ignition lead; NULL = same as heatUpMinutes.
   if (!db.prepare('PRAGMA table_info(resources)').all().some((c) => c.name === 'ignitionLeadMinutes')) db.exec('ALTER TABLE resources ADD COLUMN ignitionLeadMinutes INTEGER');
+  // specs/sas/offer-whole-complement.md §5 — the offered gap keys of the arrival complement; NULL = none.
+  if (!db.prepare('PRAGMA table_info(reservations)').all().some((c) => c.name === 'complementOfferedGaps')) db.exec('ALTER TABLE reservations ADD COLUMN complementOfferedGaps TEXT');
   require('../guestEarlyLateBookingMigration').run(db);
   require('../chequePlannedBankDateMigration').run(db);
   require('../dropLegacySettingsColumns').dropLegacySettingsColumns(db);

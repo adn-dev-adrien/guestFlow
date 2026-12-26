@@ -23,6 +23,7 @@ function shapeDepartureRecap(plan, { nothingToCollect = false } = {}) {
     endOfStayPaid: plan.endOfStayPaid,
     midStaySettled: round2(plan.midStaySettled),
     adjusted: plan.adjusted,
+    ...(plan.addedGuestsRemoval ? { addedGuestsRemoval: plan.addedGuestsRemoval } : {}),
   };
 }
 
