@@ -148,24 +148,36 @@ const GUARDS = [
 for (const guard of GUARDS) guard.patterns = guard.rules.map((rule) => rule.re);
 
 // architecture-boundaries rule 16 (loop dec3 architecture-4): the browser is read too, by the guards of the formulas that must not come back in it.
-// `home` is the client's own place for the formula (display formatting); `notClean` the files that still hold a copy, left out of the scan with
-// the reason below instead of listed in an allow-list: a NEW copy in any other client file fails. Each leaves when its page is touched.
+// `home` is the client's own place for the formula (display formatting); `notClean` the files that still hold a copy, each with the number it holds
+// (instead of an allow-list entry per line): a NEW copy in any client file fails. Each leaves when its page is touched.
 const CLIENT_FILE = (f) => `client/src/${f}`;
 const CLIENT_GUARDS = {
   money: {
     home: [CLIENT_FILE('utils/formatters.js')],
     // Roundings and cents conversions of what is typed or shown: the field's own calculator, a tender line, a payout, a season price, a percent label.
-    notClean: ['components/ArithmeticTextField.jsx', 'components/TenderLines.jsx', 'components/reservation/PaymentMarkForm.jsx', 'components/reservation/PlatformStatementEditor.jsx',
-      'pages/PropertyPricingSeasonsPage.jsx', 'pages/options/optionForm.js', plugin('gift-vouchers', 'CampaignEditor.jsx'),
-      plugin('hourly-resources', 'ResourceBookingMoney.jsx'), plugin('meetch', 'MeetchInsuranceStatus.jsx'),
-      plugin('meetch', 'SettingsMeetchSection.jsx')].map(CLIENT_FILE),
+    notClean: {
+      'components/ArithmeticTextField.jsx': 1,
+      'components/TenderLines.jsx': 2,
+      'components/reservation/PaymentMarkForm.jsx': 2,
+      'components/reservation/PlatformStatementEditor.jsx': 1,
+      'pages/PropertyPricingSeasonsPage.jsx': 2,
+      'pages/options/optionForm.js': 1,
+      [plugin('gift-vouchers', 'CampaignEditor.jsx')]: 1,
+      [plugin('hourly-resources', 'ResourceBookingMoney.jsx')]: 1,
+      [plugin('meetch', 'MeetchInsuranceStatus.jsx')]: 1,
+      [plugin('meetch', 'SettingsMeetchSection.jsx')]: 2,
+    },
   },
   // The fiche's « past new reservation » hint and the save's past-date check: UX hints with a server twin.
-  dates: { home: [], notClean: ['pages/reservation/deriveFicheView.jsx', 'pages/reservation/useFicheSave.js'].map(CLIENT_FILE) },
+  dates: { home: [], notClean: { 'pages/reservation/deriveFicheView.jsx': 1, 'pages/reservation/useFicheSave.js': 1 } },
   // The unit multiplier of an option line is served by the quote (`unitMultiplier`): the browser holds no copy.
-  families: { home: [], notClean: [] },
+  families: { home: [], notClean: {} },
 };
-for (const guard of GUARDS) guard.client = CLIENT_GUARDS[guard.name] || null;
+// `notClean` maps each excused file to the number of copies it holds today: one more is a new copy and fails.
+for (const guard of GUARDS) {
+  guard.client = CLIENT_GUARDS[guard.name] || null;
+  if (guard.client) guard.client.notClean = Object.fromEntries(Object.entries(guard.client.notClean).map(([file, count]) => [CLIENT_FILE(file), count]));
+}
 
 // The PR that empties each list (rule 66: the lists must be empty at the end of PR C).
 // Rule 45's table of today's call sites, by file: B moves the decisions of the fiche, the mid-stay window, the checkout and

@@ -313,7 +313,7 @@ fonctionnement que pour les logements pour les ajouts d'option ou service durant
 
     > **Sans test** — pure layout (CSS grid and tile width), proved in a real browser at 390 / 900 / 1280 px; jsdom has no layout.
 45. **One word for the object: « séance »** _(added 2026-12-25, loop dec3 hourly-gift-5)_. The Resource planning page says « Nouvelle séance »
-    and « 1 séance »; the mail history of a new e-mail reads « Séance du 23/12 »; a client's purchase line is « Séance »
+    and « 1 séance »; the mail history of a session e-mail reads « Séance du 23/12 » (a counter sale, which may be a bottle or a shop item, reads « Vente du 23/12 » : neutral, like « Vente hors séjour »); a client's purchase line is « Séance »
     (never « Bain »); the departure SAS step « Éléments remis » asks « Tous les éléments remis sont-ils rendus ? ». Stored mail-history
     rows are not rewritten.
     Tests: `ResourcePlanningPage.compact-bar.test.jsx`, `clientPurchases.unit.test.js`.

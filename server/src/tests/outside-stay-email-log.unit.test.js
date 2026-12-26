@@ -124,7 +124,7 @@ test('rule 6 — a link e-mail written before the columns existed (saleRef, no k
   const shaped = mailLog.shape(row, { templateName: 'Lien de paiement d’un passage' });
   assert.equal(shaped.kind, 'visit-payment-request');
   assert.equal(shaped.label, 'Lien de paiement d’un passage');
-  assert.match(shaped.caption, /^Jean Petit · Séance du \d{2}\/\d{2}\/\d{4}$/);
+  assert.match(shaped.caption, /^Jean Petit · Vente du \d{2}\/\d{2}\/\d{4}$/);
   assert.equal(shaped.resendable, true, 'the core owns this kind');
 });
 
