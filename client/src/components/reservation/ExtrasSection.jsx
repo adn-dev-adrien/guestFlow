@@ -338,7 +338,7 @@ export default function ExtrasSection() {
   const {
     formSectionCardSx, lockedSectionSx, formSectionContentSx,
     form, propertyOptions, displayableResources, pricingQuote, storedSummary,
-    quantityPersons, quantityNights, toDisplayedQuantity, toBaseQuantity, getQuantityMultiplier,
+    quantityPersons, quantityNights, toDisplayedQuantity, toBaseQuantity,
     setResourceEnabled, setResourceQuantity, setResourceSessions,
     addCustomOption, updateCustomOption, removeCustomOption, isReservationLocked,
     // specs/sas/mid-stay-extras-on-locked-fiche.md — the server-decided window and the floor of each line
@@ -534,6 +534,8 @@ export default function ExtrasSection() {
                     const isHourlyScheduled = Boolean(resource.showsPlanningCard) && isPerHour;
                     const hasFreeFirstHour = isPerHour && Number(resource.freeMinutes || 0) >= 60;
                     const arrivalLine = arrivalLines[resourceLineKey(resource.id)];
+                    // The server's figure for this line (billed units of one quantity); 1 until the quote has priced it.
+                    const unitMultiplier = Number(pricingQuote?.resourceLines?.find((l) => Number(l.resourceId) === Number(resource.id))?.unitMultiplier) || 1;
                     let factorHint = '';
                     if (resource.priceType === 'per_person') factorHint = `×${quantityPersons} pers.`;
                     else if (resource.priceType === 'per_night') factorHint = `×${quantityNights} j.`;
@@ -605,10 +607,10 @@ export default function ExtrasSection() {
                               <QuantityField
                                 size="small"
                                 label={isPerHour ? 'Heures' : 'Qté'}
-                                min={arrivalLine ? displayedFloor(toDisplayedQuantity(arrivalLine.minQuantity, resource.priceType), isPerHour) : 1}
-                                max={isPerHour ? undefined : (resource.available || 0) * getQuantityMultiplier(resource.priceType)}
-                                value={selected ? toDisplayedQuantity(selected.quantity, resource.priceType) : getQuantityMultiplier(resource.priceType)}
-                                onCommit={(v) => setResourceQuantity(resource.id, toBaseQuantity(v, resource.priceType))}
+                                min={arrivalLine ? displayedFloor(toDisplayedQuantity(arrivalLine.minQuantity, unitMultiplier), isPerHour) : 1}
+                                max={isPerHour ? undefined : (resource.available || 0) * unitMultiplier}
+                                value={selected ? toDisplayedQuantity(selected.quantity, unitMultiplier) : unitMultiplier}
+                                onCommit={(v) => setResourceQuantity(resource.id, toBaseQuantity(v, unitMultiplier))}
                                 error={resourceConflict}
                                 helperText={
                                   resourceConflict ? 'Ressource non dispo sur ces dates'

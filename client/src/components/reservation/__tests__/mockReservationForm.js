@@ -68,7 +68,6 @@ export function makeMockContext(overrides = {}) {
     quantityPersons: 2, quantityNights: 4,
     toDisplayedQuantity: (q) => Number(q) || 0,
     toBaseQuantity: (q) => Number(q) || 0,
-    getQuantityMultiplier: () => 1,
     setOptionEnabled: vi.fn(), setOptionQuantity: vi.fn(),
     setResourceEnabled: vi.fn(), setResourceQuantity: vi.fn(),
     // Card options (specs/options/option-planning-card.md §3.2 + card-option-served-persons.md §3.2): the

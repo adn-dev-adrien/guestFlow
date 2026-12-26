@@ -386,6 +386,11 @@ patch. No new edge behavior is introduced.
    write a day. *Why:* both put the stored ISO days (« du 2027-10-04 au 2027-10-08 ») in a French sentence the fiche
    shows as it is, where the devis refusal on the same closure already read French days. Test:
    `tests/refusal-dates-french.unit.test.js`.
+28. **Added 2026-12-26 (loop dec3 architecture-2) — the night-block thresholds live once, on the server.** `establishmentClosuresModel` imports
+   `EARLY_CHECKIN_BLOCK_HOUR` / `LATE_CHECKOUT_BLOCK_HOUR` from `reservations/utils/occupancy.js` instead of re-declaring them, and the occupancy view
+   (`GET /reservations?view=occupancy`, held rows included) carries each stay's `blocksPreviousNight` / `blocksNextNight`, which
+   `client/src/utils/reservationConflicts.js` reads instead of the literal 10 h / 17 h. The server stays the judge on save. Tests:
+   `tests/planning-days-lean.unit.test.js`, `client/src/utils/reservationConflicts.served-flags.test.js`.
 
 ---
 

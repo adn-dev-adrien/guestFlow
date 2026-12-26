@@ -8,6 +8,7 @@
 const { heldStays, EVER } = require('../../catalogue/utils/stayHolds');
 const { todayIso, stayHasEnded } = require('../../../shared/localDate');
 const { toOccupancyRow } = require('./upcomingArrivals');
+const { getNightBlocksFromTimes } = require('./occupancy');
 const heldOccupancyRowsModel = require('../models/heldOccupancyRowsModel');
 
 function heldOccupancyRows(database, { propertyId, from, to }) {
@@ -20,7 +21,7 @@ function heldOccupancyRows(database, { propertyId, from, to }) {
       const holder = holderOf.get(stay.id);
       if (!holder) return null;
       return {
-        ...toOccupancyRow({ ...holder, ...stay, past: stayHasEnded({ ...stay, departureSasDoneAt: holder.departureSasDoneAt }, today) }),
+        ...toOccupancyRow({ ...holder, ...stay, ...getNightBlocksFromTimes(stay.checkInTime, stay.checkOutTime), past: stayHasEnded({ ...stay, departureSasDoneAt: holder.departureSasDoneAt }, today) }),
         occupied: stay.occupied,
       };
     })

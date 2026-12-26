@@ -10,17 +10,11 @@ function shiftDate(dateStr, daysDelta) {
   return formatDate(date);
 }
 
-function timeToHour(timeStr) {
-  if (!timeStr) return 0;
-  const [hours, minutes] = timeStr.split(':').map(Number);
-  return hours + (minutes || 0) / 60;
-}
-
 function getEffectiveReservationBounds(reservation) {
-  const occupiedStartDate = timeToHour(reservation.checkInTime || '15:00') <= 10
+  const occupiedStartDate = reservation.blocksPreviousNight
     ? shiftDate(reservation.startDate, -1)
     : reservation.startDate;
-  const occupiedEndDate = timeToHour(reservation.checkOutTime || '10:00') >= 17
+  const occupiedEndDate = reservation.blocksNextNight
     ? shiftDate(reservation.endDate, 1)
     : reservation.endDate;
 
@@ -46,7 +40,7 @@ export function getBlockedNightConflictInfo(dateStr, reservations = []) {
   const prevDateStr = shiftDate(dateStr, -1);
 
   const earlyArrivalReservation = reservations.find(
-    (reservation) => reservation.startDate === nextDateStr && timeToHour(reservation.checkInTime || '15:00') <= 10,
+    (reservation) => reservation.startDate === nextDateStr && reservation.blocksPreviousNight,
   );
   if (earlyArrivalReservation) {
     return {
@@ -56,7 +50,7 @@ export function getBlockedNightConflictInfo(dateStr, reservations = []) {
   }
 
   const lateDepartureReservation = reservations.find(
-    (reservation) => reservation.endDate === dateStr && timeToHour(reservation.checkOutTime || '10:00') >= 17,
+    (reservation) => reservation.endDate === dateStr && reservation.blocksNextNight,
   );
   if (lateDepartureReservation) {
     return {
@@ -66,7 +60,7 @@ export function getBlockedNightConflictInfo(dateStr, reservations = []) {
   }
 
   const lateDepartureMorningReservation = reservations.find(
-    (reservation) => reservation.endDate === prevDateStr && timeToHour(reservation.checkOutTime || '10:00') >= 17,
+    (reservation) => reservation.endDate === prevDateStr && reservation.blocksNextNight,
   );
   if (lateDepartureMorningReservation) {
     return {

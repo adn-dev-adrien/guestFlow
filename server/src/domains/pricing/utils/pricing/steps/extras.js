@@ -659,6 +659,8 @@ const step = {
           ...appendedOf(selected),
           name: resource.name,
           nameEn: resource.nameEn || null,
+          // Billed units of one quantity on this stay: the fiche multiplies / divides by it, never recounts people and nights.
+          unitMultiplier: articles.getTypeMultiplier(resource.priceType, persons, nights),
           ...priced.figures,
           // Without a live plugin, a line keeps the sessions it carries: they still say when the hours
           // sold are used (specs/plugins/plugins-phase-3c-hourly-resources.md rule 18).
