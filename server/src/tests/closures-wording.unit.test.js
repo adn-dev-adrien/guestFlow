@@ -1,4 +1,5 @@
 // specs/pricing/closures-absences-split.md rule 19 — the core words only the nights; each live plugin adds its own lines, purposes and group titles.
+// Also proves specs/pricing/hourly-absences.md rule 17 and specs/gift-vouchers/gift-voucher-campaigns.md rule 69 (the plugins own their words).
 // With every plugin on the screen reads as before, word for word and in the same order; with none there is no plugin word and no « Absences ».
 process.env.DB_PATH = ':memory:';
 process.env.TZ = 'Europe/Paris';
