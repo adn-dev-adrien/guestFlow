@@ -1,0 +1,1 @@
+- A tourist-tax fall under 1 € with nobody (and no night) fewer no longer leaves a cent of trop-perçu: the tax the paid solde collected is kept.

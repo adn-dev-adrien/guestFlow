@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useCallback, useRef, useMemo } from 'react';
 import { useSearchParams, useNavigate } from 'react-router';
 import {
-  Box, Typography, Chip,
+  Box, Typography, Chip, Collapse, Stack,
   useMediaQuery, useTheme,
 } from '@mui/material';
 import PageActionBar from '../components/PageActionBar';
@@ -11,6 +11,7 @@ import CalendarMonthGrid from '../components/CalendarMonthGrid';
 import CalendarDayAgenda from '../components/CalendarDayAgenda';
 import CalendarDayCell from '../components/CalendarDayCell';
 import CalendarNoteDialog from '../components/CalendarNoteDialog';
+import PlanningLegendToggle from '../components/PlanningLegendToggle';
 import { useToast } from '../components/DialogProvider';
 import { calendarApi } from '../services/calendarApi';
 import { catalogueApi } from '../services/catalogueApi';
@@ -26,6 +27,7 @@ import { withFrom } from '../utils/navigation';
 import { formatDate, shiftDate, CLEANING_COLOR } from '../utils/calendarVisuals';
 import { monthGridRange } from '../utils/calendarLayout';
 import { localIsoToday } from '../utils/isoDay';
+import { CLOSURES_PATH } from '../constants/closuresPath';
 
 const NOTE_MAX_LENGTH = 50;
 
@@ -66,6 +68,7 @@ export default function CalendarPage({ bar, propertyId }) {
   // (specs/plugins/plugins-phase-1-sdk.md rule 13).
   const { markersFor, legend: markerLegend } = useDayMarkers();
   const navigate = useNavigate();
+  const [legendOpen, setLegendOpen] = useState(false);
 
   const selectedProp = propertyId || '';
   const [selectedProperty, setSelectedProperty] = useState(null);
@@ -146,7 +149,9 @@ export default function CalendarPage({ bar, propertyId }) {
 
   // Public holidays are server-computed; fetch them for the years of the loaded months.
   const visibleYearsKey = useMemo(() => {
-    const years = new Set();
+    // « Tous » reads its months elsewhere (the cumulative scroller): the years around today are always asked, so « férié » shows there too.
+    const thisYear = Number(localIsoToday().slice(0, 4));
+    const years = new Set([thisYear - 1, thisYear, thisYear + 1].map(String));
     Object.values(cache.entries).forEach((entry) => {
       if (entry.status === 'ready') { years.add(entry.data.from.slice(0, 4)); years.add(entry.data.to.slice(0, 4)); }
     });
@@ -330,6 +335,8 @@ export default function CalendarPage({ bar, propertyId }) {
   };
 
   // ---------- RENDER ----------
+  // planning-two-views rule 18 — a closure bar opens the closure in its settings section.
+  const openClosure = (closureId) => navigate(withFrom(`${CLOSURES_PATH}/fermetures?ouvrir=${closureId}`, backUrl()));
   const goToDevis = (devisId) => navigate(`/reservations/new?mode=devis&devisId=${devisId}`);
   const dayHref = (date) => planningDayUrl(date, selectedProp);
   const openDay = (date) => navigate(dayHref(date));
@@ -354,6 +361,7 @@ export default function CalendarPage({ bar, propertyId }) {
       onOpenNote={handleOpenNoteDialog}
       onOpenNewReservation={openNewReservation}
       onDevisClick={goToDevis}
+      onClosureClick={openClosure}
       dayHref={dayHref}
       onOpenDay={openDay}
     />
@@ -373,6 +381,7 @@ export default function CalendarPage({ bar, propertyId }) {
       markersFor={markersFor}
       onReservationClick={handleReservationClick}
       onDevisClick={goToDevis}
+      onClosureClick={openClosure}
       onOpenNewReservation={openNewReservation}
       onOpenNote={handleOpenNoteDialog}
       dayHref={dayHref}
@@ -386,6 +395,7 @@ export default function CalendarPage({ bar, propertyId }) {
       closures={data ? data.closures : []}
       renderCell={renderCell}
       onReservationClick={handleReservationClick}
+      onClosureClick={openClosure}
     />
   ));
 
@@ -396,19 +406,6 @@ export default function CalendarPage({ bar, propertyId }) {
         tabs={bar.tabs}
         actionsBefore={[{ node: bar.filter }]}
       />
-
-      {/* Colour legend (cleaning + the plugins' day dots) — informational, stays next to the grid. */}
-      {selectedProp && (
-        <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap', alignItems: 'center', mb: 2 }}>
-          {!isMobile && <Chip label="Ménage" size="small" sx={{ bgcolor: CLEANING_COLOR, color: 'common.white' }} />}
-          {markerLegend.map(({ key, color, label }) => (
-            <Box key={key} sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-              <Box sx={{ width: 10, height: 10, borderRadius: '50%', bgcolor: color }} />
-              <Typography variant="caption" color="text.secondary">{label}</Typography>
-            </Box>
-          ))}
-        </Box>
-      )}
 
       {selectedProp ? (
         <Box
@@ -421,6 +418,20 @@ export default function CalendarPage({ bar, propertyId }) {
             initialMonth={openingMonth}
             onVisibleMonthChange={(month) => { visibleMonthRef.current = month; }}
             todaySelector="[data-today='true']"
+            toolbarEnd={(!isMobile || markerLegend.length > 0) ? <PlanningLegendToggle open={legendOpen} onToggle={() => setLegendOpen((v) => !v)} controls="property-calendar-legend" /> : null}
+            belowToolbar={(
+              <Collapse in={legendOpen} unmountOnExit>
+                <Stack id="property-calendar-legend" direction="row" sx={{ flexWrap: 'wrap', gap: 1.5, mb: 1.5, alignItems: 'center' }}>
+                  {!isMobile && <Chip label="Ménage" size="small" sx={{ bgcolor: CLEANING_COLOR, color: 'common.white' }} />}
+                  {markerLegend.map(({ key, color, label }) => (
+                    <Stack key={key} direction="row" spacing={0.75} sx={{ alignItems: 'center' }}>
+                      <Box sx={{ width: 10, height: 10, borderRadius: '50%', bgcolor: color }} />
+                      <Typography variant="caption" color="text.secondary">{label}</Typography>
+                    </Stack>
+                  ))}
+                </Stack>
+              </Collapse>
+            )}
             minWidth={{ xs: 'auto', sm: CALENDAR_MIN_WIDTH }}
             renderMonth={renderPropertyMonth}
           />
@@ -432,6 +443,10 @@ export default function CalendarPage({ bar, propertyId }) {
           onVisibleMonthChange={(month) => { visibleMonthRef.current = month; }}
           onReservationClick={handleReservationClick}
           onItemClick={(path) => navigate(withFrom(path, backUrl()))}
+          onClosureClick={openClosure}
+          publicHolidays={publicHolidays}
+          markersFor={markersFor}
+          markerLegend={markerLegend}
           onCreateReservation={(startDate) => {
             navigate(withFrom(`/reservations/new?startDate=${startDate}`, backUrl()));
           }}

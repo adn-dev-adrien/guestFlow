@@ -3,7 +3,7 @@ import {
   Box, TextField, MenuItem, Alert, Typography, useMediaQuery,
 } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
-import { useNavigate } from 'react-router';
+import { useNavigate, useSearchParams } from 'react-router';
 import DateField from '../components/DateField';
 import SectionEffects from '../components/SectionEffects';
 import SectionEntries from '../components/SectionEntries';
@@ -92,6 +92,19 @@ export default function EstablishmentClosuresPage({ addRef, onChanged }) {
   };
 
   useEffect(() => { load(); }, []);
+
+  // planning-two-views rule 18 — `?ouvrir=<id>` (a closure bar of the planning) opens that closure once the list is read; a closure that is gone opens nothing.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const wanted = searchParams.get('ouvrir');
+  useEffect(() => {
+    if (!wanted || loading) return;
+    const row = closures.find((c) => String(c.id) === wanted);
+    if (row) openEdit(row);
+    const next = new URLSearchParams(searchParams);
+    next.delete('ouvrir');
+    setSearchParams(next, { replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [wanted, loading]);
 
   // Rules 41, 49 — as soon as the logement and both dates are set, the server says what the closure would
   // meet. Asked again when the operator comes back to this tab (a request withdrawn on the devis meanwhile).

@@ -53,7 +53,7 @@ const externalPayment = require('./steps/externalPayment');
  *     complementAmount, offeredOptionIds, extraGuestSurchargeOffered, lockedOptionUnits, lockedResourceUnits,
  *     lockedNightlyBreakdown, lockedTariff, lockedOptionLines, lockedResourceLines, platform, depositDisabled,
  *     depositAmountOverride, complementAmountOverride, touristTaxInComplement, autoOptionsInComplement,
- *     freezeTouristTax, paidSoldeCaptured, paidSoldeTaxTtc, gapContribs, soldPartyAdults, soldPartyOccupants, frozenTouristTaxTotal, frozenTouristTaxRate, frozenTouristTaxBaseHt,
+ *     freezeTouristTax, paidSoldeCaptured, paidSoldeTaxTtc, paidTaxHeld, gapContribs, soldPartyAdults, soldPartyOccupants, frozenTouristTaxTotal, frozenTouristTaxRate, frozenTouristTaxBaseHt,
  *     frozenTouristTaxOccupants, frozenTouristTaxAt, platformCommissionAmountInput,
  *     acompteCommissionAmountInput, platformTakesDeposit, platformPayoutDueDays, platformGrossAmountInput,
  *     platformPaidAdults, platformPaidOccupants, storedTouristTaxAddedGuests,

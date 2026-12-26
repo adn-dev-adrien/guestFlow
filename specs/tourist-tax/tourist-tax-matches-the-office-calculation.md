@@ -287,6 +287,13 @@ Nothing the guest has already paid moves. What is still to be collected is corre
     refund « Taxe de séjour » first gives back the over-collection (a stay 3 → 2 adults after payment, 2,40 refunded: 4,80 declared, no night freed) and only
     the rest frees nights (3 adults, one night refunded 3,60 then 3 → 2: 2,40 declared): ONE definition for the journal and the declaration
     (`utils/touristTaxFall`; reservation-refunds rule 55). Tests: `plugins/accounting-export/tests/tourist-tax-fall-settled`.
+22. **A fall of the tax under 1 € with nobody fewer keeps the tax collected** _(2026-12-26, loop dec3, owner decision tourist-tax-5)_. On a direct stay whose
+    solde is paid (contribs captured), a save that makes the tax fall by less than 1 € while no adult, no occupant and no night is lost keeps the tax the
+    solde held: no « Trop-perçu 0,01 € », no `taxFall` entry (the included-services deduction grows with the party on a percentage logement). A fall of 1 €
+    or more, a guest fewer or a night fewer is re-priced as rule 17 says; a rise is never capped; platform stays and composed stays are not concerned. The
+    engine reads `paidTaxHeld` (`scheduleQuoteInputs`), and only while the fiche still holds that tax (stored total >= held): once a fall was priced, the row's party
+    and nights are no longer those the solde was paid for, so a later save (a night added, a refund) never puts the old tax back. Tests: `server/src/tests/tourist-tax-small-fall-kept.unit.test.js`,
+    `server/src/tests/tourist-tax-small-fall-then-repricing.unit.test.js`.
 
 ---
 
@@ -377,6 +384,9 @@ Checked at `xs` / `md` / `lg`.
 ## 7. Test plan
 
 ### Server unit tests
+
+- `tourist-tax-small-fall-kept.unit.test.js` (5) and `tourist-tax-small-fall-then-repricing.unit.test.js` (2) — rule 22: a fall under 1 € with nobody fewer keeps the collected tax;
+  after a priced fall, a later save never restores it.
 
 - `tourist-tax-caption-format.unit.test.js` (4, rule 18) — the spec shape, French figures, the shown
   figures reproduce the unit amount, per-person mode.

@@ -166,7 +166,7 @@ name is always readable or truncated cleanly with the full name on hover.
     closure is half of `startDate` + half of the next day.
 11. **A closure bar reads « Fermé ».** Hatched ink texture on paper, label « Fermé » then the closure's
     label, truncated; tooltip and accessible name: « {logement} fermé — {label}, {dates} ». Focusable,
-    never opens a fiche.
+    never opens a fiche; in « Occupation » it opens the closure itself (planning-two-views rule 18).
 12. **The logement calendar draws a closure the same way.** The `startDate` cell is hatched on its
     second half (diagonal, like an arrival), the `endDate` cell on its first half (like a departure), the
     days between in full. The free half of the reopening day can still start a selection.

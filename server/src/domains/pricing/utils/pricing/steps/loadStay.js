@@ -21,7 +21,7 @@ const step = {
     'depositAmount', 'balanceAmount', 'complementAmount', 'offeredOptionIds', 'extraGuestSurchargeOffered',
     'lockedOptionUnits', 'lockedResourceUnits', 'lockedNightlyBreakdown', 'lockedTariff', 'lockedOptionLines',
     'lockedResourceLines', 'platform', 'depositDisabled', 'depositAmountOverride', 'complementAmountOverride',
-    'touristTaxInComplement', 'autoOptionsInComplement', 'freezeTouristTax', 'paidSoldeCaptured', 'paidSoldeTaxTtc', 'gapContribs',
+    'touristTaxInComplement', 'autoOptionsInComplement', 'freezeTouristTax', 'paidSoldeCaptured', 'paidSoldeTaxTtc', 'paidTaxHeld', 'gapContribs',
     'frozenTouristTaxTotal', 'frozenTouristTaxRate', 'frozenTouristTaxBaseHt', 'frozenTouristTaxOccupants',
     'frozenTouristTaxAt', 'platformCommissionAmountInput', 'acompteCommissionAmountInput', 'platformTakesDeposit',
     'platformPayoutDueDays', 'platformGrossAmountInput', 'platformPaidAdults', 'platformPaidOccupants', 'soldPartyAdults', 'soldPartyOccupants',
@@ -124,6 +124,8 @@ const step = {
       paidSoldeCaptured = false,
       // The tourist tax the paid solde (and acompte) collected, from the captured contribs: null when they were not captured.
       paidSoldeTaxTtc = null,
+      // The tax a paid solde holds and the party and nights it was for (tourist-tax-matches rule 22): a fall under 1 € with nobody fewer keeps it. Null while none.
+      paidTaxHeld = null,
       // What the acompte and the solde captured of the accommodation and of the tax (arrival-complement-gap-lines rule 1): null while nothing is captured.
       gapContribs = null,
       // The party the paid solde was for (platform-added-guests-tourist-tax rule 3): null while no solde is paid.
@@ -270,7 +272,7 @@ const step = {
       frozenMidStayLines, frozenTouristTaxAt, frozenTouristTaxBaseHt, frozenTouristTaxOccupants,
       frozenTouristTaxRate, frozenTouristTaxTotal, isDirectBooking, lockedNightlyBreakdown,
       lockedOptionLines, lockedOptionUnits, lockedResourceLines, lockedResourceUnits, lockedTariff,
-      midStaySettledNotes, offeredOptionIds, optionsById, paidSoldeCaptured, paidSoldeTaxTtc, gapContribs, soldPartyAdults, soldPartyOccupants, paymentLedger, persons,
+      midStaySettledNotes, offeredOptionIds, optionsById, paidSoldeCaptured, paidSoldeTaxTtc, paidTaxHeld, gapContribs, soldPartyAdults, soldPartyOccupants, paymentLedger, persons,
       planningCardAsQuantity, platform, platformCommissionAmountInput, platformGrossAmountInput,
       platformPaidAdults, platformPaidGuests, platformPaidOccupants, platformPayoutDueDays,
       platformPenaltyAmount, platformTakesDeposit, platformTouristTaxAmountInput,
