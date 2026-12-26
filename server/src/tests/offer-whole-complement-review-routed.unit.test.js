@@ -1,7 +1,5 @@
-/**
- * specs/sas/offer-whole-complement.md rules 12, 13 and 122 of the arrival complement: a client that offers nothing (`[]`) must not rewrite the
- * stored complement the engine routes to the acompte / solde (the stay of sas-arrival-complement-routed-elsewhere).
- */
+// specs/pricing/pricing-components.md §3 rule 122 — a client that offers nothing (`[]`, as the fiche and both SAS always send) must not rewrite the
+// stored complement the engine routes to the acompte / solde (the stay of sas-arrival-complement-routed-elsewhere): the offered-gaps write is a no-op then.
 process.env.DB_PATH = ':memory:';
 process.env.TZ = 'Europe/Paris';
 
@@ -12,8 +10,10 @@ const ctrl = require('../domains/reservations/controllers/reservationsController
 const { withNow } = require('../shared/localDate');
 const { storedBody } = require('../domains/reservations/utils/stayOrderLines');
 const registry = require('../plugins/sdk/registry');
-const sas = require('../plugins/sas/controller');
+const { optionalPlugin, skipWithout } = require('../plugins/sdk/testing');
 
+const sas = optionalPlugin(() => require('../plugins/sas/controller'));
+const SAS = { skip: skipWithout(['sas']) };
 registry.configure({ isActive: () => true, allows: () => true });
 const ADMIN = { id: 1, roles: ['admin'] };
 const at = (id, time, offset = 0) => new Date(`${addDaysToIsoDate(row(id).startDate, offset)}T${time}:00`);
@@ -38,7 +38,7 @@ test('a fiche save that offers nothing keeps the 20 € routed elsewhere', () =>
   assert.equal(row(id).complementOfferedGaps, null);
 });
 
-test('a departure SAS that offers nothing keeps the 20 € routed elsewhere, preview and commit', () => {
+test('a departure SAS that offers nothing keeps the 20 € routed elsewhere, preview and commit', SAS, () => {
   const id = soldeUnmarked();
   const door = at(id, '10:00', 3);
   const none = { offeredGapKeys: [], removeAddedGuests: false };

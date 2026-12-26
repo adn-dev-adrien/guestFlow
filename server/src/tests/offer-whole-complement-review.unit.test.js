@@ -10,6 +10,11 @@ const { db, controller, createStay, seed, mark } = require('./ledgerFixture');
 const model = require('../domains/reservations/models/reservationsModel');
 const { toUpdateBody } = require('../domains/reservations/utils/reservationUpdateBody');
 const { todayIso } = require('../shared/localDate');
+const { optionalPlugin, skipWithout } = require('../plugins/sdk/testing');
+
+const SAS = { skip: skipWithout(['sas']) };
+const sasPlugin = () => optionalPlugin(() => require('../plugins/sas/controller'));
+const sasAuditOf = () => optionalPlugin(() => require('../plugins/sas/sasAudit'));
 
 const LINEN = 60;
 const TODAY = todayIso();
@@ -173,8 +178,8 @@ test('rule 8: the recalled platform line follows the removal at check-out too', 
   assert.equal(db.prepare('SELECT adults FROM reservations WHERE id = ?').get(id).adults, 2);
 });
 
-test('§4.1: the SAS history reads an offered gap line « (offert) »', () => {
-  const { buildSasSnapshot, computeSasChanges } = require('../plugins/sas/sasAudit');
+test('§4.1: the SAS history reads an offered gap line « (offert) »', SAS, () => {
+  const { buildSasSnapshot, computeSasChanges } = sasAuditOf();
   const before = buildSasSnapshot({}, {});
   const after = buildSasSnapshot({}, { offeredGapLines: [{ label: 'Voyageur supplémentaire', qty: 1, amount: 75 }, { label: 'Linge de toilette', qty: 2, amount: 16 }] });
   const change = computeSasChanges(before, after).find((c) => c.field === 'offeredGaps');
@@ -182,10 +187,10 @@ test('§4.1: the SAS history reads an offered gap line « (offert) »', () => {
   assert.equal(change.fromText, 'aucun');
 });
 
-test('§4.1: the history of a SAS commit that offers a gap line names it', () => {
+test('§4.1: the history of a SAS commit that offers a gap line names it', SAS, () => {
   const id = stayRaised();
   model.commitArrivalSas(id, { offeredGapKeys: [`gap:opt:${LINEN}`] });
-  const sas = require('../plugins/sas/controller');
+  const sas = sasPlugin();
   assert.match(sas.__test.snapshotSas(id).offeredGaps, /Linge de toilette.*\(offert\)/);
 });
 
