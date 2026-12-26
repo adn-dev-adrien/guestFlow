@@ -335,7 +335,6 @@ const keepOrderIdsCited = (db) => {
 
 const MIGRATIONS = Object.freeze([
   { name: 'guest_app_tables_v1', up: (db) => db.exec(TABLES_SQL) },
-  { name: 'guest_ev_charging_v1', up: (db) => db.exec(EV_TABLES_SQL) },
   { name: 'guest_orders_counter_floor_v5', up: keepOrderIdsCited },
   {
     // specs/tech/prune-run-migrations.md rule 10 — the later entries are folded into the tables above; a database older than the newest of them
@@ -365,6 +364,7 @@ const MIGRATIONS = Object.freeze([
       if (!columns.some((c) => c.name === 'endDate')) db.exec('ALTER TABLE guest_arrival_times ADD COLUMN endDate TEXT');
     },
   },
+  { name: 'guest_ev_charging_v1', up: (db) => db.exec(EV_TABLES_SQL) },
 ]);
 
 module.exports = { MIGRATIONS, TABLES, EV_TABLES_SQL };

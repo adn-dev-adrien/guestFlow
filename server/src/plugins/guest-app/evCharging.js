@@ -6,7 +6,7 @@
  * the stays in residence, the stay sale, the clock. The socket is read through the house's readings only; nothing here switches it.
  */
 
-const { emailAmount } = require('../../shared/emailMoney');
+const { emailAmount } = require('../sdk').coreModule('emailMoney');
 const { number, power, parisTime } = require('./homeView');
 
 const MINUTE = 60 * 1000;
