@@ -110,9 +110,10 @@ geste commercial is recorded as such instead of being billed, hidden, or left pe
    the undo happened by itself, wrongly, on every re-commit — that was the bug.
 7. **Never offerable — no toggle rendered:**
    - the **taxe de séjour** (decision 2026-08-17): it is reversed to the commune, so it can never be a
-     geste commercial. It stays due and visible on both recaps.
-   - the un-itemised **« Complément d'arrivée »** remainder and the « Déjà dû » lump fallback — nothing
-     addressable behind them.
+     geste commercial. It stays due and visible on both recaps, except the tax of people added after payment, which leaves
+     with them (`offer-whole-complement.md` rule 5).
+   - the « Déjà dû » lump fallback — nothing addressable behind it. (The un-itemised « Complément d'arrivée »
+     remainder and the gap lines are offerable by key since `offer-whole-complement.md`; the tax of people who stay is not.)
    - the read-only reminders (« Déjà réglé en séjour », unplanned resource hours): they are not
      collections.
 8. **« Offrir » ≠ « Non merci ».** On the ménage / linge de toilette upsell steps, « Non merci » still

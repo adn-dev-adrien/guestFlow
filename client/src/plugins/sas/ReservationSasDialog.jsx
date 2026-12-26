@@ -179,6 +179,14 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
       return next;
     });
   }, []);
+  // specs/sas/offer-whole-complement.md rule 3 — « Tout offrir »: every offerable key on, or off again.
+  const setOfferedKeys = useCallback((keys, on) => {
+    setOffered((prev) => {
+      const next = new Set(prev);
+      keys.forEach((key) => (on ? next.add(key) : next.delete(key)));
+      return next;
+    });
+  }, []);
   // specs/plugins/plugins-phase-0-foundation.md rule 16 — the hourly-resource step keeps its switch until
   // phase 3. The linen and towel steps follow the payload instead: the server sends their data only
   // while `linen` is live (specs/plugins/plugins-phase-2-hosts.md rule 11).
@@ -873,7 +881,7 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
 
   function renderDepartureRecap() {
     return renderSasDepartureRecap({
-      recap, preview, backToRefusingStep, isOffered, toggleOffered, data,
+      recap, preview, backToRefusingStep, isOffered, toggleOffered, setOfferedKeys, data,
       sasLock, offerPaidSale, previewDim, departureSplitActive, departurePayMode, setDeparturePayMode,
       setDepartureTenders, departureTenders, canSplitPayment, setDepartureTenderOpen, departureTenderOpen, cautionReturned,
       keysReceived, departureCheque: chequeOf('complementsCheque', departureChequeDate, setDepartureChequeDate, departureChequeNumber, setDepartureChequeNumber),
@@ -897,7 +905,7 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
       setBathrobeAdded, bathrobeCount, setBathrobeCount, backToRefusingStep, allItems, missingDep,
       setMissingDep, keysReceived, cautionReturned, extinguisherTariffs, extinguisherQty, setExtinguisherQty,
       stayApplies, splitSettlement, handoverNote, setHandoverNote, sasLock, collectSalesNow,
-      offerPaidSale, stayPayMode, setStayPayMode, stayLinkBlock, isOffered, toggleOffered,
+      offerPaidSale, stayPayMode, setStayPayMode, stayLinkBlock, isOffered, toggleOffered, setOfferedKeys,
       pluginRecapNotes, arrivalTenderOpen, arrivalPayMode, setArrivalPayMode, setArrivalTenders, arrivalTenders,
       setArrivalTenderOpen, setSplitSettlement, renderDepartureRecap, pluginStepFor, stepDataFor, pluginStepValues,
       setPluginStepValue, refreshSasData,

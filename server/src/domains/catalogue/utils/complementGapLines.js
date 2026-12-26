@@ -22,6 +22,7 @@ const RESIDUE_TOLERANCE_CENTS = 2;
 
 const GAP_TAX_LABEL = 'Complément de taxe de séjour';
 const ARRIVAL_COMPLEMENT_LABEL = 'Complément d\'arrivée';
+const EXTRA_GUEST_GAP_LABEL = 'Voyageur supplémentaire';
 const GAP_KINDS = Object.freeze(['gapAccommodation', 'gapOption', 'gapResource', 'gapTax']);
 
 const nz = (value) => (value == null ? 0 : Number(value));
@@ -107,7 +108,7 @@ function accommodationLine(cents, basis) {
     if (Number.isInteger(count) && count >= 1 && count <= extraGuest.count) {
       const text = (lang) => `${count} × ${eurosText(extraGuest.unitCents, lang)} × ${nightsText(nights, lang)}`;
       return {
-        kind: 'gapAccommodation', key: 'gap:accommodation', label: 'Voyageur supplémentaire', labelEn: 'Additional guest', detail: text('fr'), detailEn: text('en'),
+        kind: 'gapAccommodation', key: 'gap:accommodation', label: EXTRA_GUEST_GAP_LABEL, labelEn: 'Additional guest', detail: text('fr'), detailEn: text('en'),
         qty: count, unitPrice: perGuest / 100, amount: cents / 100, bucket: 'accommodation',
       };
     }
@@ -225,4 +226,4 @@ function itemiseGap({ gapCents, basis }) {
   return lines;
 }
 
-module.exports = { planRestLines, ARRIVAL_COMPLEMENT_LABEL, GAP_KINDS, GAP_TAX_LABEL, RESIDUE_TOLERANCE_CENTS, eurosText, nightsText, extraGuestFactsOf, gapBasis, gapParts, itemiseGap };
+module.exports = { planRestLines, ARRIVAL_COMPLEMENT_LABEL, EXTRA_GUEST_GAP_LABEL, GAP_KINDS, GAP_TAX_LABEL, RESIDUE_TOLERANCE_CENTS, eurosText, nightsText, extraGuestFactsOf, gapBasis, gapParts, itemiseGap };

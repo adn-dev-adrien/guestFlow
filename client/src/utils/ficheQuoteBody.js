@@ -121,6 +121,10 @@ export function ficheQuoteBody(input, overrides = {}) {
     complementAmountOverride: form.complementAmountOverride === '' ? null : Number(form.complementAmountOverride),
     // specs/payments/refund-and-complement-math-on-the-server.md rule 11 — the total typed on the complement card, converted by the quote.
     ...(form.complementTypedAmount == null ? {} : { complementTypedAmount: Number(form.complementTypedAmount) }),
+    // specs/sas/offer-whole-complement.md §4.3 — the gap lines the form offers and the added people it takes off: intent only, the server prices and restores.
+    complementOfferedGaps: form.complementOfferedGaps || [],
+    removeAddedGuests: Boolean(form.removeAddedGuests),
+    ...(form.endOfStayOfferedLines ? { endOfStayOfferedLines: form.endOfStayOfferedLines } : {}),
     balanceAmount: form.balanceAmount,
     depositDisabled: Boolean(form.depositDisabled),
     selectedOptions: selectedOptionsPayload(form, catalogue),

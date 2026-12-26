@@ -131,6 +131,29 @@ function allocateComplementAdjustment({ target, accommodation = 0, options = 0, 
 }
 
 /**
+ * specs/sas/offer-whole-complement.md rule 10 — what the offered gap lines took off the complement comes off their OWN poste (accommodation, options, resources), never
+ * the tax: the books see less revenue where the offered line sat. `base` is `splitComplementByPoste` of the auto complement, `detail` its lines, `keys` the offered ones.
+ * Null when the postes do not close on `target` (the generic allocation then speaks).
+ */
+function allocateOfferedGaps({ base, detail, keys, target }) {
+  const wanted = new Set(keys || []);
+  const taken = { accommodation: 0, options: 0, resources: 0 };
+  for (const line of (detail || [])) {
+    if (!line || !wanted.has(line.key) || line.addedGuests === true || line.kind === 'gapTax' || line.postes) continue;
+    const poste = line.bucket in taken ? line.bucket : POSTE_BY_KIND[line.kind];
+    if (poste in taken) taken[poste] = round2(taken[poste] + Number(line.amount || 0));
+  }
+  const next = {
+    accommodation: Math.max(0, round2(base.accommodation - taken.accommodation)),
+    options: Math.max(0, round2(base.options - taken.options)),
+    resources: Math.max(0, round2(base.resources - taken.resources)),
+    tax: Math.max(0, round2(base.tax)),
+  };
+  const total = round2(next.accommodation + next.options + next.resources + next.tax);
+  return total === round2(target) ? { ...next, floor: next.tax, floored: false, total } : null;
+}
+
+/**
  * Stored JSON → the three revenue postes (+ the un-adjusted complement, when it was recorded), or
  * `null` when absent/unreadable.
  */
@@ -156,4 +179,4 @@ function parseComplementAllocation(raw) {
   return out;
 }
 
-module.exports = { splitComplementByPoste, allocateComplementAdjustment, parseComplementAllocation };
+module.exports = { splitComplementByPoste, allocateComplementAdjustment, allocateOfferedGaps, parseComplementAllocation };
