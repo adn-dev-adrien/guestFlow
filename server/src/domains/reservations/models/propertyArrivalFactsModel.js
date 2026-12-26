@@ -2,13 +2,13 @@
  * Arrival facts of a property — sole DB access for `property_arrival_facts`
  * (specs/emails/guest-email-texts-made-simple.md rules 1–2, §5).
  *
- * The key-box code and the Wi-Fi password are secrets: stored encrypted (AES-256-GCM, the
+ * The key-box code is a secret: stored encrypted (AES-256-GCM, the
  * `ENCRYPTED_COLUMNS` rule of CLAUDE.md §8), decrypted only for the email context, never returned by
  * `forForm` and never logged.
  *
  * API: buildModel(db) → {
- *   forForm(propertyId)          { address, mapUrl, accessFr, accessEn, hasAccessCode, wifiName, hasWifiPassword }
- *   forEmail(propertyId)         same with `accessCode` and `wifiPassword` in clear, or null
+ *   forForm(propertyId)          { address, mapUrl, accessFr, accessEn, hasAccessCode }
+ *   forEmail(propertyId)         same with `accessCode` in clear, or null
  *   save(propertyId, patch)      a field absent from `patch` is kept; '' clears it
  *   all()                        [{ propertyId, address, accessFr, accessEn, … }] without secrets
  *   setAccessTexts(propertyId, fr, en)   the two « how to get in » sentences of an existing row, the e-mail texts page's write
@@ -17,8 +17,9 @@
 
 const { encrypt, safeDecrypt } = require('../../settings/utils/encryption');
 
-const PLAIN = ['address', 'mapUrl', 'accessFr', 'accessEn', 'wifiName'];
-const SECRETS = { accessCode: 'accessCodeEncrypted', wifiPassword: 'wifiPasswordEncrypted' };
+// The wifiName / wifiPasswordEncrypted columns stay in the schema, unread and unwritten (settings-3; dropped at the next release).
+const PLAIN = ['address', 'mapUrl', 'accessFr', 'accessEn'];
+const SECRETS = { accessCode: 'accessCodeEncrypted' };
 const MAX_LENGTH = 1000;
 
 const clean = (v) => String(v == null ? '' : v).trim().slice(0, MAX_LENGTH);
@@ -33,7 +34,6 @@ function buildModel(database) {
     return {
       ...plainOf(row),
       hasAccessCode: Boolean(row && row.accessCodeEncrypted),
-      hasWifiPassword: Boolean(row && row.wifiPasswordEncrypted),
     };
   }
 
@@ -44,7 +44,7 @@ function buildModel(database) {
       const result = safeDecrypt(row[col] || '');
       return result.ok ? String(result.value || '') : '';
     };
-    return { ...plainOf(row), accessCode: secret(SECRETS.accessCode), wifiPassword: secret(SECRETS.wifiPassword) };
+    return { ...plainOf(row), accessCode: secret(SECRETS.accessCode) };
   }
 
   const save = database.transaction((propertyId, patch = {}) => {
@@ -58,17 +58,16 @@ function buildModel(database) {
         : (row[col] || '');
     }
     database.prepare(`
-      INSERT INTO property_arrival_facts (propertyId, address, mapUrl, accessFr, accessEn, accessCodeEncrypted, wifiName, wifiPasswordEncrypted, updatedAt)
-      VALUES (@propertyId, @address, @mapUrl, @accessFr, @accessEn, @accessCodeEncrypted, @wifiName, @wifiPasswordEncrypted, datetime('now'))
+      INSERT INTO property_arrival_facts (propertyId, address, mapUrl, accessFr, accessEn, accessCodeEncrypted, updatedAt)
+      VALUES (@propertyId, @address, @mapUrl, @accessFr, @accessEn, @accessCodeEncrypted, datetime('now'))
       ON CONFLICT (propertyId) DO UPDATE SET
         address = excluded.address, mapUrl = excluded.mapUrl, accessFr = excluded.accessFr, accessEn = excluded.accessEn,
-        accessCodeEncrypted = excluded.accessCodeEncrypted, wifiName = excluded.wifiName,
-        wifiPasswordEncrypted = excluded.wifiPasswordEncrypted, updatedAt = excluded.updatedAt
+        accessCodeEncrypted = excluded.accessCodeEncrypted, updatedAt = excluded.updatedAt
     `).run({ propertyId: id, ...next });
   });
 
   function all() {
-    return database.prepare('SELECT propertyId, address, mapUrl, accessFr, accessEn, wifiName FROM property_arrival_facts').all();
+    return database.prepare('SELECT propertyId, address, mapUrl, accessFr, accessEn FROM property_arrival_facts').all();
   }
 
   function setAccessTexts(propertyId, fr, en) {

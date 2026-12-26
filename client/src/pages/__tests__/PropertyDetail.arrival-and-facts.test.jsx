@@ -46,7 +46,7 @@ const PROPERTY = {
   defaultCheckIn: '15:00', defaultCheckOut: '10:00', cleaningHours: 3, pricingRules: [], documents: [], photo: null,
   pendingFacts: 'caution', poolSeasonStart: '', poolSeasonEnd: '',
 };
-const FACTS = { address: '', mapUrl: '', accessFr: '', accessEn: '', wifiName: 'Moulin', hasAccessCode: false, hasWifiPassword: false };
+const FACTS = { address: 'Moulin', mapUrl: '', accessFr: '', accessEn: '', hasAccessCode: false };
 
 const renderAt = (url = '/properties/5?tab=sejour') => render(
   <MemoryRouter initialEntries={[url]}><DialogProvider><PropertyDetail /></DialogProvider></MemoryRouter>,
@@ -66,9 +66,9 @@ beforeEach(() => {
 
 test('rule 35: an « Arrivée » edit lights the page bar, is saved by it, and is guarded on leaving', async () => {
   renderAt();
-  const wifi = await screen.findByLabelText('Réseau Wi-Fi');
+  const field = await screen.findByLabelText('Adresse');
   expect(screen.queryByRole('button', { name: 'Enregistrer' })).toBeNull();
-  fireEvent.change(wifi, { target: { value: 'Moulin-Invites' } });
+  fireEvent.change(field, { target: { value: 'Moulin-Invites' } });
   expect(screen.getByRole('tab', { name: /Séjour/ })).toContainElement(screen.getByLabelText('modifié'));
   // The menu asks the page first: blocked while unsaved.
   expect(window.__guestflowBeforeNavigate('/planning')).toBe(true);
@@ -78,21 +78,21 @@ test('rule 35: an « Arrivée » edit lights the page bar, is saved by it, and i
 
   fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
   await waitFor(() => expect(catalogueApi.savePropertyArrivalFacts).toHaveBeenCalledWith('5', {
-    address: '', mapUrl: '', accessFr: '', accessEn: '', wifiName: 'Moulin-Invites',
+    address: 'Moulin-Invites', mapUrl: '', accessFr: '', accessEn: '',
   }));
   expect(catalogueApi.updateProperty).not.toHaveBeenCalled();
 });
 
 test('rule 35: « Annuler » puts the « Arrivée » fields back', async () => {
   renderAt();
-  fireEvent.change(await screen.findByLabelText('Réseau Wi-Fi'), { target: { value: 'Autre' } });
+  fireEvent.change(await screen.findByLabelText('Adresse'), { target: { value: 'Autre' } });
   fireEvent.click(screen.getByRole('button', { name: 'Annuler' }));
-  expect(screen.getByLabelText('Réseau Wi-Fi')).toHaveValue('Moulin');
+  expect(screen.getByLabelText('Adresse')).toHaveValue('Moulin');
 });
 
 test('rule 28: an unanswered deposit is not sent', async () => {
   renderAt();
-  await screen.findByLabelText('Réseau Wi-Fi');
+  await screen.findByLabelText('Adresse');
   expect(screen.queryByLabelText('Ménage de fin de séjour')).toBeNull();
   fireEvent.change(screen.getByLabelText('Distance du parking (m)'), { target: { value: '50' } });
   fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
@@ -104,7 +104,7 @@ test('rule 28: an unanswered deposit is not sent', async () => {
 
 test('rule 34: the pool season is chosen as a day and a month on the Séjour tab', async () => {
   renderAt();
-  await screen.findByLabelText('Réseau Wi-Fi');
+  await screen.findByLabelText('Adresse');
   fireEvent.click(screen.getByLabelText('Piscine'));
   fireEvent.click(screen.getByRole('button', { name: 'Saison' }));
   fireEvent.mouseDown(screen.getAllByLabelText('Jour')[0]);

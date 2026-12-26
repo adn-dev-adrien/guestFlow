@@ -28,9 +28,9 @@ const EMAILS = {
   phone: '06 12 34 56 78', senderName: 'Les Prés', previewStableKey: 'arrival_reminder_1d',
   properties: [
     { id: 1, name: 'Gîte des Prés', nameArticle: 'au', articles: [{ value: 'au', label: 'au Gîte des Prés' }, { value: 'à la', label: 'à la Gîte des Prés' }],
-      address: '', access: '', wifiName: '', hasWifiPassword: false },
+      address: '', access: '' },
     { id: 2, name: 'La Cabane', nameArticle: 'à la', articles: [{ value: 'à la', label: 'à la Cabane' }],
-      address: '1 place du Village', access: '', wifiName: '', hasWifiPassword: false },
+      address: '1 place du Village', access: '' },
   ],
 };
 
@@ -63,10 +63,10 @@ test('rule 21: « Emails » is pre-filled and previews the J-2 of a sample stay 
   expect(screen.getByText(/06 12 34 56 78, saisi à l’étape « Entreprise »/)).toBeInTheDocument();
   expect(screen.getByLabelText('Nom d’expéditeur')).toHaveValue('Les Prés');
   expect(await screen.findByText('À vendredi, au Gîte des Prés')).toBeInTheDocument();
-  // Every property has its block; the company address is offered; the Wi-Fi is asked everywhere, no switch.
+  // Every property has its block; the company address is offered; no Wi-Fi is asked (settings-3).
   const cabane = within(screen.getByRole('region', { name: 'La Cabane' }));
   expect(cabane.getByLabelText('Adresse')).toHaveValue('1 place du Village');
-  expect(cabane.getByLabelText('Wi-Fi')).toBeInTheDocument();
+  expect(cabane.queryByLabelText('Wi-Fi')).toBeNull();
   const gite = within(screen.getByRole('region', { name: 'Gîte des Prés' }));
   fireEvent.click(gite.getByRole('radio', { name: 'à la Gîte des Prés' }));
   fireEvent.change(gite.getByLabelText('Adresse'), { target: { value: '12 chemin des Prés' } });
@@ -74,7 +74,7 @@ test('rule 21: « Emails » is pre-filled and previews the J-2 of a sample stay 
     stableKey: 'arrival_reminder_1d', reservationId: 'sample', propertyId: 1,
     draft: {
       settings: { companyPhone: '06 12 34 56 78', smtpFromName: 'Les Prés' },
-      arrival: { 1: { address: '12 chemin des Prés', accessFr: '', wifiName: '' }, 2: { address: '1 place du Village', accessFr: '', wifiName: '' } },
+      arrival: { 1: { address: '12 chemin des Prés', accessFr: '' }, 2: { address: '1 place du Village', accessFr: '' } },
       properties: { 1: { nameArticle: 'à la' }, 2: { nameArticle: 'à la' } },
     },
   }));

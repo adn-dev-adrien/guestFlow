@@ -1,11 +1,11 @@
 /**
  * PropertyTariffTab — « Tarifs » tab of the property page (specs/settings/settings-rationalization.md
- * rules 21-22): the seasons (recipe or manual) with the entry to « Gestion tarifaire », the
+ * rules 21-22, settings-fewer-fields rule 27): one summary line per season (recipe or manual) with the entry to « Gestion tarifaire », the
  * extra-guest price, the tourist tax, and a pointer to the stay VAT rate.
  *
  * When the seasons carry their own extra-guest price (written by a tariff recipe), the extra-guest
  * fields are read-only: those seasons override the property values (pricing.js), with or without the
- * recipe plugin. The table then shows each season's own extra-guest price.
+ * recipe plugin. Each season's line then shows its own extra-guest price.
  *
  * Props:
  *   property, form, errors, updateField(field, value), onZeroFocus(event), canManage,
@@ -15,13 +15,13 @@ import React from 'react';
 import { Link as RouterLink } from 'react-router';
 import {
   Alert, Box, Button, Card, CardContent, FormControl, FormHelperText, InputLabel, Link, MenuItem, Select,
-  TableBody, TableCell, TableHead, TableRow, TextField, Typography,
+  TextField, Typography,
 } from '@mui/material';
-import TableCard from '../TableCard';
 import { displayDate, formatCurrency } from '../../utils/formatters';
 import { usePlugin } from '../../hooks/usePlugins';
 import { TARIFF_RECIPES } from '../../constants/plugins';
 import useVatRegime from '../../hooks/useVatRegime';
+import { localIsoToday } from '../../utils/isoDay';
 
 export default function PropertyTariffTab({
   property, form, errors = {}, updateField, onZeroFocus, canManage, onOpenTariffs, getSortedSeasonRanges,
@@ -36,6 +36,7 @@ export default function PropertyTariffTab({
     .sort((a, b) => String(a.startDate || '').localeCompare(String(b.startDate || '')));
   // Seasons that carry their own extra-guest price are priced with it, plugin or not: the column and
   // the notice follow the data the engine applies, not the plugin.
+  const today = localIsoToday();
   const perSeason = seasons.some((r) => r.extraGuestPrice != null || (r.extraGuestTiers && r.extraGuestTiers !== '[]'));
   const number = (field, label, helperText, step = 0.01) => (
     <TextField
@@ -67,46 +68,35 @@ export default function PropertyTariffTab({
             </Box>
             <Button variant="contained" onClick={onOpenTariffs} disabled={!canManage}>Ouvrir la gestion tarifaire</Button>
           </Box>
-          <TableCard minWidth={640}>
-            <TableHead>
-              <TableRow>
-                <TableCell>Saison</TableCell>
-                <TableCell>Dates</TableCell>
-                <TableCell>Type</TableCell>
-                <TableCell>Tarif base</TableCell>
-                <TableCell>Min nuits</TableCell>
-                {perSeason && <TableCell>Voyageur suppl.</TableCell>}
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {seasons.map((r) => (
-                <TableRow key={r.id}>
-                  <TableCell>
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                      <Box sx={{ width: 12, height: 12, borderRadius: '50%', flex: '0 0 auto', bgcolor: (t) => r.color || t.palette.primary.main }} />
-                      {r.label}
-                    </Box>
-                  </TableCell>
-                  <TableCell>
-                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
-                      {getSortedSeasonRanges(r).map((range, index) => (
-                        <Typography key={`${r.id}-range-${index}`} variant="body2" sx={{ lineHeight: 1.25 }}>
-                          {displayDate(range.startDate)} → {displayDate(range.endDate)}
-                        </Typography>
-                      ))}
-                    </Box>
-                  </TableCell>
-                  <TableCell>{(r.pricingMode || 'fixed') === 'progressive' ? 'Dégressif' : 'Fixe'}</TableCell>
-                  <TableCell>{formatCurrency(Number(r.pricePerNight || 0))}</TableCell>
-                  <TableCell>{r.minNights}</TableCell>
-                  {perSeason && <TableCell>{r.extraGuestPrice ? formatCurrency(Number(r.extraGuestPrice)) : '—'}</TableCell>}
-                </TableRow>
-              ))}
-              {seasons.length === 0 && (
-                <TableRow><TableCell colSpan={perSeason ? 6 : 5} align="center">Aucune saison tarifaire</TableCell></TableRow>
-              )}
-            </TableBody>
-          </TableCard>
+          {/* One line per season (settings-10): the full table, with its ranges, lives on « Gestion tarifaire ». */}
+          <Box component="ul" aria-label="Saisons" sx={{ listStyle: 'none', m: 0, p: 0, display: 'flex', flexDirection: 'column' }}>
+            {seasons.map((r) => {
+              const next = getSortedSeasonRanges(r).find((range) => range.endDate >= today);
+              return (
+                <Box
+                  component="li"
+                  key={r.id}
+                  sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, alignItems: { sm: 'center' }, justifyContent: 'space-between', gap: { xs: 0.25, sm: 2 }, py: 1.25, borderTop: 1, borderColor: 'divider', '&:first-of-type': { borderTop: 0 } }}
+                >
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, minWidth: 0 }}>
+                    <Box sx={{ width: 12, height: 12, borderRadius: '50%', flex: '0 0 auto', bgcolor: (t) => r.color || t.palette.primary.main }} />
+                    <Typography variant="body1" noWrap>{r.label}</Typography>
+                  </Box>
+                  <Typography variant="body2" color="text.secondary">
+                    {[
+                      `${formatCurrency(Number(r.pricePerNight || 0))} la nuit${(r.pricingMode || 'fixed') === 'progressive' ? ' (dégressif)' : ''}`,
+                      `${r.minNights} nuit${Number(r.minNights) > 1 ? 's' : ''} min.`,
+                      perSeason && r.extraGuestPrice ? `voyageur suppl. ${formatCurrency(Number(r.extraGuestPrice))}` : null,
+                      next ? `${displayDate(next.startDate)} → ${displayDate(next.endDate)}` : 'aucune période à venir',
+                    ].filter(Boolean).join(' · ')}
+                  </Typography>
+                </Box>
+              );
+            })}
+            {seasons.length === 0 && (
+              <Typography component="li" variant="body2" color="text.secondary" sx={{ py: 1 }}>Aucune saison tarifaire</Typography>
+            )}
+          </Box>
         </CardContent>
       </Card>
 
@@ -115,7 +105,7 @@ export default function PropertyTariffTab({
           <Typography variant="sectionHeader" gutterBottom sx={{ display: 'block' }}>Voyageurs supplémentaires</Typography>
           {perSeason ? (
             <Alert severity="info" variant="outlined">
-              Fixé saison par saison (colonne « Voyageur suppl. ») : modifiable dans la gestion tarifaire.
+              Fixé saison par saison (indiqué sur chaque saison) : modifiable dans la gestion tarifaire.
             </Alert>
           ) : (
             <Box sx={{ display: 'flex', gap: 2, flexDirection: { xs: 'column', sm: 'row' } }}>

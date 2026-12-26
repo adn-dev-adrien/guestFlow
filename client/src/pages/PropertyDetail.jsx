@@ -83,17 +83,16 @@ export function propertyFormData(form, original = {}) {
   return fd;
 }
 
-// The « Arrivée » fields saved with the page (rule 35): plain ones, and the two secrets, sent only
+// The « Arrivée » fields saved with the page (rule 35): plain ones, and the key-box code, sent only
 // when typed.
-const ARRIVAL_PLAIN = ['address', 'mapUrl', 'accessFr', 'accessEn', 'wifiName'];
+const ARRIVAL_PLAIN = ['address', 'mapUrl', 'accessFr', 'accessEn'];
 const arrivalDraftOf = (facts) => ({
   ...Object.fromEntries(ARRIVAL_PLAIN.map((k) => [k, (facts && facts[k]) || ''])),
   accessCode: undefined,
-  wifiPassword: undefined,
 });
 const arrivalChanged = (draft, saved) => Boolean(saved) && (
   ARRIVAL_PLAIN.some((k) => draft[k] !== ((saved && saved[k]) || ''))
-  || draft.accessCode !== undefined || draft.wifiPassword !== undefined
+  || draft.accessCode !== undefined
 );
 
 const SUPPORTED_PHOTO_MIME_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
@@ -490,7 +489,6 @@ export default function PropertyDetail() {
       if (arrivalDirty) {
         const body = Object.fromEntries(ARRIVAL_PLAIN.map((k) => [k, arrival[k]]));
         if (arrival.accessCode !== undefined) body.accessCode = arrival.accessCode;
-        if (arrival.wifiPassword !== undefined) body.wifiPassword = arrival.wifiPassword;
         try {
           await catalogueApi.savePropertyArrivalFacts(id, body);
         } catch (err) {

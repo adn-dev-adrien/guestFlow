@@ -6,9 +6,7 @@ import {
 } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import SwapVertIcon from '@mui/icons-material/SwapVert';
-import DeleteIcon from '@mui/icons-material/Delete';
 import PageActionBar from '../components/PageActionBar';
-import ConfirmDialog from '../components/ConfirmDialog';
 import LoadingState from '../components/LoadingState';
 import EmptyState from '../components/EmptyState';
 import ErrorAlert from '../components/ErrorAlert';
@@ -29,8 +27,7 @@ export default function PropertiesPage() {
   } = useCrudResource({
     listFn: () => catalogueApi.getProperties(),
   });
-  const { showError, showSuccess } = useToast();
-  const [deleteTarget, setDeleteTarget] = useState(null);
+  const { showSuccess } = useToast();
   const navigate = useNavigate();
 
   // « Ordre » mode (specs/settings/property-display-order.md): the draft only moves rows; the order itself is the server's.
@@ -70,17 +67,6 @@ export default function PropertiesPage() {
 
   // Error surfaced via the listError state (useCrudResource re-throws) — swallow the rejection.
   useEffect(() => { reload().catch(() => {}); }, [reload]);
-
-  const handleDeleteProperty = async () => {
-    if (!deleteTarget) return;
-    try {
-      await catalogueApi.deleteProperty(deleteTarget.id);
-      setDeleteTarget(null);
-      reload();
-    } catch (e) {
-      showError(e.message || 'Impossible de supprimer le logement.');
-    }
-  };
 
   const createProperty = () => navigate(withFrom('/properties/new', '/properties'));
 
@@ -166,14 +152,6 @@ export default function PropertiesPage() {
                   <Button size="small" onClick={(e) => { e.stopPropagation(); navigate(withFrom(`/properties/${p.id}`, '/properties')); }}>
                     Configurer
                   </Button>
-                  <Button
-                    size="small"
-                    color="error"
-                    startIcon={<DeleteIcon fontSize="small" />}
-                    onClick={(e) => { e.stopPropagation(); setDeleteTarget(p); }}
-                  >
-                    Supprimer
-                  </Button>
                 </CardActions>
               </Card>
             </Grid>
@@ -186,15 +164,6 @@ export default function PropertiesPage() {
         onStay={leaveGuard.dismissGuard}
         onDiscard={() => { setDraft(null); leaveGuard.confirmLeave(); }}
         onSaveAndQuit={saveAndLeave}
-      />
-
-      <ConfirmDialog
-        open={Boolean(deleteTarget)}
-        onClose={() => setDeleteTarget(null)}
-        onConfirm={handleDeleteProperty}
-        title="Supprimer le logement"
-        message={deleteTarget ? `Supprimer « ${deleteTarget.name} » ?` : ''}
-        confirmLabel="Supprimer"
       />
     </Box>
   );

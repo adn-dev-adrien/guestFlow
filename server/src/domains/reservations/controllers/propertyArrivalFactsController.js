@@ -1,18 +1,18 @@
 /**
  * Arrival facts of a property (specs/emails/guest-email-texts-made-simple.md rules 1–2).
  *
- *   GET /api/properties/:id/arrival-facts   { address, mapUrl, accessFr, accessEn, hasAccessCode, wifiName, hasWifiPassword }
- *   PUT /api/properties/:id/arrival-facts   same fields; `accessCode` / `wifiPassword` absent or null = kept, '' = cleared
+ *   GET /api/properties/:id/arrival-facts   { address, mapUrl, accessFr, accessEn, hasAccessCode }
+ *   PUT /api/properties/:id/arrival-facts   same fields; `accessCode` absent or null = kept, '' = cleared
  *
- * The two secrets are never sent back: the form shows them masked (MaskedTextField).
+ * The key-box code is never sent back: the form shows it masked (MaskedTextField).
  */
 
 const arrivalFactsModel = require('../models/propertyArrivalFactsModel');
 const { isOptionalText } = require('../../../shared/bodyText');
 const propertyArrivalFactsControllerModel = require('../models/propertyArrivalFactsControllerModel');
 
-const FIELDS = ['address', 'mapUrl', 'accessFr', 'accessEn', 'accessCode', 'wifiName', 'wifiPassword'];
-const SECRETS = ['accessCode', 'wifiPassword'];
+const FIELDS = ['address', 'mapUrl', 'accessFr', 'accessEn', 'accessCode'];
+const SECRETS = ['accessCode'];
 
 function buildController({ database }) {
   const model = () => arrivalFactsModel.buildModel(database);

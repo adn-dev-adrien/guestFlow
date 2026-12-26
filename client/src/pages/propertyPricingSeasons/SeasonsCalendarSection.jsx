@@ -13,68 +13,44 @@ import { displayDate } from '../../utils/formatters';
 import { getMondayStart, toIsoDate, findClosureForDate, monthLabel, getSortedDateRanges } from './seasonsPageParts';
 
 export default function SeasonsCalendarSection({
-  yearsToDisplay, setDisplayStartYear, displayStartYear, minYear, maxYear, isPhone,
-  stepPhoneMonth, phoneMonth, getSeasonForDate, publicHolidays, markersFor, property,
+  months, isPhone, canPrev, canNext, onPrev, onNext, getSeasonForDate, publicHolidays, markersFor, property,
   handleDayMouseDown, handleDayMouseEnter, handleDayClick, isInSelection, markerCaptions,
 }) {
+  const first = months[0];
+  const last = months[months.length - 1];
+  const title = isPhone ? String(first.year) : `${monthLabel(first.year, first.month)} – ${monthLabel(last.year, last.month)}`;
   return (
     <Grid container spacing={3} sx={{ mb: 3 }}>
-      {yearsToDisplay.map((year) => (
-        <Grid key={year} size={12}>
+      <Grid size={12}>
           <Card>
             <CardContent>
-              {/* One year at a time, navigated by the arrows framing it. */}
+              {/* The 12 coming months (one month on a phone), moved by the arrows framing the title. */}
               <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: { xs: 1, sm: 2 }, mb: 2.5 }}>
                 <IconButton
-                  onClick={() => setDisplayStartYear((y) => y - 1)}
-                  disabled={displayStartYear <= minYear - 1}
-                  aria-label="Année précédente"
+                  onClick={onPrev}
+                  disabled={!canPrev}
+                  aria-label={isPhone ? 'Mois précédent' : '12 mois précédents'}
                   size="large"
                 >
                   <ChevronLeftIcon fontSize="inherit" />
                 </IconButton>
                 <Typography
                   component="div"
-                  sx={{ fontSize: { xs: 30, sm: 40 }, fontWeight: 700, lineHeight: 1, minWidth: { xs: 100, sm: 130 }, textAlign: 'center', letterSpacing: 1 }}
+                  sx={{ fontSize: { xs: 30, sm: 28 }, fontWeight: 700, lineHeight: 1.1, minWidth: { xs: 100, sm: 130 }, textAlign: 'center', letterSpacing: 1 }}
                 >
-                  {year}
+                  {title}
                 </Typography>
                 <IconButton
-                  onClick={() => setDisplayStartYear((y) => y + 1)}
-                  disabled={displayStartYear >= maxYear + 2}
-                  aria-label="Année suivante"
+                  onClick={onNext}
+                  disabled={!canNext}
+                  aria-label={isPhone ? 'Mois suivant' : '12 mois suivants'}
                   size="large"
                 >
                   <ChevronRightIcon fontSize="inherit" />
                 </IconButton>
               </Box>
-              {isPhone && (
-                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1 }}>
-                  <IconButton
-                    onClick={() => stepPhoneMonth(-1)}
-                    disabled={phoneMonth === 0 && displayStartYear <= minYear - 1}
-                    aria-label="Mois précédent"
-                    sx={{ width: 44, height: 44 }}
-                  >
-                    <ChevronLeftIcon />
-                  </IconButton>
-                  <Typography variant="body2" sx={{ fontWeight: 700, textTransform: 'capitalize' }}>
-                    {new Date(year, phoneMonth, 1).toLocaleDateString('fr-FR', { month: 'long' })}
-                  </Typography>
-                  <IconButton
-                    onClick={() => stepPhoneMonth(1)}
-                    disabled={phoneMonth === 11 && displayStartYear >= maxYear + 2}
-                    aria-label="Mois suivant"
-                    sx={{ width: 44, height: 44 }}
-                  >
-                    <ChevronRightIcon />
-                  </IconButton>
-                </Box>
-              )}
               <Grid container spacing={1.5}>
-                {Array.from({ length: 12 }, (_, month) => month)
-                  .filter((month) => !isPhone || month === phoneMonth)
-                  .map((month) => {
+                {months.map(({ year, month }) => {
                   const first = new Date(year, month, 1);
                   const last = new Date(year, month + 1, 0);
                   const startGrid = getMondayStart(first);
@@ -234,7 +210,6 @@ export default function SeasonsCalendarSection({
             </CardContent>
           </Card>
         </Grid>
-      ))}
     </Grid>
   );
 }

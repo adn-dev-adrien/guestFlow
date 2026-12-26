@@ -7,8 +7,8 @@
  *
  * Props:
  *   emails     the server's `emails` block of GET /api/onboarding
- *   value      { phone, senderName, properties: { [id]: { nameArticle, address, access, accessCode, wifiName,
- *              wifiPassword, caution } } } — null / '' while unanswered
+ *   value      { phone, senderName, properties: { [id]: { nameArticle, address, access, accessCode,
+ *              caution } } } — null / '' while unanswered
  *   onChange   (patch) => void — `{ senderName }`, or `{ property: id, patch }`
  *   errors     { [field]: message }
  */
@@ -27,8 +27,7 @@ export default function OnboardingEmailsStep({ emails, value, onChange, errors =
     const draft = { settings: { companyPhone: value.phone, smtpFromName: value.senderName }, arrival: {}, properties: {} };
     for (const [id, p] of Object.entries(value.properties || {})) {
       draft.arrival[id] = {
-        address: p.address, accessFr: p.access, wifiName: p.wifiName,
-        ...(p.wifiPassword ? { wifiPassword: p.wifiPassword } : {}),
+        address: p.address, accessFr: p.access,
         ...(p.accessCode ? { accessCode: p.accessCode } : {}),
       };
       draft.properties[id] = {
@@ -84,10 +83,6 @@ export default function OnboardingEmailsStep({ emails, value, onChange, errors =
             {text('Code de la boîte à clés', p.accessCode, (v) => set({ accessCode: v }), err('accessCode'), {
               type: 'password', autoComplete: 'off', placeholder: property.hasAccessCode ? '••••••' : '',
             })}
-            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, columnGap: 2 }}>
-              {text('Wi-Fi', p.wifiName, (v) => set({ wifiName: v }), err('wifiName'))}
-              {text('Mot de passe Wi-Fi', p.wifiPassword, (v) => set({ wifiPassword: v }), err('wifiPassword'), { type: 'password', placeholder: property.hasWifiPassword ? '••••••' : '' })}
-            </Box>
             {text('Caution (€)', p.caution, (v) => set({ caution: v }), err('caution'), {
               type: 'number', helperText: err('caution') || 'Vide : aucune caution annoncée.', slotProps: { htmlInput: { min: 0, step: 50 } },
             })}

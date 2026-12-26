@@ -129,6 +129,12 @@ test('a failed plugin says so and has no switch; the menu stays', () => {
   expect(screen.getByRole('button', { name: /Plus d’actions/ })).toBeInTheDocument();
 });
 
+test('settings-12: a failed plugin shows the reason it gave under the sentence', () => {
+  draw(plugin({ state: 'failed', badge: { tone: 'error', label: 'Erreur' }, failureReason: 'Clé de chiffrement absente.' }));
+  expect(screen.getByText('Échec du démarrage.')).toBeInTheDocument();
+  expect(screen.getByText('Clé de chiffrement absente.')).toBeInTheDocument();
+});
+
 test('outside the plan: off, no switch to turn on, the hint is written', () => {
   draw(plugin({ outOfPlan: true, state: 'inactive', planHint: 'Forfait Premium requis.' }));
   expect(sw()).toBeDisabled();
