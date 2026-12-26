@@ -1,0 +1,1 @@
+- Paramètres summary counts the options the Options tab lists; the settings search finds « acompte » on Établissement; the start assistant's address is multiline; Plateformes says the general « Aucun acompte » once; E-mails history fits at 1280.

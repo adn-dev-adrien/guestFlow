@@ -512,7 +512,7 @@ including the ones added later.
     `.github/workflows/plugin-removal.yml` is deleted with its `alert` job; issue « Plugin removal matrix failing » is
     closed with a link to this rule. `node scripts/plugin-removal.mjs all [--jobs N]` (`npm run removal:all`) runs, on
     copies of the tree under `TMPDIR`: the bare pass, one cell per plugin (rule 13's list) and the two sweep shards
-    (rule 15), `N` at a time (default 3), each on its own ports (rule 20 flags, allotted by the runner). It prints one
+    (rule 15), `N` at a time (default 3; *amended 2026-12-26:* the two sweep shards start at once outside that cap, one Playwright worker each waiting on restarts, so they no longer hold two of the three slots for 13 minutes), each on its own ports (rule 20 flags, allotted by the runner). It prints one
     line per job (`pass`/`FAIL`, seconds, failing tests or E2E titles), writes the logs to one folder it names, and exits
     1 on any red. A job still running after 45 minutes is killed and reported red (`JOB_TIMEOUT_MS`), so a step that never
     returns cannot hold the release; each job runs in its own process group, and at the cap the group is killed with

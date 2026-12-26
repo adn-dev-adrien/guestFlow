@@ -96,7 +96,7 @@ export default function SelfProfileSection({
               Mes informations
             </Typography>
             <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-              Prénom, nom, société et notes. L’email sert à la connexion.
+              Prénom, nom, société et notes. L’e-mail sert à la connexion.
             </Typography>
           </Box>
 

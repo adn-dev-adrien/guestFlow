@@ -242,7 +242,7 @@ export default function ResourcePlanningPage() {
         </IconButton>
       </Box>
       {weekBookingCount > 0 && (
-        <Chip label={`${weekBookingCount} réservation${weekBookingCount > 1 ? 's' : ''}`} size="small" color="primary" variant="outlined" />
+        <Chip label={`${weekBookingCount} séance${weekBookingCount > 1 ? 's' : ''}`} size="small" color="primary" variant="outlined" />
       )}
     </Box>
   );
@@ -263,12 +263,12 @@ export default function ResourcePlanningPage() {
               startIcon={<AddIcon />}
               onClick={openNewBooking}
             >
-              Nouvelle réservation
+              Nouvelle séance
             </Button>
           ),
         } : {
           icon: <AddIcon />,
-          tooltip: 'Nouvelle réservation',
+          tooltip: 'Nouvelle séance',
           onClick: openNewBooking,
           color: 'primary',
         }] : []}

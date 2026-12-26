@@ -439,7 +439,8 @@
         }, label));
       }
       var on = calChips.querySelector('.gf-on');
-      if (on && on.scrollIntoView && calChips.scrollWidth > calChips.clientWidth) on.scrollIntoView({ inline: 'center', block: 'nearest' });
+      // The strip scrolls itself: an element scroll call would also scroll the closed drawer's overflow:hidden body (wp-booking-widget-redesign rule 34).
+      if (on && calChips.scrollWidth > calChips.clientWidth) calChips.scrollLeft = on.offsetLeft - (calChips.clientWidth - on.offsetWidth) / 2;
     }
     // « Voir » rebuilds the grid under the button that held the focus: the focus moves to the day
     // the box announced, so a keyboard or screen-reader user lands where the eye does.

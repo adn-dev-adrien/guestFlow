@@ -1,6 +1,9 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
+// The fixture's « today » is pinned (server-test-isolation rule 25): the premises below hold on one calendar, whatever the real month.
+test.mock.timers.enable({ apis: ['Date'], now: new Date('2026-06-15T12:00:00') });
+
 // specs/accounting/platform-monthly-nights-and-revenue.md rules 16, 16b, 18, 19 — the ranking grouped by exercise with shares that
 // make 100 and their change in points, the year view, and what a table cell and its detail carry.
 const {

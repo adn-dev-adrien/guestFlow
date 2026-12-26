@@ -25,10 +25,9 @@ import DayStrip from './DayStrip';
  */
 
 const TEXT = {
-  title: 'Bain nordique',
+  title: 'Séances',
   planned: 'Séance prévue',
   change: 'Changer',
-  notPlanned: 'Bain nordique non planifié.',
   included: 'Inclus dans le séjour.',
   plan: 'Planifier',
   later: 'Plus tard',
@@ -246,7 +245,7 @@ export default function SasBathPage({ reservationId, data, onRefresh }) {
 
   return (
     <Stack spacing={2}>
-      <Typography variant="h6" component="h3">{TEXT.title}</Typography>
+      <Typography variant="h6" component="h3">{resources.length === 1 ? resources[0].name : TEXT.title}</Typography>
       {saved && !editing && <Alert severity="success" onClose={() => setSaved(false)}>{TEXT.saved}</Alert>}
       {resources.map((resource) => {
         const open = editing && editing.resourceId === resource.resourceId ? editing : null;
@@ -278,7 +277,7 @@ export default function SasBathPage({ reservationId, data, onRefresh }) {
                   ? <Button color="inherit" size="small" sx={{ minHeight: 44 }} onClick={() => { setSaved(false); setEditing({ resourceId: resource.resourceId, session: null }); }}>{TEXT.plan}</Button>
                   : null}
               >
-                {postponed[resource.resourceId] ? TEXT.postponed : (<><b>{TEXT.notPlanned}</b> {TEXT.included}</>)}
+                {postponed[resource.resourceId] ? TEXT.postponed : (<><b>{`${resource.name} : aucune séance planifiée.`}</b> {TEXT.included}</>)}
               </Alert>
             ))}
             {planning && toPlace && !postponed[resource.resourceId] && !(open && !open.session) && (

@@ -106,7 +106,7 @@ export function buildPlan({ base, changed, metaTests, pluginTests = [], e2e = tr
   plan.push({ name: 'burn-in of the added test files (rule 18)', cmd: `node scripts/test-runner/burn-in.mjs --base ${base}` });
   const specs = e2eSpecsOf(changed);
   if (specs.length) {
-    plan.push({ name: `E2E specs the branch touches (${specs.length})`, cmd: `node e2e/wipe-db.js && npx playwright test ${specs.join(' ')}`, e2e: true, skip: !e2e });
+    plan.push({ name: `E2E specs the branch touches (${specs.length})`, cmd: `node e2e/wipe-db.js && npx playwright test --no-deps ${specs.join(' ')}`, e2e: true, skip: !e2e });
   }
   return plan;
 }

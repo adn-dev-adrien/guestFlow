@@ -1,7 +1,7 @@
 /**
  * ResourceDepartureDialog — the departure SAS of an outside session (specs/resources/outside-booking-fiche-page.md rules 39-40): the stay's departure wizard, in its blue « Départ » header,
  * built from the same shared SAS components (SasWizardShell, SasStepBody, SasToggleList, SasAnswerButtons, SasQtyRow, SasSettlementButtons, SasRecapFrame). Steps, in order:
- * Départ (intro) → Pendant la séance (the resource's « Options proposées » + « Autre article », into the end-of-session complement) → Serviettes / peignoirs (« tous rendus ? » Oui / Non)
+ * Départ (intro) → Pendant la séance (the resource's « Options proposées » + « Autre article », into the end-of-session complement) → Éléments remis (« tous rendus ? » Oui / Non)
  * → Éléments manquants (only on « Non ») → Récapitulatif fin de séance (a session or an arrival complement still owed is recalled, the end lines, what is collected, the settlement, « Valider et terminer »).
  *
  * Every figure is the server's (`GET/POST …/departure`, `…/departure/quote`): nothing is priced, summed or rounded here. Props: open, bookingId, onClose, onDone, onOpenFiche.
@@ -34,7 +34,7 @@ const TEXTS = Object.freeze({
   proposed: 'Options proposées',
   otherArticles: 'Articles ajoutés',
   addsHint: 'Ajouté au complément de fin de séance.',
-  missingAsk: 'Les serviettes et les peignoirs sont-ils tous rendus ?',
+  missingAsk: 'Tous les éléments remis sont-ils rendus ?',
   missingTitle: 'Éléments manquants',
   missingNone: 'Aucun tarif : à saisir dans la Blanchisserie.',
   missingTotal: 'Total manquant',
@@ -69,7 +69,7 @@ const MAX_COUNT = 999;
 const STEP_META = {
   intro: { title: 'Départ', Icon: FlightTakeoffIcon },
   adds: { title: 'Pendant la séance', Icon: LocalOfferIcon },
-  missingAsk: { title: 'Serviettes / peignoirs', Icon: DryCleaningIcon },
+  missingAsk: { title: 'Éléments remis', Icon: DryCleaningIcon },
   missingList: { title: 'Éléments manquants', Icon: DryCleaningIcon },
   recap: { title: 'Récapitulatif', Icon: FactCheckIcon },
 };

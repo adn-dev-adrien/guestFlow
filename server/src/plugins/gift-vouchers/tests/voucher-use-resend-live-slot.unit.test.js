@@ -59,7 +59,7 @@ const issueFor = (request) => {
 const confirm = (voucher, over = {}) => api.useService.confirm({
   code: voucher.code, start: `${day(3)}T10:00`, email: 'lea@example.test', phone: '06 12 34 56 78', termsVersionId: 9, visitor: { ip: '10.0.0.9' }, ...over,
 });
-const failures = () => told.filter((notice) => notice.title === 'Mail non envoyé');
+const failures = () => told.filter((notice) => notice.title === 'E-mail non envoyé');
 const settle = () => new Promise((resolve) => { setImmediate(resolve); });
 const reset = () => {
   shop.sent.length = 0; raw.length = 0; told.length = 0; behaviour.fail = null; behaviour.disabled = false; behaviour.template = null;

@@ -135,8 +135,8 @@ month's sales credited later. With that statement, the accountant no longer has 
       - otherwise `null`, and always `null` for an on-site card payment. The Qonto terminal's payment id
         (`PGMJ…`) is exposed by no Qonto API: it is only in the credit's PDF receipt, which the zip already holds
         (decision 2026-12-10).
-    - `invoice`: `{ number, date }` of the sale's live Qonto invoice, else `null`. GuestFlow issues no stay invoices, so it
-      is always `null` for a stay.
+    - `invoice`: `{ number, date }` of the sale's live Qonto invoice, else `null`. For a stay, the live invoice of the payment's ledger row
+      (`stay-invoices` rule 18), found whatever the receipt's key: `checkoutComplement` reads the `complement` row, `group` the acompte/solde, `settlement-<id>[-card|-cheque]` the row it paid, `basket-<id>` the rows its basket carried; `date` is the day the invoice was issued (the invoice's own date, the payment day when the row has none), `null` without one.
       - A session sold on the website keeps its invoice on its booking, not on its sale document
         (`journal-on-bank-credit-day.md` rule 10): the document's own invoice, else the booking's.
       - `date` is the date printed on the invoice: GuestFlow issues it on the sale's last payment day, the Paris day of
@@ -199,6 +199,11 @@ month's sales credited later. With that statement, the accountant no longer has 
     list the tool compares with its own reading of Qonto.
 28. **Exact shape.** The response has exactly the keys of `contrat-v1.json`, in the same nesting. No key is added
     and none removed. The tool refuses any other `version`.
+29. **A gift voucher's credit is explained** _(loop dec3, accounting-export-2 and -8, 2026-12-25)_. A line `sale:giftVoucher:<id>:<day>[:link-<id>]`
+    is an allocation of kind `standalone_sale` read through the plugin's own sale of that day (`standaloneSales`, the sale whose `creditKey` is `giftVoucher:<orderId>`): the buyer as `client`,
+    « Bon cadeau BC-… » as `object`, its live invoice, and the journal breakdown when the voucher has one VAT rate (several rates: empty
+    breakdown). The plugin off, no sale found: the allocation stays unexplained. Tests:
+    `server/src/tests/accounting-receipts-connector.voucher.unit.test.js`, `…stay-invoice.unit.test.js`.
 
 **Edge cases:**
 - No reconciliation account chosen, or Qonto never read → `200` with `credits: []`, `knownTransactionIds: []`,

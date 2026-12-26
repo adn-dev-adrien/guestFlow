@@ -1151,6 +1151,7 @@ duplicate set aside none.
 
 ## 9. Open questions
 
+- Q (2026-12-26, loop dec3 verifier, tourist-tax-1): once the arrival complement is **collected**, a later cut refunded as trop-perçu then raised back is not asked again (`remainingDue` stays 0 while the stay holds less than its price; rule 36's reading nets the refund only while the complement is open). Three operator steps on one stay, not seen in production; known limit until the owner decides whether to reopen a due there.
 - **Resolved 2026-08-10** — where does the « encaissé » figure behind the dialog's over-refund caption
   come from? `financeModel.comptaCollected` was moved to `utils/reservationSettlement.js` and reused
   as-is, rather than re-deriving the number in the refunds controller: one authority, no drift.

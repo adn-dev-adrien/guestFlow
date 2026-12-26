@@ -56,7 +56,7 @@ function VoucherCards({ items, selectedId, onSelect }) {
                 <Typography variant="body1" fontWeight={600}>{v.number}</Typography>
                 <StateBadge state={v.state} />
               </Stack>
-              <Typography variant="body2" sx={{ overflowWrap: 'anywhere' }}>{[v.campaignName, v.contentsText].filter(Boolean).join(' · ')}</Typography>
+              <Typography variant="body2" sx={{ overflowWrap: 'anywhere' }}>{v.contentsText || v.campaignName}</Typography>
               <Typography variant="body2" color="text.secondary" sx={{ overflowWrap: 'anywhere' }}>
                 {[v.senderName, v.recipientLabel].filter(Boolean).join(' → ') || v.buyerEmail || '—'}
               </Typography>
@@ -73,6 +73,9 @@ function VoucherCards({ items, selectedId, onSelect }) {
   );
 }
 
+// The issue date is the first column to go when the table is narrow: the table starts at `lg` and must not scroll sideways there.
+const ISSUED_FROM_XL = { display: { xs: 'none', xl: 'table-cell' } };
+
 // `compact`: with the side panel open the table keeps the columns that identify a voucher.
 function VoucherTable({
   items, selectedId, onSelect, compact,
@@ -83,11 +86,9 @@ function VoucherTable({
         <TableHead>
           <TableRow>
             <TableCell>{C.number}</TableCell>
-            {!compact && <TableCell>{C.campaign}</TableCell>}
             {!compact && <TableCell>{C.contents}</TableCell>}
-            {!compact && <TableCell>{C.from}</TableCell>}
-            {!compact && <TableCell>{C.to}</TableCell>}
-            {!compact && <TableCell>{C.issued}</TableCell>}
+            {!compact && <TableCell>{C.parties}</TableCell>}
+            {!compact && <TableCell sx={ISSUED_FROM_XL}>{C.issued}</TableCell>}
             <TableCell>{C.state}</TableCell>
             <TableCell align="right">{C.balance}</TableCell>
             <TableCell sx={{ whiteSpace: 'nowrap' }}>{C.expiry}</TableCell>
@@ -101,11 +102,9 @@ function VoucherTable({
               sx={{ cursor: 'pointer', '& td': { py: 1.25 } }}
             >
               <TableCell sx={{ fontWeight: 600, whiteSpace: 'nowrap' }}>{v.number}</TableCell>
-              {!compact && <TableCell>{v.campaignName || '—'}</TableCell>}
-              {!compact && <TableCell>{v.contentsText}</TableCell>}
-              {!compact && <TableCell>{v.senderName || '—'}</TableCell>}
-              {!compact && <TableCell>{v.recipientLabel || '—'}</TableCell>}
-              {!compact && <TableCell>{formatDay(v.issuedAt)}</TableCell>}
+              {!compact && <TableCell>{v.contentsText || v.campaignName}</TableCell>}
+              {!compact && <TableCell>{[v.senderName, v.recipientLabel].filter(Boolean).join(' → ') || '—'}</TableCell>}
+              {!compact && <TableCell sx={ISSUED_FROM_XL}>{formatDay(v.issuedAt)}</TableCell>}
               <TableCell><StateBadge state={v.state} /></TableCell>
               <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>{`${formatCents(v.balanceCents)} / ${formatCents(v.amountCents)}`}</TableCell>
               <TableCell>{formatDay(v.expiresOn)}</TableCell>
@@ -122,7 +121,6 @@ export default function GiftVouchersPage() {
   const theme = useTheme();
   const isDesktop = useMediaQuery(theme.breakpoints.up('lg'));
   const isMobile = useMediaQuery(theme.breakpoints.down('md'));
-  const wide = useMediaQuery(theme.breakpoints.up('md'));
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   // `?from=` (a client sheet opening a voucher) is the page behind: kept when `?bon=` is dropped, and the back button of the bar.
@@ -193,7 +191,7 @@ export default function GiftVouchersPage() {
         actionLabel={filtered ? undefined : TEXTS.newVoucher} onAction={newVoucher}
       />
     );
-  } else body = wide ? <VoucherTable items={items} selectedId={selectedId} onSelect={select} compact={isDesktop && selectedId !== null} /> : <VoucherCards items={items} selectedId={selectedId} onSelect={select} />;
+  } else body = isDesktop ? <VoucherTable items={items} selectedId={selectedId} onSelect={select} compact={isDesktop && selectedId !== null} /> : <VoucherCards items={items} selectedId={selectedId} onSelect={select} />;
 
   let panel = null;
   if (selectedId !== null) {

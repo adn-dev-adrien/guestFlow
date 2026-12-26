@@ -61,7 +61,7 @@ test('on a computer, a click on a sentence focuses its field', async () => {
 
 test('on a phone, a tap opens the sentence in a sheet over the email', async () => {
   renderAt(EmailTextsSettingsPage);
-  fireEvent.click(await screen.findByRole('button', { name: 'Voir l’email' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Voir l’e-mail' }));
   fireEvent.click(await screen.findByRole('button', { name: 'Modifier : Café offert.' }, SLOW));
   const sheet = await screen.findByRole('presentation');
   expect(within(sheet).getByDisplayValue('Café offert.')).toHaveFocus();

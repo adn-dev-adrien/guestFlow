@@ -37,8 +37,8 @@ grouped by theme. Installing a plugin opens that place.
 ### The page
 
 1. **One page.** `/parametres/plugins` lists the installed plugins; `/parametres/plugins/<pluginId>` is the
-   page of one plugin. From 900 px the list (left, 300 px) and the plugin page (right) are side by side and the
-   first plugin of the list is open when the URL names none. Below 900 px the list is one screen and the plugin
+   page of one plugin. From 1200 px (`lg`) the list (left, 300 px) and the plugin page (right) are side by side and the
+   first plugin of the list is open when the URL names none. Below 1200 px the list is one screen and the plugin
    page another, with a back arrow to the list.
 2. **The « Intégrations » page is gone.** Its menu entry is removed. `/settings/integrations`, with
    `?tab=<pluginId>`, `#plugin-<pluginId>` or the Google return `?google=…`, redirects to the matching plugin
@@ -161,7 +161,7 @@ None. `group` is a manifest field.
 
 Follows `DESIGN.md`. Summary and interactive mock-up: `docs/specs/2026-12-19-plugins-list-detail.html`.
 
-- **Desktop (≥ 900 px):** list 300 px, plugin page beside it, the list scrolls on its own under the action bar.
+- **Desktop (≥ 1200 px):** list 300 px, plugin page beside it, the list scrolls on its own under the action bar.
 - **Phone:** the list fills the screen; a line opens the plugin page with a back arrow in the action bar. No
   horizontal scroll. Every line and control is at least 44 px high.
 - **Motion:** the plugin page fades in over 160 ms, none with `prefers-reduced-motion`.
@@ -184,7 +184,7 @@ Follows `DESIGN.md`. Summary and interactive mock-up: `docs/specs/2026-12-19-plu
   - `client/src/plugins/sdk/__tests__/PropertyIdentifierInput.test.jsx`, `client/src/plugins/booking-intake/__tests__/PropertyIdentifierField.test.jsx`, `client/src/components/property/__tests__/PropertyPlatformsTab.identifiers.test.jsx` (the property sheet block, absent without a contributing plugin);
   - roles, settings menu, App route and settings-home search tests updated.
 - **E2E:** `e2e/specs/plugins/plugins-page.spec.js` (list, switch, uninstall and install back onto the plugin page, redirects, phone) and `e2e/specs/plugins/booking-intake.spec.js` (a Booking number set in the property sheet, read on the plugin page); `e2e/bare/bare-install.spec.js`, `e2e/specs/plugins/neat.spec.js`, `e2e/specs/auth/sidebar-navigation.spec.js`, `e2e/specs/mobile/top-bar-action.spec.js` adapted.
-- **Manual:** Chromium and WebKit at 1280, 900 and 390 px on a copy of real data.
+- **Manual:** Chromium and WebKit at 1280, 1100, 900 and 390 px on a copy of real data (amended 2026-12-25, loop dec3 platforms-2: with the side menu and the 300 px list, a plugin page between 900 and 1100 px was 224 px wide; `SummaryItem` stacks its label over its value under 400 px of its own width).
 
 ### Implementation notes (2026-12-19)
 

@@ -29,6 +29,8 @@ const FIXED = Object.freeze({
   full_request: 'à la demande',
   complement_request: 'à la demande',
   installment_request: 'à chaque échéance, à la demande',
+  installment_upcoming: '7 jours avant chaque échéance',
+  installment_overdue: '3 jours après une échéance impayée',
   dates_unavailable_notice: 'quand les dates sont prises',
   balance_received: 'quand le solde est payé en ligne',
   site_quote: '15 minutes après une demande du site, ou depuis la fiche d\'un devis',

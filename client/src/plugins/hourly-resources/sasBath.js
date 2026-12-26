@@ -8,5 +8,5 @@ export const isShown = (data) => resourcesOf(data).length > 0;
 
 /** The hours left to place: the recap says so, the step being passable. */
 export function recapNotes(value, data) {
-  return resourcesOf(data).filter((r) => Number(r.hoursRemaining) > 0).map((r) => `${r.name} non planifié.`);
+  return resourcesOf(data).filter((r) => Number(r.hoursRemaining) > 0).map((r) => `${r.name} : aucune séance planifiée.`);
 }

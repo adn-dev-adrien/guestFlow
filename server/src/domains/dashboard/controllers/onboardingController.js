@@ -219,6 +219,7 @@ function buildController({
     for (const key of ['phone', 'senderName']) {
       if (!isOptionalText(b[key])) errors[key] = 'Texte attendu.';
     }
+    if (!errors.phone && b.phone != null && validation.validateCompanyPhone(b.phone, settingsModel.read().companyPhone)) errors.phone = 'Un numéro de téléphone est attendu';
     const known = new Set(propertyModel.listIds(database));
     list.forEach((p, i) => {
       if (!p || !known.has(positiveId(p.id))) errors[`properties.${i}`] = 'Logement inconnu';
@@ -316,6 +317,7 @@ function buildController({
     if (!company.name) errors.name = 'Nom obligatoire';
     if (!company.email) errors.email = 'E-mail obligatoire';
     else if (validation.validateEmail(company.email)) errors.email = 'E-mail invalide';
+    if (validation.validateCompanyPhone(company.phone, settingsModel.read().companyPhone)) errors.phone = 'Un numéro de téléphone est attendu';
     if (company.siret && validation.validateSiret(company.siret)) errors.siret = '14 chiffres';
     if (Object.keys(errors).length) return res.status(422).json({ errors });
     // Rule 59 — turning the company email into the login is a change of login email: same proof as on

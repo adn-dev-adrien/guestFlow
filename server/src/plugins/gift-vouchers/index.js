@@ -385,7 +385,7 @@ function register(ctx) {
   ctx.paymentBasket({
     source: USE_SOURCE,
     paid: (event) => api().useService.paid(event),
-    labels: { refundOne: 'Séance de bain à rembourser', refundMany: 'Séances de bain à rembourser' },
+    labels: { refundOne: 'Séance à rembourser', refundMany: 'Séances à rembourser' },
   });
   // Rules 43-44 — each voucher sold is a sale of the books, HT + VAT at its frozen rate.
   ctx.standaloneSales((window) => (tableHasRows(ctx.db) ? api().salesBetween(window) : []));

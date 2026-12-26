@@ -143,7 +143,7 @@ export default function EmailTemplatesPage() {
   const handleAcknowledge = async (row) => {
     const ok = await confirm({
       title: 'Ignorer cet e-mail',
-      message: `Marquer comme géré l'email "${row.templateName}" pour ${row.clientFullName || 'ce client'} ? Il n'apparaîtra plus dans les e-mails à envoyer.`,
+      message: `Marquer comme géré l'e-mail "${row.templateName}" pour ${row.clientFullName || 'ce client'} ? Il n'apparaîtra plus dans les e-mails à envoyer.`,
       confirmLabel: 'Ignorer',
       confirmColor: 'warning',
     });
@@ -152,14 +152,14 @@ export default function EmailTemplatesPage() {
       await emailsApi.acknowledgePendingEmail({ templateId: row.templateId, reservationId: row.reservationId, occurrenceKey: row.occurrenceKey });
       await reloadPending();
     } catch (e) {
-      await alert({ title: 'Erreur', message: e?.message || 'Impossible d\'acquitter l\'email.' });
+      await alert({ title: 'Erreur', message: e?.message || 'Impossible d\'acquitter l\'e-mail.' });
     }
   };
 
   const handleMarkSent = async (row) => {
     const ok = await confirm({
       title: 'Marquer comme envoyé',
-      message: `Confirmer que l'email "${row.templateName}" a bien été envoyé à ${row.clientFullName || 'ce client'} (par un autre canal, hors GuestFlow) ? Il sera enregistré comme envoyé et quittera la liste.`,
+      message: `Confirmer que l'e-mail "${row.templateName}" a bien été envoyé à ${row.clientFullName || 'ce client'} (par un autre canal, hors GuestFlow) ? Il sera enregistré comme envoyé et quittera la liste.`,
       confirmLabel: 'Marquer comme envoyé',
       confirmColor: 'success',
     });
@@ -168,7 +168,7 @@ export default function EmailTemplatesPage() {
       await emailsApi.markEmailSent({ templateId: row.templateId, reservationId: row.reservationId, occurrenceKey: row.occurrenceKey });
       await reloadPending();
     } catch (e) {
-      await alert({ title: 'Erreur', message: e?.message || 'Impossible de marquer l\'email comme envoyé.' });
+      await alert({ title: 'Erreur', message: e?.message || 'Impossible de marquer l\'e-mail comme envoyé.' });
     }
   };
 
@@ -205,7 +205,7 @@ export default function EmailTemplatesPage() {
   // The owner's rule: no guest email leaves without validation unless it is said, once, explicitly.
   const confirmAuto = (when) => confirm({
     title: 'Envoi automatique',
-    message: fixedMoment(when) ? `Cet email partira sans validation. ${fixedMoment(when)}.` : 'Cet email partira sans validation, à sa date.',
+    message: fixedMoment(when) ? `Cet e-mail partira sans validation. ${fixedMoment(when)}.` : 'Cet e-mail partira sans validation, à sa date.',
     confirmLabel: 'Envoyer automatiquement',
     confirmColor: 'warning',
   });
@@ -236,7 +236,7 @@ export default function EmailTemplatesPage() {
           <Stack direction="row" spacing={1} useFlexGap sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
             <Typography sx={{ fontWeight: 600, overflowWrap: 'anywhere' }}>{row.displayName}</Typography>
             {!row.shipped && <Chip label="personnalisé" size="small" variant="outlined" />}
-            {row.sendMode === 'auto' && !row.sendModeLocked && <StatusBadge status="success" label="Auto" />}
+            {row.sendMode === 'auto' && !row.sendModeLocked && <StatusBadge status="info" label="Automatique" />}
             {/* A fixed mode is named (payment-link-lifecycle rule 45; texts-made-simple rule 43 amendment, loop R2). */}
             {row.sendModeLocked && <StatusBadge status="info" label={row.sendModeLabel} />}
             {/* specs/emails/email-language-fr-en.md rule 9 — never sent to an English-speaking guest. */}
@@ -278,7 +278,7 @@ export default function EmailTemplatesPage() {
       />
 
       {loadError && (
-        <ErrorAlert message="Impossible de charger les modèles d'emails." onRetry={reload} sx={{ mt: 2, mb: 1 }} />
+        <ErrorAlert message="Impossible de charger les modèles d'e-mails." onRetry={reload} sx={{ mt: 2, mb: 1 }} />
       )}
 
 
@@ -303,13 +303,13 @@ export default function EmailTemplatesPage() {
 
       <Card>
         <Box sx={{ p: 2, display: 'flex', justifyContent: 'space-between', alignItems: { xs: 'stretch', sm: 'center' }, flexDirection: { xs: 'column', sm: 'row' }, gap: 1.5 }}>
-          <Typography variant="sectionHeader">Modèles d'emails</Typography>
+          <Typography variant="sectionHeader">Modèles d'e-mails</Typography>
         </Box>
         {loading ? (
           <Box sx={{ px: 2, pb: 2 }}><LoadingState variant="skeleton" rows={4} /></Box>
         ) : (
           <Box sx={{ pb: 1 }}>
-            {groups.length === 0 && <Typography color="text.secondary" sx={{ px: 2, pb: 2 }}>Aucun modèle d'email</Typography>}
+            {groups.length === 0 && <Typography color="text.secondary" sx={{ px: 2, pb: 2 }}>Aucun modèle d'e-mail</Typography>}
             {groups.map((g) => (
               <Box key={g.id} component="section" aria-label={g.label}>
                 <Typography variant="overline" color="text.secondary" sx={{ display: 'block', px: 2, pt: 1.5 }}>{g.label}</Typography>

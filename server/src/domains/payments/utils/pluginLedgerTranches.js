@@ -46,14 +46,14 @@ function decorateLedger(ledger, reservationId, logger = console) {
   };
 }
 
-/** Rule 16-18 of stay-invoices — `{ [ledgerKey]: invoiceNumber }` of the stay's live invoices (issued, not cancelled), asked of the live plugins' `ctx.ledgerInvoices`; `{}` when none answers. */
-function ledgerInvoiceNumbers(reservationId, logger = console) {
+/** Rule 16-18 of stay-invoices — `{ [ledgerKey]: invoiceNumber }` of the stay's live invoices (issued, not cancelled), asked of the live plugins' `ctx.ledgerInvoices`; `{}` when none answers. `field: 'days'` gives the Paris day each was issued on instead. */
+function ledgerInvoiceNumbers(reservationId, logger = console, field = 'numbers') {
   const numbers = {};
   if (!reservationId) return numbers;
   registry.all().forEach((record) => {
     if (!record.ledgerInvoices || !registry.isLive(record.id)) return;
     try {
-      Object.assign(numbers, (record.ledgerInvoices({ reservationId: Number(reservationId) }) || {}).numbers || {});
+      Object.assign(numbers, (record.ledgerInvoices({ reservationId: Number(reservationId) }) || {})[field] || {});
     } catch (err) {
       logger.error(`[plugin:${record.id}] ledger invoice numbers failed: ${err.message}`);
     }
@@ -61,4 +61,6 @@ function ledgerInvoiceNumbers(reservationId, logger = console) {
   return numbers;
 }
 
-module.exports = { decorateLedger, ledgerInvoiceNumbers };
+const ledgerInvoiceDays = (reservationId, logger) => ledgerInvoiceNumbers(reservationId, logger, 'days');
+
+module.exports = { decorateLedger, ledgerInvoiceNumbers, ledgerInvoiceDays };

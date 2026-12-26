@@ -118,6 +118,8 @@ function localize(data, lang, names = null) {
         if (optionId !== null) return [key, names ? names.optionTitle(optionId, value) : value];
         return [key, value.replace(BAND_SUFFIX, (all, dot, band) => `${dot}${BAND_EN[band]}`)];
       }
+      // Rule 41 reading — an add-on heading (`addOns[].category`, `addOnGroups[].category`) says the catalogue's English like the lodging's option groups; grouping already ran on the French text.
+      if (names && key === 'category' && typeof value === 'string') return [key, names.category(value)];
       if (names && key === 'name' && isResource) return [key, names.resourceName(node.id, value)];
       if (names && key === 'resourceName' && typeof value === 'string' && Number.isInteger(node.resourceId)) return [key, names.resourceName(node.resourceId, value)];
       return [key, walk(value)];

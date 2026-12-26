@@ -204,7 +204,7 @@ function EmailManualSendForm({
 
   return (
     <Dialog open={open} onClose={sending ? undefined : onClose} maxWidth="md" fullWidth fullScreen={fullScreen}>
-      <DialogTitle>Aperçu de l'email</DialogTitle>
+      <DialogTitle>Aperçu de l'e-mail</DialogTitle>
       <DialogContent dividers>
         <Stack spacing={2}>
           <Box
@@ -231,7 +231,7 @@ function EmailManualSendForm({
                 </Box>
               ) : (
                 <TextField
-                  label="Adresse email du client"
+                  label="Adresse e-mail du client"
                   value={manualEmail}
                   onChange={(e) => setManualEmail(e.target.value)}
                   type="email"

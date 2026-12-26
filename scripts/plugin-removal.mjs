@@ -534,15 +534,19 @@ async function all() {
     console.log(`\nremoval:all interrupted (${signal}): ${running.size} running job(s) killed, their copies removed.`);
     process.exit(SIGNAL_CODES[signal]);
   }));
-  const worker = async () => {
-    for (let planned = queue.shift(); planned; planned = queue.shift()) {
-      const job = await claimPorts(planned, taken);
-      const r = await runJob(job, { folder, script: fileURLToPath(import.meta.url), running });
-      done.push(r);
-      console.log(`${r.ok ? 'pass' : 'FAIL'}  ${r.job.name}  ${r.seconds}s${r.failing.length ? `  ${r.failing.join('  /  ')}` : ''}`);
-    }
+  const runOne = async (planned) => {
+    const job = await claimPorts(planned, taken);
+    const r = await runJob(job, { folder, script: fileURLToPath(import.meta.url), running });
+    done.push(r);
+    console.log(`${r.ok ? 'pass' : 'FAIL'}  ${r.job.name}  ${r.seconds}s${r.failing.length ? `  ${r.failing.join('  /  ')}` : ''}`);
   };
-  await Promise.all(Array.from({ length: concurrency }, worker));
+  const worker = async () => {
+    for (let planned = queue.shift(); planned; planned = queue.shift()) await runOne(planned);
+  };
+  // A sweep is one Playwright worker waiting on server restarts for 13 min: it starts at once, outside the `--jobs` cap, instead of holding a slot (rule 36).
+  const sweeps = queue.filter((j) => j.args[0] === 'sweep');
+  sweeps.forEach((j) => queue.splice(queue.indexOf(j), 1));
+  await Promise.all([...sweeps.map(runOne), ...Array.from({ length: concurrency }, worker)]);
   const red = done.filter((r) => !r.ok);
   const minutes = Math.round((Date.now() - started) / 6000) / 10;
   console.log(`\nremoval:all ${red.length ? `RED — ${red.length} of ${done.length} jobs failed` : `green — ${done.length} jobs`} in ${minutes} min`);

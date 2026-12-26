@@ -219,8 +219,10 @@ function createStayInvoicing({
         if (!invoiceable(stay)) return;
         const all = allPaymentsOf(id);
         const due = invoicedFrom(all);
+        // A payment still paid but kept out of the books (« caisse interne ») never cancels the invoice already issued on it (a pending or failed row has none to protect): only an undone payment does.
+        const internal = new Set(payments().paidPaymentsOf(id, db, { includeInternal: true }).filter((p) => p.internalOnly).flatMap((p) => p.ledgerKeys));
         for (const row of model.activeFor(id)) {
-          if (!due.some((p) => p.ledgerKey === row.ledgerKey)) await cancelRow(row); // eslint-disable-line no-await-in-loop
+          if (!due.some((p) => p.ledgerKey === row.ledgerKey) && !(row.state === 'issued' && internal.has(row.ledgerKey))) await cancelRow(row); // eslint-disable-line no-await-in-loop
         }
         for (const payment of due) {
           let known = model.activeOf(id, payment.ledgerKey);
@@ -337,17 +339,21 @@ function createStayInvoicing({
   function ledgerRows({ reservationId }) {
     // Rule 16 — the exports read every live invoice, a stay cancelled since included: its kept payments stay in the journal.
     const numbers = {};
+    const days = {};
     model.activeFor(reservationId).filter((r) => r.state === 'issued' && r.number).forEach((r) => {
       const keys = (() => { try { return JSON.parse(r.ledgerKeys || 'null'); } catch { return null; } })();
-      (Array.isArray(keys) && keys.length ? keys : [r.ledgerKey]).forEach((key) => { numbers[key] = r.number; });
+      (Array.isArray(keys) && keys.length ? keys : [r.ledgerKey]).forEach((key) => {
+        numbers[key] = r.number;
+        if (r.issuedAt) days[key] = parisDay(new Date(r.issuedAt));
+      });
     });
     const stay = stayRow(reservationId);
-    if (!invoiceable(stay)) return { rows: {}, numbers };
+    if (!invoiceable(stay)) return { rows: {}, numbers, days };
     const rows = {};
     for (const payment of invoicedFrom(allPaymentsOf(reservationId))) {
       rows[payment.ledgerKey] = view(model.activeOf(reservationId, payment.ledgerKey), { ...payment, reservationId: Number(reservationId) });
     }
-    return { rows, numbers };
+    return { rows, numbers, days };
   }
 
   /** « Réessayer » / « Créer la facture » (rule 15) — the failed or waiting invoice of a row is tried again now; `{ ok, invoice }` or a refusal. */

@@ -193,7 +193,7 @@ export default function NewVoucherPage() {
                   sx={{ minHeight: 44, justifyContent: 'space-between', textAlign: 'left' }}
                 >
                   <span>{c.title}</span>
-                  {c.totalCents != null ? <span>{c.periods && c.periods.length > 1 ? `dès ${formatCents(c.totalCents)}` : formatCents(c.totalCents)}</span> : null}
+                  {c.totalCents != null ? <span style={{ whiteSpace: 'nowrap' }}>{c.periods && c.periods.length > 1 ? `dès ${formatCents(c.totalCents)}` : formatCents(c.totalCents)}</span> : null}
                 </Button>
               ))}
               <Button

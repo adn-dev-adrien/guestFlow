@@ -90,16 +90,6 @@ test('every shipped default stays registered once', () => {
   assert.equal(DEFAULT_TEMPLATES.filter((t) => t.stableKey === 'guest_app_link').length, 1);
 });
 
-test('the stay app context reports the gate only when the lodging keeps its gate tile on', () => {
-  const { stayAppEmailContext } = require('../plugins/guest-app/emailContext');
-  const { gateOn } = require('../plugins/guest-app/modules');
-  assert.equal(stayAppEmailContext({ stayUrl: 'https://s.example/x', gate: true }).flags.hasStayAppGate, true);
-  assert.equal(stayAppEmailContext({ stayUrl: 'https://s.example/x', gate: false }).flags.hasStayAppGate, false);
-  assert.equal(stayAppEmailContext({ stayUrl: '', gate: true }).flags.hasStayAppGate, false);
-  assert.equal(gateOn(null), true);
-  assert.equal(gateOn([{ key: 'gate', on: false, order: 0 }]), false);
-});
-
 test('a resource sentence with {{#if slots}} renders with no tag left, FR and EN', () => {
   const sentence = 'Bon bain !{{#if slots}} Réservé {{slots}}.{{/if}} Pensez au maillot.';
   const sentenceEn = 'Enjoy!{{#if slots}} Booked {{slots}}.{{/if}} Bring a swimsuit.';

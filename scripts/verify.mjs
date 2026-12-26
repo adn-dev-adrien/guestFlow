@@ -72,7 +72,7 @@ export function e2eSteps({ fullE2e, changed, added = [] }) {
   let smoke;
   if (full) smoke = { name: 'E2E smoke, the whole suite', cmd: 'npm run test:e2e', e2e: true, scope: 'full', env: E2E_ENV };
   else if (!specs.length) smoke = { name: 'E2E smoke, no spec touched by the branch (an added spec runs in its burn-in)', noop: true, e2e: true, scope: 'touched' };
-  else smoke = { name: `E2E smoke, specs the branch touches (${specs.length})`, cmd: `node e2e/wipe-db.js && npx playwright test ${specs.join(' ')}`, e2e: true, scope: 'touched', env: E2E_ENV };
+  else smoke = { name: `E2E smoke, specs the branch touches (${specs.length})`, cmd: `node e2e/wipe-db.js && npx playwright test --no-deps ${specs.join(' ')}`, e2e: true, scope: 'touched', env: E2E_ENV };
   const scope = full ? 'full' : 'touched';
   const bare = { name: 'E2E bare install (no plugin)', cmd: 'npm run test:e2e:bare', e2e: true, scope, env: E2E_ENV };
   const prod = { name: 'E2E production build (plugin packages)', cmd: '(cd client && npm run build) && node scripts/build-plugin-packages.mjs && npm run test:e2e:prod', e2e: true, scope, env: E2E_ENV };

@@ -48,8 +48,8 @@ function stayBathEntry(row) {
   return {
     key: `reservation-resource:${row.reservationId}:${row.lineId}`,
     kind: 'bath',
-    kindLabel: 'Bain',
-    title: row.resourceName || 'Bain',
+    kindLabel: 'Séance',
+    title: row.resourceName || 'Séance',
     date: day(sessions[0].date),
     dateLabel: sessions.map((session) => [formatDateLong(day(session.date)), timeLabel(session.startTime)].filter(Boolean).join(' · ')).join(' ; '),
     amountCents: toCents(row.totalPrice),

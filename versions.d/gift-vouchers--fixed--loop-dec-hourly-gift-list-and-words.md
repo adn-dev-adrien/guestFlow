@@ -1,0 +1,3 @@
+- La liste des bons n’a plus de colonne « Campagne » (le contenu dit déjà l’offre) et ne défile plus de côté : cartes jusqu’à 1 199 px, tableau resserré au-delà.
+- L’étape 3 de « Nouveau bon » s’intitule « Règlement » et le prix d’une offre ne coupe plus le « € » en fin de ligne.
+- Les mots du module sont neutres : « Séance à rembourser », « Les conditions de réservation ne sont pas encore publiées », « E-mail envoyé », « E-mail non envoyé ».

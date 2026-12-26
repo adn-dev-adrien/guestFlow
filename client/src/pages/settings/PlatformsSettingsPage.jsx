@@ -23,6 +23,7 @@ import { useTheme } from '@mui/material/styles';
 import { calendarApi } from '../../services/calendarApi';
 import PageActionBar from '../../components/PageActionBar';
 import ErrorAlert from '../../components/ErrorAlert';
+import FieldNote from '../../components/FieldNote';
 import ConfirmDialog from '../../components/ConfirmDialog';
 import LoadingState from '../../components/LoadingState';
 import PlatformColorPicker from '../../components/PlatformColorPicker';
@@ -72,6 +73,7 @@ export default function PlatformsSettingsPage() {
   const [draft, setDraft] = useState(null);
   const [errors, setErrors] = useState({});
   const [limits, setLimits] = useState(null);
+  const [depositOffNote, setDepositOffNote] = useState(null);
   const [loadError, setLoadError] = useState(false);
   const [saving, setSaving] = useState(false);
   const refusalTimers = useRef(new Map());
@@ -80,8 +82,9 @@ export default function PlatformsSettingsPage() {
   const load = useCallback(async () => {
     setLoadError(false);
     try {
-      const { platforms, limits: serverLimits } = await calendarApi.getPlatformSettings();
+      const { platforms, limits: serverLimits, depositGeneralOffNote } = await calendarApi.getPlatformSettings();
       setLimits(serverLimits);
+      setDepositOffNote(depositGeneralOffNote || null);
       const rows = toDraft(platforms || []);
       setSaved(rows);
       setDraft(rows);
@@ -172,14 +175,14 @@ export default function PlatformsSettingsPage() {
         value={p.takesDeposit ? 1 : 0}
         onChange={(e) => setField(p.id, 'takesDeposit', Number(e.target.value) === 1)}
         size="small"
-        disabled={saving}
+        disabled={saving || Boolean(depositOffNote)}
         slotProps={{ htmlInput: { 'aria-label': `Acompte ${formatPlatformLabel(p.name)}` } }}
-        sx={{ minWidth: 84 }}
+        sx={{ minWidth: 68 }}
       >
         <MenuItem value={0}>Non</MenuItem>
         <MenuItem value={1}>Oui</MenuItem>
       </TextField>
-      {p.depositRule && (
+      {p.depositRule && !depositOffNote && (
         <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5, maxWidth: 200 }}>
           {p.depositRule[p.takesDeposit ? 'on' : 'off']}
         </Typography>
@@ -240,6 +243,8 @@ export default function PlatformsSettingsPage() {
       size="small"
       disabled={saving}
       fullWidth
+      sx={{ width: { lg: 220 } }}
+      title={TAX_OPTIONS.find((o) => o.value === p.touristTaxCollection)?.label}
       slotProps={{ htmlInput: { 'aria-label': `Taxe de séjour ${formatPlatformLabel(p.name)}` } }}
     >
       {TAX_OPTIONS.map((o) => <MenuItem key={o.value} value={o.value}>{o.label}</MenuItem>)}
@@ -263,6 +268,7 @@ export default function PlatformsSettingsPage() {
     <Box>
       <PageActionBar
         title="Plateformes"
+        backTo="/settings"
         onSave={handleSave}
         saveDisabled={!isDirty || saving || !draft}
         saveBusy={saving}
@@ -276,6 +282,7 @@ export default function PlatformsSettingsPage() {
           que ses calendriers.
           <Slot name="settings.platforms.links" page="platforms" />
         </Alert>
+        {depositOffNote && <FieldNote flush sx={{ mt: 0, mb: 2 }}>{depositOffNote}</FieldNote>}
         {!draft && !loadError && <LoadingState label="Chargement des plateformes…" />}
         {draft && !isMobile && (
           <Card variant="outlined">
@@ -296,7 +303,7 @@ export default function PlatformsSettingsPage() {
                     <TableCell>Plateforme</TableCell>
                     <TableCell>Commission %</TableCell>
                     <TableCell>Acompte</TableCell>
-                    <TableCell sx={{ width: 220 }}>Taxe de séjour</TableCell>
+                    <TableCell>Taxe de séjour</TableCell>
                     <TableCell>Virement (j)</TableCell>
                     <TableCell>Vente directe</TableCell>
                     <TableCell>Sans corvées</TableCell>

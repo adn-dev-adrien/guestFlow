@@ -6,7 +6,8 @@
  *   value:             ReactNode | string      (rendered when truthy/non-empty)
  *   valuePlaceholder?: string                  (rendered when value is empty; default '—')
  *
- * Layout: inline on sm+ (label colon-separated from value), stacked on xs.
+ * Layout: inline from 400 px of the row's own width (label beside value), stacked under it — the card's width decides, not the window's
+ * (a card squeezed beside a list at 900 px stacks like a phone).
  */
 import React from 'react';
 import { Box, Typography } from '@mui/material';
@@ -20,32 +21,35 @@ function isEmptyValue(v) {
 export default function SummaryItem({ label, value, valuePlaceholder = '—' }) {
   const empty = isEmptyValue(value);
   return (
-    <Box
-      sx={{
-        display: 'flex',
-        flexDirection: { xs: 'column', sm: 'row' },
-        gap: { xs: 0.25, sm: 1.5 },
-        py: 0.5,
-        alignItems: { xs: 'flex-start', sm: 'baseline' },
-      }}
-    >
-      <Typography
-        variant="body2"
-        color="text.secondary"
-        sx={{ minWidth: { sm: 160 }, fontWeight: 500 }}
-      >
-        {label}
-      </Typography>
-      <Typography
-        variant="body2"
+    <Box sx={{ containerType: 'inline-size' }}>
+      <Box
         sx={{
-          color: empty ? 'text.disabled' : 'text.primary',
-          fontStyle: empty ? 'italic' : 'normal',
-          wordBreak: 'break-word',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 0.25,
+          py: 0.5,
+          alignItems: 'flex-start',
+          '@container (min-width: 400px)': { flexDirection: 'row', gap: 1.5, alignItems: 'baseline' },
         }}
       >
-        {empty ? valuePlaceholder : value}
-      </Typography>
+        <Typography
+          variant="body2"
+          color="text.secondary"
+          sx={{ fontWeight: 500, '@container (min-width: 400px)': { minWidth: 160 } }}
+        >
+          {label}
+        </Typography>
+        <Typography
+          variant="body2"
+          sx={{
+            color: empty ? 'text.disabled' : 'text.primary',
+            fontStyle: empty ? 'italic' : 'normal',
+            wordBreak: 'break-word',
+          }}
+        >
+          {empty ? valuePlaceholder : value}
+        </Typography>
+      </Box>
     </Box>
   );
 }

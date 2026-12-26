@@ -9,6 +9,8 @@
 // Re-captured on 2026-11-26 (specs/platforms/platform-host-statement-and-commission-vat.md rules 13, 15, 16): every CSV gains its last column « Code TVA »
 // (header included, so the empty months move too), the sales bodies gain the commission regime fields of `platform`, the synthesis VAT
 // panel gains `selfAssessed`; every other key and every amount unchanged (the golden journal holds no EU commission).
+// Re-captured on 2026-12-25 (loop dec3, accounting-export-5): an installment entry gains `installmentNumber` (specs/accounting/accountant-accounting-export.md rule 42); the 2027 sales and platforms bodies that hold one
+// change by that key alone (checked one by one against the previous output), every amount unchanged.
 process.env.TZ = 'Europe/Paris'; // the zone the server declares at boot (shared/serverTimezone.js): the day these tests read is Paris's
 const test = require('node:test');
 const assert = require('node:assert/strict');
