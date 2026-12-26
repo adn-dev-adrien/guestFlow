@@ -63,6 +63,8 @@ const { complementCreditPhantomCents, judgedOverpaymentOf, overpaymentIntroduced
 const { adjustedComplementChanges, complementOverrideMoved } = require('./reservationsArrivalPaymentController');
 
 const { sanitiseGapKeys } = require('../utils/offeredGaps');
+// Rule 12: an override the request moved is the operator's typed amount, which the keys it empties must not erase.
+const typedOverrideOf = (body, stored) => (body.complementAmountOverride != null && Number(body.complementAmountOverride) !== Number(stored.complementAmountOverride) ? Number(body.complementAmountOverride) : null);
 const { withAddedGuestsRemoved } = require('../utils/addedGuestsOffer');
 const formatEurosFr = (n) => require('../utils/reservationLedger').formatEuros(n);
 // specs/payments/reservation-payment-ledger.md rules 16, 18, 21 — the save-side twin of the row editor.
@@ -923,7 +925,7 @@ function applyUpdate(req, res, pastUnlocked, {
     model.storePlatformOptionsAmount(id, req.body.platformOptionsAmount);
     if (!keepPricing) writePricedLines();
     // specs/sas/offer-whole-complement.md rules 10-12, 13 — the gap lines the form offers, laid under the adjustment they stand for (an unpaid complement only).
-    if (Array.isArray(offeredGapsAsked)) model.applyOfferedGaps(id, { keys: sanitiseGapKeys(offeredGapsAsked), ...(keepPricing ? {} : { auto: quote.complementAmountAuto }) });
+    if (Array.isArray(offeredGapsAsked)) model.applyOfferedGaps(id, { keys: sanitiseGapKeys(offeredGapsAsked), typedOverride: typedOverrideOf(req.body, storedBefore), ...(keepPricing ? {} : { auto: quote.complementAmountAuto }) });
     staySeams.persist(id, req.body, quote, db);
     // Rule 102 — the open arrival complement's keys hold, in the baseline, what its arrival lines hold once written.
     if (!keepPricing && midStayWindow && midStayWindow.rebaseKeys.length) model.rebaseArrivalExtrasKeys(id, midStayWindow.rebaseKeys);

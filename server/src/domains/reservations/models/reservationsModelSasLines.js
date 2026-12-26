@@ -490,7 +490,7 @@ function build(ctx) {
     const stored = round2(database.prepare('SELECT complementAmount FROM reservations WHERE id = ?').get(reservationId).complementAmount);
     return { engineAfter, stored };
   };
-  return { applyUpsell, billedLinesOf, customLineFacts, eveningCentsOf, frozenRouting, moveFinalPriceBy, removedContribsOf, removedOf, rewriteSasCustomItems, sasCustomRowsOf, sasFreeUnitsGrant, sasLinesAfter, sasOptionRowsOf, sessionPlacementsOf, splitComponentItems, writeArrivalComplement, writeSoldOptions };
+  return { applyUpsell, billedLinesOf, complementRoutedElsewhereCents, customLineFacts, eveningCentsOf, frozenRouting, moveFinalPriceBy, removedContribsOf, removedOf, rewriteSasCustomItems, sasCustomRowsOf, sasFreeUnitsGrant, sasLinesAfter, sasOptionRowsOf, sessionPlacementsOf, splitComponentItems, writeArrivalComplement, writeSoldOptions };
 }
 
 module.exports = { build };
