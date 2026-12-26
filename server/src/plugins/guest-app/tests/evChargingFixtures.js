@@ -16,12 +16,12 @@ function build({ price = 0.35, stays = [1, 2] } = {}) {
   db.exec(EV_TABLES_SQL);
   db.exec('CREATE TABLE read_reservation_custom_options (reservationId INTEGER, lineId INTEGER, description TEXT, fulfilmentRef TEXT)');
   const house = {
-    clock: new Date('2026-12-26T18:42:00.000Z'),
+    clock: new Date('2026-12-26T18:42:00.000Z'), // date-literal-ok: the injected clock, nothing compares it with today
     energy: 12480.3,
     unit: 'kWh',
     vehicle: 'disconnected',
     watts: 0,
-    pollAt: new Date('2026-12-26T18:42:00.000Z'),
+    pollAt: new Date('2026-12-26T18:42:00.000Z'), // date-literal-ok: the injected clock
     gone: false,
     noEnergy: false,
     noVehicle: false,

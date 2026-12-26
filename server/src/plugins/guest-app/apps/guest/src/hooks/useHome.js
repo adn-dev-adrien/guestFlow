@@ -1,5 +1,5 @@
 /**
- * The « Domotique » page's data (specs/guest-app-home-automation.md rule 21): read once, then every 60 s while the
+ * The « Domotique » page's data (specs/guest-app/guest-app-home-automation.md rule 21): read once, then every 60 s while the
  * page is visible — never in the background — and again when it comes back to the foreground.
  */
 import { useEffect } from 'react';
