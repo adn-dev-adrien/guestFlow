@@ -129,7 +129,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 <body>
 <div class="doc">
 <h1>Voyageurs et couchages dans l'appli séjour</h1>
-<p class="lead">Maquette v4, La Granja. Tout se manipule : touche le bandeau « 8 voyageurs » pour ajouter quelqu'un, puis « Répartir les couchages ». <a class="jump" href="#questions">↓ La dernière question</a></p>
+<p class="lead">Maquette v5, La Granja. Tout se manipule : touche le bandeau « 8 voyageurs » pour ajouter quelqu'un, puis « Répartir les couchages ».</p>
 
 <div class="sum">
   <div><b>Constat</b><p>Les lits de la fiche (simples, doubles, bébé) se saisissent à la main et pilotent le linge. Qui dort où, un adulte seul dans un double, un lit d'appoint : on ne le sait qu'à l'arrivée. Ajouter un voyageur passe par des messages.</p></div>
@@ -153,7 +153,9 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 <li>Réservations Airbnb, Booking… : même parcours que les directes.</li>
 <li>Lits d'appoint : visibles quand il reste plus de voyageurs à placer que de places dans les lits encore libres (un double pris par une personne compte comme pris).</li>
 <li>Superposés : une note, rien de bloqué.</li>
-<li>Toucher un lit l'attribue pour son nombre de places (2 dans un double) ; pas de panneau à ouvrir.</li>
+<li>Toucher un lit l'attribue, toucher encore le libère. <b>Un lit double compte toujours 2 personnes</b> (jamais une seule) ; jamais plus de couchages que de voyageurs sur la fiche.</li>
+<li>Bouton « Plus de voyageurs que prévu ? » dans la répartition : il ouvre l'ajout de voyageurs au prix du moteur.</li>
+<li>Granja pleine (13) : l'appli propose l'Annexe au prix de la période, en réservation liée (même client, mêmes dates), seulement si elle est libre toutes les nuits. Ses lits apparaissent sous un onglet « Annexe ».</li>
 <li>Un message facultatif du client en fin de répartition, visible sur la fiche.</li>
 </ol></div>
 
@@ -165,6 +167,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
       <div class="grid2" id="party"></div>
       <div class="seg" role="group" aria-label="Date du jour" id="today" style="margin:10px 0 0"></div>
       <label style="display:flex;gap:10px;align-items:center;min-height:44px;margin-top:6px;font-size:.92rem"><input type="checkbox" id="linen" checked style="width:20px;height:20px;accent-color:var(--action)"> Linge de lit pris</label>
+      <label style="display:flex;gap:10px;align-items:center;min-height:44px;font-size:.92rem"><input type="checkbox" id="annexfree" checked style="width:20px;height:20px;accent-color:var(--action)"> Annexe libre à ces dates</label>
       <p class="hint">Séjour du 27 au 30 décembre, 3 nuits. Passe à J-2 : la répartition se fige, l'ajout de voyageurs reste ouvert.</p>
     </div>
     <div class="phone" id="phone">
@@ -186,20 +189,15 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
   </div>
 </div>
 
-<h2 id="questions">Dernière question</h2>
-<form id="qs"></form>
-<div class="panel">
-  <h3>Résumé de tes choix</h3>
-  <textarea id="out" readonly aria-label="Résumé des choix"></textarea>
-  <button class="btn" id="copy" type="button" style="margin-top:8px;max-width:320px">Copier</button>
-</div>
+<h2>Questions</h2>
+<p class="lead">Plus de question ouverte : tout est tranché.</p>
 </div>
 
 <script>
 {
 const TYPES={double:{l:'Lit double',cap:2,linen:'double'},single:{l:'Lit simple',cap:1,linen:'single'},bunk:{l:'Lits superposés',cap:2,linen:'single'},mattress:{l:"Lit d'appoint",cap:1,linen:'single'}};
 // sample figures: Granja's property row (10 included, 25 €/night/extra guest, 13 max); the tax rate is an example
-const CAPACITY=13, INCLUDED=10, EXTRA_NIGHT=25, NIGHTS=3, TAX_NIGHT=1.10;
+const CAPACITY=13, INCLUDED=10, EXTRA_NIGHT=25, NIGHTS=3, TAX_NIGHT=1.10, ANNEX_NIGHT=85, ANNEX_CLEAN=30;
 let uid=0;const B=(type,extra=false)=>({id:'b'+(++uid),type,extra});
 const plan=[
  {name:'1er étage',rooms:[
@@ -212,7 +210,7 @@ const plan=[
 const CATS=[['adults','Adultes','adulte'],['teens','Ados','ado'],['children','Enfants','enfant'],['babies','Bébés','bébé']];
 const ZERO=()=>({adults:0,teens:0,children:0,babies:0});
 let party={adults:6,teens:0,children:2,babies:1}, add=ZERO();
-let late=false, occ={}, cots={}, screen='home', floor=0, validated=null, notice=null, refusal=null, note='', pay='card', addedPay='', linen=true;
+let late=false, occ={}, cots={}, screen='home', floor=0, validated=null, notice=null, refusal=null, note='', pay='card', addedPay='', linen=true, annexFree=true, annex=null, annexN=2, from='home';
 
 const $=id=>document.getElementById(id);
 const rooms=()=>plan.flatMap(f=>f.rooms);
@@ -239,6 +237,7 @@ function renderDemo(){
 $('party').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.k,d=+b.dataset.d,n=party[k]+d;
   if(n<(k==='adults'?1:0)||(k!=='babies'&&sleepers()+d>CAPACITY)||(k==='babies'&&n>4))return;
   party[k]=n;trimPlacement();renderDemo();render();};
+$('annexfree').onchange=e=>{annexFree=e.target.checked;render();};
 $('linen').onchange=e=>{linen=e.target.checked;if(!linen&&screen!=='party')screen='home';render();};
 $('today').onclick=e=>{const b=e.target.closest('button');if(!b)return;late=b.dataset.late==='true';renderDemo();render();};
 function trimPlacement(){
@@ -272,7 +271,7 @@ function render(){
     ${notice?`<div class="alert good" role="status">✓ ${notice}</div>`:''}
     ${linen?`<section class="card"><em class="eb">Couchages</em>${homeBedCard()}</section>`:''}
     <section class="card dim"><em class="eb">Bain nordique</em><p>1 h offerte — à planifier.</p></section>`;
-    $('party-go').onclick=()=>{add=ZERO();notice=null;screen='party';render();};
+    $('party-go').onclick=()=>{add=ZERO();notice=null;from='home';screen='party';render();};
     if($('go'))$('go').onclick=()=>{notice=null;screen='plan';render();};
   } else if(screen==='party') renderParty();
   else if(screen==='plan') renderPlan();
@@ -290,18 +289,33 @@ function renderParty(){
   const s=$('scr'),f=$('foot');$('title').textContent='Voyageurs';
   const q=quote(),n=adding()+add.babies,full=sleepers()+adding()>=CAPACITY;
   let addCard;
-  if(sleepers()>=CAPACITY)addCard=`<section class="card"><em class="eb">Ajouter des voyageurs</em><p>La Granja est complète : ${CAPACITY} personnes. Un bébé peut encore s'ajouter.</p>${stepRow('babies','Bébés',false)}</section>`;
+  if(sleepers()>=CAPACITY)addCard=`<section class="card"><em class="eb">Ajouter des voyageurs</em><p>La Granja est complète : ${CAPACITY} personnes. Un bébé peut encore s'ajouter.</p>${stepRow('babies','Bébés',false)}</section>${annexCard()}`;
   else addCard=`<section class="card"><em class="eb">Ajouter des voyageurs</em><p>Pour tout le séjour, du 27 au 30 décembre.</p>
     ${CATS.map(([k,l])=>stepRow(k,l,k!=='babies'&&full)).join('')}
-    ${full&&adding()?`<p class="hint">Capacité atteinte : ${CAPACITY} personnes.</p>`:''}</section>`;
+    ${full&&adding()?`<p class="hint">Capacité atteinte : ${CAPACITY} personnes.</p>`:''}</section>${full?annexCard():''}`;
   s.innerHTML=`<section class="card"><em class="eb">Votre réservation</em><ul class="list">${CATS.filter(([k])=>party[k]).map(([k,l])=>`<li><span>${l}</span><b>${party[k]}</b></li>`).join('')}</ul><p class="hint" style="margin:0">La Granja accueille jusqu'à ${CAPACITY} personnes, bébés en plus.</p></section>
   ${addCard}
   ${n?`<section class="card"><em class="eb">Prix pour tout le séjour</em><ul class="list">${q.free?`<li><span>${pl(q.free,'voyageur')} compris dans votre tarif (jusqu'à ${INCLUDED})</span><span>0 €</span></li>`:''}${add.babies?`<li><span>${pl(add.babies,'bébé')} · gratuit, lit bébé proposé ensuite</span><span>0 €</span></li>`:''}${q.lines.map(([l,v])=>`<li><span>${l}</span><span>${eur(v)}</span></li>`).join('')}<li class="tot"><span>Total</span><span>${eur(q.total)}</span></li></ul><p class="hint" style="margin:0">Calculé par le serveur avec le tarif de votre séjour. Montants d'exemple.</p>
   ${q.total?`<div class="seg" role="group" aria-label="Paiement" style="margin:12px 0 0">${[['card','Carte, maintenant'],['arrival',"À l'arrivée"]].map(([v,l])=>`<button type="button" data-pay="${v}" aria-pressed="${pay===v}">${l}</button>`).join('')}</div>${pay==='arrival'?`<p class="hint">Ajouté au complément d'arrivée, réglé sur place.</p>`:''}`:''}</section>`:''}`;
   s.querySelectorAll('[data-pay]').forEach(b=>b.onclick=()=>{pay=b.dataset.pay;render();});
   s.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{add[b.dataset.a]+= +b.dataset.d;render();});
+  s.querySelectorAll('[data-an]').forEach(b=>b.onclick=()=>{annexN=Math.max(1,Math.min(2,annexN+ +b.dataset.an));render();});
+  s.querySelectorAll('[data-apay]').forEach(b=>b.onclick=()=>{pay=b.dataset.apay;render();});
+  if($('annexok'))$('annexok').onclick=()=>{const t=annexTotal();annex={n:annexN,total:t,pay};notice=`Annexe réservée pour ${pl(annexN,'personne')}${pay==='card'?`, ${eur(t)} payés`:`, ${eur(t)} à régler à l'arrivée`}.`;screen='home';render();flash();};
   if(n){f.hidden=false;f.innerHTML=`<button class="btn" id="addok">${!q.total?`Ajouter ${pl(n,'voyageur')}`:pay==='card'?`Payer ${eur(q.total)} et ajouter`:`Ajouter · ${eur(q.total)} à l'arrivée`}</button>`;
     $('addok').onclick=()=>{for(const [k] of CATS)party[k]+=add[k];notice=`${pl(n,'voyageur')} ajouté${n>1?'s':''}${q.total?(pay==='card'?`, ${eur(q.total)} payés`:`, ${eur(q.total)} à régler à l'arrivée`):''}.${linen&&!late?' Pensez aux couchages.':''}`;addedPay=`+${n}${q.total?(pay==='card'?` · ${eur(q.total)} payés par carte`:` · ${eur(q.total)} au complément d'arrivée`):' · gratuit'} · notification envoyée`;add=ZERO();renderDemo();screen='home';render();flash();};}
+}
+const annexTotal=()=>NIGHTS*ANNEX_NIGHT+ANNEX_CLEAN+Math.round(annexN*NIGHTS*TAX_NIGHT*100)/100;
+function annexCard(){
+  if(annex)return `<section class="card"><em class="eb">Annexe</em><p class="ok">✓ Réservée pour ${pl(annex.n,'personne')} du 27 au 30 décembre.</p></section>`;
+  if(!annexFree)return `<section class="card"><em class="eb">Encore plus nombreux ?</em><p>L'Annexe n'est pas libre à vos dates. Appelez-nous, nous chercherons une solution.</p></section>`;
+  const t=annexTotal();
+  return `<section class="card"><em class="eb">Encore plus nombreux ?</em><p>L'Annexe, à côté de la Granja, accueille 2 personnes (1 lit double). Elle est libre du 27 au 30 décembre.</p>
+  <div class="step" style="margin-bottom:6px"><span>Personnes dans l'Annexe</span><span class="n"><button type="button" data-an="-1" aria-label="Une personne de moins" ${annexN>1?'':'disabled'}>−</button><b>${annexN}</b><button type="button" data-an="1" aria-label="Une personne de plus" ${annexN<2?'':'disabled'}>+</button></span></div>
+  <ul class="list"><li><span>${NIGHTS} nuits × ${eur(ANNEX_NIGHT)}</span><span>${eur(NIGHTS*ANNEX_NIGHT)}</span></li><li><span>Ménage</span><span>${eur(ANNEX_CLEAN)}</span></li><li><span>Taxe de séjour · ${pl(annexN,'adulte')} × ${NIGHTS} nuits</span><span>${eur(Math.round(annexN*NIGHTS*TAX_NIGHT*100)/100)}</span></li><li class="tot"><span>Total</span><span>${eur(t)}</span></li></ul>
+  <p class="hint" style="margin:0 0 10px">Prix de la période, calculé par le serveur. Montants d'exemple.</p>
+  <div class="seg" role="group" aria-label="Paiement de l'Annexe">${[['card','Carte, maintenant'],['arrival',"À l'arrivée"]].map(([v,l])=>`<button type="button" data-apay="${v}" aria-pressed="${pay===v}">${l}</button>`).join('')}</div>
+  <button class="btn" id="annexok" type="button">${pay==='card'?`Payer ${eur(t)} et réserver l'Annexe`:`Réserver l'Annexe · ${eur(t)} à l'arrivée`}</button></section>`;
 }
 function stepRow(k,l,blocked){
   const max=k==='babies'?add[k]>=2:blocked;
@@ -310,13 +324,16 @@ function stepRow(k,l,blocked){
 
 function renderPlan(){
   const s=$('scr');$('title').textContent='Couchages';
-  const fl=plan[floor];
-  const cnt=i=>plan[i].rooms.reduce((a,r)=>a+r.beds.reduce((x,b)=>x+(occ[b.id]||0),0),0);
+  const tabs=annex?[...plan,{name:'Annexe',rooms:[]}]:plan;
+  if(floor>=tabs.length)floor=0;
+  const fl=tabs[floor];
+  const cnt=i=>i>=plan.length?annex.n:plan[i].rooms.reduce((a,r)=>a+r.beds.reduce((x,b)=>x+(occ[b.id]||0),0),0);
   s.innerHTML=`${late?`<div class="alert warn">Figé depuis le 24 décembre : les lits sont en préparation.</div>`:''}
-  ${late?'':`<p class="hint" style="margin:0 0 8px">Touchez un lit pour l'attribuer. Lit double : touchez encore pour 1 personne, puis pour le libérer.</p>`}
-  ${refusal?`<div class="alert warn" role="status">${refusal}</div>`:''}
-  <div class="seg" role="group" aria-label="Étage">${plan.map((p,i)=>`<button aria-pressed="${i===floor}" data-f="${i}">${p.name} <small>${cnt(i)?'· '+cnt(i):''}</small></button>`).join('')}</div>
-  <div class="floor">${fl.rooms.map(r=>{const n=r.beds.reduce((a,b)=>a+(occ[b.id]||0),0),c=cots[r.name]||0;
+  ${late?'':`<p class="hint" style="margin:0 0 8px">Touchez un lit pour l'attribuer, touchez encore pour le libérer. Un lit double compte 2 personnes.</p>`}
+  ${refusal?`<div class="alert warn" role="status">${refusal}<br><button type="button" class="btn ghost more" style="margin-top:8px;background:var(--card)">Plus de voyageurs que prévu ?</button></div>`:''}
+  <div class="seg" role="group" aria-label="Étage">${tabs.map((p,i)=>`<button aria-pressed="${i===floor}" data-f="${i}">${p.name} <small>${cnt(i)?'· '+cnt(i):''}</small></button>`).join('')}</div>
+  ${floor>=plan.length?`<div class="floor"><div class="room wide"><h5>Annexe<small>${annex.n} pers.</small></h5><div class="beds"><span class="bed double on" aria-label="Lit double, Annexe : réservé pour ${pl(annex.n,'personne')}"><span class="who">${'<i class="dot"></i>'.repeat(annex.n)}</span></span></div><p class="hint">Réservation liée : ce lit est fait pour vous.</p></div></div>`:''}
+  <div class="floor" ${floor>=plan.length?'hidden':''}>${fl.rooms.map(r=>{const n=r.beds.reduce((a,b)=>a+(occ[b.id]||0),0),c=cots[r.name]||0;
     return `<div class="room ${r.wide?'wide':''}"><h5>${r.name}${n||c?`<small>${[n?n+' pers.':'',c?pl(c,'bébé'):''].filter(Boolean).join(' · ')}</small>`:''}</h5>
     <div class="beds">${r.beds.filter(visible).map(b=>{const o=occ[b.id]||0;return `<button class="bed ${b.type} ${b.extra?'extra':''} ${o?'on':''}" data-b="${b.id}" ${late?'disabled':''} aria-label="${TYPES[b.type].l}, ${r.name} : ${o?pl(o,'personne'):'libre'}"><span class="who">${'<i class="dot"></i>'.repeat(o)}</span><span class="cap">${b.type==='bunk'?'superp.':b.extra?'appoint':''}</span></button>`}).join('')}${'<span class="bed cot" aria-hidden="true"><span class="cap">bébé</span></span>'.repeat(c)}</div></div>`}).join('')}</div>
   <div class="legend"><span><i></i>lit</span><span><i class="x"></i>lit d'appoint</span><span><i class="dot"></i>une personne</span></div>
@@ -325,12 +342,14 @@ function renderPlan(){
   ${party.babies?`<section class="card" style="margin-top:12px"><em class="eb">Lit bébé</em><p style="margin-bottom:4px">Dans quelle chambre ? ${pl(party.babies,'lit')} à placer.</p>
     ${rooms().filter(r=>r.cots).map(r=>{const c=cots[r.name]||0;return `<div class="cotrow"><span>${r.name} <small style="color:var(--soft)">(${r.cots} max)</small></span><span class="step" style="padding:2px"><span class="n"><button type="button" data-cot="${r.name}" data-d="-1" aria-label="Un lit bébé de moins en ${r.name}" ${c&&!late?'':'disabled'}>−</button><b>${c}</b><button type="button" data-cot="${r.name}" data-d="1" aria-label="Un lit bébé de plus en ${r.name}" ${c<r.cots&&cotsPlaced()<party.babies&&!late?'':'disabled'}>+</button></span></span></div>`}).join('')}</section>`:''}
   ${late?(validated&&validated.note?`<section class="card"><em class="eb">Votre message</em><p>${esc(validated.note)}</p></section>`:''):`<button class="btn ghost" id="auto" style="margin-top:4px">Proposer une répartition</button>
+  <button class="btn ghost more" type="button" style="margin-top:8px">Plus de voyageurs que prévu ?</button>
   <section class="card" style="margin-top:12px"><label for="note" class="eb">Un message pour nous ? (facultatif)</label><textarea id="note" rows="3" style="min-height:80px;font:16px var(--sans);margin-top:6px" placeholder="Ex. : un enfant dort avec ses parents, une personne se lève tôt…">${esc(note)}</textarea></section>`}`;
   s.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{floor=+b.dataset.f;render();});
   s.querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>tapBed(b.dataset.b));
   if($('note'))$('note').oninput=e=>{note=e.target.value;};
   s.querySelectorAll('[data-cot]').forEach(b=>b.onclick=()=>{cots[b.dataset.cot]=(cots[b.dataset.cot]||0)+ +b.dataset.d;render();});
   if($('auto'))$('auto').onclick=autoFill;
+  s.querySelectorAll('.more').forEach(b=>b.onclick=()=>{add=ZERO();notice=null;refusal=null;from='plan';screen='party';render();});
   if(!late)renderFoot();
 }
 
@@ -343,17 +362,18 @@ function renderFoot(){
 function tapBed(id){
   const b=allBeds().find(x=>x.id===id),cap=TYPES[b.type].cap,cur=occ[id]||0,left=sleepers()-placed();
   refusal=null;
-  // tap: the bed takes its places (or what is left); a full two-place bed drops to one, then frees
-  if(!cur){if(!left){refusal='Tous les voyageurs sont placés : libérez un lit d\'abord.';render();return;}occ[id]=Math.min(cap,left);}
-  else if(cur===2)occ[id]=1;
-  else delete occ[id];
+  // tap assigns, tap again frees; a double always takes 2, never 1
+  if(cur)delete occ[id];
+  else if(!left){refusal='Tous les voyageurs sont placés : libérez un lit d\'abord.';render();return;}
+  else if(b.type==='double'&&left<2){refusal='Un lit double accueille 2 personnes : il reste 1 voyageur à placer. Choisissez un lit simple.';render();return;}
+  else occ[id]=Math.min(cap,left);
   render();
 }
-$('back').onclick=()=>{screen=screen==='done'?'plan':'home';render();};
+$('back').onclick=()=>{screen=screen==='done'?'plan':screen==='party'?from:'home';render();};
 
 function autoFill(){refusal=null;
   occ={};let left=sleepers();
-  for(const b of allBeds().filter(b=>!b.extra).concat(allBeds().filter(b=>b.extra))){if(!left)break;const n=Math.min(TYPES[b.type].cap,left);occ[b.id]=n;left-=n;}
+  for(const b of allBeds().filter(b=>!b.extra).concat(allBeds().filter(b=>b.extra))){if(!left)break;const n=Math.min(TYPES[b.type].cap,left);if(b.type==='double'&&n<2)continue;occ[b.id]=n;left-=n;}
   cots={};let bb=party.babies;for(const r of rooms())while(bb&&(cots[r.name]||0)<r.cots){cots[r.name]=(cots[r.name]||0)+1;bb--;}
   render();
 }
@@ -362,7 +382,7 @@ function roomLines(o,c){
   return rooms().map(r=>{const parts=r.beds.filter(b=>o[b.id]).map(b=>`${TYPES[b.type].l.toLowerCase()} ×${o[b.id]}`);if(c[r.name])parts.push(`lit bébé ×${c[r.name]}`);return [r.name,parts.join(', ')];}).filter(([,t])=>t);
 }
 function renderFiche(){
-  const head=`<table><tr><td>Voyageurs</td><td>${partyLabel(party)}</td></tr>${addedPay?`<tr><td>Voyageurs ajoutés</td><td>${addedPay}</td></tr>`:''}</table>`;
+  const head=`<table><tr><td>Voyageurs</td><td>${partyLabel(party)}</td></tr>${annex?`<tr><td>Annexe (fiche liée)</td><td>${annex.n} pers. · ${eur(annex.total)} ${annex.pay==='card'?'payés':'à l\'arrivée'}</td></tr>`:''}${addedPay?`<tr><td>Voyageurs ajoutés</td><td>${addedPay}</td></tr>`:''}</table>`;
   if(!validated){$('fiche').innerHTML=head+`<p class="hint">Pas encore de répartition : la fiche garde ses compteurs de lits saisis.</p>`;return;}
   let d=0,s=0;const o=validated.occ;
   for(const b of allBeds()){const n=o[b.id]||0;if(!n)continue;if(TYPES[b.type].linen==='double')d++;else s+=b.type==='bunk'?n:1;}
@@ -384,19 +404,7 @@ function renderStudio(){
   $('studio').querySelectorAll('[data-sc]').forEach(x=>x.onclick=()=>{const [p,r]=x.dataset.sc.split('|');const room=plan[p].rooms[r];room.cots=Math.max(0,Math.min(3,room.cots+ +x.dataset.d));cots[room.name]=Math.min(cots[room.name]||0,room.cots);reset();});
 }
 
-const QS=[
- {k:'Adulte seul dans un double',t:"12. Comment le client met-il 1 seule personne dans un lit double ?",p:"Essaie sur le plan : touche un lit double deux fois.",o:["Il retouche le lit : 2 → 1 → libre, et l'aide en haut du plan le dit","Jamais par le toucher : un double n'est à 1 personne que s'il ne reste qu'un voyageur à placer"]}];
-function renderQs(){
-  $('qs').innerHTML=QS.map((q,i)=>`<div class="q"><fieldset><legend>${q.t}</legend>${q.p?`<p>${q.p}</p>`:''}${q.o.map((o,j)=>`<label><input type="radio" id="q${i}-${j}" name="q${i}" value="${o}" ${j===0?'checked':''}><span>${o}${j===0?'<span class="rec">Recommandé</span>':''}</span></label>`).join('')}<label><input type="radio" id="q${i}-o" name="q${i}" value="__other"><span>Autre</span></label><input type="text" id="t${i}" name="t${i}" placeholder="Précise" aria-label="Précision pour la question ${i+12}"></fieldset></div>`).join('');
-  $('qs').oninput=out;$('qs').onsubmit=e=>e.preventDefault();out();
-}
-function out(){
-  const fd=new FormData($('qs'));
-  $('out').value='Voyageurs et couchages — mes choix (v3)\n'+QS.map((q,i)=>{let v=fd.get('q'+i);const t=(fd.get('t'+i)||'').trim();if(v==='__other')v='Autre';return `${i+12}. ${q.k} : ${v}${t?' — '+t:''}`;}).join('\n');
-}
-$('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('out').value);}catch{$('out').select();document.execCommand('copy');}$('copy').textContent='Copié ✓';setTimeout(()=>$('copy').textContent='Copier',1600);};
-
-renderDemo();renderStudio();render();renderQs();
+renderDemo();renderStudio();render();
 }
 </script>
 </body>

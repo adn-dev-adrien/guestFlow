@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Implemented |
+| **Status** | Approved |
 | **Branch** | `feature/guest-app-party-and-beds` |
 | **Created** | 2026-12-24 |
 | **Author** | Adrien |
@@ -50,14 +50,15 @@ From the guest app, the guest sees the party of the stay, adds travellers for th
 
 15. Under rule 13, the home shows a « Couchages » card from the reservation's confirmation until the freeze (rule 23): « Qui dort où ? Placez vos 8 voyageurs, les lits seront faits pour vous. Avant le 24 décembre. » → « Répartir les couchages ». Once validated: « ✓ 8 voyageurs répartis dans 4 chambres » → « Voir ou modifier ».
 16. The « Couchages » page draws the plan schematically, one tab per floor (with the count placed on it), one box per room with its beds drawn by type, the occupants as dots and the room's count.
-17. **Tapping a bed** assigns it for its places, or for the travellers left when fewer (2 in a double, 1 if only one is left). Tapping again a bed holding 2 sets it to 1 (« seule dans le lit »), tapping again frees it. A single, a bunk with 1 and an extra bed free at the second tap. A line above the plan says so: « Touchez un lit pour l'attribuer. Lit double : touchez encore pour 1 personne, puis pour le libérer. »
-18. Never more places than travellers: tapping a free bed when everyone is placed shows « Tous les voyageurs sont placés : libérez un lit d'abord. » and changes nothing.
+17. **Tapping a bed** assigns it, tapping it again frees it (amended 2026-12-26). **A double always holds exactly 2 persons — never 1.** A bunk takes 2, or 1 when only one traveller is left; a single or an extra bed takes 1. Tapping a free double when only one traveller is left shows « Un lit double accueille 2 personnes : il reste 1 voyageur à placer. Choisissez un lit simple. » and changes nothing. A line above the plan says « Touchez un lit pour l'attribuer, touchez encore pour le libérer. Un lit double compte 2 personnes. »
+18. Never more places than the travellers of the reservation: tapping a free bed when everyone is placed shows « Tous les voyageurs sont placés : libérez un lit d'abord. » and changes nothing. Every such refusal (rules 17, 18) carries the button of rule 18bis.
+18bis. A button « Plus de voyageurs que prévu ? » sits on the page under « Proposer une répartition » and inside the refusals; it opens the « Voyageurs » page (section A, price from the engine), whose back arrow returns to the plan. Once the lodging's capacity is reached, that page offers the overflow lodging (section D).
 19. Extra beds appear (dashed, « appoint ») only when **the travellers still to place outnumber the places of the regular beds still entirely free** (a double holding one person counts as taken). An extra bed holding someone stays visible. The plan says « Les lits ne suffisent plus : des lits d'appoint apparaissent au dortoir. »
 20. Bunks carry the note « Lits superposés : le lit du haut, à partir de 6 ans. » Nothing is blocked (the app does not know ages).
 21. Cots: the cots to place are `min(babyBeds, Σ cots of the plan)`; a surplus is installed by the staff and said by the server (« 1 lit bébé sera installé par nos soins. »), never blocking; a row per room allowing cots, with a stepper bounded by the room's maximum and the cots left. Babies without a cot point to the cot offer.
-22. « Proposer une répartition » fills the plan from the server's suggestion (regular beds first, doubles by two, then singles, extra beds last; cots in plan order, up to the cots to place).
+22. « Proposer une répartition » fills the plan from the server's suggestion (regular beds first, doubles by two and never with one person, then singles, extra beds last; cots in plan order, up to the cots to place).
 23. A footer shows « 6 / 8 voyageurs placés · encore 2 » with a bar; « Valider la répartition » is enabled only when every traveller and every cot is placed. An optional message field closes the page: « Un message pour nous ? (facultatif) », 500 characters.
-24. Validation (server-checked: occupancy ≤ places, total = adults + teens + children, extra beds only under rule 19 — refused when the regular beds left entirely free could hold the persons in extra beds —, cots within each room's maximum and = the cots to place of rule 21) stores the assignment and the message, and **replaces the reservation's `singleBeds` and `doubleBeds`** with the counts derived by rule 12, through the fiche's save path (history entry, linen and laundry follow). The bed guard of the fiche (`checkCapacity`) does not refuse counts that come from a validated plan of the lodging (extra beds above `properties.singleBeds`): the guard judges the bed counters only in a save that moves them, so a later save of the party or an operator edit still goes through. The counters and the assignment are written in one transaction.
+24. Validation (server-checked: a double holds exactly 2, other beds occupancy ≤ places, total = adults + teens + children, extra beds only under rule 19 — refused when the regular beds left entirely free could hold the persons in extra beds —, cots within each room's maximum and = the cots to place of rule 21) stores the assignment and the message, and **replaces the reservation's `singleBeds` and `doubleBeds`** with the counts derived by rule 12, through the fiche's save path (history entry, linen and laundry follow). The bed guard of the fiche (`checkCapacity`) does not refuse counts that come from a validated plan of the lodging (extra beds above `properties.singleBeds`): the guard judges the bed counters only in a save that moves them, so a later save of the party or an operator edit still goes through. The counters and the assignment are written in one transaction.
 25. _(Withdrawn 2026-12-24: without a bed linen option the assignment is not offered at all, rule 13.)_
 
    > **Sans test** — withdrawn rule, nothing to build.
@@ -67,6 +68,16 @@ From the guest app, the guest sees the party of the stay, adds travellers for th
 29. A plan changed in the Studio after a validation (a bed removed or retyped): the stored assignment no longer matches; the counters keep their values, the card asks to redo the assignment, the old one is discarded at the next validation.
 30. The fiche shows, in the bed linen card, a read-only « Couchages (appli séjour) » block: one line per room (« Chambre Verte : lit double ×2, superposés ×2, lit bébé ×1 »), the guest's message and the validation date. The operator may still edit the counters by hand; a later guest validation overwrites them again.
 31. The demo mode (`specs/guest-app/guest-app-demo-mode.md`) shows both pages; booking and validating are simulated, nothing written.
+
+### D. Overflow lodging (« l'Annexe ») — added 2026-12-26
+
+32. A lodging may name, in the Studio (« Couchages » screen), its **overflow lodging**: another lodging offered when it is full (La Granja → Annexe Granja). No lodging is named in the code.
+33. On the « Voyageurs » page, once adults + teens + children (with the travellers being added) reach the lodging's `maxGuests`, a card « Encore plus nombreux ? » offers the overflow lodging for the same dates: its description from the Studio, a stepper of persons (1 to its `maxGuests`), the price **of the period from the engine** of that lodging (nights, its mandatory options such as cleaning, tourist tax) and the payment choice of rule 6. Button: « Payer 291,60 € et réserver l'Annexe » / « Réserver l'Annexe · 291,60 € à l'arrivée ».
+34. Offered only when the overflow lodging is free on every night of the stay (same availability rules as the fiche, iCal blocks included); otherwise the card says « L'Annexe n'est pas libre à vos dates. Appelez-nous, nous chercherons une solution. » Offered until the arrival day included; from the first night on, the card says to call.
+35. Booking creates a **linked reservation**: a new reservation of the overflow lodging, same client, same dates and hours, the persons chosen (adults), priced by the engine's create path; card → created only once paid (order like rule 7, `paid_conflict` if the lodging was taken meanwhile); « À l'arrivée » → created at once, its amount due at arrival. The link is stored by the guest-app plugin (§5). One linked overflow reservation per stay.
+36. Its beds are set by its own lodging's plan or defaults (Annexe: 1 double); in the « Couchages » page of the main stay it appears as a read-only tab « Annexe » with its bed and its persons (« Réservation liée : ce lit est fait pour vous. »).
+37. A push on `guest-party`: « La Granja · Annexe réservée pour 2 personnes (291,60 € payés) », linking to the new fiche; both fiches show the link (« Annexe (fiche liée) » / « Séjour principal »).
+38. Edge cases: the main stay cancelled → the linked one is not touched automatically (the staff decides; the fiche shows the link); the overflow lodging has no price for a night (closed) → not offered.
 
 **Edge cases:**
 - Party reduced by the operator below the assigned count → the assignment is discarded (counters untouched), the card asks again.
@@ -107,6 +118,16 @@ From the guest app, the guest sees the party of the stay, adds travellers for th
 | Studio | `server/src/plugins/guest-app/studio/placeScreens.js` | T | « Couchages » screen of the lodging subject |
 | demo | `server/src/plugins/guest-app/demoStay.js` | T | Demo answers for `/party` and `/beds` (rule 31) |
 
+Section D (overflow lodging, 2026-12-26):
+
+| Layer | File | T/C | Responsibility |
+|---|---|---|---|
+| core utils | `server/src/domains/reservations/utils/overflowOffer.js` (planned) | C | Availability of the overflow lodging on every night, dry-run quote and real create of the linked reservation through the fiche's create path |
+| SDK | `server/src/plugins/sdk/coreServices.js` | T | `sdk.core.reservations.overflowFacts / bookOverflow` |
+| plugin controllers | `server/src/plugins/guest-app/controllers/overflowController.js` (planned) | C | `/party/annex` endpoints, card order kind `overflow`, push |
+| plugin models | `server/src/plugins/guest-app/models/overflowLinksModel.js` (planned) | C | `guest_overflow_links` |
+| guest PWA | `server/src/plugins/guest-app/apps/guest/src/components/OverflowCard.jsx` (planned) | C | « Encore plus nombreux ? » card of the « Voyageurs » page |
+
 ### 4.2 Client side
 
 Guest PWA (`server/src/plugins/guest-app/apps/guest/src/`):
@@ -135,6 +156,9 @@ GuestFlow client: `client/src/plugins/guest-app/BedPlanFicheBlock.jsx` — rule 
 | GET | `/public/v1/guest/party` | — | `{ partyLabel, kinds:[{key,label,count,group}], left:{guests,babies}, capacity:{sentence,state,reachedSentence,stateSentence}, offered, payments:{canCard,canNote,noteLabel} }` |
 | POST | `/public/v1/guest/party/quote` | `{ add:{adults,teens,children,babies} }` | `{ lines:[{label, amountCents}], totalCents, totalLabel, free, noteLabel, buttons, canCard, canNote }` or refusal |
 | POST | `/public/v1/guest/party` | `{ add, payment:'card'\|'note'\|'none', quotedTotalCents }` + `Idempotency-Key` | 0 €/note: `{ written:true, notice }`; card: `{ orderId, paymentUrl }`. `PARTY_QUOTE_STALE` when the total moved |
+| GET | `/public/v1/guest/party/annex` | — | `{ offered, free, lodging:{name, description, maxGuests}, sentence }` |
+| POST | `/public/v1/guest/party/annex/quote` | `{ persons }` | `{ lines, totalCents, totalLabel, buttons, canCard, canNote }` or `ANNEX_NOT_FREE` / `ANNEX_NOT_OFFERED` |
+| POST | `/public/v1/guest/party/annex` | `{ persons, payment, quotedTotalCents }` + `Idempotency-Key` | `{ written:true, notice, reservationId }` or `{ orderId, paymentUrl }`; `ANNEX_QUOTE_STALE` |
 | GET | `/public/v1/guest/beds` | — | `{ floors, travellers, babies, babyBeds, cotsToPlace, cotsSurplusSentence, assignment, planChanged, suggestion, frozen, frozenSentence, deadline, hint }` |
 | PUT | `/public/v1/guest/beds` | `{ beds:{[bedId]:n}, cots:{[roomId]:n}, message }` | `{ assignment, counters, notice }` or `BEDS_INVALID` / `BEDS_FROZEN` / `BEDS_PLAN_CHANGED` |
 
@@ -144,6 +168,7 @@ GuestFlow client: `client/src/plugins/guest-app/BedPlanFicheBlock.jsx` — rule 
 
 - Bed plan: inside the lodging subject's values (`guest_app_subject_values`, `type='lodging'`, `instanceId=propertyId`), key `bedPlan`: `{ floors:[{ id, name, rooms:[{ id, name, cots, beds:[{ id, type, extra }] }] }] }`. Stable ids (generated by the server at creation) keep assignments valid across renames.
 - New plugin table `guest_bed_assignments(reservationId INTEGER PRIMARY KEY, bedsJson TEXT NOT NULL, cotsJson TEXT NOT NULL, message TEXT NOT NULL DEFAULT '', planHash TEXT NOT NULL, validatedAt TEXT NOT NULL, updatedAt TEXT NOT NULL)`; `planHash` detects rule 29.
+- Overflow lodging: lodging subject value `overflowLodgingId` (Studio, rule 32). New plugin table `guest_overflow_links(reservationId INTEGER PRIMARY KEY, overflowReservationId INTEGER NOT NULL UNIQUE, createdAt TEXT NOT NULL)` (rule 35); no core schema change.
 - Travellers and counters live where they already are (`reservations.adults/teens/children/babies/singleBeds/doubleBeds`): no core schema change.
 - **Data impact:** none on existing rows; counters change only on a guest validation, through the fiche's save path (history kept).
 
@@ -155,16 +180,17 @@ The validated mock-up is the reference for the layout and the copy (`docs/specs/
 
 - Unit (server): see the implementation notes for the counts; `bedPlanCounters` (derivation per type, extra-bed rule 19 incl. a double held by one, refusals, suggestion); `travellersOffer` (included base → 0 €, beyond base per night with a locked price, tourist tax, capacity refusal, babies); `bedPlan` field validation; party and beds controllers (beds freeze at D-3 23:59 Paris, travellers still addable after it and during the stay, refused after the check-out, card → order → `paid()` writes, `paid_conflict`, idempotency replay, push sent once, no push without message, no card nor page without a bed linen option, plan changed).
 - Client (Vitest): `PartyPage` (steppers bounded, quote shown, button labels per payment), `BedPlanPage` (tap cycle 2→1→0, refusal when all placed, extra beds appear/disappear, validate disabled until complete, message sent), `BedsCard` states.
+- Section D (unit/controller): offered only at capacity and when free every night, quote from the engine for the period, card → created on `paid()` / `paid_conflict` when taken meanwhile, « À l'arrivée » → created at once, one link per stay, push, read-only tab. Bed tap: a double refused with one traveller left, suggestion never puts one in a double, validation refuses a double with 1.
 - E2E: one guest path on a demo plan — add a traveller at 0 €, assign, validate, see the counters on the fiche.
 - Manual (phone): La Granja plan in the Studio, a real stay link, both pages at 390 px.
 
 ## 8. Out of scope
 
-Removing a traveller or refunding; travellers for part of the stay; names per bed; an architect's plan or picture; prices on extra beds; heating the occupied rooms only; using the plan for the platform intakes' bed guess.
+Converting the stay into a multi-property fiche (« Plusieurs logements ») for the overflow lodging; removing a traveller or refunding; travellers for part of the stay; names per bed; an architect's plan or picture; prices on extra beds; heating the occupied rooms only; using the plan for the platform intakes' bed guess.
 
 ## 9. Open questions
 
-None. Settled with Adrien on 2026-12-23 (see the mock-up's « Déjà tranché ») and on 2026-12-24: travellers addable at any time within capacity (rule 2bis); no bed assignment without a bed linen option (rule 13, rule 25 withdrawn).
+None. Settled with Adrien on 2026-12-23 (see the mock-up's « Déjà tranché ») and on 2026-12-24: travellers addable at any time within capacity (rule 2bis); no bed assignment without a bed linen option (rule 13, rule 25 withdrawn). On 2026-12-26: a double always holds 2 (rule 17 amended), button « Plus de voyageurs que prévu ? » (rule 18bis), overflow lodging offered at capacity as a linked reservation (section D).
 
 ### Implementation notes (beds, 2026-12-24)
 
