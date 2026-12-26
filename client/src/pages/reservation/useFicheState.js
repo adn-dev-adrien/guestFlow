@@ -219,6 +219,7 @@ export function useFicheState(ctx) {
     complementAmountOverride: '',
     complementOfferedGaps: [],
     removeAddedGuests: false,
+    endOfStayOfferedLines: null,
     complementTypedAmount: null,
     endOfStayComplementAmountOverride: '',
     endOfStayComplementAmountAuto: 0,

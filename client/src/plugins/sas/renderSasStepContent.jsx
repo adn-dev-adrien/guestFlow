@@ -424,6 +424,7 @@ export default function renderSasStepContent({
                     text={recapLineText(l)}
                     offered={l.offerable && l.key ? isOffered(offerKeyOf(l)) : false}
                     onToggle={canOffer(l) ? () => toggleOffered(offerKeyOf(l)) : undefined}
+                    reason={l.reason}
                   />
                 ))
                 : recap.existingTotal > 0 && <Typography variant="body2">Déjà dû : <strong>{shown(recap.existingTotal)}</strong></Typography>}
@@ -434,6 +435,7 @@ export default function renderSasStepContent({
                   text={recapLineText(l)}
                   offered={l.offerable && l.key ? isOffered(offerKeyOf(l)) : false}
                   onToggle={canOffer(l) ? () => toggleOffered(offerKeyOf(l)) : undefined}
+                  reason={l.reason}
                 />
               ))}
               {/* specs/sas/offer-whole-complement.md rule 8.bis — no dialog: a note says what the gesture does, undoable until the validation. */}

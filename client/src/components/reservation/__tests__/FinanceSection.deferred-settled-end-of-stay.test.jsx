@@ -48,5 +48,5 @@ test('règle 22 — la carte fusionnée sans la fin de séjour déjà perçue : 
   expect(screen.getByText(/Calcul auto \(20,00 €\)/)).toBeInTheDocument();
   await user.type(screen.getByLabelText(/Montant ajusté/i), '30');
   await user.tab();
-  expect(ctx.updateForm).toHaveBeenCalledWith({ complementTypedAmount: 30, complementOfferedGaps: [] });
+  expect(ctx.updateForm).toHaveBeenCalledWith({ complementTypedAmount: 30, complementOfferedGaps: [], removeAddedGuests: false });
 });

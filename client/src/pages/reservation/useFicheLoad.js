@@ -280,6 +280,7 @@ export function useFicheLoad(ctx) {
             complementAmountOverride: res.complementAmountOverride == null ? '' : res.complementAmountOverride,
             complementOfferedGaps: (() => { try { return JSON.parse(res.complementOfferedGaps) || []; } catch { return []; } })(),
             removeAddedGuests: false,
+            endOfStayOfferedLines: null,
             endOfStayComplementAmountOverride: res.endOfStayComplementAmountOverride == null ? '' : res.endOfStayComplementAmountOverride,
             endOfStayComplementAmountAuto: Number(res.endOfStayComplementAmountAuto || 0),
             // specs/sas/adjustable-complement-amounts.md §3.6 — plancher + ventilation prêts à rendre.

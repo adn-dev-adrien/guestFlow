@@ -173,7 +173,9 @@ function liveEndOfStayLines(row, quote) {
   const stored = parseDetail(row && row.endOfStayComplementDetail);
   const keys = new Map(keyedEndOfStayLines(stored).map(({ line, key }) => [line, key]));
   return [
-    ...stored.filter((l) => l && l.source !== 'midStayExtra').map((l) => (keys.has(l) ? { ...l, lineKey: keys.get(l) } : l)),
+    ...stored.filter((l) => l && l.source !== 'midStayExtra').map((l) => (keys.has(l) ? {
+      ...l, lineKey: keys.get(l), key: keys.get(l), offerable: !endOfStayCollected(row), offered: Number(l.offered || 0) === 1, ...(Number(l.offered || 0) === 1 ? { originalAmount: realOfStoredLine(l) } : {}),
+    } : l)),
     ...((quote && quote.midStayExtrasLines) || []),
   ];
 }

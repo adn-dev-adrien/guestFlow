@@ -49,7 +49,7 @@ test('saisir un montant remonte l\'ajustement au formulaire', async () => {
   const field = screen.getByLabelText(/Montant ajusté/i);
   await user.type(field, '85');
   await user.tab();
-  expect(ctx.updateForm).toHaveBeenCalledWith({ complementTypedAmount: 85, complementOfferedGaps: [] });
+  expect(ctx.updateForm).toHaveBeenCalledWith({ complementTypedAmount: 85, complementOfferedGaps: [], removeAddedGuests: false });
 });
 
 test('règle 33 — le champ remonte la valeur saisie, le serveur la ramène au plancher', async () => {
@@ -61,7 +61,7 @@ test('règle 33 — le champ remonte la valeur saisie, le serveur la ramène au 
   });
   await user.type(screen.getByLabelText(/Montant ajusté/i), '2');
   await user.tab();
-  expect(ctx.updateForm).toHaveBeenCalledWith({ complementTypedAmount: 2, complementOfferedGaps: [] });
+  expect(ctx.updateForm).toHaveBeenCalledWith({ complementTypedAmount: 2, complementOfferedGaps: [], removeAddedGuests: false });
 });
 
 test('§3.6 — la ventilation comptable est affichée quand un ajustement est posé', async () => {
@@ -210,7 +210,7 @@ test('règle 29 — la carte fusionnée remonte le TOTAL saisi, le serveur le co
   await user.type(screen.getByLabelText(/Montant ajusté/i), '150');
   await user.tab();
 
-  expect(ctx.updateForm).toHaveBeenCalledWith({ complementTypedAmount: 150, complementOfferedGaps: [] });
+  expect(ctx.updateForm).toHaveBeenCalledWith({ complementTypedAmount: 150, complementOfferedGaps: [], removeAddedGuests: false });
 });
 
 // specs/sas/adjustable-complement-amounts.md rule 30 — sous le montant de fin de séjour, l'ajustement
@@ -228,7 +228,7 @@ test('règle 30 — une cible sous la fin de séjour est remontée telle quelle,
   await user.type(screen.getByLabelText(/Montant ajusté/i), '20');
   await user.tab();
 
-  expect(ctx.updateForm).toHaveBeenCalledWith({ complementTypedAmount: 20, complementOfferedGaps: [] });
+  expect(ctx.updateForm).toHaveBeenCalledWith({ complementTypedAmount: 20, complementOfferedGaps: [], removeAddedGuests: false });
 });
 
 // specs/sas/adjustable-complement-amounts.md rule 19 — la ligne « Ajustement » du complément de fin de

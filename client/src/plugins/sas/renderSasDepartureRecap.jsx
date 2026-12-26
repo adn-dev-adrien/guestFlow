@@ -44,6 +44,7 @@ export default function renderSasDepartureRecap({
       text={lineText(l)}
       offered={l.offerable && l.key ? isOffered(offerKeyOf(l)) : false}
       onToggle={canOffer(l) ? () => toggleOffered(offerKeyOf(l)) : undefined}
+      reason={l.reason}
     />
   );
   const ownLines = recap.lines.filter((l) => l.group !== 'recalled');

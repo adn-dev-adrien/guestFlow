@@ -124,6 +124,7 @@ export function ficheQuoteBody(input, overrides = {}) {
     // specs/sas/offer-whole-complement.md §4.3 — the gap lines the form offers and the added people it takes off: intent only, the server prices and restores.
     complementOfferedGaps: form.complementOfferedGaps || [],
     removeAddedGuests: Boolean(form.removeAddedGuests),
+    ...(form.endOfStayOfferedLines ? { endOfStayOfferedLines: form.endOfStayOfferedLines } : {}),
     balanceAmount: form.balanceAmount,
     depositDisabled: Boolean(form.depositDisabled),
     selectedOptions: selectedOptionsPayload(form, catalogue),

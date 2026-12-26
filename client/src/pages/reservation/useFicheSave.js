@@ -429,6 +429,7 @@ export function useFicheSave(ctx) {
           // every save, so the preview, the fiche total and the stored amount can never disagree.
           complementOfferedGaps: form.complementOfferedGaps || [],
           removeAddedGuests: Boolean(form.removeAddedGuests),
+          ...(form.endOfStayOfferedLines ? { endOfStayOfferedLines: form.endOfStayOfferedLines } : {}),
           complementAmountOverride: form.complementAmountOverride === '' ? null : Number(form.complementAmountOverride),
           endOfStayComplementAmountOverride: form.endOfStayComplementAmountOverride === '' ? null : Number(form.endOfStayComplementAmountOverride),
           // Per-reservation deposit opt-out (specs/payments/disable-deposit-per-reservation.md).
@@ -495,6 +496,7 @@ export function useFicheSave(ctx) {
           // every save, so the preview, the fiche total and the stored amount can never disagree.
           complementOfferedGaps: form.complementOfferedGaps || [],
           removeAddedGuests: Boolean(form.removeAddedGuests),
+          ...(form.endOfStayOfferedLines ? { endOfStayOfferedLines: form.endOfStayOfferedLines } : {}),
           complementAmountOverride: form.complementAmountOverride === '' ? null : Number(form.complementAmountOverride),
           endOfStayComplementAmountOverride: form.endOfStayComplementAmountOverride === '' ? null : Number(form.endOfStayComplementAmountOverride),
           platformCommissionAmount: form.platformCommissionAmount === '' ? null : form.platformCommissionAmount,
