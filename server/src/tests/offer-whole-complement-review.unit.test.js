@@ -141,3 +141,34 @@ test('the arrival SAS preview that removes the added people has no side effect; 
     payments.retireChangedInstallmentLinks = realRetire;
   }
 });
+
+// Rule 8 — a platform « Voyageurs ajoutés » line already offered before this version (extraGuestSurchargeOffered = 1) is the removal gesture now.
+function stayWithOfferedPlatformGuests() {
+  const id = stayRaised({ sold: true });
+  db.prepare('UPDATE reservations SET extraGuestComplementSurcharge = 40, extraGuestComplementCount = 1, extraGuestSurchargeOffered = 1 WHERE id = ?').run(id);
+  return id;
+}
+
+test('rule 8: the re-open seed reads the legacy offered platform line as the removal, plan and commit agree (arrival)', () => {
+  const id = stayWithOfferedPlatformGuests();
+  const seed = model.buildArrivalSeed(id).offeredKeys;
+  assert.ok(seed.includes('guests:removed') && !seed.includes('extraGuests:0'));
+  const line = (plan) => plan.lines.find((l) => l.key === 'extraGuests:0');
+  assert.equal(line(model.planArrivalSas(id, { removeAddedGuests: true })).offered, true);
+  assert.equal(line(model.planArrivalSas(id, { removeAddedGuests: false })).offered, false);
+  model.commitArrivalSas(id, { removeAddedGuests: true, offeredExtras: [] });
+  const row = db.prepare('SELECT adults, extraGuestSurchargeOffered FROM reservations WHERE id = ?').get(id);
+  assert.equal(row.adults, 2, 'the guests leave instead of staying at 0 €');
+  assert.equal(row.extraGuestSurchargeOffered, 0, 'and re-adding one later bills again (rule 9)');
+});
+
+test('rule 8: the recalled platform line follows the removal at check-out too', () => {
+  const id = stayWithOfferedPlatformGuests();
+  const seed = model.buildDepartureSeed(id).offeredKeys;
+  assert.ok(seed.includes('guests:removed') && !seed.includes('extraGuests:0'));
+  const recalled = (plan) => plan.lines.find((l) => l.group === 'recalled' && l.key === 'extraGuests:0');
+  assert.deepEqual([recalled(model.planDepartureSas(id, { removeAddedGuests: true })).addedGuests, recalled(model.planDepartureSas(id, { removeAddedGuests: true })).offered], [true, true]);
+  assert.equal(recalled(model.planDepartureSas(id, { removeAddedGuests: false })).offered, false);
+  model.commitDepartureSas(id, { removeAddedGuests: true });
+  assert.equal(db.prepare('SELECT adults FROM reservations WHERE id = ?').get(id).adults, 2);
+});

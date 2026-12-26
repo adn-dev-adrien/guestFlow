@@ -469,10 +469,12 @@ function build(ctx) {
           recalledLines = model.buildArrivalComplementDetail(reservationId, { includeOffered: true, withLineIds: true, ...(storedGaps.length ? { against: autoOfReservation(row) } : {}) }).detail.map((l) => {
             // Rules 1, 5, 6 — a gap line is offerable by its key (the added people's by their removal), a tax of the commune is not.
             const gapKey = GAP_KINDS.includes(l.kind) || l.kind === 'remainder' ? (isOfferableGapLine(l) ? l.key : null) : null;
-            const byRemoval = gapKey != null && l.addedGuests === true;
+            // Rule 8 — the platform « Voyageurs ajoutés » line is the removal gesture too, once the people can leave.
+            const platformGuests = restored != null && l.ref && l.ref.kind === 'extraGuests';
+            const byRemoval = (gapKey != null && l.addedGuests === true) || platformGuests;
             const key = gapKey || (l.ref ? keyOf(l.ref) : null);
             const real = realOfStoredLine(l);
-            const offered = gapKey != null ? (byRemoval ? removeAddedGuests === true : offeredGaps.has(gapKey)) : Boolean(key) && (wanted ? wanted.has(key) : Number(l.offered || 0) === 1);
+            const offered = byRemoval ? removeAddedGuests === true : gapKey != null ? offeredGaps.has(gapKey) : Boolean(key) && (wanted ? wanted.has(key) : Number(l.offered || 0) === 1);
             return {
               ...(l.detail ? { detail: l.detail, detailEn: l.detailEn } : {}),
               ...(byRemoval ? { addedGuests: true } : {}),

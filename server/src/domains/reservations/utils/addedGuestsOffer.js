@@ -65,7 +65,8 @@ function removalText(restored, { future = false } = {}) {
 function withAddedGuestsRemoved(body, stored) {
   if (Number(stored.complementPaid || 0) === 1) return body;
   const restored = restoredPartyOf(stored);
-  return restored ? { ...body, adults: restored.adults, teens: restored.teens, children: restored.children } : body;
+  // The platform line's own « offered » flag goes with them: re-adding a person later bills again (rule 9).
+  return restored ? { ...body, adults: restored.adults, teens: restored.teens, children: restored.children, extraGuestSurchargeOffered: false } : body;
 }
 
 /** The live quote's gap lines, the added people's marked (as the stored reader marks them) against the party the form holds. */
@@ -82,4 +83,10 @@ function addedGuestsRemovalOf(stored) {
   return restored ? { adults: restored.removedAdults, others: restored.removedOthers, text: removalText(restored, { future: true }) } : null;
 }
 
-module.exports = { soldPartyOf, restoredPartyOf, removalText, withAddedGuestsRemoved, flagAddedGuestLines, addedGuestsRemovalOf };
+// The offer key the SAS dialog holds for the added people, as one gesture (client/src/plugins/sas/offerGroup.js).
+const GUESTS_KEY = 'guests:removed';
+
+/** Rule 8 — a platform « Voyageurs ajoutés » line offered before this version (key `extraGuests:0`) reads as the removal of the people, when they can leave. */
+const removalKeysOf = (keys, row) => (row && Number(row.complementPaid || 0) !== 1 && restoredPartyOf(row) ? keys.map((key) => (key === 'extraGuests:0' ? GUESTS_KEY : key)) : keys);
+
+module.exports = { GUESTS_KEY, removalKeysOf, soldPartyOf, restoredPartyOf, removalText, withAddedGuestsRemoved, flagAddedGuestLines, addedGuestsRemovalOf };

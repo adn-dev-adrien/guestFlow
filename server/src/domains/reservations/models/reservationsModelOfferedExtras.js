@@ -247,7 +247,7 @@ function build(ctx) {
     if (!restored) return false;
     const body = require('../utils/stayOrderLines').storedBody(reservationId);
     if (!body) return false;
-    const result = require('../ports/stayFacade').performUpdate(reservationId, { ...body, adults: restored.adults, teens: restored.teens, children: restored.children }, { silent: preview });
+    const result = require('../ports/stayFacade').performUpdate(reservationId, { ...body, adults: restored.adults, teens: restored.teens, children: restored.children, extraGuestSurchargeOffered: false }, { silent: preview });
     if (result.status !== 200) throw Object.assign(new Error((result.body && result.body.error) || 'Voyageurs ajoutés : retrait impossible.'), { refusal: { status: result.status, body: result.body } });
     ctx.model.addHistoryEntry(reservationId, 'update', [{ field: 'addedGuestsOffered', label: 'Voyageurs ajoutés offerts', from: null, to: removalText(restored) }]);
     return true;
