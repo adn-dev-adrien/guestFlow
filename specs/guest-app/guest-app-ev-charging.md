@@ -269,8 +269,9 @@ Read `DESIGN.md` first. Interactive summary: `docs/specs/guest-app-ev-charging.h
 
 ### E2E
 
-- `e2e/guest-ev-charging.spec.js` — without the signed Sowel route: the socket's settings, the readings (`home_readings`) and the connector's `lastPollAt` are seeded in the database, a stay in residence through the API.
-  The stay is billed from « Prise VE », the index is raised, the guest page shows the kWh and the amount, the departure SAS stops and bills the charge and walks to the recap, the line is on the guest's « Ma note ».
+- `e2e/specs/plugins/guest-ev-charging.spec.js` — without the signed Sowel route: the socket's settings, the readings (`home_readings`) and the connector's `lastPollAt` are seeded in the database, a stay in residence through the API.
+  The stay is billed from « Prise VE », the index is raised in the database, the guest's session (opened from the stay link) reads the kWh and the amount from the page's endpoint (the guest
+  app's own build is not served in the suite), the departure SAS stops and bills the charge and walks to the recap, the line is on the guest's « Ma note ».
 
 ### Manual UI verification
 

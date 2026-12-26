@@ -413,7 +413,36 @@ function cancelSeededPaymentLink(linkId) {
   return withDb((db) => db.prepare("UPDATE payment_links SET status = 'cancelled' WHERE id = ?").run(linkId));
 }
 
+/**
+ * A garage socket as the house describes it (specs/guest-app/guest-app-ev-charging.md): its catalogue row, its three readings and the connector's
+ * last poll, written the way the Sowel connector stores them. Called again, it moves the readings (a raised `energy` index) and keeps the house « fresh ».
+ */
+function seedEvSocket({ equipmentId = 'ev-e2e', energy = 100, vehicle = 'charging', watts = 7200 } = {}) {
+  return withDb((db) => {
+    const at = new Date().toISOString();
+    db.prepare(`INSERT OR REPLACE INTO home_catalog (equipmentId, name, zonePath, type, guestSwitchable, readingsJson, lastSeenAt, goneAt)
+      VALUES (?, 'Prise garage E2E', 'Garage', 'ev_charger', 0, '[]', ?, NULL)`).run(equipmentId, at);
+    const put = db.prepare(`INSERT OR REPLACE INTO home_readings (equipmentId, alias, valueJson, unit, measuredAt, receivedAt, samplesJson)
+      VALUES (?, ?, ?, ?, ?, ?, '[]')`);
+    put.run(equipmentId, 'energy', JSON.stringify(energy), 'kWh', at, at);
+    put.run(equipmentId, 'vehicle', JSON.stringify(vehicle), null, at, at);
+    put.run(equipmentId, 'power', JSON.stringify(watts), 'W', at, at);
+    db.prepare('INSERT OR IGNORE INTO home_connector_state (id) VALUES (1)').run();
+    db.prepare('UPDATE home_connector_state SET lastPollAt = ?, lastReadingsAt = ? WHERE id = 1').run(at, at);
+  });
+}
+
+/** Takes the garage socket away again: its catalogue row and readings. */
+function removeEvSocket(equipmentId = 'ev-e2e') {
+  return withDb((db) => {
+    db.prepare('DELETE FROM home_readings WHERE equipmentId = ?').run(equipmentId);
+    db.prepare('DELETE FROM home_catalog WHERE equipmentId = ?').run(equipmentId);
+  });
+}
+
 module.exports = {
+  seedEvSocket,
+  removeEvSocket,
   cancelSeededPaymentLink,
   seedVoucherHold,
   seedPromoUse,
