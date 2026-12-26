@@ -1,4 +1,4 @@
-// specs/payments/cancellation-insurance.md rule 36 (loop dec3 insurance-8) — the « TVA de la marge » setting of the Meetch plugin: 20 % until set, validated at the
+// specs/plugins/meetch-cancellation-insurance.md rule 30, root rule specs/payments/cancellation-insurance.md rule 36 (loop dec3 insurance-8) — the « TVA de la marge » setting of the Meetch plugin: 20 % until changed, validated at the
 // boundary, and sent to the core with the premium so the line is cut in two for the VAT.
 const test = require('node:test');
 const assert = require('node:assert/strict');

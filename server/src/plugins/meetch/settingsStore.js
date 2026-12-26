@@ -18,7 +18,7 @@ const KEYS = Object.freeze([
   'documentsUrl',
 ]);
 
-// Specs/payments/cancellation-insurance.md rule 36 — the VAT rate of the resale margin (the insurer's premium is exempt): 20 % until the operator sets another.
+// specs/payments/cancellation-insurance.md rule 36 — the VAT rate of the resale margin (the insurer's premium is exempt): 20 % until the operator sets another.
 const DEFAULT_MARGIN_VAT_RATE = 20;
 
 const SECRET_KEYS = new Set(['apiKey']);

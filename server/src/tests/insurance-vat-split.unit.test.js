@@ -1,3 +1,4 @@
+// specs/pricing/pricing-components.md rule 131
 /**
  * specs/payments/cancellation-insurance.md rule 36 (loop dec3 insurance-8) — a processor-priced insurance line is one line for the guest and two parts
  * for the VAT: the insurer's premium, exempt, and our margin at its own rate. The guest's line and total do not move. Fictional data only.

@@ -1,4 +1,5 @@
 /**
+ * specs/accounting/accountant-accounting-export.md rule 43
  * specs/payments/cancellation-insurance.md rule 36 (loop dec3 insurance-8) — the books of a processor-priced insurance line: the insurer's premium is collected
  * for the insurer (an exempt part, a third-party account through the plan's role, never revenue), the margin is revenue at its own rate. The receipt balances to the
  * cent, the guest's payment does not move, a stay without a split books as before. Fictional data only.

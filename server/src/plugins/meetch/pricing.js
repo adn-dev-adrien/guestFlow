@@ -95,7 +95,7 @@ async function resolveLive({ cfg, cacheModel, getClient, now, logger }, insured)
 function createInsuranceProcessor({ settings, cacheModel, buildClient, now = () => new Date(), logger = console }) {
   const ready = () => pricingReady(settings.config());
   const insuredOf = (snapshot) => Number(snapshot && snapshot.accommodationAmount) || 0;
-  // Specs/payments/cancellation-insurance.md rule 36 — the price and its split: Meetch's premium, and the VAT rate of our margin (the plugin's setting).
+  // specs/payments/cancellation-insurance.md rule 36 — the price and its split: Meetch's premium, and the VAT rate of our margin (the plugin's setting).
   const answer = (priced, cfg) => (priced === null ? null : {
     cancellationInsurancePrice: priced.price,
     cancellationInsurancePremium: Math.min(priced.premium, priced.price),

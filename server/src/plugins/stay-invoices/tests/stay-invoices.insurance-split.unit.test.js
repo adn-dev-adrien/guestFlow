@@ -1,3 +1,4 @@
+// specs/accounting/stay-invoices.md rule 20
 // specs/payments/cancellation-insurance.md rule 36 (loop dec3 insurance-8) — the invoice of a stay that holds a processor-priced insurance line cuts it in two lines:
 // the premium exempt, the margin at its own rate. The payment's total does not move. Fictional data only.
 const test = require('node:test');
