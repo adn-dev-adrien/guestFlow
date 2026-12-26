@@ -19,6 +19,7 @@ test('rule 23 — a platform reservation defaults to its confirmation, never the
 });
 test('rule 23 — a devis defaults to the devis, a cancelled stay to its notice', () => {
   assert.deepEqual(pick({ kind: 'devis', cancelledAt: null }), ['site_quote']);
+  // date-literal-ok: only the presence of a cancellation date matters, nothing compares it with today
   assert.deepEqual(pick({ kind: 'reservation', cancelledAt: '2027-01-01' }), ['cancellation_notice']);
 });
 test('rule 23 — without a reservation nothing is marked', () => {
