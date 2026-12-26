@@ -69,6 +69,7 @@ test('the phone agenda row of a closure opens it', () => {
       />
     </ThemeProvider>,
   );
+  // date-literal-ok: the agenda row is looked up by its day, nothing compares it with today
   fireEvent.click(container.querySelector('[data-day="2026-11-11"] [data-ribbon]'));
   expect(onClosureClick).toHaveBeenCalledWith(7);
 });
