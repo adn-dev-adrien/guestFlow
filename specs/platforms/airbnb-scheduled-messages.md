@@ -117,6 +117,12 @@ plugin inactive or removed), `/a/<code>` answers « Ce code n'est pas reconnu. �
 12. **No block element inside a status card's value (2026-12-25, loop dec3).** The pasted text and its lines are `span`s displayed as blocks: the card wraps a value in a paragraph and React logs `<div> cannot be a descendant of <p>` otherwise.
     Test: `client/src/plugins/airbnb-intake/__tests__/ScheduledMessagesSection.nesting.test.jsx`.
 
+13. **A message gone stale is one line on the home** (owner, 2026-12-26, platforms-5). While at least one message already copied is out
+    of date (rule 10, state `stale`), « À traiter » carries « Messages Airbnb à recopier : n » (severity « à faire », subject
+    `airbnb-messages`), its detail naming the property and the messages (« Gîte : J-7, J-2 »), and a button « Ouvrir les messages
+    Airbnb » to the plugin page. A message never copied is not counted. Recopying clears the line.
+    Tests: `server/src/plugins/airbnb-intake/tests/scheduled-messages-home-line.unit.test.js`, `client/src/plugins/airbnb-intake/__tests__/MessagesAlert.test.jsx`.
+
 **Edge cases:**
 - A property with two Airbnb listings → one set of cards; Airbnb's « Sélection d'annonces » takes both.
 - A property not enabled in the guest app → `hasStayApp` false: the confirmation/J-7/J-2 texts have no link, the card says so.
