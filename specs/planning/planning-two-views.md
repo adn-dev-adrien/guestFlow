@@ -122,7 +122,6 @@ No schema change. The calendar endpoints are untouched.
 | `components/` | `client/src/components/ReservationCard.jsx`, `client/src/components/DepartureMiniRow.jsx`, `client/src/components/OptionDayCard.jsx` | T | Rebuilt on `PlanningLine`; their own colours and sizes removed |
 | `components/` | `client/src/components/PlanningDayHeader.jsx` | T | Rule 11 |
 | `components/` | `client/src/components/DayEventTile.jsx`, `client/src/components/StayEventBody.jsx` | T | Rule 15 (home): `DayEventTile` takes `{kind, name, meta, time, done, badges, ticks, action, detail, onClick}` and draws a `PlanningLine`; `StayEventBody` renders its own tile |
-| `pages/` | `client/src/pages/ReservationsUpcomingPage.jsx` | T | Rule 15 |
 | `components/` | `client/src/components/CalendarDayCell.jsx`, `client/src/components/CalendarDayAgenda.jsx`, `client/src/components/CumulativeMonthCalendar.jsx` | T | Day link, visible note button |
 | `hooks/` | `client/src/hooks/usePlanningTimeline.js` | T | Loads the window of `?date=`; passes the property filter |
 | `constants/` | `client/src/constants/navMenu.js`, `client/src/constants/roles.js`, `client/src/constants/planningCopy.js` | T | « Calendrier » entry removed; the `calendar.menu` entries (« Ressources ») become top-level items after « Planning »; tab labels. `calendarMenu.js` is deleted |

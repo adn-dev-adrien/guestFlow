@@ -454,7 +454,6 @@ without the core knowing it.
 | `client/src/constants/` | `client/src/constants/financeMenu.js` | C | The core Suivi financier entries (orders 10-30) merged with `finance.menu` |
 | `client/src/pages/` | `client/src/pages/CompensationsPage.jsx` | C | « Indemnités d'annulation » (rule 21) |
 | `client/src/pages/` | `client/src/pages/PlanningPage.jsx` | T | `planning.days` and `planning.actions`; laundry code out; `sas.dialog` |
-| `client/src/pages/` | `client/src/pages/ReservationsUpcomingPage.jsx` | T | SAS buttons behind `usePlugin(SAS)`; `sas.dialog` |
 | `client/src/pages/` | `client/src/pages/Dashboard.jsx`, `client/src/pages/OptionsResourcesPage.jsx`, `client/src/pages/settings/TermsSettingsPage.jsx`, `client/src/pages/settings/PlatformsSettingsPage.jsx`, `client/src/pages/settings/VatFiscalSettingsPage.jsx` | T | Slots instead of phase 0 gates |
 | `client/src/App.jsx` | | T | Suivi financier from `financeMenu`; `/finance/indemnites`; accountant landing by plugin state |
 | `client/src/constants/` | `client/src/constants/plugins.js`, `client/src/constants/roles.js`, `client/src/constants/settingsMenu.js` | T | Hand-written entries of the four removed; ~~`client/src/constants/weekdays.js`~~ moved to `client/src/plugins/linen/weekdays.js` |
