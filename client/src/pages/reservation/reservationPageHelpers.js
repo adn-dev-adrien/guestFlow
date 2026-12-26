@@ -27,6 +27,9 @@ export const UNPAID_STAY_FORM_FIELDS = {
   complementDeferredToCheckout: false,
   checkoutComplement: null,
   complementAmountOverride: '',
+  complementOfferedGaps: [],
+  removeAddedGuests: false,
+  endOfStayOfferedLines: null,
   endOfStayComplementAmountOverride: '',
   endOfStayComplementAmountAuto: 0,
   complementAdjustment: null,
@@ -126,3 +129,12 @@ export function markMissingLookup(err) {
 }
 export const withoutTypedAtTags = (lines) => (lines || []).map(({ typedAtParty, typedAtNights, ...line }) => line);
 export const withoutRowIds = (lines) => (lines || []).map(({ customOptionId, ...line }) => line);
+/**
+ * specs/sas/offer-whole-complement.md rule 12 (last gesture wins) — taking the added people off the stay is a gesture on the party as it stood:
+ * any edit of the party in the form drops it, so a later edit is never silently overwritten at save by the restored party.
+ */
+const PARTY_FIELDS = ['adults', 'teens', 'children'];
+export function withPartyGesture(prev, changes) {
+  const partyEdited = PARTY_FIELDS.some((field) => field in changes);
+  return { ...prev, ...changes, ...(partyEdited && !('removeAddedGuests' in changes) ? { removeAddedGuests: false } : {}) };
+}

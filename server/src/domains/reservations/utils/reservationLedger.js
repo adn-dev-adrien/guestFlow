@@ -601,6 +601,10 @@ function buildLedger({
   const endOfStayApart = endOfStaySettledApart(r);
   const arrivalAdjusted = r.complementAmountOverride != null && r.complementAmountOverride !== '';
   const endAdjusted = r.endOfStayComplementAmountOverride != null && r.endOfStayComplementAmountOverride !== '';
+  // specs/sas/offer-whole-complement.md rule 8.bis — a complement the operator's « Offrir » brings to 0 € keeps its card until the save, so the
+  // gesture (and its note) can still be read and undone.
+  const arrivalOffered = Boolean(quote && quote.checkoutComplement && Array.isArray(quote.checkoutComplement.lines)
+    && quote.checkoutComplement.lines.some((l) => l.origin === 'arrival' && l.offered));
   const complementRow = ({ key, label, amount, bucket, paidFlag, cashFlag, dateField, dueLabel, slot, holdsEndOfStay = false, requestable = false }) => {
     const isPaid = paid[bucket];
     const detail = { warnings: [], slot };
@@ -654,7 +658,7 @@ function buildLedger({
       dueLabel: 'À percevoir au départ', slot: 'checkoutComplement', holdsEndOfStay: endOfStayAmount > 0 && !paid.endOfStay,
     }));
   } else {
-    if (complementAmount > 0 || arrivalAdjusted) {
+    if (complementAmount > 0 || arrivalAdjusted || arrivalOffered) {
       rows.push(complementRow({
         key: 'complement', label: 'Complément d\'arrivée', amount: complementAmount, bucket: 'complement',
         paidFlag: 'complementPaid', cashFlag: r.complementPaidCash, dateField: 'complementPaidDate',

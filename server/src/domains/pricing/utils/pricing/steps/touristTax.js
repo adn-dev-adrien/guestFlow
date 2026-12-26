@@ -271,8 +271,9 @@ const step = {
       })();
       const recordIsThisSale = record && Number.isFinite(Number(record.total)) && Number(record.adults) === soldKey.adults
         && Number(record.occupants) === soldKey.occupants && (record.brut == null ? null : roundMoney(Number(record.brut))) === soldKey.brut;
-      if (liveHoldsSoldParty) touristTaxSoldParty = { total: roundMoney(paidTotal), ...soldKey };
-      else if (recordIsThisSale) touristTaxSoldParty = { total: roundMoney(Number(record.total)), ...soldKey };
+      // The age split of the sold party rides the record (offer-whole-complement rule 5: the people added after payment leave, the minors paid stay as they were).
+      if (liveHoldsSoldParty) touristTaxSoldParty = { total: roundMoney(paidTotal), ...soldKey, teens: Number(teens || 0), children: Number(children || 0) };
+      else if (recordIsThisSale) touristTaxSoldParty = { total: roundMoney(Number(record.total)), ...soldKey, ...(record.teens != null && record.children != null ? { teens: Number(record.teens), children: Number(record.children) } : {}) };
       frozenSoldTaxTotal = !liveHoldsSoldParty && recordIsThisSale ? roundMoney(Number(record.total)) : null;
       touristTaxSoldPartyTotal = frozenSoldTaxTotal != null ? frozenSoldTaxTotal : paidTotal;
       // After the solde was paid on a shrunk party, the payment captured the live (shrunk) tax, never what the platform reverses: whether the live party is

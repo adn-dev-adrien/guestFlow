@@ -22,6 +22,7 @@ import PaymentLedger from '../fiche/PaymentLedger';
 import usePaymentLedgerPanels from '../../hooks/usePaymentLedgerPanels';
 import InstallmentPlanCard from './InstallmentPlanCard';
 import FoldToggle from '../FoldToggle';
+import { OfferButton } from '../fiche/SummaryRows';
 import QuoteSettlementBlock from './QuoteSettlementBlock';
 import { BankScheduleSummary } from './BankTranches';
 import { useAppDialogs, useToast } from '../DialogProvider';
@@ -179,35 +180,65 @@ function ArrivalPaymentCard({ payment, busy, error, readOnly, onCommitTotal, onU
  * Marking it perceived is the row's own action now. Shared by the arrival, end-of-stay and merged
  * complements (specs/sas/defer-arrival-complement-to-checkout.md §3.2), so they can never drift apart.
  *
- * Props: `lines` ([{ label, amount, detail? }] — `detail` is the server's arithmetic of an itemised gap line, « 1 × 25 € × 2 nuits »; one row each: label and detail left, amount right, rule 14 of the gap-lines spec), the adjustment (`overrideValue`, `onOverrideCommit`,
- * `autoAmount`, `allocation`, `floor`, `adjustDisabledReason`) and `extra`.
+ * Props: `lines` ([{ label, amount, detail?, offerable?, offered?, originalAmount? }] — `detail` is the server's arithmetic of an itemised gap line, « 1 × 25 € × 2 nuits »; one row each: label and detail left, amount right, rule 14 of the gap-lines spec;
+ * an `offerable` line carries « Offrir » through `onToggleLine`, specs/sas/offer-whole-complement.md rule 13), `offerAll` (`{ allOffered, onToggle }`, « Tout offrir » beside the total), `removalNote`,
+ * the adjustment (`overrideValue`, `onOverrideCommit`, `autoAmount`, `allocation`, `floor`, `adjustDisabledReason`) and `extra`.
  */
 function ComplementDetail({
   lines = [], overrideValue, onOverrideCommit, autoAmount, allocation = null, floor = null, adjustDisabledReason = '',
-  extra = null,
+  extra = null, onToggleLine = null, offerAll = null, removalNote = '',
 }) {
   const adjusted = overrideValue !== '' && overrideValue != null;
   const adjustable = typeof onOverrideCommit === 'function';
   const atFloor = adjusted && floor != null && Number(floor) > 0
     && Number(overrideValue) <= Number(floor) + 0.005;
+  // Rule 12 — the helper says which of the two gestures holds: an offered line or a typed amount (the last one wins and clears the other).
+  const anyOffered = Boolean(onToggleLine) && lines.some((l) => l.offerable && l.offered && l.origin !== 'endOfStay');
+  const offerToggles = Boolean(onToggleLine) && lines.some((l) => l.offerable && l.origin !== 'endOfStay');
   const helper = adjustDisabledReason
-    || (atFloor
-      ? `Minimum ${formatCurrency(floor)} : taxe de séjour et hébergement ne sont pas ajustables.`
-      : adjusted
-        ? "Montant figé — l'écart est absorbé par le total du séjour."
-        : `Calcul auto (${formatCurrency(autoAmount)})`);
+    || (anyOffered
+      ? 'Lignes offertes : taper un montant les efface.'
+      : atFloor
+        ? `Minimum ${formatCurrency(floor)} : taxe de séjour et hébergement ne sont pas ajustables.`
+        : adjusted
+          ? `${offerToggles ? 'Montant tapé : les lignes offertes sont effacées. ' : ''}Montant figé — l'écart est absorbé par le total du séjour.`
+          : `Calcul auto (${formatCurrency(autoAmount)})`);
   return (
     <Box sx={{ mt: 1, pl: 1.5, borderLeft: '2px solid', borderColor: 'divider', display: 'grid', gap: 1 }}>
       {lines.length > 0 && (
         <Box>
           {lines.map((line, i) => (
-            <Box key={i} sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 1 }}>
-              <Typography variant="body2" sx={{ color: 'text.secondary', minWidth: 0, overflowWrap: 'anywhere' }}>
-                {line.detail ? `${line.label} · ${line.detail}` : line.label}
+            <Box key={i} sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
+              {/* Rule 6 — a tourist tax the added people do not explain has no toggle: the tooltip says why. */}
+              <Tooltip title={!line.offerable && line.reason ? line.reason : ''} disableHoverListener={!(!line.offerable && line.reason)}>
+                <Typography variant="body2" sx={{ color: 'text.secondary', minWidth: 0, flex: 1, overflowWrap: 'anywhere' }}>
+                  {line.detail ? `${line.label} · ${line.detail}` : line.label}
+                </Typography>
+              </Tooltip>
+              <Typography variant="body2" sx={{ color: 'text.secondary', whiteSpace: 'nowrap', textDecoration: line.offered ? 'line-through' : 'none' }}>
+                {formatCurrency(line.offered && line.originalAmount != null ? line.originalAmount : (line.amount || 0))}
               </Typography>
-              <Typography variant="body2" sx={{ color: 'text.secondary', whiteSpace: 'nowrap' }}>{formatCurrency(line.amount || 0)}</Typography>
+              {onToggleLine && line.offerable && (
+                // Rule 14 — an arrival line follows the lock of the « Montant ajusté » field (disabled, its reason as tooltip).
+                <Tooltip title={line.origin !== 'endOfStay' ? adjustDisabledReason : ''} disableHoverListener={line.origin === 'endOfStay' || !adjustDisabledReason}>
+                  <span>
+                    <OfferButton offered={Boolean(line.offered)} onClick={() => onToggleLine(line)} disabled={line.origin !== 'endOfStay' && Boolean(adjustDisabledReason)} />
+                  </span>
+                </Tooltip>
+              )}
+
             </Box>
           ))}
+          {removalNote && <Typography variant="body2" color="text.secondary">{removalNote}</Typography>}
+          {offerAll && (
+            <Box sx={{ mt: 0.5 }}>
+              <Tooltip title={offerAll.disabledReason || ''} disableHoverListener={!offerAll.disabledReason}>
+                <span>
+                  <OfferButton offered={offerAll.allOffered} onClick={offerAll.onToggle} disabled={Boolean(offerAll.disabledReason)} label={offerAll.allOffered ? '✓ Tout offert' : 'Tout offrir'} />
+                </span>
+              </Tooltip>
+            </Box>
+          )}
         </Box>
       )}
       {adjustable && (
@@ -423,7 +454,47 @@ export default function FinanceSection() {
   // la fiche l'attend (`complementTypedAmount`) avant d'enregistrer.
   const commitArrivalOverride = (v) => updateForm(v === '' || v == null
     ? { complementAmountOverride: '', complementTypedAmount: null }
-    : { complementTypedAmount: Number(v) });
+    : { complementTypedAmount: Number(v), complementOfferedGaps: [], removeAddedGuests: false });
+  // specs/sas/offer-whole-complement.md rules 3, 5, 12-14 — « Offrir » on the cards: the form holds the keys and the removal, the quote answers. The arrival toggles follow the
+  // adjustment field's lock; offering clears a typed amount, typing clears the keys (the last gesture wins). The end-of-stay lines (rule 13) are their own keys, offered
+  // until the end of stay is collected (the server serves no toggle then).
+  const offeredGapKeys = form.complementOfferedGaps || [];
+  const removingGuests = Boolean(form.removeAddedGuests);
+  const arrivalOfferLines = checkoutComplement && pricingQuote?.checkoutComplement ? checkoutComplement.lines.filter((l) => l.origin === 'arrival') : null;
+  const offerToggles = Boolean(arrivalOfferLines) && !formReadOnly && !isReservationLocked;
+  const clearTyped = { complementAmountOverride: '', complementTypedAmount: null };
+  const keysOfEndOfStay = (lines) => lines.filter((l) => l.origin === 'endOfStay' && l.key && l.offered).map((l) => l.key);
+  const offerPropsFor = (lines, { merged = false } = {}) => {
+    const offerable = lines.filter((l) => l.offerable);
+    if (!offerToggles || offerable.length === 0) return {};
+    const allOffered = offerable.every((l) => l.offered);
+    const arrival = offerable.filter((l) => l.origin !== 'endOfStay');
+    const endOfStay = offerable.filter((l) => l.origin === 'endOfStay');
+    const currentEndOfStay = form.endOfStayOfferedLines || keysOfEndOfStay(merged ? lines : endOfStayCardLines);
+    const toggleLine = (line) => {
+      if (line.origin === 'endOfStay') {
+        updateForm({ endOfStayOfferedLines: currentEndOfStay.includes(line.key) ? currentEndOfStay.filter((k) => k !== line.key) : [...currentEndOfStay, line.key] });
+      } else if (line.addedGuests) {
+        updateForm({ removeAddedGuests: !removingGuests, ...clearTyped });
+      } else {
+        updateForm({ complementOfferedGaps: offeredGapKeys.includes(line.key) ? offeredGapKeys.filter((k) => k !== line.key) : [...offeredGapKeys, line.key], ...clearTyped });
+      }
+    };
+    const toggleAll = () => updateForm({
+      ...(arrival.length ? {
+        complementOfferedGaps: allOffered ? [] : arrival.filter((l) => !l.addedGuests).map((l) => l.key),
+        removeAddedGuests: !allOffered && arrival.some((l) => l.addedGuests),
+        ...clearTyped,
+      } : {}),
+      ...(endOfStay.length ? { endOfStayOfferedLines: allOffered ? [] : endOfStay.map((l) => l.key) } : {}),
+    });
+    return {
+      onToggleLine: toggleLine,
+      offerAll: { allOffered, onToggle: toggleAll, disabledReason: arrival.length ? arrivalAdjustDisabledReason : '' },
+      removalNote: removingGuests && arrival.length && pricingQuote?.addedGuestsRemoval ? `${pricingQuote.addedGuestsRemoval.text} à l'enregistrement` : '',
+    };
+  };
+  const endOfStayCardLines = endOfStayLines.map((l) => (l.key ? { ...l, origin: 'endOfStay' } : l));
   const typedAmount = form.complementTypedAmount;
   const withTyped = (shown) => (typedAmount != null ? typedAmount : shown);
 
@@ -789,7 +860,8 @@ export default function FinanceSection() {
       <>
         {slot === 'complement' && (
           <ComplementDetail
-            lines={arrivalComplementLines}
+            lines={arrivalOfferLines || arrivalComplementLines}
+            {...offerPropsFor(arrivalOfferLines || [])}
             overrideValue={withTyped(form.complementAmountOverride)}
             onOverrideCommit={commitArrivalOverride}
             autoAmount={arrivalAutoAmount}
@@ -802,6 +874,7 @@ export default function FinanceSection() {
         {slot === 'checkoutComplement' && (
           <ComplementDetail
             lines={checkoutComplement?.lines || []}
+            {...offerPropsFor(pricingQuote?.checkoutComplement ? (checkoutComplement?.lines || []) : [], { merged: true })}
             overrideValue={withTyped(checkoutComplement?.overrideTotal ?? '')}
             onOverrideCommit={commitArrivalOverride}
             autoAmount={checkoutComplement?.autoAmount}
@@ -813,7 +886,8 @@ export default function FinanceSection() {
         )}
         {slot === 'endOfStayComplement' && (
           <ComplementDetail
-            lines={endOfStayLines}
+            lines={endOfStayCardLines}
+            {...offerPropsFor(endOfStayCardLines)}
             overrideValue={form.endOfStayComplementAmountOverride}
             onOverrideCommit={(v) => updateForm({ endOfStayComplementAmountOverride: v })}
             autoAmount={pricingQuote?.endOfStayComplementAutoTotal != null

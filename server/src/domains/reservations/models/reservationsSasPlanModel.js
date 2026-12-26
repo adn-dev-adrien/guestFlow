@@ -9,15 +9,27 @@ const { isChoreFreeChannel } = require('../../catalogue/utils/platformNameFormat
 const { END_OF_STAY_CLEANING_LABEL } = require('../utils/checkoutComplement');
 const { extraLineKey, settledByKey } = require('../../pricing/utils/midStayExtras');
 const { reconcileEndOfStayLines } = require('../utils/endOfStayAdjustment');
-const { realOfStoredLine, storeLine, keepRealLines, recalledArrivalAfter, isRecalled } = require('../utils/departureSasPlan');
+const { realOfStoredLine, storeLine, keepRealLines, paidLinesOf, recalledArrivalAfter, isRecalled } = require('../utils/departureSasPlan');
 const { ADDED_GUESTS_TAX_LABEL } = require('../../../shared/platformPaidGuests');
 const { upsellOutcome, arrivalComplementAfter } = require('../utils/arrivalSasPlan');
 const { roundMoneyOrZero: round2 } = require('../../../shared/money');
 const { GAP_KINDS } = require('../../catalogue/utils/complementGapLines');
-const { SAS_UPSELL_NAMES, arrivalComplementDetailFromReservation, complementTaxIsAddition, installmentRestLines, endOfStayCollectedElsewhere, upsellCountsOf, upsellIdsOf, upsellIntentsOf, upsellLabelOf } = require('./reservationsModelShared');
+const { restoredPartyOf, removalText } = require('../utils/addedGuestsOffer');
+const { isOfferableGapLine, isTaxLine, TAX_DUE_REASON } = require('../utils/offeredGaps');
+const { parseComplementAllocation } = require('../utils/complementAllocation');
+const { SAS_UPSELL_NAMES, arrivalComplementDetailFromReservation, complementTaxIsAddition, installmentRestLines, endOfStayCollectedElsewhere, parseDetailLines, upsellCountsOf, upsellIdsOf, upsellIntentsOf, upsellLabelOf } = require('./reservationsModelShared');
+
+// The offered gap keys the stay stores (rule 11), and the amount the lines are laid out against once an adjustment lowers the complement.
+function storedGapKeysOf(r) {
+  try { const keys = JSON.parse(r.complementOfferedGaps); return Array.isArray(keys) ? keys : []; } catch { return []; }
+}
+function autoOfReservation(r) {
+  const allocation = parseComplementAllocation(r.complementAllocation);
+  return allocation && allocation.auto != null ? allocation.auto : Number(r.complementAmount || 0);
+}
 
 function build(ctx) {
-  const { arrivalComplementEngine, database, detailRefKeyOf, eveningCentsOf, frozenRouting, lineRefKey, model, planOfferedComplementExtras, readEndOfStayOverride, refKeyOf, sasLinesAfter, splitComponentItems, writeArrivalComplement } = ctx;
+  const { applyOfferedGaps, arrivalComplementEngine, database, detailRefKeyOf, eveningCentsOf, frozenRouting, lineRefKey, model, planOfferedComplementExtras, readEndOfStayOverride, refKeyOf, sasLinesAfter, splitComponentItems, writeArrivalComplement } = ctx;
 
   return {
     /**
@@ -31,7 +43,7 @@ function build(ctx) {
      * `soldOptions` (intent, or undefined), `offeredExtras` (authoritative refs, or undefined).
      */
     planArrivalSas(reservationId, input = {}, { withExistingLines = true, lockOwedPaidLines = false } = {}) {
-      const { complementItems = [], soldOptions, offeredExtras } = input;
+      const { complementItems = [], soldOptions, offeredExtras, offeredGapKeys, removeAddedGuests } = input;
       const intents = upsellIntentsOf(input);
       const row = database.prepare(`SELECT complementAmount, complementPaid, complementAmountOverride FROM reservations WHERE id = ?`).get(reservationId);
       if (!row) return null;
@@ -45,6 +57,7 @@ function build(ctx) {
       // The itemised pre-existing complement is for the recap only: the commit, which never renders,
       // skips it (the totals below never read it).
       const r = (withExistingLines && model.getByIdWithDetails(reservationId)) || { options: [], resources: [] };
+      const restoredParty = restoredPartyOf(r);
 
       // The pre-existing complement, itemised as the recap shows it, with this run's « Offrir » set.
       const lines = [];
@@ -114,28 +127,41 @@ function build(ctx) {
         const count = Number(r.extraGuestComplementCount || 1);
         const storedGuestsOffered = Number(r.extraGuestSurchargeOffered || 0) === 1;
         const offered = complementCollected ? storedGuestsOffered : isOffered('extraGuests:0', storedGuestsOffered);
+        // specs/sas/offer-whole-complement.md rule 8 — offering the added guests removes them: the line follows the removal gesture, not the flag.
+        const removable = !complementCollected && restoredParty != null;
+        const guestsOffered = removable ? removeAddedGuests === true : offered;
         lines.push({
           key: 'extraGuests:0', group: 'existing', label: `Voyageurs ajoutés · ${count} pers.`,
           qty: count, unitPrice: round2(extraGuestsReal / count), real: extraGuestsReal,
-          billed: offered ? 0 : extraGuestsReal, offerable: !complementCollected, offered,
+          billed: guestsOffered ? 0 : extraGuestsReal, offerable: !complementCollected, offered: guestsOffered, ...(removable ? { addedGuests: true } : {}),
         });
       }
       const taxAmount = round2(r.touristTaxInComplementAmount);
       if (taxAmount > 0) {
+        // Rules 5-6 — the tax of the added people leaves with them (one gesture); any other tax is due to the commune, never offerable.
+        const taxOfAdded = complementTaxIsAddition(r, taxAmount) && !complementCollected && restoredParty != null;
+        const taxGone = taxOfAdded && removeAddedGuests === true;
         lines.push({
-          key: null, group: 'existing', label: complementTaxIsAddition(r, taxAmount) ? ADDED_GUESTS_TAX_LABEL : 'Taxe de séjour', qty: 1, unitPrice: taxAmount,
-          real: taxAmount, billed: taxAmount, offerable: false, offered: false,
+          key: taxOfAdded ? 'guests:tax' : null, group: 'existing', label: complementTaxIsAddition(r, taxAmount) ? ADDED_GUESTS_TAX_LABEL : 'Taxe de séjour', qty: 1, unitPrice: taxAmount,
+          real: taxAmount, billed: taxGone ? 0 : taxAmount, offerable: taxOfAdded, offered: taxGone, ...(taxOfAdded ? { addedGuests: true } : (complementCollected ? {} : { reason: TAX_DUE_REASON })),
         });
       }
 
       // specs/sas/arrival-complement-gap-lines.md rule 6 — the auto-gap of a complement not collected yet, line by line, read-only here (lowering or offering
       // a gap line is the fiche's adjustment field): the recap names what the complement collects beyond the lines above.
-      const gapDetail = withExistingLines && !paid ? arrivalComplementDetailFromReservation(r).detail : [];
+      // specs/sas/offer-whole-complement.md rules 1, 5, 11 — each gap line is offerable (the added people's by their removal, the others by key).
+      const storedGapKeys = storedGapKeysOf(r);
+      const offeredGaps = new Set(offeredGapKeys !== undefined ? offeredGapKeys : storedGapKeys);
+      const gapDetail = withExistingLines && !paid
+        ? arrivalComplementDetailFromReservation(r, storedGapKeys.length ? { against: autoOfReservation(r) } : {}).detail : [];
       if (gapDetail.some((l) => GAP_KINDS.includes(l.kind))) {
         for (const l of gapDetail.filter((x) => GAP_KINDS.includes(x.kind) || x.kind === 'remainder')) {
+          const offerable = isOfferableGapLine(l);
+          const byRemoval = l.addedGuests === true;
+          const gapOffered = offerable && (byRemoval ? removeAddedGuests === true : offeredGaps.has(l.key));
           lines.push({
-            key: null, group: 'existing', label: l.label, ...(l.detail ? { detail: l.detail, detailEn: l.detailEn } : {}), qty: l.qty, unitPrice: l.unitPrice,
-            real: l.amount, billed: l.amount, offerable: false, offered: false,
+            key: offerable ? l.key : null, group: 'existing', label: l.label, ...(l.detail ? { detail: l.detail, detailEn: l.detailEn } : {}), qty: l.qty, unitPrice: l.unitPrice,
+            real: l.amount, billed: gapOffered ? 0 : l.amount, offerable, offered: gapOffered, ...(byRemoval ? { addedGuests: true } : {}), ...(!offerable && isTaxLine(l) ? { reason: TAX_DUE_REASON } : {}),
           });
         }
       }
@@ -239,7 +265,7 @@ function build(ctx) {
         try {
           database.transaction(() => {
             const written = writeArrivalComplement(reservationId, {
-              items, hosted, sales, upsells, offeredExtras, intents, arithmetic: arithmetic.engineAfter,
+              items, hosted, sales, upsells, offeredExtras, intents, arithmetic: arithmetic.engineAfter, offeredGapKeys, removeAddedGuests: removeAddedGuests === true, preview: true,
             });
             after = { engineAfter: written.engineAfter, stored: written.stored, existingTotal: Math.max(0, round2(written.engineAfter - addedBilled)) };
             stayAfter = database.prepare('SELECT depositAmount, balanceAmount FROM reservations WHERE id = ?').get(reservationId) || null;
@@ -271,6 +297,7 @@ function build(ctx) {
         stayAfter: stayAfter ? { depositAmount: Number(stayAfter.depositAmount || 0), balanceAmount: Number(stayAfter.balanceAmount || 0) } : null,
         credits: planCredits,
         supplementOutsideComplement: 0,
+        addedGuestsRemoval: restoredParty ? { adults: restoredParty.removedAdults, others: restoredParty.removedOthers, text: removalText(restoredParty, { future: true }) } : null,
         adjusted: override != null && round2(after.stored) !== round2(after.engineAfter)
           ? { amount: after.stored, engineAmount: after.engineAfter } : null,
       };
@@ -309,7 +336,7 @@ function build(ctx) {
      */
     planDepartureSas(reservationId, input = {}, { withLines = true, lockOwedPaidLines = false } = {}) {
       const {
-        endOfStayComplementDetail = null, extinguisherSealOkAtDeparture, extinguisherCharges, offeredArrivalExtras,
+        endOfStayComplementDetail = null, extinguisherSealOkAtDeparture, extinguisherCharges, offeredArrivalExtras, offeredGapKeys, removeAddedGuests,
       } = input;
       const row = database.prepare('SELECT * FROM reservations WHERE id = ?').get(reservationId);
       if (!row) return null;
@@ -318,6 +345,8 @@ function build(ctx) {
       // whatever the caller sends, and a ménage line stored by an earlier run is dropped. Nor on a channel
       // that forbids billing an undone chore (specs/platforms/airbnb-no-checkout-chores.md rules 7–8).
       const cleaningSold = model.isCleaningSoldForReservation(reservationId) || isChoreFreeChannel(row.platform);
+      // Rule 4 — what a collected end-of-stay complement already holds is paid: its lines keep their toggle off and the state they were paid in.
+      const paidLines = paidLinesOf(endOfStayCollectedElsewhere(row), parseDetailLines(row.endOfStayComplementDetail));
       const base = (Array.isArray(endOfStayComplementDetail) ? endOfStayComplementDetail : [])
         .filter((l) => !(cleaningSold && String((l && l.label) || '').trim() === END_OF_STAY_CLEANING_LABEL))
         .map((l) => ({ lineKey: l.lineKey, stored: storeLine(l), carried: Boolean(l.source), extinguisher: false }));
@@ -337,7 +366,7 @@ function build(ctx) {
           if (lineAmount <= 0) continue;
           extinguisher.push({
             lineKey: `ext:${repairKey}`,
-            stored: charge && charge.offered
+            stored: (paidLines.has(tariff.label) ? paidLines.get(tariff.label) : charge && charge.offered)
               ? { repairKey, label: tariff.label, qty, unitPrice, amount: 0, offered: 1, originalAmount: lineAmount }
               : { repairKey, label: tariff.label, qty, amount: lineAmount },
             carried: false,
@@ -375,7 +404,8 @@ function build(ctx) {
           unitPrice: round2(w.unitPrice != null ? w.unitPrice : w.stored.unitPrice),
           real,
           billed: offered ? 0 : real,
-          offerable: Boolean(w.lineKey),
+          // specs/sas/offer-whole-complement.md rule 4 — a collected end-of-stay complement is closed.
+          offerable: Boolean(w.lineKey) && !paidLines.has(String(w.stored.label || '').trim()),
           offered,
         };
       };
@@ -401,10 +431,28 @@ function build(ctx) {
       let recall = null;
       let recalledLines = [];
       let arrivalAdjusted = null;
+      let removal = null;
       if (recalls) {
+        // specs/sas/offer-whole-complement.md rules 4-5 — the gap gestures played on the stay and rolled back: the complement they leave is what the recap totals.
+        let stored = row.complementAmount;
+        let storedOverride = row.complementAmountOverride;
+        if (offeredGapKeys !== undefined || removeAddedGuests === true) {
+          const ROLLBACK = Symbol('departure-gaps');
+          try {
+            database.transaction(() => {
+              applyOfferedGaps(reservationId, { keys: offeredGapKeys, removeGuests: removeAddedGuests === true, preview: true });
+              ({ complementAmount: stored, complementAmountOverride: storedOverride } = database.prepare('SELECT complementAmount, complementAmountOverride FROM reservations WHERE id = ?').get(reservationId));
+              throw ROLLBACK;
+            })();
+          } catch (err) {
+            if (err !== ROLLBACK) throw err;
+          }
+        }
+        const restored = restoredPartyOf(row);
+        removal = restored ? { adults: restored.removedAdults, others: restored.removedOthers, text: removalText(restored, { future: true }) } : null;
         const { delta } = planOfferedComplementExtras(reservationId, offeredRefs);
-        const override = row.complementAmountOverride != null ? Number(row.complementAmountOverride) : null;
-        const after = recalledArrivalAfter({ stored: row.complementAmount, delta, override });
+        const override = storedOverride != null ? Number(storedOverride) : null;
+        const after = recalledArrivalAfter({ stored, delta, override });
         const keyOf = detailRefKeyOf(reservationId);
         const wanted = offeredRefs
           ? new Set(offeredRefs.filter((x) => x && x.kind && x.id != null).map(keyOf))
@@ -418,11 +466,21 @@ function build(ctx) {
           }
           const refundedRef = (ref) => Boolean(ref && ref.lineId != null && refundedKeys.size
             && refundedKeys.has(ref.kind === 'custom' ? null : require('./extraSalesModel').keyOfLine(reservationId, ref.kind, ref.lineId)));
-          recalledLines = model.buildArrivalComplementDetail(reservationId, { includeOffered: true, withLineIds: true }).detail.map((l) => {
-            const key = l.ref ? keyOf(l.ref) : null;
+          const storedGaps = storedGapKeysOf(row);
+          const offeredGaps = new Set(offeredGapKeys !== undefined ? offeredGapKeys : storedGaps);
+          recalledLines = model.buildArrivalComplementDetail(reservationId, { includeOffered: true, withLineIds: true, ...(storedGaps.length ? { against: autoOfReservation(row) } : {}) }).detail.map((l) => {
+            // Rules 1, 5, 6 — a gap line is offerable by its key (the added people's by their removal), a tax of the commune is not.
+            const gapKey = GAP_KINDS.includes(l.kind) || l.kind === 'remainder' ? (isOfferableGapLine(l) ? l.key : null) : null;
+            // Rule 8 — the platform « Voyageurs ajoutés » line is the removal gesture too, once the people can leave.
+            const platformGuests = restored != null && l.ref && l.ref.kind === 'extraGuests';
+            const byRemoval = (gapKey != null && l.addedGuests === true) || platformGuests;
+            const key = gapKey || (l.ref ? keyOf(l.ref) : null);
             const real = realOfStoredLine(l);
-            const offered = Boolean(key) && (wanted ? wanted.has(key) : Number(l.offered || 0) === 1);
+            const offered = byRemoval ? removeAddedGuests === true : gapKey != null ? offeredGaps.has(gapKey) : Boolean(key) && (wanted ? wanted.has(key) : Number(l.offered || 0) === 1);
             return {
+              ...(l.detail ? { detail: l.detail, detailEn: l.detailEn } : {}),
+              ...(byRemoval ? { addedGuests: true } : {}),
+              ...(!key && isTaxLine(l) ? { reason: TAX_DUE_REASON } : {}),
               key,
               group: 'recalled',
               label: l.label,
@@ -452,6 +510,7 @@ function build(ctx) {
         extinguisherTotal,
         recall,
         grandTotal: round2(reconciled.amount + (recall ? recall.total : 0)),
+        addedGuestsRemoval: removal,
         endOfStayPaid: paid
           ? { date: row.endOfStayComplementPaidDate || null, cash: Number(row.endOfStayComplementPaidCash || 0) === 1 }
           : null,

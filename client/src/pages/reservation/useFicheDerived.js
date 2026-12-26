@@ -5,7 +5,7 @@ import { catalogueApi } from '../../services/catalogueApi';
 import { applyQuoteToBaseline, applyQuoteToForm as applyQuoteToFormPure } from '../../utils/applyQuoteToForm';
 import { stayCompositionOf } from '../../utils/stayComposition';
 import { toWireOccurrences as toWireCardOccurrences } from '../../utils/cardOccurrences';
-import { EMPTY_GROUPS, PREFILLED_DEVIS_BASELINE, addDays, diffDays, withoutRowIds, withoutTypedAtTags } from './reservationPageHelpers';
+import { EMPTY_GROUPS, PREFILLED_DEVIS_BASELINE, addDays, diffDays, withPartyGesture, withoutRowIds, withoutTypedAtTags } from './reservationPageHelpers';
 
 // The form's derived flags, pricing signature, dirty tracking and the date handlers of the mini calendar.
 export function useFicheDerived(ctx) {
@@ -156,6 +156,10 @@ export function useFicheDerived(ctx) {
     // every save, so the preview, the fiche total and the stored amount can never disagree.
     complementAmountOverride: form.complementAmountOverride === '' ? null : Number(form.complementAmountOverride),
     complementTypedAmount: form.complementTypedAmount ?? null,
+    // specs/sas/offer-whole-complement.md §4.3 — the gap lines the form offers and the added people it takes off: intent only, the server prices and restores.
+    complementOfferedGaps: form.complementOfferedGaps || [],
+    removeAddedGuests: Boolean(form.removeAddedGuests),
+    ...(form.endOfStayOfferedLines ? { endOfStayOfferedLines: form.endOfStayOfferedLines } : {}),
     depositDisabled: Boolean(form.depositDisabled),
     // specs/sas/force-extras-complement-on-platform.md §3 rule 4: on non-direct platforms, every
     // extras line is routed to the Complément server-side at save. We mirror that bit here
@@ -321,7 +325,7 @@ export function useFicheDerived(ctx) {
   const isReservationLocked = Boolean(reservationId && existingReservationLocked && !pastUnlocked);
 
   const updateForm = (changes) => {
-    setForm(prev => ({ ...prev, ...changes }));
+    setForm(prev => withPartyGesture(prev, changes));
   };
 
   const handleMiniDateClick = (dateStr) => {

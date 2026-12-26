@@ -12,6 +12,10 @@ const { keepRealLines } = require('../utils/departureSasPlan');
 const stayClockModel = require('./stayClockModel');
 const { hasLineId } = require('../utils/lineRowTarget');
 const { roundMoneyOrZero: round2 } = require('../../../shared/money');
+const { restoredPartyOf, removalText } = require('../utils/addedGuestsOffer');
+const { overrideAfterOfferedGaps, isOfferableGapLine } = require('../utils/offeredGaps');
+const { withEndOfStayOffers, endOfStayCollected } = require('../utils/endOfStayOffers');
+const { arrivalComplementDetailFromReservation, parseDetailLines } = require('./reservationsModelShared');
 
 function build(ctx) {
   const { database, reapplyComplementOverride } = ctx;
@@ -236,7 +240,68 @@ function build(ctx) {
     // reprend la main, et sa ventilation se recalcule sur les lignes qui restent.
     reapplyComplementOverride(reservationId, next);
   };
-  return { applyOfferedComplementExtras, arrivalExtrasBaselineIsDue, detailRefKeyOf, lineRefKey, planOfferedComplementExtras, readEndOfStayOverride, refKeyOf, runNamingPaidOffers, writeEndOfStayDetail };
+  // specs/sas/offer-whole-complement.md rule 5 — offering the added people takes them off the reservation: the party goes back to the one the
+  // solde was paid for, through the fiche's own save (the engine re-prices, the gaps vanish because the people are gone).
+  const removeAddedGuests = (reservationId, { preview = false } = {}) => {
+    const row = database.prepare('SELECT * FROM reservations WHERE id = ?').get(reservationId);
+    const restored = row && Number(row.complementPaid || 0) !== 1 ? restoredPartyOf(row) : null;
+    if (!restored) return false;
+    const body = require('../utils/stayOrderLines').storedBody(reservationId);
+    if (!body) return false;
+    const result = require('../ports/stayFacade').performUpdate(reservationId, { ...body, adults: restored.adults, teens: restored.teens, children: restored.children, extraGuestSurchargeOffered: false }, { silent: preview });
+    if (result.status !== 200) throw Object.assign(new Error((result.body && result.body.error) || 'Voyageurs ajoutés : retrait impossible.'), { refusal: { status: result.status, body: result.body } });
+    ctx.model.addHistoryEntry(reservationId, 'update', [{ field: 'addedGuestsOffered', label: 'Voyageurs ajoutés offerts', from: null, to: removalText(restored) }]);
+    return true;
+  };
+  // Rules 10-12 — the offered keys of the other gap lines: stored, and lowering the complement by their amount (the adjustment, whose allocation
+  // books each on its own poste). The last gesture wins: a non-empty set replaces a typed amount; emptying it clears the amount it stood for,
+  // unless the request itself types one (`typedOverride`, already written by the save). Only keys that still name a line are kept (rule 9).
+  const storeOfferedGaps = (reservationId, keys, autoAmount, { typedOverride = null } = {}) => {
+    if (keys === undefined) return;
+    const row = database.prepare('SELECT complementOfferedGaps, complementPaid FROM reservations WHERE id = ?').get(reservationId);
+    if (!row || Number(row.complementPaid || 0) === 1) return;
+    let before = [];
+    try { before = JSON.parse(row.complementOfferedGaps) || []; } catch { before = []; }
+    if (!keys.length && !before.length) return;
+    const detail = keys.length ? arrivalComplementDetailFromReservation(ctx.model.getByIdWithDetails(reservationId), { against: autoAmount }).detail : [];
+    const live = new Set(detail.filter(isOfferableGapLine).map((line) => line.key));
+    const kept = keys.filter((key) => live.has(key));
+    const override = overrideAfterOfferedGaps({ auto: autoAmount, detail, keys: kept });
+    database.prepare("UPDATE reservations SET complementOfferedGaps = ?, updatedAt = datetime('now') WHERE id = ?").run(kept.length ? JSON.stringify(kept) : null, reservationId);
+    if (override != null) database.prepare('UPDATE reservations SET complementAmountOverride = ? WHERE id = ?').run(override, reservationId);
+    else if (before.length && !(typedOverride != null && !keys.length)) database.prepare('UPDATE reservations SET complementAmountOverride = NULL WHERE id = ?').run(reservationId);
+  };
+  // The departure SAS recalls the unpaid arrival complement, the fiche's save lays the form's keys: the same two gestures, on the stored complement
+  // (the engine's figure, plus the money it routes elsewhere as the arrival SAS keeps it, laid under the adjustment). Nothing asked, nothing stored,
+  // nobody removed → nothing written: a plain save must not rewrite a complement the engine routes elsewhere (rule 122).
+  const applyOfferedGaps = (reservationId, { keys, removeGuests = false, auto: knownAuto = null, typedOverride = null, preview = false }) => {
+    const removed = removeGuests ? removeAddedGuests(reservationId, { preview }) : false;
+    if (keys === undefined) return;
+    const row = database.prepare('SELECT complementAmount, complementPaid, complementOfferedGaps FROM reservations WHERE id = ?').get(reservationId);
+    if (!row || Number(row.complementPaid || 0) === 1) return;
+    let before = [];
+    try { before = JSON.parse(row.complementOfferedGaps) || []; } catch { before = []; }
+    if (!removed && !keys.length && !before.length) return;
+    const routed = ctx.arrivalComplementEngine ? ctx.complementRoutedElsewhereCents(reservationId) : 0;
+    const engine = knownAuto != null ? round2(knownAuto) : ctx.arrivalComplementEngine ? round2(ctx.arrivalComplementEngine(reservationId)) : round2(row.complementAmount);
+    const auto = round2(Math.max(0, Math.round(engine * 100) + routed) / 100);
+    database.prepare("UPDATE reservations SET complementAmount = ?, updatedAt = datetime('now') WHERE id = ?").run(auto, reservationId);
+    storeOfferedGaps(reservationId, keys, auto, { typedOverride });
+    reapplyComplementOverride(reservationId, auto);
+  };
+  // Rule 13 — the fiche offers the stored end-of-stay lines the way the departure SAS does: the same flags through the one write point (the amount is re-summed
+  // there, the adjustment re-applied). A collected complement is closed (rule 4). Returns whether anything moved.
+  const applyOfferedEndOfStayLines = (reservationId, keys) => {
+    if (keys === undefined) return false;
+    const row = database.prepare('SELECT endOfStayComplementDetail, endOfStayComplementPaid, endOfStayComplementPaidCash FROM reservations WHERE id = ?').get(reservationId);
+    if (!row || endOfStayCollected(row)) return false;
+    const detail = parseDetailLines(row.endOfStayComplementDetail);
+    const next = withEndOfStayOffers(detail, keys);
+    if (next.every((line, i) => line === detail[i])) return false;
+    writeEndOfStayDetail(reservationId, next, ctx.model.getMidStaySettledNotes(reservationId));
+    return true;
+  };
+  return { applyOfferedComplementExtras, applyOfferedEndOfStayLines, applyOfferedGaps, removeAddedGuests, storeOfferedGaps, arrivalExtrasBaselineIsDue, detailRefKeyOf, lineRefKey, planOfferedComplementExtras, readEndOfStayOverride, refKeyOf, runNamingPaidOffers, writeEndOfStayDetail };
 }
 
 module.exports = { build };

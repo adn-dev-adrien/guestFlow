@@ -10,13 +10,18 @@ const { END_OF_STAY_CLEANING_LABEL } = require('../utils/checkoutComplement');
 const { priceOptionSale, priceCatalogueUpsell, billablePersons, buildSasSaleOffers, offeredSaleOptionIds } = require('../utils/sasOptionSale');
 const { CATERING_CATEGORY } = require('../../catalogue/models/optionCategoriesMigration');
 const { notDepartureCharge } = require('../utils/departureChargeLines');
-const { realOfStoredLine, classifyStoredLines, isRecalled } = require('../utils/departureSasPlan');
+const { realOfStoredLine, classifyStoredLines, isRecalled, paidLinesOf } = require('../utils/departureSasPlan');
 const { buildModel: createOptionsModel } = require('../../catalogue/models/optionsModel');
 const { dropBathLinenGhost } = require('../../catalogue/utils/bathLinenGhostLine');
 const { hasLineId } = require('../utils/lineRowTarget');
 const { roundMoneyOrZero: round2 } = require('../../../shared/money');
 const { roundMoneyStrict } = require('../../../shared/money');
-const { BATHROBE_LABEL, BATH_LINEN_LABEL, parseDetailLines, upsellIdsOf } = require('./reservationsModelShared');
+const { BATHROBE_LABEL, BATH_LINEN_LABEL, endOfStayCollectedElsewhere, parseDetailLines, upsellIdsOf } = require('./reservationsModelShared');
+
+const { removalKeysOf } = require('../utils/addedGuestsOffer');
+const storedGapKeys = (row) => {
+  try { const keys = JSON.parse(row.complementOfferedGaps); return Array.isArray(keys) ? keys : []; } catch { return []; }
+};
 
 function build(ctx) {
   const { catalogue, database, detailRefKeyOf, model, sasFreeUnitsGrant, writeEndOfStayDetail } = ctx;
@@ -352,7 +357,7 @@ function build(ctx) {
     resolveSasDepartureItems(reservationId, {
       missingItems, cleaningCharged, cleaningOffered, storedLines,
     } = {}) {
-      const row = database.prepare('SELECT propertyId, endOfStayComplementDetail FROM reservations WHERE id = ?').get(reservationId);
+      const row = database.prepare('SELECT * FROM reservations WHERE id = ?').get(reservationId);
       if (!row) return [];
       const out = [];
       if (cleaningCharged && !model.isCleaningSoldForReservation(reservationId)) {
@@ -401,7 +406,9 @@ function build(ctx) {
           offered,
         });
       }
-      return out;
+      // Rule 4 — a line a collected end-of-stay complement already holds keeps the state it was paid in, whatever the draft says.
+      const paid = paidLinesOf(endOfStayCollectedElsewhere(row), parseDetailLines(row.endOfStayComplementDetail));
+      return out.map((line) => (paid.has(String(line.label).trim()) ? { ...line, offered: paid.get(String(line.label).trim()) } : line));
     },
     // The re-edit seed of the departure SAS (rule 12): what the stored detail says the operator decided,
     // read by the same classification as the planner. Served whatever `departureSasDoneAt` says: a row
@@ -444,6 +451,8 @@ function build(ctx) {
         for (const l of model.buildArrivalComplementDetail(reservationId, { includeOffered: true, withLineIds: true }).detail) {
           if (Number(l.offered || 0) === 1 && l.ref) seed.offeredKeys.push(keyOf(l.ref));
         }
+        seed.offeredKeys = removalKeysOf(seed.offeredKeys, row);
+        seed.offeredKeys.push(...storedGapKeys(row));
       }
       return seed;
     },
@@ -464,7 +473,9 @@ function build(ctx) {
         ...database.prepare('SELECT id FROM reservation_custom_options WHERE reservationId = ? AND COALESCE(sasArrivalOrigin, 0) = 1')
           .all(reservationId).map((x) => `custom:${Number(x.id)}`),
       ]);
-      return { offeredKeys: offeredKeys.filter((key) => !ownRows.has(key)) };
+      // specs/sas/offer-whole-complement.md rule 11 — the gap lines offered by a previous run read « ✓ Offert » again.
+      const gapKeys = storedGapKeys(database.prepare('SELECT complementOfferedGaps FROM reservations WHERE id = ?').get(reservationId) || {});
+      return { offeredKeys: [...removalKeysOf(offeredKeys.filter((key) => !ownRows.has(key)), model.getRow(reservationId)), ...gapKeys] };
     },
   };}
 

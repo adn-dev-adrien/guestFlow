@@ -14,6 +14,7 @@
  * - specs/reservations/reservation-fiche-declutter.md §5: `payment_tenders.chequeNumber` is added.
  * - specs/site/payment-failure-fallback.md rule 10: the gift voucher payment-link mail says its validity through `{{linkValidity}}`.
  * - specs/payments/cancellation-insurance.md rule 36: `reservation_options.insurancePremiumCents` / `insuranceMarginVatRate` are added, NULL on every existing line (nothing is re-split).
+ * - specs/sas/offer-whole-complement.md §5: `reservations.complementOfferedGaps` is added.
  */
 
 function run(db) {
@@ -22,6 +23,8 @@ function run(db) {
   const optionColumns = db.prepare('PRAGMA table_info(reservation_options)').all();
   if (optionColumns.length && !optionColumns.some((c) => c.name === 'insurancePremiumCents')) db.exec('ALTER TABLE reservation_options ADD COLUMN insurancePremiumCents INTEGER');
   if (optionColumns.length && !optionColumns.some((c) => c.name === 'insuranceMarginVatRate')) db.exec('ALTER TABLE reservation_options ADD COLUMN insuranceMarginVatRate REAL');
+  // specs/sas/offer-whole-complement.md §5 — the offered gap keys of the arrival complement; NULL = none.
+  if (!db.prepare('PRAGMA table_info(reservations)').all().some((c) => c.name === 'complementOfferedGaps')) db.exec('ALTER TABLE reservations ADD COLUMN complementOfferedGaps TEXT');
   require('../guestEarlyLateBookingMigration').run(db);
   require('../babyBedFreePlatformMigration').run(db);
   require('../chequePlannedBankDateMigration').run(db);

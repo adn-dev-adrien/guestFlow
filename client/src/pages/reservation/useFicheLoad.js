@@ -278,6 +278,9 @@ export function useFicheLoad(ctx) {
             checkoutComplement: res.checkoutComplement || null,
             // specs/sas/adjustable-complement-amounts.md §3.1 — '' when the bucket is on automatic.
             complementAmountOverride: res.complementAmountOverride == null ? '' : res.complementAmountOverride,
+            complementOfferedGaps: (() => { try { return JSON.parse(res.complementOfferedGaps) || []; } catch { return []; } })(),
+            removeAddedGuests: false,
+            endOfStayOfferedLines: null,
             endOfStayComplementAmountOverride: res.endOfStayComplementAmountOverride == null ? '' : res.endOfStayComplementAmountOverride,
             endOfStayComplementAmountAuto: Number(res.endOfStayComplementAmountAuto || 0),
             // specs/sas/adjustable-complement-amounts.md §3.6 — plancher + ventilation prêts à rendre.

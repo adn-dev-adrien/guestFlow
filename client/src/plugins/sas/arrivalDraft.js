@@ -17,6 +17,8 @@
 const EXISTING_REF = /^(option|resource|custom|extraGuests):(\d+)(?::(\d+))?$/;
 const UPSELLS = ['cleaning', 'bathLinen', 'bathrobe'];
 
+import { offeredGapsDraft } from './offerGroup';
+
 export default function buildArrivalDraft({
   activeKeys = [], missingBed = {}, keptLines = [], cleaningAdded, bathLinenAdded, bathrobeAdded,
   linenShown = [], bathLinenPersons = null, bathrobeCount = null,
@@ -46,6 +48,8 @@ export default function buildArrivalDraft({
         .filter(Boolean)
         .map(([, kind, id, lineId]) => ({ kind, id: Number(id), ...(lineId ? { lineId: Number(lineId) } : {}) })),
     ],
+    // specs/sas/offer-whole-complement.md §4.3 — the gap lines offered by key, and whether the added people leave the stay.
+    ...offeredGapsDraft(offered),
     pluginSteps,
   };
 }

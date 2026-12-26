@@ -7,7 +7,8 @@
 import {
   LoadingState, formatCurrency, StaySalesSection, StatusBadge, displayDate, SasSettlementButtons, TenderLines, TENDER_TEXTS,
 } from '../sdk';
-import OfferableLine from './OfferableLine';
+import OfferableLine, { OfferAllButton } from './OfferableLine';
+import { GUESTS_KEY, allOfferKeys, allOffered, canOffer, offerKeyOf } from './offerGroup';
 import ChequeKept from './ChequeKept';
 import { Stack, Typography, Box, Divider, LinearProgress, Button } from '@mui/material';
 import CheckIcon from '@mui/icons-material/Check';
@@ -18,7 +19,7 @@ import { RecapPreviewError } from './sasDialogParts';
 // the server's latest preview. A gesture flips its toggle at once (local state); the money follows
 // when the server answers, and until then the last figures stay, dimmed. No figure of ours fills the gap.
 export default function renderSasDepartureRecap({
-  recap, preview, backToRefusingStep, isOffered, toggleOffered, data,
+  recap, preview, backToRefusingStep, isOffered, toggleOffered, setOfferedKeys, data,
   sasLock, offerPaidSale, previewDim, departureSplitActive, departurePayMode, setDeparturePayMode,
   setDepartureTenders, departureTenders, canSplitPayment, setDepartureTenderOpen, departureTenderOpen, cautionReturned,
   keysReceived, departureCheque,
@@ -41,11 +42,13 @@ export default function renderSasDepartureRecap({
     <OfferableLine
       key={`${l.group}${l.key || i}`}
       text={lineText(l)}
-      offered={l.offerable && l.key ? isOffered(l.key) : false}
-      onToggle={l.offerable && l.key && !l.offerLocked ? () => toggleOffered(l.key) : undefined}
+      offered={l.offerable && l.key ? isOffered(offerKeyOf(l)) : false}
+      onToggle={canOffer(l) ? () => toggleOffered(offerKeyOf(l)) : undefined}
+      reason={l.reason}
     />
   );
   const ownLines = recap.lines.filter((l) => l.group !== 'recalled');
+  const offerAllLines = recap.lines.filter(canOffer);
   const recalledLines = recap.lines.filter((l) => l.group === 'recalled');
   const alone = recap.recall && recap.recall.framing === 'alone';
   return (
@@ -77,6 +80,10 @@ export default function renderSasDepartureRecap({
             « à percevoir » list; alone, it keeps the warning framing, as it then genuinely signals a
             forgotten arrival collection. The server picks (rule 14). */}
         {recap.recall && !alone && recalledLines.map(renderLine)}
+        {/* specs/sas/offer-whole-complement.md rule 8.bis — a note, no dialog: the gesture stays undoable until the validation. */}
+        {recap.addedGuestsRemoval && isOffered(GUESTS_KEY) && (
+          <Typography variant="body2" color="text.secondary">{recap.addedGuestsRemoval.text} à la validation du SAS</Typography>
+        )}
         {alone && (
           <>
             <Divider />
@@ -86,6 +93,12 @@ export default function renderSasDepartureRecap({
           </>
         )}
       </Box>
+      {/* specs/sas/offer-whole-complement.md rule 3 — « Tout offrir » beside the total, which vanishes once everything is offered. */}
+      {!failed && offerAllLines.length > 0 && (
+        <Box>
+          <OfferAllButton allOffered={allOffered(offerAllLines, isOffered)} onToggle={() => setOfferedKeys(allOfferKeys(offerAllLines), !allOffered(offerAllLines, isOffered))} />
+        </Box>
+      )}
       <Box sx={{ position: 'relative' }}>
         {failed ? (
           <RecapPreviewError error={preview.error} onRetry={preview.retry} onBack={backToRefusingStep} />

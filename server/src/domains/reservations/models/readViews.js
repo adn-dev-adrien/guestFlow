@@ -47,7 +47,7 @@ const views = [
       touristTaxDeclaredWithAddedAmount, touristTaxDeclaredRow, touristTaxModeSnapshot, touristTaxSoldAdults,
       touristTaxSoldOccupants, touristTaxSoldParty, quoteOfferSnapshot, quoteInstallmentsOffered, quoteInstallmentsCount, vatPeriodId, discountTarget,
       discountAmountCents, cancellationKeptCents, cancellationIndemnityCents, readsSaleLines, storedExtraGuests,
-      storedTouristTax
+      storedTouristTax, complementOfferedGaps
       FROM reservations`,
   },
   {
