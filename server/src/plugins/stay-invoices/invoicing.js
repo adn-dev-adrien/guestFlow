@@ -219,10 +219,10 @@ function createStayInvoicing({
         if (!invoiceable(stay)) return;
         const all = allPaymentsOf(id);
         const due = invoicedFrom(all);
-        // A payment still paid but kept out of the books (« caisse interne ») never cancels the invoice already issued on it: only an undone payment does.
+        // A payment still paid but kept out of the books (« caisse interne ») never cancels the invoice already issued on it (a pending or failed row has none to protect): only an undone payment does.
         const internal = new Set(payments().paidPaymentsOf(id, db, { includeInternal: true }).filter((p) => p.internalOnly).flatMap((p) => p.ledgerKeys));
         for (const row of model.activeFor(id)) {
-          if (!due.some((p) => p.ledgerKey === row.ledgerKey) && !internal.has(row.ledgerKey)) await cancelRow(row); // eslint-disable-line no-await-in-loop
+          if (!due.some((p) => p.ledgerKey === row.ledgerKey) && !(row.state === 'issued' && internal.has(row.ledgerKey))) await cancelRow(row); // eslint-disable-line no-await-in-loop
         }
         for (const payment of due) {
           let known = model.activeOf(id, payment.ledgerKey);

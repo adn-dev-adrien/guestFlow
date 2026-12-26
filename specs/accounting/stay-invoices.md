@@ -178,8 +178,8 @@ the bank credit that carries the money, and the guest receives it.
     « payment made entirely of internal cash » includes the row flag: an acompte, a solde, an arrival or end-of-stay
     complement or a mid-stay note marked « caisse interne » with no tender of its own and no payment link is
     kept out of `paidPaymentsOf`, whatever the method it falls back to. A mixed settlement keeps rule 2's scaling. An
-    invoice already issued is not touched by code: `syncStay` leaves it issued while its payment is still paid but
-    kept out of the books (`paidPaymentsOf(..., { includeInternal: true })`), only an undone payment cancels it (rule 10);
+    invoice already issued is not touched by code: `syncStay` leaves an ISSUED row issued while its payment is still paid but
+    kept out of the books (`paidPaymentsOf(..., { includeInternal: true })`), only an undone payment cancels it (rule 10); a `pending` or `failed` row (no invoice ever issued) is cancelled as soon as its payment is flagged;
     the owner decides (F-2026-024). Tests: `server/src/tests/stay-payments-read.internal-cash-flag.unit.test.js`,
     `server/src/plugins/stay-invoices/tests/stay-invoices.internal-flag-keeps-invoice.unit.test.js`.
 

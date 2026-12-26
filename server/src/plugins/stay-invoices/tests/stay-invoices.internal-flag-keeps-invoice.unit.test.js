@@ -15,6 +15,17 @@ test('rule 19 — the flag set on a paid, invoiced payment cancels nothing', asy
   assert.equal(t.model.activeOf(10, 'deposit').state, 'issued');
 });
 
+test('rule 19 — a pending row on a payment later flagged « caisse interne » is cancelled: no invoice was issued', async () => {
+  const t = setup();
+  payDeposit(t.db);
+  t.issuer.issue = async () => { throw new Error('timeout'); };
+  await t.invoicing.syncStay(10);
+  assert.equal(t.model.activeOf(10, 'deposit').state, 'pending');
+  t.db.prepare('UPDATE reservations SET depositPaidCash = 1 WHERE id = 10').run();
+  await t.invoicing.syncStay(10);
+  assert.equal(t.model.activeOf(10, 'deposit'), null);
+});
+
 test('rule 10 — a payment really undone still cancels its invoice', async () => {
   const t = setup();
   payDeposit(t.db);
