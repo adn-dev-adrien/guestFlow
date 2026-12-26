@@ -172,3 +172,19 @@ test('rule 8: the recalled platform line follows the removal at check-out too', 
   model.commitDepartureSas(id, { removeAddedGuests: true });
   assert.equal(db.prepare('SELECT adults FROM reservations WHERE id = ?').get(id).adults, 2);
 });
+
+test('§4.1: the SAS history reads an offered gap line « (offert) »', () => {
+  const { buildSasSnapshot, computeSasChanges } = require('../plugins/sas/sasAudit');
+  const before = buildSasSnapshot({}, {});
+  const after = buildSasSnapshot({}, { offeredGapLines: [{ label: 'Voyageur supplémentaire', qty: 1, amount: 75 }, { label: 'Linge de toilette', qty: 2, amount: 16 }] });
+  const change = computeSasChanges(before, after).find((c) => c.field === 'offeredGaps');
+  assert.equal(change.toText, 'Voyageur supplémentaire (offert), Linge de toilette ×2 (offert)');
+  assert.equal(change.fromText, 'aucun');
+});
+
+test('§4.1: the history of a SAS commit that offers a gap line names it', () => {
+  const id = stayRaised();
+  model.commitArrivalSas(id, { offeredGapKeys: [`gap:opt:${LINEN}`] });
+  const sas = require('../plugins/sas/controller');
+  assert.match(sas.__test.snapshotSas(id).offeredGaps, /Linge de toilette.*\(offert\)/);
+});

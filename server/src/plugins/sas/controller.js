@@ -98,7 +98,14 @@ function snapshotSas(reservationId) {
   const upsells = reservationsModel.getSasUpsellOptions(reservationId);
   let endOfStayLines = [];
   try { endOfStayLines = JSON.parse(row.endOfStayComplementDetail || '[]') || []; } catch { endOfStayLines = []; }
+  let offeredGapLines = [];
+  try {
+    const keys = new Set(JSON.parse(row.complementOfferedGaps || '[]') || []);
+    const auto = JSON.parse(row.complementAllocation || 'null')?.auto;
+    if (keys.size) offeredGapLines = reservationsModel.buildArrivalComplementDetail(reservationId, { includeOffered: true, ...(auto != null ? { against: auto } : {}) }).detail.filter((l) => keys.has(l.key));
+  } catch { offeredGapLines = []; }
   return buildSasSnapshot(row, {
+    offeredGapLines,
     cleaningPresent: upsells.cleaning.present,
     bathLinenPresent: upsells.bathLinen.present,
     bathrobePresent: upsells.bathrobe.present,
@@ -1085,4 +1092,4 @@ module.exports = {
 };
 // Le repli d'historique de la règle 10 est de la logique pure sur une liste de changements : exposé
 // pour être épinglé sans monter tout le harnais du contrôleur.
-module.exports.__test = { foldGroupedPayment, buildStayPayment, withoutLinenDecisions };
+module.exports.__test = { snapshotSas, foldGroupedPayment, buildStayPayment, withoutLinenDecisions };
