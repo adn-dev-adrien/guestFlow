@@ -25,8 +25,8 @@ const listFiles = (dir, keep) => {
   const walk = (d) => {
     for (const e of fs.readdirSync(d, { withFileTypes: true })) {
       const p = path.join(d, e.name);
-      if (e.isDirectory()) walk(p);
-      else if (keep(p)) out.push(p);
+      // A plugin app's installed dependencies and build output are not what shapes a template (tests-ci-4).
+      if (e.isDirectory()) { if (e.name !== 'node_modules' && e.name !== 'dist') walk(p); } else if (keep(p)) out.push(p);
     }
   };
   if (fs.existsSync(dir)) walk(dir);
