@@ -1,0 +1,1 @@
+- La ligne « Vente des bons cadeaux » de la page Fermetures & absences vient désormais du plugin ; l’écran se lit comme avant.

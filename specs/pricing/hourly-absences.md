@@ -104,6 +104,12 @@ can be delivered. Everything goes back to normal by itself.
 - Order at 09:00 on the 25th, 30 min lead → delivery offered up to 11:00, then from the reopening.
 
 ---
+17. **The plugin words its own lines of « Fermetures & absences »** _(added 2026-12-26, loop dec3 r2)_. The bath plugin declares, through
+    `ctx.absenceWording` (`server/src/plugins/hourly-resources/absenceWording.js`), its « Séances, quand tous les logements sont fermés » (closure) and
+    « Séances pendant l'absence, et celles à allumer pendant » (absence) lines, the purpose « préparer une séance » of the empty state and the group
+    title « Séances » of the dialog; the shop plugin (`server/src/plugins/guest-app/absenceWording.js`) its « Livraisons de la boutique » /
+    « Commandes de la boutique » lines, the purpose « livrer » and the group « Commandes à livrer ». The core names none (closures-absences-split
+    rule 19). Test: `server/src/tests/closures-wording.unit.test.js`.
 
 ## 4. Architecture
 

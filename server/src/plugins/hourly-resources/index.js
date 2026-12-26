@@ -209,6 +209,7 @@ function register(ctx) {
   // specs/pricing/hourly-absences.md rule 16 — the sessions already booked that an absence being entered would refuse.
   const absenceImpact = lazy(() => createAbsenceImpact(ctx.db));
   ctx.absenceImpact((range) => absenceImpact().impactOf(range));
+  ctx.absenceWording(require('./absenceWording'));
   ctx.articleFulfilment('hourly-slot', createBathFulfilment({ slotAvailability }));
 
   // specs/gift-vouchers/gift-voucher-campaigns.md rules 25, 29, 53 — what another plugin may ask of the outside bookings of an hourly resource: free slots, a 15-minute hold,

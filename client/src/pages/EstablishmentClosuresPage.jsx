@@ -23,6 +23,7 @@ import { addIsoDays, localIsoToday } from '../utils/isoDay';
 import useServerToday from '../hooks/useServerToday';
 
 const ALL_PROPERTIES = 'ALL';
+const NO_LINES = { stops: [], goes: [] };
 
 // specs/payments/payment-link-lifecycle.md rules 40, 41, 49 — the headlines of the dialog's conflict lines.
 const CONFLICT_TITLES = {
@@ -48,8 +49,9 @@ const EMPTY_FORM = {
  * Props:
  *   addRef:    { current } — the section hands its « add » action to the page bar through it
  *   onChanged: () => void  — a closure was saved or deleted (the sub-menu's counts are read again)
+ *   wording:   { stops, goes } — the section's lines, as the server composes them (rule 19)
  */
-export default function EstablishmentClosuresPage({ addRef, onChanged }) {
+export default function EstablishmentClosuresPage({ addRef, onChanged, wording = NO_LINES }) {
   const { confirm, alert } = useAppDialogs();
   const phone = useMediaQuery(useTheme().breakpoints.down('sm'));
   const today = useServerToday() || localIsoToday();
@@ -247,7 +249,7 @@ export default function EstablishmentClosuresPage({ addRef, onChanged }) {
 
   return (
     <Box>
-      <SectionEffects icon={<SECTION.Icon />} tone={SECTION.tone} title={SECTION.label} lead={SECTION.lead} stops={SECTION.stops} goes={SECTION.goes} />
+      <SectionEffects icon={<SECTION.Icon />} tone={SECTION.tone} title={SECTION.label} lead={SECTION.lead} stops={wording.stops} goes={wording.goes} />
       {loadError && <ErrorAlert message="Impossible de charger les fermetures." onRetry={load} sx={{ mb: 2 }} />}
       {loading && !loadError && <LoadingState label="Chargement des fermetures…" />}
       {!loading && !loadError && (
