@@ -23,7 +23,7 @@ const { statementReadout } = require('../utils/platformStatementReadout');
 const { touristTaxGapOf } = require('../../pricing/utils/pricing/storedSaleFigures');
 const commissionBookingSentence = (...args) => financePort.commissionBookingSentence(...args);
 const { judgeStayRules, quoteWithJudgement, stayMovement } = require('../utils/stayRuleJudgement');
-const { extraLineKey } = require('../../pricing/utils/midStayExtras');
+const { extraLineKey, sasDetailAmount, sasDetailAmountAuto } = require('../../pricing/utils/midStayExtras');
 const reservationsModel = require('../models/reservationsModel');
 const bookingLinesModel = require('../models/bookingLinesModel');
 const quotePostProcessors = require('../../catalogue/utils/quotePostProcessors');
@@ -36,6 +36,10 @@ const { isReceptionOnly, userHasRole, ADMIN } = require('../../settings/constant
 const { fixedDiscountEuros } = require('../../pricing/utils/pricing/discounts');
 const { isDevisExpired } = require('../../pricing/utils/devisValidity');
 const { sanitiseGapKeys, overrideAfterOfferedGaps } = require('../utils/offeredGaps');
+const { sanitiseEndOfStayKeys, withEndOfStayOffers, endOfStayCollected } = require('../utils/endOfStayOffers');
+const { reconcileEndOfStayLines } = require('../utils/endOfStayAdjustment');
+const { keepRealLines } = require('../utils/departureSasPlan');
+const { parseDetailLines } = require('../models/reservationsModelShared');
 const { withAddedGuestsRemoved, flagAddedGuestLines, addedGuestsRemovalOf } = require('../utils/addedGuestsOffer');
 const { buildLiveCheckoutComplement, liveEndOfStayLines, arrivalOverrideFromTyped } = require('../utils/checkoutComplement');
 const { splitComplementBuckets } = require('../utils/complementBuckets');
@@ -339,6 +343,17 @@ async function calculatePrice(req, res) {
     if (stored && Number(stored.balancePaid || 0) === 1 && engineInput.balancePaid) engineInput.balanceAmount = stored.balanceAmount;
     if (stored && Number(stored.complementPaid || 0) === 1) Object.assign(engineInput, { complementPaid: true, complementAmount: stored.complementAmount });
   }
+  // specs/sas/offer-whole-complement.md rule 13 — the stored end-of-stay lines the form offers: the engine prices the end of stay the save will store.
+  const offeredEndOfStayKeys = sanitiseEndOfStayKeys(req.body.endOfStayOfferedLines);
+  let offeredEndOfStayRow = null;
+  const storedForEndOfStay = reservationId > 0 && offeredEndOfStayKeys !== undefined ? model.getRow(reservationId) : null;
+  if (storedForEndOfStay && !endOfStayCollected(storedForEndOfStay)) {
+    const offered = withEndOfStayOffers(parseDetailLines(storedForEndOfStay.endOfStayComplementDetail), offeredEndOfStayKeys);
+    const { lines } = reconcileEndOfStayLines({ lines: keepRealLines(offered), override: storedForEndOfStay.endOfStayComplementAmountOverride });
+    const detail = JSON.stringify(lines);
+    Object.assign(engineInput, { endOfStaySasAmount: sasDetailAmount(detail), endOfStaySasAmountAuto: sasDetailAmountAuto(detail) });
+    offeredEndOfStayRow = { ...storedForEndOfStay, endOfStayComplementDetail: detail };
+  }
   // specs/platforms/platform-host-statement-and-commission-vat.md rule 2 — the lines the statement's options imply, shown before they are saved.
   const statementOptions = settleStatementOptions(engineInput, req.body.platformOptionsAmount);
   if (!gateInsurance(res, engineInput, reservationId > 0 ? reservationId : devisId)) return;
@@ -378,7 +393,7 @@ async function calculatePrice(req, res) {
   // buttons persist them immediately, so the row is always current.
   let arrivalAdjustment = null;
   if (reservationId > 0) {
-    const row = model.getRow(reservationId);
+    const row = offeredEndOfStayRow || model.getRow(reservationId);
     if (row) {
       // specs/payments/refund-and-complement-math-on-the-server.md rule 9 — the card's figures are the server's.
       const adjustment = model.getByIdWithDetails(reservationId).complementAdjustment;

@@ -23,6 +23,8 @@ const {
 
 const { roundMoneyOrZero: round2 } = require('../../../shared/money');
 const { isOfferableGapLine } = require('./offeredGaps');
+const { keyedEndOfStayLines, endOfStayCollected } = require('./endOfStayOffers');
+const { realOfStoredLine } = require('./departureSasPlan');
 
 function parseDetail(detail) {
   if (Array.isArray(detail)) return detail;
@@ -133,6 +135,9 @@ function buildCheckoutComplement(reservation, arrivalDetail, card = null) {
       qty: Number(l.qty || 1),
       unitPrice: round2(l.unitPrice != null ? l.unitPrice : l.amount),
       amount: round2(l.amount),
+      // Rule 13 — a stored line the departure SAS wrote is offerable here too, until the end of stay is collected (rule 4).
+      ...(l.lineKey && card && !endOfStayCollected(r)
+        ? { key: l.lineKey, offerable: true, offered: Number(l.offered || 0) === 1, ...(Number(l.offered || 0) === 1 ? { originalAmount: realOfStoredLine(l) } : {}) } : {}),
       origin: 'endOfStay',
     })),
   ].filter((l) => l.amount > 0 || l.offered === true);
@@ -159,10 +164,15 @@ function buildCheckoutComplement(reservation, arrivalDetail, card = null) {
   };
 }
 
-/** The end-of-stay lines of the live quote: the stored detail without its mid-stay extras, plus the engine's recomputed ones. */
+/**
+ * The end-of-stay lines of the live quote: the stored detail without its mid-stay extras, plus the engine's recomputed ones.
+ * Rule 13 — a stored line carries the key the departure SAS issues for it, and its offered state (`offered`, `originalAmount`).
+ */
 function liveEndOfStayLines(row, quote) {
+  const stored = parseDetail(row && row.endOfStayComplementDetail);
+  const keys = new Map(keyedEndOfStayLines(stored).map(({ line, key }) => [line, key]));
   return [
-    ...parseDetail(row && row.endOfStayComplementDetail).filter((l) => l && l.source !== 'midStayExtra'),
+    ...stored.filter((l) => l && l.source !== 'midStayExtra').map((l) => (keys.has(l) ? { ...l, lineKey: keys.get(l) } : l)),
     ...((quote && quote.midStayExtrasLines) || []),
   ];
 }

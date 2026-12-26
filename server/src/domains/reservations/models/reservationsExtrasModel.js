@@ -554,6 +554,10 @@ function build(ctx) {
     applyOfferedGaps(reservationId, options) {
       return ctx.applyOfferedGaps(reservationId, options);
     },
+    // Rule 13 — the stored end-of-stay lines the fiche's form offers.
+    applyOfferedEndOfStayLines(reservationId, keys) {
+      return ctx.applyOfferedEndOfStayLines(reservationId, keys);
+    },
     // The floor an arrival-complement adjustment may not go under: the tourist tax + the accommodation
     // auto-gap, neither of which an adjustment ever touches (§3.6 rules 32-34). Returned to the client
     // so the field can refuse the value with a reason instead of silently clamping it.

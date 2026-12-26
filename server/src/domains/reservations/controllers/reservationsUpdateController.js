@@ -63,6 +63,7 @@ const { complementCreditPhantomCents, judgedOverpaymentOf, overpaymentIntroduced
 const { adjustedComplementChanges, complementOverrideMoved } = require('./reservationsArrivalPaymentController');
 
 const { sanitiseGapKeys } = require('../utils/offeredGaps');
+const { sanitiseEndOfStayKeys } = require('../utils/endOfStayOffers');
 // Rule 12: an override the request moved is the operator's typed amount, which the keys it empties must not erase.
 const typedOverrideOf = (body, stored) => (body.complementAmountOverride != null && Number(body.complementAmountOverride) !== Number(stored.complementAmountOverride) ? Number(body.complementAmountOverride) : null);
 const { withAddedGuestsRemoved } = require('../utils/addedGuestsOffer');
@@ -272,6 +273,7 @@ function applyUpdate(req, res, pastUnlocked, {
   if (!storedBefore) return res.status(404).json({ error: 'Réservation non trouvée' });
   // specs/sas/offer-whole-complement.md rule 5 — « Tout offrir » on the fiche: the added people leave before anything is priced.
   const offeredGapsAsked = req.body.complementOfferedGaps;
+  const offeredEndOfStayAsked = sanitiseEndOfStayKeys(req.body.endOfStayOfferedLines);
   if (req.body.removeAddedGuests === true) req.body = withAddedGuestsRemoved(req.body, storedBefore);
   const financeError = validateStayFinance(req.body, storedBefore);
   if (financeError) return res.status(400).json(financeErrorBody(financeError));
@@ -927,6 +929,8 @@ function applyUpdate(req, res, pastUnlocked, {
     if (!keepPricing) writePricedLines();
     // specs/sas/offer-whole-complement.md rules 10-12, 13 — the gap lines the form offers, laid under the adjustment they stand for (an unpaid complement only).
     if (Array.isArray(offeredGapsAsked)) model.applyOfferedGaps(id, { keys: sanitiseGapKeys(offeredGapsAsked), typedOverride: typedOverrideOf(req.body, storedBefore), ...(keepPricing ? {} : { auto: quote.complementAmountAuto }) });
+    // Rule 13 — the stored end-of-stay lines the form offers, through the departure SAS's own write point (a collected complement is closed).
+    if (offeredEndOfStayAsked !== undefined) model.applyOfferedEndOfStayLines(id, offeredEndOfStayAsked);
     staySeams.persist(id, req.body, quote, db);
     // Rule 102 — the open arrival complement's keys hold, in the baseline, what its arrival lines hold once written.
     if (!keepPricing && midStayWindow && midStayWindow.rebaseKeys.length) model.rebaseArrivalExtrasKeys(id, midStayWindow.rebaseKeys);

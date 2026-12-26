@@ -14,7 +14,8 @@ const { hasLineId } = require('../utils/lineRowTarget');
 const { roundMoneyOrZero: round2 } = require('../../../shared/money');
 const { restoredPartyOf, removalText } = require('../utils/addedGuestsOffer');
 const { overrideAfterOfferedGaps, isOfferableGapLine } = require('../utils/offeredGaps');
-const { arrivalComplementDetailFromReservation } = require('./reservationsModelShared');
+const { withEndOfStayOffers, endOfStayCollected } = require('../utils/endOfStayOffers');
+const { arrivalComplementDetailFromReservation, parseDetailLines } = require('./reservationsModelShared');
 
 function build(ctx) {
   const { database, reapplyComplementOverride } = ctx;
@@ -288,7 +289,19 @@ function build(ctx) {
     storeOfferedGaps(reservationId, keys, auto, { typedOverride });
     reapplyComplementOverride(reservationId, auto);
   };
-  return { applyOfferedComplementExtras, applyOfferedGaps, removeAddedGuests, storeOfferedGaps, arrivalExtrasBaselineIsDue, detailRefKeyOf, lineRefKey, planOfferedComplementExtras, readEndOfStayOverride, refKeyOf, runNamingPaidOffers, writeEndOfStayDetail };
+  // Rule 13 — the fiche offers the stored end-of-stay lines the way the departure SAS does: the same flags through the one write point (the amount is re-summed
+  // there, the adjustment re-applied). A collected complement is closed (rule 4). Returns whether anything moved.
+  const applyOfferedEndOfStayLines = (reservationId, keys) => {
+    if (keys === undefined) return false;
+    const row = database.prepare('SELECT endOfStayComplementDetail, endOfStayComplementPaid, endOfStayComplementPaidCash FROM reservations WHERE id = ?').get(reservationId);
+    if (!row || endOfStayCollected(row)) return false;
+    const detail = parseDetailLines(row.endOfStayComplementDetail);
+    const next = withEndOfStayOffers(detail, keys);
+    if (next.every((line, i) => line === detail[i])) return false;
+    writeEndOfStayDetail(reservationId, next, ctx.model.getMidStaySettledNotes(reservationId));
+    return true;
+  };
+  return { applyOfferedComplementExtras, applyOfferedEndOfStayLines, applyOfferedGaps, removeAddedGuests, storeOfferedGaps, arrivalExtrasBaselineIsDue, detailRefKeyOf, lineRefKey, planOfferedComplementExtras, readEndOfStayOverride, refKeyOf, runNamingPaidOffers, writeEndOfStayDetail };
 }
 
 module.exports = { build };
