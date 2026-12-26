@@ -91,7 +91,7 @@ Numbered rules keep their numbers. This spec's rules are cited as « composed-st
 22. **« Ajuster » / « Personnes ici » leave the property tiles** *(phase 2, implemented)* _(amended 2026-12-07 by [composed-stay-party-per-property](composed-stay-party-per-property.md): the tiles now carry « Adultes / Enfants / Bébés » counters (party-per-property rules 2, 7): the first change puts the whole placement by hand, and « Répartir automatiquement » gives it back to the server.)_. The placement is always the server's. The operator acts on it through the party, the « Occupé / Bloqué seulement » switch, the extra beds, the beds of rule 21, and « Répartir automatiquement » (which puts every property's beds back to the suggestion and re-places). The `override` of `/api/privatizations/placement` and `propose()` is removed. domain-privatization rule 5 and multi-property-stays rules 3, 8 and 31 are amended (the rule numbers stay).
 
 23. **A processor's insurance price is shared out** *(2026-12-26, loop dec3 insurance-5)*: the price an insurance processor sets covers the whole stay; a line sold on one
-    property carries that property's share of it (`its base / the stay's base`), so lines on every property add up to the stay-wide price instead of billing it twice. The shares add up to the stay-wide price to the cent (largest remainder), and the net insured line total (`cancellationInsuredLineTotal`) sums every property's line.
+    property carries that property's share of it (`its base / the sum of the bases of the properties that carry an insurance line`; a single line on one of several occupied properties carries the whole price), so lines on every property add up to the stay-wide price instead of billing it twice. The shares add up to the stay-wide price to the cent (largest remainder), and the net insured line total (`cancellationInsuredLineTotal`) sums every property's line.
 
 ### Titles (whole application)
 
@@ -165,7 +165,7 @@ See the mock-up (tab « Maquette de la fiche »). Desktop and mobile share the s
 ## 7. Test plan
 
 ### Server unit tests (one file per subject)
-- [x] `plugins/domain-privatization/tests/composed-stay-insurance-processor-price.unit.test.js` (2) — rule 23: lines on every property add up exactly to the processor's stay-wide price, the net line total counts them all
+- [x] `plugins/domain-privatization/tests/composed-stay-insurance-processor-price.unit.test.js` (3) — rule 23: lines on every property add up exactly to the processor's stay-wide price, the net line total counts them all, one line on one of two occupied properties carries it whole
 - [x] `composed-stay-shared-options-pricing.unit.test.js` — rules 3–8 (offered by any property, max price, early/late by type, whole-party quantities for each price type, percent of stay, free-unit sum, « Comprise » free units, none in privatization, price lock)
 - [x] `composed-stay-shared-options-storage.unit.test.js` — rules 2, 10 (seed once and never re-run, `stayWideCategories`, stored property lines kept, new line stay-wide, refused on a one-property fiche, included-service guard)
 - [x] `composed-stay-beds-placement.unit.test.js` — rules 21, 22 (typed places bound a property, overflow to the next, unplaced refused, untyped follows `maxGuests`, cots bound babies, spread skips typed properties, route re-places and `resetBeds`, `override` ignored)

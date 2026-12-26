@@ -35,4 +35,14 @@ if (requirePlugins(['domain-privatization'])) {
     assert.equal(insurance(quote).length, 2);
     assert.equal(quote.cancellationInsuredLineTotal, 80);
   });
+
+  test('rule 23 — one line on one of two occupied properties carries the whole stay-wide price', () => {
+    const db = fx.seed();
+    fx.addOption(db, { id: 50, title: 'Assurance annulation', priceType: 'percent_of_stay', stayWide: 1, extra: { isCancellationInsurance: 1, price: 4 }, prices: { 1: [4], 2: [4] } });
+    fx.register(db);
+    const comp = { plugin: fx.ID, mode: 'multi', properties: [{ propertyId: fx.GRANJA, occupied: true, adults: 5 }, { propertyId: fx.AVENTURA, occupied: true, adults: 4 }], extraBeds: [] };
+    const quote = fx.quoteOf(db, comp, { adults: 9, kind: 'reservation', cancellationInsurancePriceOverride: 80, selectedOptions: [{ optionId: 50, quantity: 1, propertyId: fx.GRANJA }] });
+    assert.deepEqual(insurance(quote), [80]);
+    assert.equal(quote.cancellationInsuredLineTotal, 80);
+  });
 }

@@ -240,7 +240,11 @@ const step = {
     // The processor prices the whole stay: a line sold on one property carries that property's share of it, the shares adding up to the stay-wide price to the cent (insurance-5).
     const processorShares = (() => {
       if (cancellationInsurancePriceOverride == null) return null;
-      const ids = [...placedOf.keys()].filter((id) => insuranceBaseOf(id) != null);
+      // Only the properties that carry an insurance line share the price: one line on one of two occupied properties carries all of it.
+      const carriers = new Set((Array.isArray(selectedOptions) ? selectedOptions : [])
+        .filter((line) => { const option = propertyOf(line) != null && (optionsByProperty.get(propertyOf(line)) || new Map()).get(Number(line.optionId)); return option && Number(option.isCancellationInsurance || 0) === 1; })
+        .map(propertyOf));
+      const ids = [...placedOf.keys()].filter((id) => insuranceBaseOf(id) != null && (!carriers.size || carriers.has(id)));
       const bases = ids.map((id) => toCents(insuranceBaseOf(id)));
       if (!bases.some((cents) => cents > 0)) return null;
       const shares = allocateCents(toCents(cancellationInsurancePriceOverride), bases);
