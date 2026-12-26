@@ -35,7 +35,6 @@ const taxRoutedToComplement = (...args) => paymentsPort.taxRoutedToComplement(..
 const { computeTaxTtcForKind } = require('../../pricing/utils/legacyBucketSplit');
 const { coverageOf } = require('../../pricing/utils/paymentCoverage');
 const { methodLabel } = require('../../pricing/utils/paymentTenders');
-const { touristTaxFigureOfStoredReservation } = require('./storedReservationQuote');
 const storedSummaryModel = require('../models/storedSummaryModel');
 const storedSummaryReadsModel = require('../models/storedSummaryReadsModel');
 const flag = (v) => Number(v || 0) === 1;
@@ -410,7 +409,8 @@ function storedLineSettled(db, row) {
  * @param {number} p.refundsTotal   book refunds of the stay
  * @param {number} p.midStayRemaining  what the mid-stay notes still ask at check-out
  */
-function buildStoredSummary({ row, db, vatRegime, headline, refundsTotal = 0, midStayRemaining = 0 }) {
+// `touristTaxFigureOf` is handed in by the caller: reading the engine here would close an import cycle through the stay repository.
+function buildStoredSummary({ row, db, vatRegime, headline, refundsTotal = 0, midStayRemaining = 0, touristTaxFigureOf = () => null }) {
   const channel = saleChannel(row.platform);
   const isPlatform = channel.namedChannel;
   const acompteCommission = isPlatform ? round2(row.acompteCommissionAmount) : 0;
@@ -448,7 +448,7 @@ function buildStoredSummary({ row, db, vatRegime, headline, refundsTotal = 0, mi
     let sold = null;
     try { sold = typeof row.touristTaxSoldParty === 'string' ? JSON.parse(row.touristTaxSoldParty) : row.touristTaxSoldParty; } catch { sold = null; }
     if (sold && sold.total != null && Number.isFinite(Number(sold.total))) return round2(Number(sold.total));
-    const figure = touristTaxFigureOfStoredReservation(db, row) || {};
+    const figure = touristTaxFigureOf(db, row) || {};
     return figure.touristTaxSoldPartyTotal != null
       ? round2(figure.touristTaxSoldPartyTotal)
       : Math.max(0, round2(Number(figure.touristTaxOriginalTotal || 0) - round2(row.touristTaxAddedGuestsAmount)));

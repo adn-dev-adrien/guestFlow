@@ -31,6 +31,7 @@ const { buildLedger } = require('../utils/reservationLedger');
 const decorateLedger = (...args) => paymentsPort.decorateLedger(...args);
 const { isDirectChannel } = require('../../catalogue/utils/platformNameFormat');
 const { buildStoredSummary } = require('../utils/storedSummary');
+const { touristTaxFigureOfStoredReservation } = require('../utils/storedReservationQuote');
 const { parseNotes: parseMidStayNotes } = require('../../pricing/utils/midStayExtras');
 const { roundMoneyOrZero: round2 } = require('../../../shared/money');
 const { isGeneralDepositOff } = require('../../settings/utils/directPaymentPolicy');
@@ -408,6 +409,7 @@ function storedSummaryOf(row) {
   return buildStoredSummary({
     row,
     db,
+    touristTaxFigureOf: touristTaxFigureOfStoredReservation,
     vatRegime: vatRegimeModel.forRow(db, row),
     headline: storedHeadlineOf(row),
     refundsTotal,
