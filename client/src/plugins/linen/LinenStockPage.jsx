@@ -176,7 +176,7 @@ export default function LinenStockPage() {
             <Stack spacing={2}>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                 <HotelIcon color="action" />
-                <Typography variant="h6" sx={{ fontWeight: 700 }}>
+                <Typography variant="sectionHeader">
                   Parures de lit
                 </Typography>
               </Box>
@@ -230,7 +230,7 @@ export default function LinenStockPage() {
             <Stack spacing={2}>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                 <BathtubIcon color="action" />
-                <Typography variant="h6" sx={{ fontWeight: 700 }}>
+                <Typography variant="sectionHeader">
                   Serviettes et peignoirs
                 </Typography>
               </Box>

@@ -245,7 +245,7 @@ export default function SasBathPage({ reservationId, data, onRefresh }) {
 
   return (
     <Stack spacing={2}>
-      <Typography variant="h6" component="h3">{resources.length === 1 ? resources[0].name : TEXT.title}</Typography>
+      <Typography variant="sectionHeader" component="h3">{resources.length === 1 ? resources[0].name : TEXT.title}</Typography>
       {saved && !editing && <Alert severity="success" onClose={() => setSaved(false)}>{TEXT.saved}</Alert>}
       {resources.map((resource) => {
         const open = editing && editing.resourceId === resource.resourceId ? editing : null;

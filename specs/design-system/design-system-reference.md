@@ -62,8 +62,10 @@ formats (weekday-long planning labels) may stay local.
 All page-level actions live **exclusively** in `PageActionBar`:
 `[Back] [Title] … [actionsBefore] [Save filled primary] [Cancel bordered] [actionsAfter destructive]`.
 One icon per role app-wide: Save `SaveIcon` · Cancel `CloseIcon` · Delete `DeleteIcon` (error) ·
-Sync `SyncIcon` (info) · PDF `DescriptionIcon` (info). Icon-only buttons carry a French `Tooltip`
-**and** `aria-label`; ≥44 px targets. Labeled create-CTAs use an `actionsBefore` `node` item
+Edit `EditIcon` · Download `DownloadIcon` · Sync `SyncIcon` (info, the word « Actualiser ») · PDF `DescriptionIcon` (info);
+filled variants only. Icon-only buttons carry a French `Tooltip`
+**and** `aria-label` (`IconAction`); ≥44 px targets. The bar row is at least 64 px tall from `sm`, with or without an action.
+Every segmented choice (`ToggleButtonGroup`) fills its selected segment in fir, from the theme's `MuiToggleButton`. Labeled create-CTAs use an `actionsBefore` `node` item
 (`DataPageScaffold` does this for you).
 
 ## 4 bis. Tabs (`specs/design-system/ds-tabs.md`)
@@ -93,6 +95,7 @@ overrides, so even a stray `<Tabs>` lands on the house style.
 | Component | Use | Never |
 |---|---|---|
 | `PageActionBar` | Every page's title + actions (+ its `tabs` slot). | Hand-rolled sticky headers. |
+| `IconAction` | Every icon-only button outside the page bar: `label` = aria-label + tooltip. | A bare `<IconButton>` with no tooltip. |
 | `PageTabs` | Every tab strip — page (`bar`) or card (`card`). | A hand-written `<Tabs>`/`<Tab>` pair or tab `sx` in a page. |
 | `DataPageScaffold` | List/CRUD pages (bar + filters + table + empty). | Rebuilding the trio by hand. |
 | `LoadingState` | Loading placeholder (`spinner`/`skeleton`). | Inline `CircularProgress` / « Chargement… » text. |

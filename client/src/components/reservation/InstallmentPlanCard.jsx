@@ -44,6 +44,7 @@ import { useToast } from '../DialogProvider';
 import { formatAmountInput, formatCurrency, displayDate } from '../../utils/formatters';
 import * as t from '../../constants/installmentStrings';
 import { isLinkAlreadyPaid } from '../../constants/paymentLinks';
+import IconAction from '../IconAction';
 
 const COUNT_DEBOUNCE_MS = 300;
 const DEFAULT_COUNT = 3;
@@ -506,15 +507,15 @@ export default function InstallmentPlanCard({ reservationId, plan, today, disabl
           aria-label={t.STEPPER_LABEL}
           sx={{ display: 'inline-flex', alignItems: 'center', border: '1px solid', borderColor: 'divider', borderRadius: 2, overflow: 'hidden', userSelect: 'none', alignSelf: 'flex-start', [HEADER_WIDE]: { alignSelf: 'auto' } }}
         >
-          <IconButton aria-label={t.STEPPER_LESS} disabled={plan.countLocked || atMin || disabled || busy} onClick={() => step(-1)} sx={{ width: 44, height: 44, borderRadius: 0, touchAction: 'manipulation' }}>
+          <IconAction label={t.STEPPER_LESS} disabled={plan.countLocked || atMin || disabled || busy} onClick={() => step(-1)} sx={{ width: 44, height: 44, borderRadius: 0, touchAction: 'manipulation' }}>
             <RemoveIcon />
-          </IconButton>
+          </IconAction>
           <Typography component="output" aria-live="polite" sx={{ minWidth: 118, textAlign: 'center', fontVariantNumeric: 'tabular-nums' }}>
             {t.countLabel(shown)}
           </Typography>
-          <IconButton aria-label={t.STEPPER_MORE} disabled={plan.countLocked || atMax || disabled || busy} onClick={() => step(1)} sx={{ width: 44, height: 44, borderRadius: 0, touchAction: 'manipulation' }}>
+          <IconAction label={t.STEPPER_MORE} disabled={plan.countLocked || atMax || disabled || busy} onClick={() => step(1)} sx={{ width: 44, height: 44, borderRadius: 0, touchAction: 'manipulation' }}>
             <AddIcon />
-          </IconButton>
+          </IconAction>
         </Box>
         {plan.countLocked
           ? <Typography variant="caption" color="text.secondary">{t.PLAN_FROZEN}</Typography>

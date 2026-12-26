@@ -1,0 +1,1 @@
+- Le titre « Messages Airbnb » suit les autres titres de section.

@@ -101,7 +101,7 @@ export default function ScheduledMessagesSection() {
     <Card variant="outlined" sx={{ bgcolor: 'background.paper', mb: 3 }}>
       <CardContent sx={{ p: { xs: 2, sm: 3 } }}>
         <Stack spacing={2}>
-          <Typography variant="h6" sx={{ fontWeight: 700 }}>Messages Airbnb</Typography>
+          <Typography variant="sectionHeader">Messages Airbnb</Typography>
           <Typography variant="body2" color="text.secondary">
             Airbnb envoie seul ces messages à chaque voyageur, depuis Messages → Paramètres de messagerie → « Gérer mes réponses rapides ».
             Collez chaque texte une fois, choisissez l’horaire indiqué et la sélection d’annonces. Insérez chaque [repère] avec « Ajoutez des informations » dans Airbnb

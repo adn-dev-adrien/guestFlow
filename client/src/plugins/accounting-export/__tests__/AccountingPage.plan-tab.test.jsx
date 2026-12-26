@@ -60,7 +60,7 @@ test('rule 18 — « Plan comptable » is the fourth tab and holds the accounts;
   expect(await screen.findByText('Comptes')).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Enregistrer' })).toBeDisabled();
   expect(screen.getByRole('button', { name: 'Annuler' })).toBeDisabled();
-  expect(screen.getByRole('button', { name: 'Rafraîchir la liste' })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Actualiser' })).toBeInTheDocument();
 });
 
 test('rule 18 — the save and cancel buttons exist on that tab only', async () => {

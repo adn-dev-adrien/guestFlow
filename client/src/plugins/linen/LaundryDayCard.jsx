@@ -49,7 +49,7 @@ import EventAvailableIcon from '@mui/icons-material/EventAvailable';
 import EditIcon from '@mui/icons-material/Edit';
 import CheckIcon from '@mui/icons-material/Check';
 import EditCalendarIcon from '@mui/icons-material/EditCalendar';
-import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlineOutlined';
+import DeleteIcon from '@mui/icons-material/Delete';
 import { formatSheets, formatTowels, formatLinenBlock, formatDropDay } from './formatLinen';
 import DropOffLines from './DropOffLines';
 import { PlanningLine } from '../sdk';
@@ -230,8 +230,8 @@ export default function LaundryDayCard({
       )}
       {canDeleteExtra && (
         <Tooltip title="Supprimer le voyage exceptionnel" arrow>
-          <IconButton onClick={() => onDeleteExtra(date)} aria-label="Supprimer le voyage exceptionnel" sx={{ color: 'text.secondary', minWidth: 44, minHeight: 44 }}>
-            <DeleteOutlineIcon fontSize="small" />
+          <IconButton onClick={() => onDeleteExtra(date)} aria-label="Supprimer le voyage exceptionnel" sx={{ color: 'error.main', minWidth: 44, minHeight: 44 }}>
+            <DeleteIcon fontSize="small" />
           </IconButton>
         </Tooltip>
       )}

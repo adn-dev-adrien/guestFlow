@@ -13,7 +13,7 @@ export const INVALID_AMOUNT = 'Montant invalide : chiffres et virgule, deux déc
 
 export default function AmountPairFields({ pairs, onChange, refusalFor }) {
   return (
-    <Stack gap={1} sx={{ mt: 1 }}>
+    <Stack sx={{ gap: 1, mt: 1 }}>
       {pairs.map((pair, index) => {
         const refusal = refusalFor ? refusalFor(index) : null;
         const local = parseEuroInput(pair.text) == null ? INVALID_AMOUNT : '';

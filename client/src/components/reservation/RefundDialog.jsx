@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import {
   Dialog, DialogTitle, DialogContent, Box, Typography, Stack, Divider, Button,
   Checkbox, FormControlLabel, TextField, MenuItem, RadioGroup, Radio, FormControl, FormLabel,
-  IconButton, Alert, useMediaQuery,
+  Alert, useMediaQuery,
 } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
 import DeleteIcon from '@mui/icons-material/Delete';
@@ -16,6 +16,7 @@ import { evaluateArithmetic } from '../../utils/arithmetic';
 import { reservationsApi } from '../../services/reservationsApi';
 import useLatestPreview from '../../hooks/useLatestPreview';
 import useMoneyCommit, { MoneyActions, PreviewFailure } from '../../hooks/useMoneyCommit';
+import IconAction from '../IconAction';
 
 /**
  * « Nouveau remboursement » — specs/payments/reservation-refunds.md §6.
@@ -314,12 +315,12 @@ export default function RefundDialog({
                   slotProps={DECIMAL_INPUT}
                   sx={{ width: { xs: '100%', sm: 130 } }}
                 />
-                <IconButton
-                  aria-label="Retirer la ligne"
+                <IconAction
+                  label="Retirer la ligne"
                   onClick={() => setFreeLines((prev) => prev.filter((_, i) => i !== index))}
                 >
                   <DeleteIcon fontSize="small" />
-                </IconButton>
+                </IconAction>
               </Box>
             ))}
             <Button

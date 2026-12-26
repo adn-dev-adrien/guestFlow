@@ -19,7 +19,7 @@ import { useTheme } from '@mui/material/styles';
 import EditIcon from '@mui/icons-material/Edit';
 import VpnKeyIcon from '@mui/icons-material/VpnKey';
 import ToggleOffIcon from '@mui/icons-material/ToggleOff';
-import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlineOutlined';
+import DeleteIcon from '@mui/icons-material/Delete';
 import PersonAddAlt1Icon from '@mui/icons-material/PersonAddAlt1';
 import PhonelinkEraseIcon from '@mui/icons-material/PhonelinkErase';
 import { settingsApi } from '../services/settingsApi';
@@ -440,7 +440,7 @@ function renderTable({ users, me, openEdit, openReset, openDelete, handleReactiv
                             color="error"
                             aria-label="Supprimer l'utilisateur"
                           >
-                            <DeleteOutlineIcon fontSize="small" />
+                            <DeleteIcon fontSize="small" />
                           </IconButton>
                         </span>
                       </Tooltip>
@@ -500,7 +500,7 @@ function renderMobileCards({ users, me, openEdit, openReset, openDelete, handleR
                   <Tooltip title={isSelf ? 'Suppression de son propre compte impossible.' : 'Désactiver / supprimer'}>
                     <span>
                       <IconButton size="small" onClick={() => openDelete(u)} disabled={busy || isSelf} color="error" aria-label="Supprimer l'utilisateur">
-                        <DeleteOutlineIcon />
+                        <DeleteIcon />
                       </IconButton>
                     </span>
                   </Tooltip>

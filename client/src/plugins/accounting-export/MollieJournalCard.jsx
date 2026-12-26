@@ -41,7 +41,7 @@ export default function MollieJournalCard({ form, errors = {}, onChange }) {
         <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
           Les paiements par carte passent par un compte d’attente : au paiement, le client est soldé ; à chaque versement de Mollie, la banque est débitée.
         </Typography>
-        <Stack gap={2}>
+        <Stack spacing={2}>
           <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 2 }}>
             {MOLLIE_FIELDS.map((field) => (
               <TextField

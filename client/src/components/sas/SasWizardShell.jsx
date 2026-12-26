@@ -22,13 +22,14 @@
  */
 import React, { useId } from 'react';
 import {
-  Box, Dialog, DialogContent, IconButton, LinearProgress, Link, Stack, Typography, useMediaQuery,
+  Box, Dialog, DialogContent, LinearProgress, Link, Stack, Typography, useMediaQuery,
 } from '@mui/material';
 import { alpha, useTheme } from '@mui/material/styles';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import CloseIcon from '@mui/icons-material/Close';
 import FocusKeeper from '../FocusKeeper';
 import { MoneyActions } from '../../hooks/useMoneyCommit';
+import IconAction from '../IconAction';
 
 export default function SasWizardShell({
   open, onClose, closing = false, color, Icon, title, stepKey, subtitle = null, onFiche = null, onBack = null, progress = null, showProgress = true,
@@ -47,7 +48,7 @@ export default function SasWizardShell({
         <Box ref={bandRef} sx={{ bgcolor: color, color: 'common.white', px: { xs: 2, sm: 3 }, pt: 1.5, pb: showProgress ? 1 : 1.5 }}>
           <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
             {onBack && (
-              <IconButton onClick={onBack} disabled={closing} sx={{ color: 'common.white', ml: -0.5 }} aria-label="Précédent"><ArrowBackIcon /></IconButton>
+              <IconAction onClick={onBack} disabled={closing} sx={{ color: 'common.white', ml: -0.5 }} label="Précédent"><ArrowBackIcon /></IconAction>
             )}
             {Icon && <Icon sx={{ fontSize: 28 }} />}
             <Box sx={{ flex: 1, minWidth: 0 }}>
@@ -57,7 +58,7 @@ export default function SasWizardShell({
             {onFiche && (
               <Link component="button" type="button" variant="caption" underline="hover" sx={{ color: 'common.white', whiteSpace: 'nowrap' }} onClick={onFiche}>Fiche</Link>
             )}
-            <IconButton onClick={onClose} disabled={closing} sx={{ color: 'common.white', ml: 0.5 }} aria-label="Quitter"><CloseIcon /></IconButton>
+            <IconAction onClick={onClose} disabled={closing} sx={{ color: 'common.white', ml: 0.5 }} label="Quitter"><CloseIcon /></IconAction>
           </Stack>
           {showProgress && (
             <Box sx={{ mt: 1 }}>

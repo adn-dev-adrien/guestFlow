@@ -1,0 +1,1 @@
+- Le code d'une carte s'affiche dans le titre de carte habituel.

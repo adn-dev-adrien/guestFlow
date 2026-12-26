@@ -8,7 +8,7 @@ import {
   Table, TableHead, TableBody, TableContainer, useMediaQuery,
 } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
-import FileDownloadOutlinedIcon from '@mui/icons-material/FileDownloadOutlined';
+import DownloadIcon from '@mui/icons-material/Download';
 import PageActionBar from '../components/PageActionBar';
 import PeriodSelector from '../components/PeriodSelector';
 import SegmentedSelect from '../components/SegmentedSelect';
@@ -526,7 +526,7 @@ export default function TouristTaxPage() {
         title={TAX_PAGE.title}
         center={viewSwitch}
         centerFrom="md"
-        actionsBefore={[{ icon: <FileDownloadOutlinedIcon />, tooltip: TAX_PAGE.exportTooltip, onClick: handleExport, color: 'info', disabled: !data }]}
+        actionsBefore={[{ icon: <DownloadIcon />, tooltip: TAX_PAGE.exportTooltip, onClick: handleExport, color: 'info', disabled: !data }]}
       />
       <Box sx={{ px: { xs: 1.5, sm: 3 }, pt: { xs: 1.5, sm: 3 }, maxWidth: 1240, mx: 'auto' }}>
         {known && (

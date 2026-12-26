@@ -16,7 +16,7 @@ import React, {
 import {
   Box, Button, Card, CardContent, CircularProgress, Stack, Typography,
 } from '@mui/material';
-import RefreshIcon from '@mui/icons-material/Refresh';
+import SyncIcon from '@mui/icons-material/Sync';
 import OpenInNewIcon from '@mui/icons-material/OpenInNew';
 import CheckIcon from '@mui/icons-material/Check';
 import RoomServiceOutlinedIcon from '@mui/icons-material/RoomServiceOutlined';
@@ -239,7 +239,7 @@ export default function GuestOrdersPage() {
         backTo={getFromParam(params) || undefined}
         tabs={<PageTabs value={status} onChange={setStatus} items={FILTERS} ariaLabel="Commandes à afficher" />}
         actionsBefore={[{
-          icon: <RefreshIcon />, tooltip: 'Actualiser', color: 'info', onClick: () => load(status),
+          icon: <SyncIcon />, tooltip: 'Actualiser', color: 'info', onClick: () => load(status),
         }]}
       />
       <Box sx={{ mt: 2 }}>{body}</Box>

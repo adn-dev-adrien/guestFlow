@@ -51,6 +51,8 @@
  *
  * Visual:
  *  - Sticky top: 56px (xs), 64px (sm+); white bg; thin bottom border.
+ *  - From sm the row is at least 64 px tall (44 px button + padding) with or without an action, so the title
+ *    and the content below never jump between pages.
  *  - Each button is a bordered IconButton + Tooltip (icon-only, French tooltip).
  *  - Save renders with a filled primary background (the only "filled" button).
  *  - Layout: [Back Title Subtitle] … [center | tabs] … [actionsBefore Save Cancel actionsAfter]
@@ -345,6 +347,8 @@ export default function PageActionBar({
         sx={{
           px: { xs: 1.5, sm: 2 },
           py: { xs: 1, sm: 1.25 },
+          // 44 px button + padding: the bar is the same height with no action, a text button or an icon.
+          minHeight: { sm: 64 },
           display: 'flex',
           // Beside tabs the row never wraps on sm+: the tabs give way, never the actions
           // (specs/design-system/ds-tabs.md rule 11). Under 720 px of bar they take a second row (below).

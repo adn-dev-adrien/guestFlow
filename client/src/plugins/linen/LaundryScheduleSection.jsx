@@ -22,13 +22,13 @@
  */
 import React, { useEffect, useRef, useState } from 'react';
 import {
-  Box, Card, CardContent, IconButton, InputBase, Skeleton, Stack, ToggleButton, ToggleButtonGroup, Typography,
+  Box, Card, CardContent, InputBase, Skeleton, Stack, ToggleButton, ToggleButtonGroup, Typography,
 } from '@mui/material';
 import { alpha } from '@mui/material/styles';
 import LocalLaundryServiceIcon from '@mui/icons-material/LocalLaundryService';
 import AddIcon from '@mui/icons-material/Add';
 import RemoveIcon from '@mui/icons-material/Remove';
-import { api } from '../sdk';
+import { api, IconAction } from '../sdk';
 import { WEEKDAYS, weekdayAbbr } from './weekdays';
 import {
   MAX_TURNAROUND, MIN_TURNAROUND, TURNAROUND_ERROR, WEEKDAYS_ERROR,
@@ -131,7 +131,7 @@ export default function LaundryScheduleSection({
       <CardContent sx={{ p: { xs: 2, sm: 3 } }}>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2 }}>
           <LocalLaundryServiceIcon color="action" />
-          <Typography variant="h6" sx={{ fontWeight: 700 }}>Blanchisserie</Typography>
+          <Typography variant="sectionHeader">Blanchisserie</Typography>
         </Box>
 
         <FieldRow id="laundry-days-label" label="Jours">
@@ -154,8 +154,6 @@ export default function LaundryScheduleSection({
                 transition: 'background-color 150ms ease, color 150ms ease, transform 100ms ease',
                 '&:active': { transform: 'scale(0.95)' },
                 [reducedMotion]: { transition: 'none', '&:active': { transform: 'none' } },
-                '&.Mui-selected': { bgcolor: 'primary.main', color: 'primary.contrastText', borderColor: 'primary.main' },
-                '&.Mui-selected:hover': { bgcolor: 'primary.dark' },
               },
             }}
           >
@@ -179,14 +177,14 @@ export default function LaundryScheduleSection({
               userSelect: 'none', WebkitUserSelect: 'none',
             }}
           >
-            <IconButton
-              aria-label="Un jour de moins"
+            <IconAction
+              label="Un jour de moins"
               onClick={() => step(-1)}
               disabled={disabled || schedulePending || (turnaroundValid && turnaround <= MIN_TURNAROUND)}
               sx={{ borderRadius: 0, width: 44, height: 44, bgcolor: 'action.hover', touchAction: 'manipulation' }}
             >
               <RemoveIcon fontSize="small" />
-            </IconButton>
+            </IconAction>
             <InputBase
               value={value.turnaroundText}
               onChange={(e) => setTurnaround(e.target.value)}
@@ -204,14 +202,14 @@ export default function LaundryScheduleSection({
             <Typography sx={{ pl: 0.5, pr: 1.5, flex: { xs: 1, sm: 'none' }, minWidth: 52, color: 'text.secondary' }}>
               {turnaround !== null && turnaround > 1 ? 'jours' : 'jour'}
             </Typography>
-            <IconButton
-              aria-label="Un jour de plus"
+            <IconAction
+              label="Un jour de plus"
               onClick={() => step(1)}
               disabled={disabled || schedulePending || (turnaroundValid && turnaround >= MAX_TURNAROUND)}
               sx={{ borderRadius: 0, width: 44, height: 44, bgcolor: 'action.hover', touchAction: 'manipulation' }}
             >
               <AddIcon fontSize="small" />
-            </IconButton>
+            </IconAction>
           </Box>
           <ErrorLine id="laundry-turnaround-error" message={turnaroundMessage} />
         </FieldRow>

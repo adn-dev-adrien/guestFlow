@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { Box, IconButton, Tooltip, Typography, useTheme } from '@mui/material';
+import { Box, Tooltip, Typography, useTheme } from '@mui/material';
 import { alpha } from '@mui/material/styles';
 import EditNoteIcon from '@mui/icons-material/EditNote';
 import { DAY_NAMES, formatDate, shiftDate, getDaysInMonth, barTint, closureHatch } from '../utils/calendarVisuals';
@@ -8,6 +8,7 @@ import { getClosureDayParts } from '../utils/closureCalendar';
 import { frRange } from '../utils/calendarLayout';
 import DayNumberLink from './DayNumberLink';
 import { formatPlatformLabel } from '../constants/platforms';
+import IconAction from './IconAction';
 
 const TRACK_H = 32;
 const HALF_GAP = 2;
@@ -270,13 +271,13 @@ export default function CalendarDayAgenda({
               )}
             </Box>
 
-            <IconButton
+            <IconAction
               onClick={() => onOpenNote(dateStr)}
-              aria-label={`Note du ${frRange(dateStr, dateStr)}`}
+              label={`Note du ${frRange(dateStr, dateStr)}`}
               sx={{ width: 44, height: 44, flexShrink: 0, color: note ? 'primary.main' : 'text.secondary' }}
             >
               <EditNoteIcon />
-            </IconButton>
+            </IconAction>
           </Box>
         );
       })}

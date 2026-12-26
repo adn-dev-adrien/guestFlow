@@ -39,7 +39,7 @@ export default function PendingAlert({ urgent = false, attention }) {
                 {urgent ? ` · arrivée ${item.daysToArrival === 0 ? 'aujourd’hui' : `dans ${item.daysToArrival} jour${item.daysToArrival > 1 ? 's' : ''}`}` : ''}
               </Typography>
             </ReservationLinkLine>
-            <Stack direction={{ xs: 'column', sm: 'row' }} gap={1}>
+            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
               <Button size="small" variant="outlined" component="a" href={item.extranetUrl} target="_blank" rel="noopener noreferrer" sx={{ minHeight: 44 }}>
                 Ouvrir dans Booking
               </Button>
