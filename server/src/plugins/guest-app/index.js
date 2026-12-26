@@ -17,6 +17,7 @@ const establishmentFacts = require('./establishmentFacts');
 const createArrivalTimesModel = require('./models/arrivalTimesModel');
 const createArrivalSignalsModel = require('./models/arrivalSignalsModel');
 const createBedAssignmentsModel = require('./models/bedAssignmentsModel');
+const createOverflowLinksModel = require('./models/overflowLinksModel');
 const createItemsModel = require('./models/itemsModel');
 const createStayLinesModel = require('./models/stayLinesModel');
 const createStayLinksModel = require('./models/stayLinksModel');
@@ -155,6 +156,7 @@ function buildGuestApi({
   const arrivals = once(() => createArrivalTimesModel(db()));
   const arrivalSignals = once(() => createArrivalSignalsModel(db()));
   const bedAssignments = once(() => createBedAssignmentsModel(db()));
+  const overflowLinks = once(() => createOverflowLinksModel(db()));
   const items = once(() => createItemsModel(db()));
   const stayLines = once(() => createStayLinesModel(db()));
   const stayLinks = once(() => createStayLinksModel(db()));
@@ -365,7 +367,7 @@ function buildGuestApi({
   });
   // specs/guest-app/guest-app-party-and-beds.md rules 1-10 — « Voyageurs »: built after the orders, whose card payment it shares.
   const party = buildPartyController({
-    db, lodgings, orders, stays, payments, push, guestHost, now, bedsCardOf: bedPlanApi.cardOf, replay: (res, order) => orderBook.replay(res, order),
+    db, lodgings, orders, stays, payments, push, guestHost, now, bedsCardOf: bedPlanApi.cardOf, replay: (res, order) => orderBook.replay(res, order), links: overflowLinks,
   });
   const resolver = buildBookletResolver({
     booklet, media, soldKeysOf: shop.soldKeysOf, shownKeys: (lodging, mode, guest) => (lodging.kind === 'bath' ? [] : controller.shownKeys(lodging, mode, guest)),

@@ -129,6 +129,7 @@ const TEXTS = Object.freeze({
     partyStayEnded: 'Le séjour est terminé : on ne peut plus y ajouter de voyageurs.',
     partyQuoteStale: 'Le prix a changé : vérifiez le nouveau total.',
     partyNotOffered: 'L’ajout de voyageurs n’est pas proposé pour ce séjour.',
+    annexNotFree: 'Ce logement n’est pas libre à vos dates.',
     partyNoCard: 'Le paiement par carte n’est pas possible pour cet ajout : choisissez « À l’arrivée ».',
   }),
   en: Object.freeze({
@@ -243,6 +244,7 @@ const TEXTS = Object.freeze({
     partyStayEnded: 'The stay is over: travellers can no longer be added.',
     partyQuoteStale: 'The price has changed: check the new total.',
     partyNotOffered: 'Adding travellers is not offered for this stay.',
+    annexNotFree: 'This lodging is not available on your dates.',
     partyNoCard: 'Card payment is not possible for this addition: choose « On arrival ».',
   }),
 });
