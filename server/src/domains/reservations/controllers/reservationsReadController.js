@@ -120,7 +120,7 @@ function list(req, res) {
   const rows = withComposedPropertyLabel(db, model.list({ propertyId, clientId, from, to, occupancyOnly }))
     .map((row) => ({ ...row, platformDisplay: platformDisplay(row.platform) }));
   if (isReceptionOnly(req.user)) return res.json(toReceptionReservationList(rows));
-  // `?view=occupancy` — the fiche's conflict checks and mini planning read nine fields of each stay of
+  // `?view=occupancy` — the fiche's conflict checks and mini planning read eleven fields of each stay of
   // the property, not the whole row (specs/tech/inte-performance.md rule 20).
   // A privatization's non-lead properties are held for its nights (domain-privatization rule 12): the hint sees them.
   if (occupancyOnly) return res.json([...rows.map(toOccupancyRow), ...heldOccupancyRows(db, { propertyId, from, to })]);

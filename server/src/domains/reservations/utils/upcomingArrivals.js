@@ -5,6 +5,7 @@
  */
 
 const { departureDueOf } = require('./departureDue');
+const { getNightBlocksFromTimes } = require('./occupancy');
 
 const DAY_LABEL = new Intl.DateTimeFormat('fr-FR', {
   weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC',
@@ -79,9 +80,10 @@ function toDepartureRow(reservation) {
 }
 
 /** One stay of a reservation list as the fiche's conflict checks and mini planning read it (colour by platform, name in the tooltip) (rule 20). */
-const OCCUPANCY_FIELDS = ['id', 'propertyId', 'startDate', 'endDate', 'checkInTime', 'checkOutTime', 'platform', 'firstName', 'lastName', 'past'];
+const OCCUPANCY_FIELDS = ['id', 'propertyId', 'startDate', 'endDate', 'checkInTime', 'checkOutTime', 'blocksPreviousNight', 'blocksNextNight', 'platform', 'firstName', 'lastName', 'past'];
 function toOccupancyRow(reservation) {
-  return pick(reservation, OCCUPANCY_FIELDS);
+  // The flags are derived from the times, as the availability check does, never read from the stored columns an iCal update leaves stale.
+  return { ...pick(reservation, OCCUPANCY_FIELDS), ...getNightBlocksFromTimes(reservation.checkInTime, reservation.checkOutTime) };
 }
 
 module.exports = { groupArrivalsByDay, frenchDayLabel, toArrivalCard, CARD_FIELDS, toDepartureRow, DEPARTURE_FIELDS, toOccupancyRow, OCCUPANCY_FIELDS };

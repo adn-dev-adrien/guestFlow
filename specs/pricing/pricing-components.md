@@ -2856,6 +2856,12 @@ detail in the fiche and in both SAS — without ever re-pricing the nights.
     The frozen share survives a lowered or zero discount (the discount taken can exceed the one typed: the line keeps what it carried), and a change of the
     discount's target to `nights` drops it (nothing is left for a line to carry). The column is `stayDiscountShareCents INTEGER NOT NULL DEFAULT 0` on the
     three line tables, added idempotently with no backfill (loop 2 decisions-b1).
+130. **The quote serves each resource line's `unitMultiplier`; the fiche never recounts people and nights** _(loop dec3 architecture-1, 2026-12-26)_. Every
+    `resourceLines[]` entry of the quote carries `unitMultiplier`, the billed units of ONE quantity on that stay (`articles.getTypeMultiplier`: 1 for a flat
+    price, persons for `per_person`, nights for `per_night`, persons × nights for `per_person_per_night`). The fiche's « Qté » field shows
+    `quantity × unitMultiplier` and stores the typed figure ÷ it (4 decimals), as before: the stored quantity and the price do not move by a cent. The client
+    helper `getQuantityMultiplier` and its persons × nights product are gone; while the quote is pending or has not priced the line yet, the field of a per-person / per-night / per-person-per-night resource is locked (a figure typed against a stale multiplier would store a wrong quantity); until the first quote lands, that locked field shows the stored base quantity. Tests:
+    `resource-unit-multiplier.unit.test.js`, `ExtrasSection.unit-multiplier.test.jsx` (also the guard « no persons × nights in `client/src` »).
 
 ## 4. Architecture
 
