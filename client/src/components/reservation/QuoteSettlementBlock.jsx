@@ -83,7 +83,8 @@ export default function QuoteSettlementBlock({ offered = null, count = null, onC
     body = (
       <>
         <ScheduleRows rows={schedule} />
-        <Typography variant="body2" sx={{ mt: 1 }}>{HOLD_SENTENCE}</Typography>
+        <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1 }}>Mention imprimée sur le devis</Typography>
+        <Typography variant="body2">{HOLD_SENTENCE}</Typography>
       </>
     );
   } else body = fullLine;
