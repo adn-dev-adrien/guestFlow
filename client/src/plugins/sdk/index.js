@@ -59,7 +59,7 @@ export { default as SlotPickerGrid } from '../../components/SlotPickerGrid';
 export { default as WheatIcon } from '../../components/WheatIcon';
 export { default as BaguetteIcon } from '../../components/BaguetteIcon';
 export { default as useDirtyFormGuard } from '../../hooks/useDirtyFormGuard';
-export { formatCurrency, displayDateLong } from '../../utils/formatters';
+export { formatCurrency, formatCents, displayDateLong } from '../../utils/formatters';
 export { getPlatformColor, formatPlatformLabel } from '../../constants/platforms';
 export { PRICE_TYPE_LABELS } from '../../components/reservation/extrasLabels';
 export { sasLockTitle, sasLockMessage } from '../../constants/receptionSasLock';

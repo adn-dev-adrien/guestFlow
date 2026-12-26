@@ -15,7 +15,7 @@ import DryCleaningIcon from '@mui/icons-material/DryCleaning';
 import FactCheckIcon from '@mui/icons-material/FactCheck';
 import PeopleIcon from '@mui/icons-material/People';
 import {
-  api, formatCurrency, LoadingState, ErrorAlert, SuggestedArticlesStep, SalePaymentLink, StatusBadge, useSaleComponentsReady, FocusKeeper, useMoneyCommit, SasWizardShell, SasStepBody,
+  api, formatCents, LoadingState, ErrorAlert, SuggestedArticlesStep, SalePaymentLink, StatusBadge, useSaleComponentsReady, FocusKeeper, useMoneyCommit, SasWizardShell, SasStepBody,
   SasSettlementButtons, chequeDateOf, isChequeDateRefusal, isChequeNumberRefusal, sasLockTooltip, SasToggleList, SasToggleRow, SasRecapFrame, SasAnswerButtons, SasIntroDateRow, SasQtyRow,
 } from '../sdk';
 import { paymentBody } from './BookingPaymentFields';
@@ -62,7 +62,6 @@ const TEXTS = Object.freeze({
   done: 'Départ déjà enregistré.',
 });
 
-const euros = (cents) => formatCurrency((Number(cents) || 0) / 100);
 const dim = (on) => ({ opacity: on ? 0.6 : 1, transition: 'opacity 120ms' });
 const NO_REFUSALS = [];
 const MAX_COUNT = 999;
@@ -269,7 +268,7 @@ export default function ResourceDepartureDialog({
                 <SasToggleRow
                   key={option.articleRef}
                   title={option.label}
-                  caption={euros(option.unitCents)}
+                  caption={formatCents(option.unitCents)}
                   checked={entryOf(option) >= 0}
                   onChange={(on) => (on ? addExtra(option) : setExtras((prev) => prev.filter((_, i) => i !== entryOf(option))))}
                 />
@@ -306,7 +305,7 @@ export default function ResourceDepartureDialog({
           <SasQtyRow
             key={item.id}
             label={item.label}
-            caption={TEXTS.unit(euros(item.unitCents))}
+            caption={TEXTS.unit(formatCents(item.unitCents))}
             value={missingQty[item.id]}
             max={MAX_COUNT}
             onChange={(count) => setMissingQty((prev) => ({ ...prev, [item.id]: count }))}
@@ -330,13 +329,13 @@ export default function ResourceDepartureDialog({
           {collect.sessionCents > 0 && (
             <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 1.5 }}>
               <Typography variant="body2" sx={{ color: 'error.main', fontWeight: 600 }}>{TEXTS.sessionOwed}</Typography>
-              <Typography variant="body2" sx={{ fontVariantNumeric: 'tabular-nums' }}>{shown ? euros(collect.sessionCents) : '—'}</Typography>
+              <Typography variant="body2" sx={{ fontVariantNumeric: 'tabular-nums' }}>{shown ? formatCents(collect.sessionCents) : '—'}</Typography>
             </Box>
           )}
           {collect.arrivalCents > 0 && (
             <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 1.5 }}>
               <Typography variant="body2" sx={{ color: 'error.main', fontWeight: 600 }}>{TEXTS.arrivalOwed}</Typography>
-              <Typography variant="body2" sx={{ fontVariantNumeric: 'tabular-nums' }}>{shown ? euros(collect.arrivalCents) : '—'}</Typography>
+              <Typography variant="body2" sx={{ fontVariantNumeric: 'tabular-nums' }}>{shown ? formatCents(collect.arrivalCents) : '—'}</Typography>
             </Box>
           )}
           {endLines.map((line) => (
@@ -345,7 +344,7 @@ export default function ResourceDepartureDialog({
                 {line.quantity > 1 ? `${line.label} × ${line.quantity}` : line.label}
                 {line.vatRate != null && <Typography component="span" variant="caption" color="text.secondary" sx={{ ml: 0.75 }}>{TEXTS.vatRate(String(line.vatRate).replace('.', ','))}</Typography>}
               </Typography>
-              <Typography variant="body2" sx={{ fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>{shown ? euros(line.totalCents) : '—'}</Typography>
+              <Typography variant="body2" sx={{ fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>{shown ? formatCents(line.totalCents) : '—'}</Typography>
             </Box>
           ))}
         </Box>
@@ -354,13 +353,13 @@ export default function ResourceDepartureDialog({
           {collect.endCents > 0 && (collect.sessionCents > 0 || collect.arrivalCents > 0) && (
             <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
               <Typography variant="body2">{TEXTS.endComplement}</Typography>
-              <Typography variant="body2" sx={{ fontVariantNumeric: 'tabular-nums' }}>{shown ? euros(collect.endCents) : '—'}</Typography>
+              <Typography variant="body2" sx={{ fontVariantNumeric: 'tabular-nums' }}>{shown ? formatCents(collect.endCents) : '—'}</Typography>
             </Box>
           )}
           <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
             <Typography variant="body1" sx={{ fontWeight: 700 }}>{collect.sessionCents > 0 || collect.arrivalCents > 0 ? TEXTS.toCollect : TEXTS.endComplement}</Typography>
             <Typography data-testid="remaining" sx={{ fontFamily: (t) => t.typography.pageTitle?.fontFamily, fontWeight: 700, fontSize: '1.6rem', fontVariantNumeric: 'tabular-nums' }}>
-              {shown ? euros(collect.totalCents) : '—'}
+              {shown ? formatCents(collect.totalCents) : '—'}
             </Typography>
           </Box>
         </Box>

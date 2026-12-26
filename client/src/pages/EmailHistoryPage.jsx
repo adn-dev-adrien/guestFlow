@@ -12,7 +12,7 @@ import {
 import { Link as RouterLink, useSearchParams } from 'react-router';
 import VisibilityIcon from '@mui/icons-material/Visibility';
 import ReplayIcon from '@mui/icons-material/Replay';
-import RefreshIcon from '@mui/icons-material/Refresh';
+import SyncIcon from '@mui/icons-material/Sync';
 import DataPageScaffold from '../components/DataPageScaffold';
 import PageTabs from '../components/PageTabs';
 import StatusBadge from '../components/StatusBadge';
@@ -229,7 +229,7 @@ export default function EmailHistoryPage() {
               onChange={(e) => { setReservationIdFilter(e.target.value); setPage(0); }}
               sx={{ width: 140 }}
             />
-            <Button startIcon={<RefreshIcon />} onClick={() => reload()} variant="outlined">
+            <Button startIcon={<SyncIcon />} onClick={() => reload()} variant="outlined">
               Actualiser
             </Button>
             </Box>

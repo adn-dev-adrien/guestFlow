@@ -98,7 +98,7 @@ function StatementsSection({ status, since, onSaved }) {
         sx={{ alignItems: 'flex-start', mb: 1 }}
       />
       {on && (
-        <Stack gap={1.5}>
+        <Stack spacing={1.5}>
           <DateField
             label="À partir du"
             value={draft}
@@ -211,7 +211,7 @@ export default function MollieConnectionCard() {
         </Box>
         <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>{WITHOUT_TOKEN}</Typography>
 
-        <Stack gap={2}>
+        <Stack spacing={2}>
           <MaskedTextField
             label="Clé secrète (lecture seule)"
             hasValue={stored.tokenSet}
@@ -251,7 +251,7 @@ export default function MollieConnectionCard() {
             <Alert severity="error">Dernier échec de lecture ({stamp(stored.lastError.at)}) : {stored.lastError.message}</Alert>
           )}
 
-          <Stack direction={{ xs: 'column', sm: 'row' }} gap={1}>
+          <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
             <Button variant="contained" onClick={saveForm} disabled={busy || !dirty} sx={{ minHeight: 44, textTransform: 'none' }}>Enregistrer</Button>
             <Button variant="outlined" onClick={test} disabled={testing || (!stored.tokenSet && !tokenDraft)} sx={{ minHeight: 44, textTransform: 'none' }}>
               {testing ? 'Test en cours…' : 'Tester'}

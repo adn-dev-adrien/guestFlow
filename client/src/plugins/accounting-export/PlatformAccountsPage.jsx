@@ -7,7 +7,7 @@ import {
 } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
 import SaveIcon from '@mui/icons-material/Save';
-import CancelIcon from '@mui/icons-material/Cancel';
+import CloseIcon from '@mui/icons-material/Close';
 import SyncIcon from '@mui/icons-material/Sync';
 import {
   api, ErrorAlert, LoadingState, ConfirmDialog, useDirtyFormGuard, useToast, formatPlatformLabel,
@@ -38,7 +38,7 @@ const PLUGIN = 'accounting-export';
  * Each platform carries the VAT regime of its commission (« Régime de TVA », specs/platforms/platform-host-statement-and-commission-vat.md rules 13-14):
  * choosing one proposes its account — when the platform has none, or still holds the previous regime's proposal; a typed account stays.
  *
- * The page's bar belongs to Comptabilité: this tab reports its « Rafraîchir », « Enregistrer » and « Annuler » through `onBar`
+ * The page's bar belongs to Comptabilité: this tab reports its « Actualiser », « Enregistrer » and « Annuler » through `onBar`
  * (the props of the bar, plus `dirty`) while it is mounted, and `null` when it leaves.
  *
  * Props:
@@ -155,7 +155,7 @@ export default function PlatformAccountsPage({ onBar }) {
     onBar({
       dirty: isDirty,
       actionsBefore: [
-        { icon: <SyncIcon />, tooltip: 'Rafraîchir la liste', onClick: () => handlers.current.handleRefresh(), color: 'info', disabled: refreshing || saving },
+        { icon: <SyncIcon />, tooltip: 'Actualiser', onClick: () => handlers.current.handleRefresh(), color: 'info', disabled: refreshing || saving },
       ],
       onSave: () => handlers.current.handleSave(),
       saveDisabled: !isDirty || saving,

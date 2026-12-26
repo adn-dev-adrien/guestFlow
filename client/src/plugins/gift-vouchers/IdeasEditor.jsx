@@ -9,7 +9,7 @@ import {
   Box, Button, IconButton, MenuItem, Stack, TextField, Tooltip, Typography,
 } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
-import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlined';
+import DeleteIcon from '@mui/icons-material/Delete';
 import { LODGING_TEXTS } from './giftVoucherTexts';
 
 const T = LODGING_TEXTS.ideas;
@@ -40,7 +40,7 @@ function IdeaRow({
         slotProps={{ htmlInput: { min: 1, max: 30, 'aria-label': `${T.guests} ${index + 1}` } }}
       />
       <Tooltip title={T.remove}>
-        <IconButton onClick={onRemove} aria-label={`${T.remove} ${index + 1}`} sx={{ width: 44, height: 44 }}><DeleteOutlineIcon /></IconButton>
+        <IconButton color="error" onClick={onRemove} aria-label={`${T.remove} ${index + 1}`} sx={{ width: 44, height: 44 }}><DeleteIcon /></IconButton>
       </Tooltip>
     </Box>
   );

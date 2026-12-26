@@ -8,8 +8,8 @@ import {
   Box, Card, CardContent, IconButton, Stack, Tooltip, Typography,
 } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
-import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlined';
-import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
+import DeleteIcon from '@mui/icons-material/Delete';
+import EditIcon from '@mui/icons-material/Edit';
 import ImageOutlinedIcon from '@mui/icons-material/ImageOutlined';
 import {
   ConfirmDialog, EmptyState, ErrorAlert, LoadingState, PageActionBar, useToast,
@@ -32,10 +32,10 @@ function VisualCard({ visual, onEdit, onDelete }) {
           </Box>
           <Stack direction="row">
             <Tooltip title={`${T.rename} · ${T.replace}`}>
-              <IconButton aria-label={`${T.rename} ${visual.name}`} onClick={() => onEdit(visual)} sx={{ width: 44, height: 44 }}><EditOutlinedIcon /></IconButton>
+              <IconButton aria-label={`${T.rename} ${visual.name}`} onClick={() => onEdit(visual)} sx={{ width: 44, height: 44 }}><EditIcon /></IconButton>
             </Tooltip>
             <Tooltip title={T.delete}>
-              <IconButton aria-label={`${T.delete} ${visual.name}`} onClick={() => onDelete(visual)} sx={{ width: 44, height: 44 }}><DeleteOutlineIcon /></IconButton>
+              <IconButton color="error" aria-label={`${T.delete} ${visual.name}`} onClick={() => onDelete(visual)} sx={{ width: 44, height: 44 }}><DeleteIcon /></IconButton>
             </Tooltip>
           </Stack>
         </Stack>

@@ -403,13 +403,13 @@ export default function PluginsPage({ onReload = reloadPage, pollMs = RESTART_PO
       <Backdrop open={Boolean(restarting)} sx={(t) => ({ zIndex: t.zIndex.modal + 1, color: '#fff', flexDirection: 'column', gap: 2 })}>
         {restartLate ? (
           <>
-            <Typography variant="h6" component="p">Le redémarrage est plus long que prévu.</Typography>
+            <Typography variant="sectionHeader" component="p">Le redémarrage est plus long que prévu.</Typography>
             <Button variant="contained" onClick={() => { setRestarting((r) => ({ ...r, retried: true })); setRestartLate(false); }} sx={{ minHeight: 44 }}>Réessayer</Button>
           </>
         ) : (
           <>
             <CircularProgress color="inherit" />
-            <Typography variant="h6" component="p">Redémarrage en cours</Typography>
+            <Typography variant="sectionHeader" component="p">Redémarrage en cours</Typography>
           </>
         )}
       </Backdrop>

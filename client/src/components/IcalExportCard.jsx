@@ -5,10 +5,11 @@
  * Props: propertyId, propertyName
  */
 import React, { useEffect, useState } from 'react';
-import { Box, Card, CardContent, Typography, TextField, CircularProgress, IconButton } from '@mui/material';
+import { Box, Card, CardContent, Typography, TextField, CircularProgress } from '@mui/material';
 import ContentCopyIcon from '@mui/icons-material/ContentCopy';
 import { calendarApi } from '../services/calendarApi';
 import ErrorAlert from './ErrorAlert';
+import IconAction from './IconAction';
 
 export default function IcalExportCard({ propertyId, propertyName }) {
   const [icalUrl, setIcalUrl] = useState('');
@@ -78,10 +79,10 @@ export default function IcalExportCard({ propertyId, propertyName }) {
                   },
                 }}
               />
-              <IconButton
+              <IconAction
                 onClick={copyToClipboard}
                 size="small"
-                title={copied ? 'Copié !' : 'Copier le lien'}
+                label={copied ? 'Copié !' : 'Copier le lien'}
                 sx={{
                   color: copied ? 'success.main' : 'primary.main',
                   backgroundColor: copied ? 'rgba(76, 175, 80, 0.1)' : 'transparent',
@@ -89,7 +90,7 @@ export default function IcalExportCard({ propertyId, propertyName }) {
                 }}
               >
                 <ContentCopyIcon fontSize="small" />
-              </IconButton>
+              </IconAction>
             </Box>
           </>
         )}

@@ -92,7 +92,7 @@ export default function SelfProfileSection({
       <CardContent sx={{ p: { xs: 2, sm: 3 } }}>
         <Stack spacing={2}>
           <Box>
-            <Typography variant="h6" sx={{ fontWeight: 700 }}>
+            <Typography variant="sectionHeader">
               Mes informations
             </Typography>
             <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>

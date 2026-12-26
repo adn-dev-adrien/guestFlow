@@ -124,7 +124,7 @@ export default function AccountingPage() {
       .finally(() => { if (alive) setSynthesisLoading(false); });
     return () => { alive = false; };
   }, [synthesisKey, synthesisNonce]);
-  // The « Plan comptable » tab's own bar (« Rafraîchir », « Enregistrer », « Annuler »), shown on that tab only, and the tab switch it blocks while it has unsaved changes.
+  // The « Plan comptable » tab's own bar (« Actualiser », « Enregistrer », « Annuler »), shown on that tab only, and the tab switch it blocks while it has unsaved changes.
   const [planBar, setPlanBar] = useState(null);
   const [leavingTo, setLeavingTo] = useState(null);
   const planBarProps = tab === 'plan' && planBar ? Object.fromEntries(Object.entries(planBar).filter(([key]) => key !== 'dirty')) : {};

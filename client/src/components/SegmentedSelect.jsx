@@ -41,8 +41,6 @@ export default function SegmentedSelect({ label, options = [], value, onChange, 
             textOverflow: { xs: 'clip', sm: 'ellipsis' },
             minWidth: 0,
           },
-          '& .MuiToggleButton-root.Mui-selected': { bgcolor: 'primary.main', color: 'primary.contrastText' },
-          '& .MuiToggleButton-root.Mui-selected:hover': { bgcolor: 'primary.dark' },
         }}
       >
         {options.map((o) => (

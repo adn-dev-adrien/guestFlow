@@ -37,7 +37,7 @@ export default function StatusCard({
             mb: 1,
           }}
         >
-          <Typography variant="h6" sx={{ fontWeight: 700 }}>{title}</Typography>
+          <Typography variant="sectionHeader">{title}</Typography>
           {badge && <StatusBadge status={badge.status} label={badge.label} icon={badge.icon} />}
         </Box>
 

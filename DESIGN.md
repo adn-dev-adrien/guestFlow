@@ -77,7 +77,10 @@ Fixed `rem` scale, never `clamp`/`vw`; hierarchy = weight + size + leading, emph
 - **Buttons:** sentence case, 500. One contained (fir) per area max — dialog submit, an attention card's
   primary, an empty-state CTA; others text/outlined (`color="inherit"` when neutral). In the page bar,
   Save is the only filled button; one icon per role: Save `SaveIcon`, Cancel `CloseIcon`, Delete
-  `DeleteIcon` (error), Sync `SyncIcon` (info), PDF `DescriptionIcon` (info).
+  `DeleteIcon` (error), Edit `EditIcon`, Download `DownloadIcon`, Sync `SyncIcon` (info; the word is « Actualiser »),
+  PDF `DescriptionIcon` (info) — filled variants only. An icon-only button is an `IconAction` (aria-label + French tooltip).
+- **Segmented choice:** any `ToggleButtonGroup` (`SegmentedSelect`, `PeriodSelector`, raw) — the selected segment is
+  filled fir, set once in the theme's `MuiToggleButton`; never restyle it locally.
 - **Status:** `StatusBadge` (600, `<sem>.soft` bg + `<sem>.text`; `wrap` for long labels) or `softChipSx`
   for custom-size chips. Never a filled semantic chip. Platforms → `PlatformChip`.
 - **Card** white, card shadow, `p {xs 1.5, sm 2}` · **Panel** white, 1 px divider, panel shadow,

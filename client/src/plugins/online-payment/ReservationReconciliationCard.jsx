@@ -45,7 +45,7 @@ export default function ReservationReconciliationCard({ cardSx, contentSx, plugi
   return (
     <Card variant="outlined" sx={cardSx}>
       <CardContent sx={contentSx}>
-        <Stack direction="row" gap={1} sx={{ justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap' }}>
+        <Stack direction="row" sx={{ gap: 1, justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap' }}>
           <Box>
             <Typography variant="sectionHeader">Rapprochement bancaire</Typography>
             <Typography variant="caption" color="text.secondary" component="div">{failure || lastReadLabel(block.lastReadAt)}</Typography>
@@ -54,7 +54,7 @@ export default function ReservationReconciliationCard({ cardSx, contentSx, plugi
 
         {folded ? (
           <Stack direction="row" sx={{ mt: 1.5, justifyContent: 'space-between', alignItems: 'center' }}>
-            <Stack direction="row" gap={1} sx={{ alignItems: 'center' }}>
+            <Stack direction="row" sx={{ gap: 1, alignItems: 'center' }}>
               <StatusBadge status="success" label="Rapproché" />
               <Typography variant="body2">Tout est rapproché.</Typography>
             </Stack>
@@ -77,9 +77,9 @@ export default function ReservationReconciliationCard({ cardSx, contentSx, plugi
                 />
               ))}
             </Box>
-            <Stack direction={{ xs: 'column', sm: 'row' }} gap={1} sx={{ borderTop: 1, borderColor: 'divider', mt: 0.5, pt: 1.25, justifyContent: 'space-between', alignItems: { sm: 'center' } }}>
+            <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ gap: 1, borderTop: 1, borderColor: 'divider', mt: 0.5, pt: 1.25, justifyContent: 'space-between', alignItems: { sm: 'center' } }}>
               <Typography variant="body2" color="text.secondary">Un virement manque ou est mal proposé ?</Typography>
-              <Stack direction={{ xs: 'column', sm: 'row' }} gap={1}>
+              <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
                 {block.allReconciled && <Button variant="text" onClick={() => setExpanded(false)} sx={{ minHeight: 44, textTransform: 'none' }}>Replier</Button>}
                 <Button variant="outlined" disabled={formDirty} onClick={() => setLinking(true)} sx={{ minHeight: 44, textTransform: 'none' }}>Rattacher des virements</Button>
               </Stack>
