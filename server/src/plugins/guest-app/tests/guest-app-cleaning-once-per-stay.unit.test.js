@@ -35,7 +35,7 @@ async function withOrdering(reservationId, fn, options = {}) {
   }
 }
 
-test('rule 115: a stay without the cleaning buys it at its lodging\'s price, once', async () => {
+test('rule 115, sas-cleaning-platform-price rule 6: once sold in the app (Studio switch), a stay without the cleaning buys it at its lodging\'s price, once', async () => {
   const stay = seedStay({ propertyId: 1 });
   await withOrdering(stay, async ({ call }) => {
     const before = await shopItem(call);
@@ -62,7 +62,7 @@ test('rule 115: the cleaning already on the fiche is not sold again, the order i
   }, { propertyId: 2 });
 });
 
-test('rule 115: one order cannot buy two cleanings — the shop bounds it at 1, an order of 2 is refused', async () => {
+test('rule 115, sas-cleaning-platform-price rule 8: one order cannot buy two cleanings — the shop bounds it at 1, an order of 2 is refused', async () => {
   const stay = seedStay({ propertyId: 1 });
   await withOrdering(stay, async ({ call }) => {
     assert.equal((await shopItem(call)).maxQuantity, 1);
