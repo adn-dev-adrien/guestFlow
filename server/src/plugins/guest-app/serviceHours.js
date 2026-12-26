@@ -244,7 +244,8 @@ function deliveryPicker({ now, stay, leadMinutes, schedule, lang }) {
   const times = deliveryTimes({ now, stay, leadMinutes, schedule });
   const { checkIn, checkOut } = stayBounds(stay);
   const days = [];
-  for (let date = checkIn.date; dayIndex(date) <= dayIndex(checkOut.date); date = addDays(date, 1)) {
+  // A day already past is no choice: the list starts at today once the stay has begun.
+  for (let date = checkIn.date > at.date ? checkIn.date : at.date; dayIndex(date) <= dayIndex(checkOut.date); date = addDays(date, 1)) {
     const ofDay = times.filter((t) => t.date === date).map((t) => ({ at: instantOf(t), label: L.time(t.minutes) }));
     const closed = !schedule.unconstrained && !rangesOn(date, schedule).length;
     days.push({

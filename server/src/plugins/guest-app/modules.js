@@ -34,7 +34,7 @@ const MODULES = Object.freeze([
     key: 'booklet', on: true, label: { fr: 'Livret', en: 'Guide' }, icon: 'booklet', hint: 'Les pages publiées du livret de ce logement.', unmet: null,
   },
   {
-    key: 'orders', on: true, label: { fr: 'Mes commandes', en: 'My orders' }, icon: 'orders', hint: 'Un onglet « Commandes » et, sur l’accueil, les commandes en cours. Pas de tuile.', unmet: null,
+    key: 'orders', on: true, label: { fr: 'Mes commandes', en: 'My orders' }, icon: 'orders', hint: 'Un onglet « Ma note » et, sur l’accueil, les commandes en cours. Pas de tuile.', unmet: null,
   },
   {
     key: 'contacts', on: false, label: { fr: 'Urgences & contacts', en: 'Emergency & contacts' }, icon: 'contacts', hint: 'Les contacts de Paramètres › Établissement.', unmet: 'Sans tuile tant qu’aucun contact n’est saisi dans Paramètres › Établissement.',

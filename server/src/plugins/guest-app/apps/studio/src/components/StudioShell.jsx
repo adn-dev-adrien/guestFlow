@@ -17,6 +17,7 @@ import MenuIcon from '@mui/icons-material/Menu';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import PlaceList from './PlaceList';
 import { ScreenIcon } from './StudioIcon';
+import { PageTitleProvider, usePageTitle } from '@guestflow/hooks/usePageTitle';
 import { useGuardedNavigate } from '../hooks/useDirtyGuard';
 import { firstPlace, parsePath, screenPath } from '../utils/studioPaths';
 
@@ -89,8 +90,10 @@ function Navigation({ groups, onGo }) {
   );
 }
 
-export default function StudioShell({ groups, children }) {
+function StudioFrame({ groups, children }) {
   const theme = useTheme();
+  // On a phone the page bar leaves its title to the top bar (PageActionBar): the studio's own top bar shows it.
+  const pageTitle = usePageTitle();
   const wide = useMediaQuery('(min-width:900px)');
   const [open, setOpen] = useState(false);
   const go = useGuardedNavigate();
@@ -102,7 +105,7 @@ export default function StudioShell({ groups, children }) {
           {!wide ? (
             <IconButton edge="start" aria-label="Ouvrir le menu du studio" onClick={() => setOpen(true)} sx={{ width: 44, height: 44 }}><MenuIcon /></IconButton>
           ) : null}
-          <Typography component="h1" sx={{ fontFamily: theme.typography.pageTitle?.fontFamily, fontWeight: 600, fontSize: 20, flex: 1 }} noWrap>Studio du livret</Typography>
+          <Typography component="h1" sx={{ fontFamily: theme.typography.pageTitle?.fontFamily, fontWeight: 600, fontSize: 20, flex: 1 }} noWrap>{(!wide && pageTitle) || 'Studio du livret'}</Typography>
           <Tooltip title="Retour à GuestFlow">
             <IconButton component="a" href="/" aria-label="Retour à GuestFlow" sx={{ width: 44, height: 44 }}><ArrowBackIcon /></IconButton>
           </Tooltip>
@@ -123,4 +126,8 @@ export default function StudioShell({ groups, children }) {
       </Box>
     </Box>
   );
+}
+
+export default function StudioShell(props) {
+  return <PageTitleProvider><StudioFrame {...props} /></PageTitleProvider>;
 }

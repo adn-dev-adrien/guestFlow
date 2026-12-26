@@ -58,6 +58,7 @@ export default function SlotPickerPage() {
     return <div className="scroll enter">{bar}<div className="pad"><EmptyState icon="bath" title={slots.data.closedReason} /></div></div>;
   }
   const days = slots.data.days || [];
+  const includedMinutes = slots.data.included ? Math.round((slots.data.included.total - slots.data.included.placed) * 60) : null;
   const toggle = (slot, date) => {
     const key = slotKey(date, slot);
     setPicked((cur) => (selected.has(key) ? cur.filter((s) => `${s.date}|${s.start}|${s.end}` !== key) : [...cur, { date, start: slot.start, end: slot.end }]));
@@ -81,7 +82,7 @@ export default function SlotPickerPage() {
 
   return (
     <>
-      <div className="scroll enter">
+      <div className="scroll enter slotpicker">
         {bar}
         <div className="pad">
           <p className="eb">{resource.category}</p>
@@ -94,7 +95,7 @@ export default function SlotPickerPage() {
               <>
                 {move.refusal}
                 {/* Rule 5 of guest-app-feedback-4-14 — the server says which day the calendar opens on. */}
-                <SlotGrid days={days} day={day || slots.data.openOn || (days.find((d) => d.available) || days[0]).date} onDay={setDay} selected={selected} onToggle={toggle} onOwn={move.onOwn} />
+                <SlotGrid days={days} day={day || slots.data.openOn || (days.find((d) => d.available) || days[0]).date} onDay={setDay} selected={selected} onToggle={toggle} onOwn={move.onOwn} includedMinutes={includedMinutes} />
               </>
             )
             : <EmptyState icon="bath" title={t('bath.none')} />}

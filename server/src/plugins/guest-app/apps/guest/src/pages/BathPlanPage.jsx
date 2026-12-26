@@ -236,7 +236,7 @@ export default function BathPlanPage() {
     const days = slots.data.days || [];
     body = days.length ? (
       <>
-        <SlotGrid days={days} day={day || slots.data.openOn || (days.find((d) => d.available) || days[0]).date} onDay={setDay} selected={selected} onToggle={toggle} refusedKey={refused ? keyOf(refused) : null} onOwn={move.onOwn} />
+        <SlotGrid days={days} day={day || slots.data.openOn || (days.find((d) => d.available) || days[0]).date} onDay={setDay} selected={selected} onToggle={toggle} refusedKey={refused ? keyOf(refused) : null} onOwn={move.onOwn} includedMinutes={slots.data.included ? Math.round((slots.data.included.total - slots.data.included.placed) * 60) : null} />
         <div className="counter"><span>{t('bathPlan.chosen')}</span><b>{t('bathPlan.count', { n: picked.length, total: target })}</b></div>
         {refused ? (
           <p className="refuse" role="alert">

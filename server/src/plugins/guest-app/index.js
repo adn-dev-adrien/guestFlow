@@ -354,7 +354,7 @@ function buildGuestApi({
   });
   // specs/sas/arrival-sas-rework.md rules 14, 30-34 — « Ma note » and « Régler ma note »: the card link is the order book's own money path.
   const note = buildNoteController({
-    db, orders, stays, payments, notePayments, guestHost, now,
+    db, orders, stays, payments, notePayments, guestHost, now, translator,
   });
   // The arrival hour of the guest (specs/guest-app/guest-app-arrival-time.md): built after the orders, whose card payment it shares (rule 15).
   const arrivalTime = buildArrivalTimeController({
