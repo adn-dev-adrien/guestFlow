@@ -111,10 +111,10 @@ test('rule 10: the admin lists the requests, sends a payment link (again on a se
   assert.equal((await server.call('POST', '/api/gift-vouchers/payment-requests/999/link')).status, 404);
   const listed = (await server.call('GET', '/api/gift-vouchers/payment-requests')).body.data[0];
   assert.equal(listed.canDismiss, false);
-  // The link mailed lives an hour: the buyer may still pay it, so the request cannot go yet.
+  // The link mailed lives 48 h: the buyer may still pay it, so the request cannot go yet.
   const early = await server.call('DELETE', `/api/gift-vouchers/payment-requests/${requested.orderId}`);
   assert.deepEqual([early.status, early.body.code], [409, 'PAYMENT_LINK_OPEN']);
-  clock.at = new Date(clock.at.getTime() + 61 * 60 * 1000);
+  clock.at = new Date(clock.at.getTime() + 49 * 60 * 60 * 1000);
   assert.equal((await server.call('GET', '/api/gift-vouchers/payment-requests')).body.data[0].canDismiss, true);
   assert.equal((await server.call('DELETE', `/api/gift-vouchers/payment-requests/${requested.orderId}`)).status, 204);
   assert.deepEqual((await server.call('GET', '/api/gift-vouchers/payment-requests')).body.data, []);

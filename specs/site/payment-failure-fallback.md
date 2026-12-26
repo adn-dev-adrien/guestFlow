@@ -79,7 +79,7 @@ them for the payment.
     paiement » (mints a link and mails it to the buyer with the existing `voucher_payment_link` template, as
     « Nouveau bon → lien de paiement » does; the row then shows « Lien envoyé le … » and the action becomes
     « Renvoyer ») and « Écarter » (deletes the pending order, gives a held promo-code use back as the purge
-    does, undo via toast). « Écarter » is absent for one hour after a link was mailed (the link's life): the
+    does, undo via toast). « Écarter » is absent for 48 hours after a link was mailed (the link's life, rule 16): the
     buyer may still pay it; the server refuses the deletion meanwhile (`PAYMENT_LINK_OPEN`). A request whose
     promo code covers the whole amount is issued at once by « Envoyer un lien de paiement » and leaves the
     section (« Bon émis : le code promo couvre tout le montant. »). The section is absent when there is no request.
@@ -104,6 +104,13 @@ them for the payment.
     its alternative. The failure messages change to point there: « Ce lien de paiement a expiré. Votre
     demande est toujours là : la renvoyer ou réessayer le paiement. » with a « Reprendre ma réservation »
     button.
+
+16. **The link of a request lives 48 hours** _(added 2026-12-26, loop dec3 hourly-gift-8)_. The buyer was told « nous revenons vers vous sous 24 h »: a link
+    sent in the evening must still be alive the next morning. The link minted for a request (« Envoyer un lien de paiement », « Renvoyer », and « Renvoyer »
+    from the mail history of a requested order) is asked with `validityMinutes: 2880` (`REQUEST_LINK_MINUTES`; the core's cap for a sale link goes from 1 440 to 2 880
+    minutes); « Écarter » waits as long. The direct « Nouveau bon → lien de paiement » keeps its hour (`gift-vouchers.md` rule 16). The mail says it through the token
+    `{{linkValidity}}` (« une heure » / « 48 heures », « one hour » / « 48 hours »); a boot migration swaps the shipped sentence in the stored `voucher_payment_link`
+    body, a rewritten sentence is left alone. Test: `gift-voucher-request-link-validity.unit.test.js`.
 
 **Edge cases**
 
@@ -192,6 +199,7 @@ Mock-up and decisions: `docs/specs/2026-12-23-payment-failure-fallback.html`.
 
 ### Server unit tests
 - [x] `server/src/plugins/gift-vouchers/tests/paymentRequest.unit.test.js` (6 tests) — rules 7, 8 (buyer mail once), 9 (30-day purge, promo release), 10, 11, idempotence, refused when issued
+- [x] `server/src/plugins/gift-vouchers/tests/gift-voucher-request-link-validity.unit.test.js` — rule 16
 - [x] `server/src/plugins/hourly-resources/tests/sessionRequest.unit.test.js` (3 tests) — rules 13, 14 (buyer mail once), refused unless lapsed
 
 ### Client unit tests

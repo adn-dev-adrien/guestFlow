@@ -1,0 +1,1 @@
+- The payment link mailed in answer to a gift-voucher payment request lives 48 hours (the direct « Nouveau bon » link keeps one hour); the mail says it through `{{linkValidity}}`, a boot migration swaps the shipped sentence of the stored template, and « Écarter » waits as long. The core's cap for a sale link moves from 24 h to 48 h.
