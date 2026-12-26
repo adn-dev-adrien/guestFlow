@@ -28,13 +28,12 @@ import { alpha } from '@mui/material/styles';
 import LocalLaundryServiceIcon from '@mui/icons-material/LocalLaundryService';
 import AddIcon from '@mui/icons-material/Add';
 import RemoveIcon from '@mui/icons-material/Remove';
-import { api } from '../sdk';
+import { api, IconAction } from '../sdk';
 import { WEEKDAYS, weekdayAbbr } from './weekdays';
 import {
   MAX_TURNAROUND, MIN_TURNAROUND, TURNAROUND_ERROR, WEEKDAYS_ERROR,
   isDraftValid, parseTurnaround, scheduleBody,
 } from './laundryScheduleDraft';
-import IconAction from '../../components/IconAction';
 
 const PREVIEW_DEBOUNCE_MS = 250;
 
@@ -155,8 +154,6 @@ export default function LaundryScheduleSection({
                 transition: 'background-color 150ms ease, color 150ms ease, transform 100ms ease',
                 '&:active': { transform: 'scale(0.95)' },
                 [reducedMotion]: { transition: 'none', '&:active': { transform: 'none' } },
-                '&.Mui-selected': { bgcolor: 'primary.main', color: 'primary.contrastText', borderColor: 'primary.main' },
-                '&.Mui-selected:hover': { bgcolor: 'primary.dark' },
               },
             }}
           >

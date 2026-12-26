@@ -4,14 +4,13 @@
 import React, { useEffect, useState } from 'react';
 import {
   Box, Typography, Stack, Button, TextField, MenuItem, } from '@mui/material';
-import { api, QuantityField } from '../sdk';
+import { api, QuantityField, IconAction } from '../sdk';
 import { countLabel } from './equipmentWords';
 import AddIcon from '@mui/icons-material/Add';
 import DeleteIcon from '@mui/icons-material/Delete';
 import {
   enumerateStayDates, timeOptions, toMinutes, minutesToTime, dayWindow, nextFreeSession,
 } from './resourceSessions';
-import IconAction from '../../components/IconAction';
 
 // French day-of-week + date label (e.g. « lun. 7 juil. »).
 function dateLabel(iso) {

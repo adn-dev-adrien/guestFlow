@@ -36,6 +36,6 @@ describe('ui-uniformity source guards', () => {
 
   test('one refresh word, one refresh icon, filled delete/edit/download/close icons', () => {
     expect(offenders(/Rafraîchir/g)).toEqual([]);
-    expect(offenders(/icons-material\/(Refresh|DeleteOutline|EditOutlined|FileDownloadOutlined|Cancel)['"]/g)).toEqual([]);
+    expect(offenders(/icons-material\/((Refresh|Cancel)\w*|(Delete|Edit|FileDownload)\w*Outline\w*)['"]/g)).toEqual([]);
   });
 });

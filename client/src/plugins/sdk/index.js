@@ -18,6 +18,7 @@ export const MailIntakeSettings = onDemand(() => import('./MailIntakeSettings'))
 export const UserscriptSettings = onDemand(() => import('./UserscriptSettings'));
 export const PropertyIdentifierInput = onDemand(() => import('./PropertyIdentifierInput'));
 export { default as ConfirmDialog } from '../../components/ConfirmDialog';
+export { default as IconAction } from '../../components/IconAction';
 export { default as LoadingState } from '../../components/LoadingState';
 export { default as ErrorAlert } from '../../components/ErrorAlert';
 export { default as EmptyState } from '../../components/EmptyState';

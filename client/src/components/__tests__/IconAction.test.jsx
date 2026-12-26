@@ -19,3 +19,13 @@ test('the accessible name is carried once, by the button', () => {
   render(<IconAction label="Copier"><span>i</span></IconAction>);
   expect(screen.getAllByLabelText('Copier')).toHaveLength(1);
 });
+
+test('grid placement and margins land on the outer span, the look stays on the button', () => {
+  render(<IconAction label="Retirer" sx={{ width: 44, gridColumn: 3, ml: 1, '@container (min-width: 560px)': { gridColumn: 4, color: 'red' } }}><span>i</span></IconAction>);
+  const button = screen.getByRole('button', { name: 'Retirer' });
+  const outer = button.parentElement;
+  expect(getComputedStyle(outer).gridColumnStart).toBe('3');
+  expect(getComputedStyle(button).gridColumnStart).not.toBe('3');
+  expect(getComputedStyle(outer).marginLeft).not.toBe('');
+  expect(getComputedStyle(button).width).toBe('44px');
+});

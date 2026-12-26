@@ -14,7 +14,8 @@ import React from 'react';
 import { Box, Typography } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import RemoveIcon from '@mui/icons-material/Remove';
-import IconAction from '../../components/IconAction';
+import { IconAction } from '../sdk';
+
 
 export const OFFER_STEP = 15;
 
