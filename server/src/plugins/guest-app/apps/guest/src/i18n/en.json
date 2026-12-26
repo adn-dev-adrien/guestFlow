@@ -410,5 +410,6 @@
  "ev.past": "Past charges",
  "ev.paid": "Paid",
  "ev.due": "To pay",
+ "ev.offered": "Offered",
  "ev.pay": "Pay now · {amount}"
 }

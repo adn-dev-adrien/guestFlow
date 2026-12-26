@@ -39,7 +39,7 @@ describe('« Recharge »', () => {
   });
 
   it('rule 16: a finished charge still due offers « Régler maintenant · X € » through the note link', async () => {
-    const past = [{ endedAt: '2099-07-07T10:00:00Z', dateLabel: '7 juil.', energyLabel: '12,3 kWh', amountLabel: '4,31 €', paid: false }];
+    const past = [{ endedAt: '2099-07-07T10:00:00Z', dateLabel: '7 juil.', energyLabel: '12,3 kWh', amountLabel: '4,31 €', state: 'due' }];
     const { calls } = stubApi(baseRoutes({
       'GET /me': ME, 'GET /ev-charging': { ...IDLE, past }, 'GET /note': NOTE, 'POST /note/pay': { paymentUrl: 'https://pay.example.test/1' },
     }));
@@ -52,10 +52,23 @@ describe('« Recharge »', () => {
   });
 
   it('a paid charge says so and offers no payment', async () => {
-    const past = [{ endedAt: '2099-07-07T10:00:00Z', dateLabel: '7 juil.', energyLabel: '12,3 kWh', amountLabel: '4,31 €', paid: true }];
+    const past = [{ endedAt: '2099-07-07T10:00:00Z', dateLabel: '7 juil.', energyLabel: '12,3 kWh', amountLabel: '4,31 €', state: 'paid' }];
     stubApi(baseRoutes({ 'GET /me': ME, 'GET /ev-charging': { ...IDLE, past }, 'GET /note': NOTE }));
     renderApp('/recharge');
     expect(await screen.findByText(/Réglé/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Régler maintenant/ })).toBeNull();
+  });
+
+  it('rule 15: an offered charge reads « Offert » and asks nothing; a due one with no payable note (arrival SAS not done) shows « À régler » and no button', async () => {
+    const line = { endedAt: '2099-07-07T10:00:00Z', dateLabel: '7 juil.', energyLabel: '12,3 kWh', amountLabel: '4,31 €' };
+    stubApi(baseRoutes({ 'GET /me': ME, 'GET /ev-charging': { ...IDLE, past: [{ ...line, state: 'offered' }] }, 'GET /note': NOTE }));
+    const offered = renderApp('/recharge');
+    expect(await screen.findByText(/Offert/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Régler maintenant/ })).toBeNull();
+    offered.unmount();
+    stubApi(baseRoutes({ 'GET /me': ME, 'GET /ev-charging': { ...IDLE, past: [{ ...line, state: 'due' }] }, 'GET /note': { ...NOTE, payable: null } }));
+    renderApp('/recharge');
+    expect(await screen.findByText(/À régler/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Régler maintenant/ })).toBeNull();
   });
 

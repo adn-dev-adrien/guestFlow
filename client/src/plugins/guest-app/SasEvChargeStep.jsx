@@ -3,10 +3,11 @@
  * (specs/guest-app/guest-app-ev-charging.md rule 12).
  *
  * The charge in progress as the server words it (`evCharge`: kWh, amount, start). « Arrêter et facturer » closes the charge, writes its line
- * on the stay, then the SAS data is read again (`onRefresh`): the step disappears and the recap shows the line. The server refuses the
- * departure commit while the charge is active, so the step cannot be skipped.
+ * on the stay, then the SAS data is read again (`onRefresh`). The step stays in the wizard for the rest of the dialog session in a done state
+ * (`value.done`: « Facturé · 23,4 kWh · 8,19 € », « Rien consommé », and the server's notes — a flag, what to enter by hand), so « Suivant » goes on
+ * to the other pages and the recap shows the line. The server refuses the departure commit while the charge is active, so the step cannot be skipped.
  *
- * Props: `data` (`pluginData['guest-app']` of the SAS, `{ evCharge }`), `onRefresh` (reads the SAS data and the recap again).
+ * Props: `data` (`pluginData['guest-app']` of the SAS, `{ evCharge }`), `value` / `onChange` (the done state), `onRefresh` (reads the SAS data and the recap again).
  */
 import React, { useState } from 'react';
 import {
@@ -14,17 +15,28 @@ import {
 } from '@mui/material';
 import guestAppApi from './guestAppApi';
 
-export default function SasEvChargeStep({ data, onRefresh }) {
+export default function SasEvChargeStep({
+  data, value, onChange, onRefresh,
+}) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   const charge = data && data.evCharge;
+  const done = value && value.done;
+  if (done) {
+    return (
+      <Stack spacing={1} sx={{ p: { xs: 1.5, sm: 2 } }}>
+        <Alert severity={done.notes.length ? 'warning' : 'success'}>{[done.summary, ...done.notes].join(' · ')}</Alert>
+      </Stack>
+    );
+  }
   if (!charge) return null;
 
   const stop = async () => {
     setBusy(true);
     setError(null);
     try {
-      await guestAppApi.setEvPayer(null);
+      const out = await guestAppApi.setEvPayer(null);
+      if (onChange) onChange({ done: { summary: (out && out.summary) || 'Recharge arrêtée', notes: (out && out.notes) || [] } });
       if (onRefresh) await onRefresh();
     } catch (err) {
       setError(err.message || 'La recharge n’a pas pu être arrêtée.');

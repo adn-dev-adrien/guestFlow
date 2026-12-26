@@ -79,8 +79,24 @@ const EV_CHARGE_ACTIVE = Object.freeze({
 
 const fail = (status, code, message) => ({ ok: false, status, code, message });
 
+/** Edge case — the socket and the price cannot be cleared (nor the socket changed) while a charge is active: it would be stuck with nothing to read or price it. */
+const EV_SETTING_LOCKED = 'Arrêtez d’abord la recharge en cours.';
+const blank = (v) => v === null || v === undefined || String(v).trim() === '';
+
+/** The refusal of a setting write while a charge is `active`, or null. `stored` is the value held now. */
+function lockedSettingRefusal({
+  active, key, value, stored,
+}) {
+  if (!active) return null;
+  if (key === 'evChargerId') return String(value ?? '').trim() !== String(stored ?? '').trim() ? EV_SETTING_LOCKED : null;
+  if (key === 'evPricePerKwh') return blank(value) ? EV_SETTING_LOCKED : null;
+  return null;
+}
+
+const HAND_ENTRY = 'ligne à saisir à la main';
+
 function createEvCharging({
-  charges, homeData, config, residents, stayLabel, sellLine, now = () => new Date(), noteDueLabels = () => [],
+  charges, homeData, config, residents, stayLabel, sellLine, now = () => new Date(), lineStates = () => null, addHistory = () => {},
 }) {
   const T = (lang) => WORDS[lang] || WORDS.fr;
   const eur = (cents, lang) => emailAmount(cents / 100, lang);
@@ -131,30 +147,54 @@ function createEvCharging({
   /** Rule 4 — the stays the socket can bill, with the guest and the lodging as the operator reads them. */
   const candidates = () => residents();
 
+  /** What a closing answers: the sentences the operator reads (the flags, what to enter by hand) and the one-line summary the SAS step keeps. */
+  function closed({
+    billed, flag = null, kwh = 0, cents = 0, readAt = null, line = null,
+  }) {
+    const notes = [];
+    if (flag === 'meter-reset') notes.push(`Compteur incohérent : ${HAND_ENTRY}`);
+    if (flag === 'stale-index') notes.push(`Index relevé à ${atLabel(readAt, 'fr')}`);
+    if (flag === 'no-index') notes.push(`Aucun relevé du compteur : recharge non facturée, ${HAND_ENTRY}`);
+    if (flag === 'sale-refused') notes.push(`La note du séjour a refusé la ligne (${kwhLabel(kwh, 'fr')} · ${eur(cents, 'fr')}) : ${HAND_ENTRY}`);
+    const summary = billed ? `Facturé · ${kwhLabel(kwh, 'fr')} · ${eur(cents, 'fr')}` : (flag ? 'Recharge arrêtée' : 'Rien consommé');
+    return {
+      ok: true, billed, ...(line ? { line } : {}), ...(flag ? { flag } : {}), notes, summary,
+    };
+  }
+
   /**
-   * Rule 8-11 — closes the open charge at `index`: the energy, the amount, the line it writes (nothing under 0,1 kWh, nothing when the meter went backwards).
-   * → `{ ok, billed, line? }` or a refusal when the stay's note cannot take the line.
+   * Rule 8-11 — closes the open charge at `index` (null: no usable index): the energy, the amount, the line it writes (nothing under 0,1 kWh, nothing when the meter
+   * went backwards or no index exists). Always closes — a charge never stays stuck: a line the stay's note refuses is flagged `sale-refused` with its figures kept.
    */
-  function closeCharge(charge, { index, readAt, endedBy, stale = false }) {
-    const kwh = energyKwh(charge.startIndex, index);
-    const closedAt = now().toISOString();
-    if (kwh === null) {
-      charges.close(charge.id, {
-        endedAt: closedAt, endIndex: index, endIndexReadAt: readAt, endedBy, energyDeciKwh: 0, amountCents: 0, flag: 'meter-reset',
+  function closeCharge(charge, {
+    index, readAt, endedBy, stale = false,
+  }) {
+    const endedAt = now().toISOString();
+    const close = (fields) => charges.close(charge.id, { endedAt, endedBy, ...fields });
+    if (index === null) {
+      close({
+        endIndex: null, endIndexReadAt: null, energyDeciKwh: 0, amountCents: 0, flag: 'no-index',
       });
-      return { ok: true, billed: false, flag: 'meter-reset' };
+      return closed({ billed: false, flag: 'no-index' });
+    }
+    const base = { endIndex: index, endIndexReadAt: readAt };
+    const kwh = energyKwh(charge.startIndex, index);
+    if (kwh === null) {
+      close({
+        ...base, energyDeciKwh: 0, amountCents: 0, flag: 'meter-reset',
+      });
+      return closed({ billed: false, flag: 'meter-reset' });
     }
     const deci = deciOf(kwh);
     const cents = amountCents(kwh, charge.priceCentsPerKwh);
     const flag = stale ? 'stale-index' : null;
     if (deci < 1) {
-      charges.close(charge.id, {
-        endedAt: closedAt, endIndex: index, endIndexReadAt: readAt, endedBy, energyDeciKwh: 0, amountCents: 0, flag,
+      close({
+        ...base, energyDeciKwh: 0, amountCents: 0, flag,
       });
-      return { ok: true, billed: false };
+      return closed({ billed: false, flag, readAt });
     }
-    const w = T('fr');
-    const label = w.line(number(kwh, 0.1, 'fr'), eur(charge.priceCentsPerKwh, 'fr'));
+    const label = T('fr').line(number(kwh, 0.1, 'fr'), eur(charge.priceCentsPerKwh, 'fr'));
     const note = stale ? ` (index relevé à ${atLabel(readAt, 'fr')})` : '';
     const sold = sellLine({
       reservationId: charge.reservationId,
@@ -164,58 +204,97 @@ function createEvCharging({
       history: { field: 'extraSale', label: 'Recharge VE', from: null, to: `${kwhLabel(kwh, 'fr')} · ${eur(cents, 'fr')}${note}` },
       now: now(),
     });
-    if (!sold.ok) return sold;
-    charges.close(charge.id, {
-      endedAt: closedAt, endIndex: index, endIndexReadAt: readAt, endedBy, energyDeciKwh: deci, amountCents: cents, flag,
+    if (!sold.ok) {
+      close({
+        ...base, energyDeciKwh: deci, amountCents: cents, flag: 'sale-refused',
+      });
+      return closed({
+        billed: false, flag: 'sale-refused', kwh, cents,
+      });
+    }
+    close({
+      ...base, energyDeciKwh: deci, amountCents: cents, flag,
     });
     const written = charges.lineOf(charge.reservationId, charge.id);
     charges.setLine(charge.id, written ? written.lineId : null, written ? written.description : null);
-    return { ok: true, billed: true, line: { label, amountCents: cents, energyKwh: kwh } };
+    return closed({
+      billed: true, flag, kwh, cents, readAt, line: { label, amountCents: cents, energyKwh: kwh },
+    });
   }
 
   /**
    * Rules 5-7, 11, 13c-13d — who the socket bills from now on. `reservationId` null = the owner's own vehicle. `fromSession` takes the plug-in session back
-   * (its start index, bounded by the moment the current payer became the payer). → `{ ok: true, billed, line? }` or `{ ok: false, status, code, message }`.
+   * (its start index, bounded by the moment the current payer became the payer). The close, the sale, the line and the next charge are ONE unit: a crash never
+   * leaves a sold line with an open charge. → `{ ok: true, billed, line?, flag?, notes, summary }` or `{ ok: false, status, code, message }`.
+   * Towards « Votre véhicule » it always succeeds, whatever the house says (the charge then closes with what it has: last index, or none).
    */
   function setPayer({ reservationId = null, fromSession = false, by = null }) {
     const state = socket();
     const session = charges.session();
-    if (!state) return fail(409, 'EV_NOT_CONFIGURED', 'La recharge VE n’est pas réglée (Studio › Établissement › Recharge VE).');
     const current = charges.current();
     const target = reservationId === null || reservationId === undefined ? null : Number(reservationId);
     if ((current ? current.reservationId : null) === target) return { ok: true, billed: false, unchanged: true };
-    if (target !== null && !candidates().some((c) => c.reservationId === target)) {
-      return fail(409, 'EV_STAY_NOT_IN_RESIDENCE', 'Ce séjour n’est pas en cours : la prise ne peut pas lui être facturée.');
+    if (target !== null) {
+      if (!state) return fail(409, 'EV_NOT_CONFIGURED', 'La recharge VE n’est pas réglée (Studio › Établissement › Recharge VE).');
+      if (!candidates().some((c) => c.reservationId === target)) {
+        return fail(409, 'EV_STAY_NOT_IN_RESIDENCE', 'Ce séjour n’est pas en cours : la prise ne peut pas lui être facturée.');
+      }
     }
     if (fromSession && !(session && current && session.startIndex !== null)) return fail(409, 'EV_NO_SESSION', 'Aucune recharge en cours à reprendre.');
-    if (target !== null && state.silent) return fail(409, 'EV_HOUSE_SILENT', 'La maison ne répond pas : impossible de relever le compteur.');
-    if (!fromSession && !state.energy) return fail(409, 'EV_HOUSE_SILENT', 'La maison ne répond pas : impossible de relever le compteur.');
+    if (target !== null && (state.silent || (!fromSession && !state.energy))) return fail(409, 'EV_HOUSE_SILENT', 'La maison ne répond pas : impossible de relever le compteur.');
 
-    const at = fromSession && current
-      ? { index: Math.max(session.startIndex, current.startIndex), readAt: session.startedAt > current.startedAt ? session.startedAt : current.startedAt }
-      : { index: state.energy.index, readAt: state.energy.readAt };
-    const startedAt = fromSession ? at.readAt : now().toISOString();
-    let outcome = { ok: true, billed: false };
-    if (current) {
-      outcome = closeCharge(current, { index: at.index, readAt: at.readAt, endedBy: by, stale: state.silent && !fromSession });
-      if (!outcome.ok) return outcome;
+    let at = null;
+    if (fromSession) {
+      at = { index: Math.max(session.startIndex, current.startIndex), readAt: session.startedAt > current.startedAt ? session.startedAt : current.startedAt };
+    } else if (state && state.energy) {
+      at = { index: state.energy.index, readAt: state.energy.readAt };
     }
-    if (target !== null) {
-      charges.open({
-        reservationId: target, chargerId: state.chargerId, priceCentsPerKwh: state.priceCents, startedAt, startIndex: at.index, indexUnit: state.energy ? state.energy.unit : null, startedBy: by,
-      });
-      // The operator chose this payer while the car was already charging: that is the notification's answer, not a charge to announce.
-      if (session && state.vehicle === 'charging') charges.markPushed(now().toISOString());
-    }
-    return outcome;
+    return charges.atomic(() => {
+      let outcome = { ok: true, billed: false };
+      if (current) {
+        outcome = closeCharge(current, {
+          index: at ? at.index : null, readAt: at ? at.readAt : null, endedBy: by, stale: Boolean(state && state.silent && !fromSession),
+        });
+      }
+      if (target !== null) {
+        charges.open({
+          reservationId: target,
+          chargerId: state.chargerId,
+          priceCentsPerKwh: state.priceCents,
+          startedAt: fromSession ? at.readAt : now().toISOString(),
+          startIndex: at.index,
+          indexUnit: state.energy ? state.energy.unit : null,
+          startedBy: by,
+        });
+        // The operator chose this payer while the car was already plugged: that is the notification's answer, not a charge to announce (the session
+        // row is made here when the detector has not seen the plug-in yet).
+        if (state.vehicle && state.vehicle !== 'disconnected') {
+          if (!session) charges.startSession({ chargerId: state.chargerId, startedAt: state.vehicleReadAt || now().toISOString(), startIndex: at.index });
+          charges.markPushed(now().toISOString());
+        }
+      }
+      return outcome;
+    });
   }
 
-  /** Rule 12-13 — a departure or a deleted stay frees the socket; nothing is billed for a deleted one. */
-  function release(reservationId) {
+  /**
+   * Rule 13 — a deleted or cancelled stay frees the socket; nothing is billed. A cancelled stay keeps its fiche: it gets a history entry with the kWh left
+   * unbilled (a deleted one has no fiche to write on).
+   */
+  function release(reservationId, { cancelled = false } = {}) {
     const current = charges.current();
     if (!current || current.reservationId !== Number(reservationId)) return;
-    charges.close(current.id, {
-      endedAt: now().toISOString(), endIndex: current.startIndex, endIndexReadAt: null, endedBy: 'deleted', energyDeciKwh: 0, amountCents: 0, flag: null,
+    const state = socket();
+    const kwh = state && state.energy ? figures(current, state.energy.index).kwh : 0;
+    charges.atomic(() => {
+      charges.close(current.id, {
+        endedAt: now().toISOString(), endIndex: current.startIndex, endIndexReadAt: null, endedBy: 'deleted', energyDeciKwh: 0, amountCents: 0, flag: null,
+      });
+      if (cancelled) {
+        addHistory(current.reservationId, {
+          field: 'extraSale', label: 'Recharge VE', from: null, to: `Recharge arrêtée à l’annulation · ${kwhLabel(kwh, 'fr')} non facturés`,
+        });
+      }
     });
   }
 
@@ -271,7 +350,7 @@ function createEvCharging({
 
   /**
    * `GET /public/v1/guest/ev-charging` — rules 14-16. `stay` is the guest's. A stay that is not the payer sees the price and « demandez-nous »;
-   * the stay's finished charges follow, each marked paid once the note no longer asks for it.
+   * the stay's finished charges follow, each in the state of its own line (due, paid, offered).
    */
   function guestView(stay, lang = 'fr') {
     const state = socket();
@@ -286,16 +365,21 @@ function createEvCharging({
       past: [],
     };
     if (stay.demo || !stay.id) return view;
-    const due = new Set(noteDueLabels(stay.id));
-    view.past = charges.billedFor(stay.id).map((c) => ({
-      endedAt: c.endedAt,
-      dateLabel: atLabel(c.endedAt, lang),
-      energyKwh: c.energyDeciKwh / 10,
-      energyLabel: kwhLabel(c.energyDeciKwh / 10, lang),
-      amountCents: c.amountCents,
-      amountLabel: eur(c.amountCents, lang),
-      paid: !due.has(c.lineLabel),
-    }));
+    // The state of each charge is its own line's: due, paid or offered; a line deleted from the fiche is no longer listed. Unreadable → due.
+    const states = lineStates(stay.id);
+    view.past = charges.billedFor(stay.id).flatMap((c) => {
+      const state = states === null ? 'due' : states.get(c.lineId);
+      if (!state) return [];
+      return [{
+        endedAt: c.endedAt,
+        dateLabel: atLabel(c.endedAt, lang),
+        energyKwh: c.energyDeciKwh / 10,
+        energyLabel: kwhLabel(c.energyDeciKwh / 10, lang),
+        amountCents: c.amountCents,
+        amountLabel: eur(c.amountCents, lang),
+        state,
+      }];
+    });
     const current = charges.current();
     if (!current || current.reservationId !== Number(stay.id) || !state) return view;
     const index = state.energy ? state.energy.index : current.startIndex;
@@ -339,5 +423,5 @@ function createEvCharging({
 }
 
 module.exports = {
-  createEvCharging, energyKwh, amountCents, indexKwh, priceCentsOf, ALIASES, OWNER, HOUSE_SILENT_MS, EV_CHARGE_ACTIVE,
+  createEvCharging, energyKwh, amountCents, indexKwh, priceCentsOf, lockedSettingRefusal, ALIASES, OWNER, HOUSE_SILENT_MS, EV_CHARGE_ACTIVE, EV_SETTING_LOCKED,
 };

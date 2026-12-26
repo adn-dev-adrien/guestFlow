@@ -3,7 +3,7 @@
  *
  *   GET /public/v1/guest/ev-charging       the stay's view: price, the charge in progress, the finished ones
  *   GET /api/guest-app/ev-charging         the operator's view: the payer now, who may be billed, the plug-in session
- *   PUT /api/guest-app/ev-charging/payer   `{ reservationId | null, fromSession? }` — rules 5-11, 13c
+ *   PUT /api/guest-app/ev-charging/payer   `{ reservationId | null, fromSession? }` — rules 5-11, 13c; answers `{ billed, line?, flag?, notes, summary }`
  */
 
 const sdk = require('../../sdk');
@@ -31,7 +31,11 @@ function buildEvChargingController({ evCharging, evSessions }) {
     if (!outcome.ok) return res.status(outcome.status).json({ error: outcome.message, code: outcome.code });
     evSessions().observe();
     return res.json({
-      billed: outcome.billed, ...(outcome.line ? { line: outcome.line } : {}), ...(outcome.flag ? { flag: outcome.flag } : {}),
+      billed: outcome.billed,
+      ...(outcome.line ? { line: outcome.line } : {}),
+      ...(outcome.flag ? { flag: outcome.flag } : {}),
+      notes: outcome.notes || [],
+      summary: outcome.summary || null,
     });
   };
 

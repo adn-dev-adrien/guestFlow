@@ -72,6 +72,11 @@ const DECLARED = Object.freeze([
   { key: 'pickupPlace', validate: (v) => (v === null || String(v).length <= MAX_PICKUP_PLACE ? null : `Le lieu de retrait fait au plus ${MAX_PICKUP_PLACE} caractères.`) },
 ]);
 
+/** The declarations with the check of a write the running charge forbids (`guard(key, value)` → message | null), run before the key's own. */
+const declaredWith = (guard) => DECLARED.map((d) => (d.key === 'evChargerId' || d.key === 'evPricePerKwh'
+  ? { ...d, validate: (v, body) => guard(d.key, v) || d.validate(v, body) }
+  : d));
+
 /**
  * Rule 41bis — the mode the orders take now. « À retirer » needs its place: without one (saved through the generic
  * plugin settings, which judge one key at a time) the orders stay delivered rather than point to nowhere.
@@ -82,5 +87,5 @@ function fulfilmentOf(get) {
 }
 
 module.exports = {
-  DECLARED, MAX_PICKUP_PLACE, DEFAULT_APP_NAME, appNameOf, OWN_HOST_REFUSAL, effectiveGuestHost, fulfilmentOf, ownHostsOf,
+  DECLARED, declaredWith, MAX_PICKUP_PLACE, DEFAULT_APP_NAME, appNameOf, OWN_HOST_REFUSAL, effectiveGuestHost, fulfilmentOf, ownHostsOf,
 };

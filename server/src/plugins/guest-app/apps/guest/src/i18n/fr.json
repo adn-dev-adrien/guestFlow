@@ -412,5 +412,6 @@
  "ev.past": "Recharges terminées",
  "ev.paid": "Réglé",
  "ev.due": "À régler",
+ "ev.offered": "Offert",
  "ev.pay": "Régler maintenant · {amount}"
 }

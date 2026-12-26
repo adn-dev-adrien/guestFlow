@@ -35,8 +35,8 @@ const createNotePaymentsModel = require('./models/notePaymentsModel');
 const createEvChargesModel = require('./models/evChargesModel');
 const { alertPush } = require('./stock');
 const mediaFiles = require('./media');
-const { parisDate, addDays } = require('./currentStay');
-const { createEvCharging, priceCentsOf } = require('./evCharging');
+const { parisDate } = require('./currentStay');
+const { createEvCharging, priceCentsOf, lockedSettingRefusal } = require('./evCharging');
 const { createEvSessions, PUSH_CHANNEL: EV_PUSH_CHANNEL } = require('./evSessions');
 const { EV_CHARGE_ACTIVE } = require('./evCharging');
 const { buildEvChargingController } = require('./controllers/evChargingController');
@@ -136,10 +136,15 @@ function corePending(stayId) {
   };
 }
 
-// specs/guest-app/guest-app-ev-charging.md rule 15 — the sales « Ma note » still asks for, by label: a charge whose line is not among them is settled.
-function coreDueSaleLabels(stayId) {
-  const reservations = sdk.coreModule('reservationsModel');
-  return sdk.coreModule('stayNoteSettlement').payableOf(reservations, stayId).sales.map((line) => line.label);
+// specs/guest-app/guest-app-ev-charging.md rule 15 — the state of each custom line of the stay, read from the core's sale detail (the line itself, not its label):
+// `due`, `paid` or `offered`, by `lineId` (the sale detail names a custom line `custom:<lineId>`); a line deleted from the fiche is absent. null when the detail cannot be read.
+function coreLineStates(stayId) {
+  const detail = sdk.coreModule('extraSale').saleDetailOf(Number(stayId));
+  if (!detail) return null;
+  const prefix = 'custom:';
+  return new Map(detail.lines.filter((line) => String(line.ref).startsWith(prefix)).map((line) => [
+    Number(String(line.ref).slice(prefix.length)), line.status === 'paid' || line.status === 'offered' ? line.status : 'due',
+  ]));
 }
 
 // specs/guest-app/guest-app-bath-session-access.md — the outside bookings are read and written through the offer `hourly-resources` declares, never from its tables.
@@ -155,8 +160,10 @@ function buildGuestApi({
   sale = () => sdk.coreModule('extraSale'), payments = corePayments, push = corePush,
   settingsStore = (() => { const store = memorySettings(); return () => store; })(), readGateUrl, readGateStart, httpsEnabled, publicUrl = () => '',
   homeData = coreHomeData, pending = corePending, bookingAccess = coreBookingAccess, suggestions = undefined,
-  // specs/guest-app/guest-app-ev-charging.md rule 15 — the labels of the sales the stay's note still asks for.
-  dueSaleLabels = coreDueSaleLabels,
+  // specs/guest-app/guest-app-ev-charging.md rule 15 — the state of the stay's custom lines, by line id.
+  lineStates = coreLineStates,
+  // Rule 13 — the fiche's history entry of a cancelled stay that frees the socket.
+  addHistory = (reservationId, entry) => sdk.coreModule('reservationsModel').addHistoryEntry(Number(reservationId), 'update', [entry]),
   // specs/guest-app/guest-app-studio-subject-interface.md rule 1 — the Studio's subjects whose owner is live; a suite hands the ones it declares.
   subjects = () => sdk.core.studioSubjects.list(),
   // specs/guest-app/guest-app-link-email.md rule 5 — the core's stay mail « Lien de l’application »; a suite hands a stand-in.
@@ -264,7 +271,7 @@ function buildGuestApi({
     const at = now();
     const today = parisDate(at);
     const { computeWindow } = sdk.coreModule('stayWindow');
-    return stays().inResidence(today, addDays(today, -30)).flatMap((stay) => {
+    return stays().inResidence(today).flatMap((stay) => {
       const lodging = lodgings().findEnabled(stay.propertyId);
       if (!lodging || !stayModules.readModules(lodging.modules).find((m) => m.key === 'evCharging').on) return [];
       const window = computeWindow(stay);
@@ -290,7 +297,7 @@ function buildGuestApi({
     return { ok: false, status: 409, code: (sold.body && sold.body.code) || 'EV_LINE_REFUSED', message: (sold.body && sold.body.error) || 'La note du séjour ne peut plus recevoir cette recharge.' };
   };
   const evCharging = once(() => createEvCharging({
-    charges: evCharges(), homeData, config: evConfig, residents: evResidents, stayLabel: evStayLabel, sellLine: evSellLine, now, noteDueLabels: dueSaleLabels,
+    charges: evCharges(), homeData, config: evConfig, residents: evResidents, stayLabel: evStayLabel, sellLine: evSellLine, now, lineStates, addHistory,
   }));
   const evSessions = once(() => createEvSessions({
     charges: evCharges(), socket: () => evCharging().socket(), stayLabel: evStayLabel, push: (payload) => push().sendToPref(EV_PUSH_CHANNEL, payload), now,
@@ -491,7 +498,7 @@ function buildGuestApi({
     evSasView: (reservationId) => evCharging().payerOf(reservationId),
     evDepartureRefusal: (reservation) => (evCharging().payerOf(reservation.id) ? EV_CHARGE_ACTIVE : null),
     evChargeActive: () => Boolean(evCharges().current()),
-    releaseEv: (reservationId) => evCharging().release(reservationId),
+    releaseEv: (reservationId, options) => evCharging().release(reservationId, options),
     observeEv: () => evSessions().observe(),
     sessions,
     // specs/guest-app/guest-app-bath-session-access.md rules 3-4, 13 — the link of an outside booking, and its fiche routes.
@@ -536,7 +543,10 @@ function buildGuestApi({
 
 function register(ctx) {
   ctx.migrations([...MIGRATIONS]);
-  ctx.settings.declare(settings.DECLARED);
+  // Edge case of the EV rules — the socket and the price are not cleared (nor the socket changed) while a charge is active.
+  ctx.settings.declare(settings.declaredWith((key, value) => lockedSettingRefusal({
+    active: api.evChargeActive(), key, value, stored: ctx.settings.get(key),
+  })));
   ctx.pushChannel({ key: 'guest-orders', label: 'Commandes clients' });
   // specs/guest-app/guest-app-arrival-time.md rule 26 — the hour a guest gives or changes, on its own switch.
   ctx.pushChannel({ key: PUSH_CHANNEL, label: 'Heures d’arrivée, de départ et séances' });
@@ -706,7 +716,7 @@ function register(ctx) {
     // Rule 72 — a stay that is no longer a reservation (cancelled, superseded, deleted) cancels its orders first.
     if (name !== 'reservation.created') api.cancelOrdersOf(reservationId);
     // EV rule 13 — a stay deleted or cancelled while it is the payer frees the socket, nothing billed.
-    if (name === 'reservation.deleted' || name === 'reservation.cancelled') api.releaseEv(reservationId);
+    if (name === 'reservation.deleted' || name === 'reservation.cancelled') api.releaseEv(reservationId, { cancelled: name === 'reservation.cancelled' });
     if (name === 'reservation.updated') api.noteChanged({ reservationId });
     api.reconcileStock(reservationId);
   }));
@@ -762,5 +772,5 @@ function register(ctx) {
 }
 
 module.exports = {
-  id, register, buildGuestApi, memorySettings,
+  id, register, buildGuestApi, memorySettings, coreLineStates,
 };

@@ -14,7 +14,7 @@ const STAYS = Object.freeze({
 function build({ price = 0.35, stays = [1, 2] } = {}) {
   const db = new Database(':memory:');
   db.exec(EV_TABLES_SQL);
-  db.exec('CREATE TABLE read_reservation_custom_options (reservationId INTEGER, lineId INTEGER, description TEXT, fulfilmentRef TEXT)');
+  db.exec('CREATE TABLE read_reservation_custom_options (id INTEGER PRIMARY KEY AUTOINCREMENT, reservationId INTEGER, lineId INTEGER, description TEXT, fulfilmentRef TEXT)');
   const house = {
     clock: new Date('2026-12-26T18:42:00.000Z'), // date-literal-ok: the injected clock, nothing compares it with today
     energy: 12480.3,
@@ -30,7 +30,8 @@ function build({ price = 0.35, stays = [1, 2] } = {}) {
     refuseSale: null,
     sold: [],
     pushes: [],
-    dueLabels: [],
+    lineStates: null,
+    history: [],
   };
   const iso = () => house.clock.toISOString();
   const homeData = () => ({
@@ -49,7 +50,8 @@ function build({ price = 0.35, stays = [1, 2] } = {}) {
     if (house.refuseSale) return { ok: false, status: 409, code: house.refuseSale, message: 'refused' };
     house.sold.push(args);
     lineSeq += 1;
-    db.prepare('INSERT INTO read_reservation_custom_options VALUES (?, ?, ?, ?)').run(args.reservationId, lineSeq, args.label, `ev-charge:${args.chargeId}`);
+    db.prepare('INSERT INTO read_reservation_custom_options (reservationId, lineId, description, fulfilmentRef) VALUES (?, ?, ?, ?)').run(args.reservationId, lineSeq, args.label, `ev-charge:${args.chargeId}`);
+    if (house.lineStates) house.lineStates.set(lineSeq, 'due');
     return { ok: true };
   };
   const stayLabel = (id) => STAYS[id];
@@ -61,7 +63,8 @@ function build({ price = 0.35, stays = [1, 2] } = {}) {
     stayLabel,
     sellLine,
     now: () => house.clock,
-    noteDueLabels: () => house.dueLabels,
+    lineStates: () => house.lineStates,
+    addHistory: (reservationId, entry) => house.history.push({ reservationId, ...entry }),
   });
   const evSessions = createEvSessions({
     charges, socket: () => evCharging.socket(), stayLabel, push: (payload) => house.pushes.push(payload), now: () => house.clock,

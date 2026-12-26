@@ -5,6 +5,7 @@
  */
 
 const { DECLARED } = require('../settings');
+const { lockedSettingRefusal } = require('../evCharging');
 const { invokeOk, refuse } = require('./util');
 
 // `guestHost` is read, never written here: it is typed in Paramètres › Plugins (specs/guest-app/guest-app-demo-mode.md rule 33).
@@ -225,7 +226,9 @@ function createEstablishmentSubject({ settingsStore, evChargeActive = () => fals
                 label: 'Prise',
                 options: chargerOptions,
                 help: 'Une prise de recharge décrite par Sowel (Capteurs partagés). GuestFlow ne la commande jamais.',
-                check: (value, frame) => (evChargeActive() && String(value || '') !== String(frame.stored.evChargerId || '') ? 'Arrêtez d’abord la recharge en cours.' : null),
+                check: (value, frame) => lockedSettingRefusal({
+                  active: evChargeActive(), key: 'evChargerId', value, stored: frame.stored.evChargerId,
+                }),
               },
               {
                 key: 'evPricePerKwh',
@@ -235,7 +238,9 @@ function createEstablishmentSubject({ settingsStore, evChargeActive = () => fals
                 constraints: {
                   min: 0.01, max: 2, step: 0.01, unit: '€',
                 },
-                check: checkOf('evPricePerKwh'),
+                check: (value, frame) => lockedSettingRefusal({
+                  active: evChargeActive(), key: 'evPricePerKwh', value, stored: frame.stored.evPricePerKwh,
+                }) || checkOf('evPricePerKwh')(value, frame),
               },
             ],
           },

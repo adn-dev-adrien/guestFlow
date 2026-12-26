@@ -47,43 +47,54 @@ kWh charged and what they cost.
    none) and the price per kWh, VAT included (0,01 € to 2,00 €, two decimals). Both empty = the feature is off
    everywhere. While a socket is chosen, its three readings are part of the selection GuestFlow answers to the house
    (home-automation rule 4), whatever the lodgings show.
-3. **Per lodging**, the Studio module list gains « Recharge VE », off by default: only the guests of a lodging that has
+3. **Per lodging**, the Studio module list gains « Recharge », off by default: only the guests of a lodging that has
    it see anything about charging. Baths (« Mon bain ») never do.
 
-### 3.B Who the socket bills — one page, « Recharge VE »
+### 3.B Who the socket bills — one page, « Prise VE »
 
-4. **One page « Recharge VE »** in GuestFlow's navigation (admin and « Accueil » roles). It shows the socket's state,
+4. **One page « Prise VE »** in GuestFlow's navigation (admin and « Accueil » roles). It shows the socket's state,
    the price, **who is billed now** — « Votre véhicule » (nobody) or a guest — and the list to choose from:
    « Votre véhicule », then one row per **stay in residence** (arrival validated — arrival SAS done or arrival time
-   passed — and departure SAS not committed, in a lodging that has the module): the guest's **first name and name**
-   and the **lodging's name** (« Jean Martin · Le Gîte »). With a single stay in residence there is nothing to
+   passed —, **not over** — its end date is today or later — and departure SAS not committed, in a lodging that has the module): the guest's
+   **first name and name** and the **lodging's name** (« Jean Martin · Le Gîte »). A stay that is **already the payer stays the payer** whatever its
+   dates (nothing stops automatically, rule 13) and is still shown as the current payer; it simply is no longer offered as a new payer. With a single stay in residence there is nothing to
    choose: one button « Facturer à Jean Martin · Le Gîte ». No stay in residence → the page says so.
 5. **Billing a guest** records a **charge** for the stay: the instant, the socket's `energy` index at that instant and
    the Studio price, **frozen** for this charge (a later price change never touches a charge already started).
 6. **One payer at a time.** Choosing another payer closes the current charge (rule 8) and opens the next one at the
    same index: no kWh is lost or billed twice.
-7. **No trustworthy index, no switch.** The house silent for more than 5 min (home-automation rule 27), or no
-   `energy` reading for the socket → refused: « La maison ne répond pas : impossible de relever le compteur. »
+7. **No trustworthy index, no switch to a guest.** The house silent for more than 5 min (home-automation rule 27), or no
+   `energy` reading for the socket → refused: « La maison ne répond pas : impossible de relever le compteur. » The page then still offers
+   « Votre véhicule » (rule 11), under that sentence.
 8. **Closing a charge** (the payer changes, or rule 12) takes its end index. The energy is
    `end index − start index`, in kWh, **rounded to 0,1 kWh**; the amount is that energy × the frozen price, rounded
    to the cent. Server-side only (§6.0 of `CLAUDE.md`): the browser and the guest app never multiply.
 9. **A closed charge becomes one line of the stay**, written by the core through the mid-stay sale path (the one a
    shop order « Ajouter à ma note » uses): a custom line « Recharge véhicule électrique · 23,4 kWh × 0,35 € », its
-   amount, VAT 20 %, source `guest-ev-charge`, in the end-of-stay complement. History entry on the fiche:
+   amount, source `shop` and `fulfilmentRef` `ev-charge:<charge id>` (the key the charge finds its line by: the newest row bearing it), in the end-of-stay complement. Its VAT is
+   derived by the pricing engine like any custom line of the stay (the stay's options rate): a custom line cannot carry its own rate (Open questions). History entry on the fiche:
    « Recharge VE · 23,4 kWh · 8,19 € ». From there it is an ordinary line: « Ma note », « Régler ma note », departure
    SAS, offering it (geste commercial), accounting export, invoice.
 10. **Under 0,1 kWh nothing is billed**: the charge is closed, no line, no history entry.
-11. **Closing while the house is silent** is possible only towards « Votre véhicule »: it uses the last index received
-    and says so on the page and in the history (« index relevé à 20 h 50 »). An end index below the start index
-    (meter replaced or reset) bills nothing and flags the charge « Compteur incohérent »: the operator enters the
-    line by hand.
-12. **The departure closes it.** A departure SAS opened while the stay is the payer shows first a step
-    « Recharge VE en cours · 23,4 kWh · 8,19 € » with « Arrêter et facturer » (the payer becomes « Votre véhicule »);
-    the SAS cannot be committed while the stay is the payer (409 `EV_CHARGE_ACTIVE`). The recap then carries the
-    line like any stay sale.
+11. **Switching to « Votre véhicule » always succeeds — a charge never stays stuck.** While the house is silent it uses the last index received
+    and says so on the page and in the history (« Index relevé à 20 h 50 », flag `stale-index`). An end index below the start index
+    (meter replaced or reset) bills nothing and flags the charge `meter-reset`: « Compteur incohérent : ligne à saisir à la main ». With no usable
+    index at all (socket gone from the catalogue, no reading) the charge is closed with flag `no-index`, no line: « Aucun relevé du compteur :
+    recharge non facturée, ligne à saisir à la main ». When the core sale refuses the line, the charge is closed anyway with flag `sale-refused`,
+    keeping its `energyDeciKwh` and `amountCents`: « La note du séjour a refusé la ligne (23,4 kWh · 8,19 €) : ligne à saisir à la main ».
+    The `PUT` answers these sentences in `notes` and a one-line `summary` (« Facturé · 23,4 kWh · 8,19 € », « Rien consommé », « Recharge arrêtée »);
+    the page and the SAS step show them after the close.
+11a. **The close is one unit.** Closing the charge, selling its line, recording the line and opening the next charge run in one transaction
+    (nested as a savepoint in the sale's own): a crash never leaves a sold line with an open charge.
+12. **The departure closes it.** A departure SAS opened while the stay is the payer shows first a step « Prise VE »
+    (« Charge en cours · 23,4 kWh · 8,19 € ») with « Arrêter et facturer » (the payer becomes « Votre véhicule »);
+    the SAS cannot be committed while the stay is the payer (409 `EV_CHARGE_ACTIVE`). Once stopped, the step stays in the wizard for the rest of
+    the dialog session in a done state (« Facturé · 23,4 kWh · 8,19 € », « Rien consommé », and the server's notes) so « Suivant » goes on to the
+    normal next page; the recap then carries the line like any stay sale.
 13. **Nothing stops a charge automatically** (owner, 2026-12-26): no timer, no end of stay. A guest stays the payer
-    until the operator switches or the departure SAS closes it. A reservation deleted while it is the payer frees
-    the socket (« Votre véhicule »), nothing billed.
+    until the operator switches or the departure SAS closes it. A reservation cancelled or deleted while it is the
+    payer frees the socket (« Votre véhicule »), nothing billed; a cancelled one keeps its fiche, which gets a history entry
+    « Recharge VE · Recharge arrêtée à l'annulation · 12,3 kWh non facturés » (a deleted one has no fiche to write on).
 
 ### 3.B bis A charge starts — the staff is told and can take it back
 
@@ -92,9 +103,13 @@ kWh charged and what they cost.
      index at the session's start; it keeps nothing else of it.
 13b. **Push at the first `charging` of a session while a guest is the payer**: « Recharge VE démarrée · facturée à Jean
      Martin · Le Gîte », on a new staff channel « Recharge VE » (per-device and per-user preferences as the other
-     channels), opening the page. One push per session. No push while « Votre véhicule » is the payer.
-13c. **The page then offers, for the session in progress, « Ce n'est pas Jean Martin »**: the same list as rule 4
-     without the current payer. Choosing moves **the session**, not just what follows: the guest's charge is closed
+     channels), opening the page. One push per session. No push while « Votre véhicule » is the payer. When the operator himself makes a guest the
+     payer while the car is already plugged (`connected` or `charging`), that session is marked pushed at once — the session row is created first
+     when the detector has not seen the plug-in yet — so no « Recharge VE démarrée » goes out for the plug-in he just answered.
+13c. **The page then offers, for the session in progress, « Ce n'est pas Jean Martin »**: « Votre véhicule » and every other stay in
+     residence (« Reprendre pour … »), shown together with the ordinary list of rule 4. Only this block takes the session back (`fromSession: true`); a
+     click in the ordinary list is a normal switch (`fromSession: false`) that keeps what the guest charged until now. Choosing moves **the session**,
+     not just what follows: the guest's charge is closed
      at the session's start index (what he charged before stays his), and the new payer's charge — or nothing, for
      « Votre véhicule » — starts at that same index. The new payer stays the payer afterwards (rule 13).
 13d. A session that started before the guest became the payer cannot be moved further back than the switch: the
@@ -110,12 +125,14 @@ kWh charged and what they cost.
     - Charge active: the energy so far (0,1 kWh), the amount so far, the price, « depuis 18 h 42 », and the socket's
       state in words — « En charge · 7,2 kW », « Branché, en attente », « Débranché ». Energy and amount are the
       server's answer, computed as in rule 8 from the latest index received.
-    - Under it, the stay's finished charges (date, kWh, amount), each already on « Ma note ».
+    - Under it, the stay's finished charges (date, kWh, amount), each already on « Ma note ». Each charge reads the state of **its own line**
+      (found by its `lineId`, never deduced from labels): « À régler », « Réglé », « Offert » (a geste commercial); a line deleted from the fiche
+      disappears. A stay with no arrival SAS (admitted by its arrival time) shows its finished charge as « À régler ».
     - **Now or at the end of the stay, like a shop purchase** (owner, 2026-12-26). A finished charge is on the note
-      at once — nothing to do to pay it at the departure. While the note owes something, the page also carries the
-      note's own button « Régler maintenant · X € » (`specs/sas/arrival-sas-rework.md` rules 30-37): same Qonto link,
-      same amount X as « Ma note » (the charge and whatever else the note owes), hidden when online payment is off.
-      Once paid, the charge reads « Réglé par carte ».
+      at once — nothing to do to pay it at the departure. While one of the stay's charges is unpaid (« À régler ») and the note owes something to
+      pay, the page also carries the note's own button « Régler maintenant · X € » (`specs/sas/arrival-sas-rework.md` rules 30-37): same Qonto link,
+      same amount X as « Ma note » (the charge and whatever else the note owes), hidden when online payment is off or « Ma note » offers no payment
+      (arrival SAS not done).
 16. **As live as the house.** The page asks the server every 30 s while visible; the house sends a changed reading at
     most once a minute, so a figure is at most about a minute old. The page shows « Relevé à 19 h 07 ». House silent
     for more than 5 min → figures muted with « Dernier relevé à 20 h 50 » (rule 27's wording family).
@@ -125,7 +142,8 @@ kWh charged and what they cost.
 ### Edge cases
 
 - Price changed in the Studio during a charge → the running charge keeps its price; the next one takes the new price.
-- Socket changed or removed in the Studio during a charge → refused: « Arrêtez d'abord la recharge en cours. »
+- Socket changed or cleared, or price cleared, in the Studio or in the plugin settings during a charge → refused: « Arrêtez d'abord la recharge en cours. »
+  (a new price is allowed: the running charge keeps its own).
 - Module switched off for the lodging during a charge → the guest's tile leaves; the charge and its billing go on.
 - The guest unplugs and plugs again while he is the payer → same charge, one line (the payer decides, not the
   plug); each new session pushes the staff again (rule 13b).
@@ -140,19 +158,20 @@ kWh charged and what they cost.
 **Plugin `guest-app`** (owner of the feature):
 
 - `server/src/plugins/guest-app/migrations.js` — tables `guest_ev_charges`, `guest_ev_session` (migration `guest_ev_charging_v1`).
-- `server/src/plugins/guest-app/evCharging.js` *(new)* — the rules: settings read, the stays in residence, the payer switch,
-  stop, energy and amount (pure functions `energyKwh` and `amountCents`), the guest view, the operator view and the home card.
+- `server/src/plugins/guest-app/evCharging.js` *(new)* — the rules: settings read, the stays in residence, the payer switch (one transaction, rule 11a),
+  stop, energy and amount (pure functions `energyKwh` and `amountCents`), the settings lock (`lockedSettingRefusal`), the guest view (states from `lineStates`),
+  the operator view and the home card.
   Reads the socket through `ctx.core.homeData()` only. The server returns the labels ready to render (kWh, euros, times, state sentence).
-- `server/src/plugins/guest-app/models/evChargesModel.js` *(new)* — SQL on the two tables and the lookup of a charge's line.
+- `server/src/plugins/guest-app/models/evChargesModel.js` *(new)* — SQL on the two tables, `atomic` (the transaction) and the lookup of a charge's line (newest row).
 - `server/src/plugins/guest-app/controllers/evChargingController.js` *(new)* — the guest route and the operator routes, thin.
 - `server/src/plugins/guest-app/evSessions.js` *(new)* — rules 13a-13d: the session start noted from the `vehicle` reading, the push.
 - `server/src/plugins/guest-app/studio/establishmentSubject.js` — screen « Recharge VE » (socket, price), the refusal of rule « socket changed during a charge ».
-- `server/src/plugins/guest-app/settings.js` — declares `evChargerId`, `evPricePerKwh` with their validation.
+- `server/src/plugins/guest-app/settings.js` — declares `evChargerId`, `evPricePerKwh` with their validation; `declaredWith(guard)` adds the lock of a running charge to the plugin settings PUT.
 - `server/src/plugins/guest-app/modules.js` — module `evCharging` (spec text said `ev-charging`) per lodging, tile and home card; `server/src/studio/lodgingSubject.js` lists it.
 - `server/src/plugins/guest-app/controllers/sessionController.js` — `/me.evCharge` (the home card).
-- `server/src/plugins/guest-app/models/staysModel.js` — `inResidence`, the stays that can pay.
+- `server/src/plugins/guest-app/models/staysModel.js` — `inResidence(today)`, the stays begun and not over that can pay.
 - `server/src/plugins/guest-app/index.js` — routes, the push channel `ev-charging` (`ctx.pushChannel`), the `ev-session` job (30 s), the
-  departure guard of rule 12, the SAS data, the release of a deleted or cancelled payer, the home selection contribution of rule 2.
+  departure guard of rule 12, the SAS data, the release of a deleted or cancelled payer, the home selection contribution of rule 2, `coreLineStates` (the state of a stay's custom lines from the core's sale detail `saleDetailOf`, through the SDK), the history entry of a cancelled stay.
 
 **Plugin `gate-access`** (Sowel connector): `server/src/plugins/gate-access/homePayloads.js` — `ev_charger` joins `CATALOG_TYPES`.
 Nothing else: the guest app merges the socket's pairs into its own home selection, and reads the stored readings with a 30 s job instead of a `home.reading` event
@@ -166,7 +185,7 @@ Nothing else: the guest app merges the socket's pairs into its own home selectio
   (the existing hook was arrival-only). SDK addition: `versions.d/sdk--added--guest-ev-charging.md`, `departureRefusal` recorded in `server/src/plugins/sdk/coreModules.json` and `server/src/plugins/sdk/coreModuleHistory.json`.
 - The `custom` line kind already exists in `server/src/domains/reservations/utils/extraSale.js`: no change to `server/src/domains/reservations/utils/stayOrderLines.js`. The line is sold with
   source `shop` and `fulfilmentRef` `ev-charge:<id>` (the sale's sources are a closed list), found again through `read_reservation_custom_options`.
-  Its VAT is not stored per line (the engine derives it): see Open questions.
+  Its VAT is not stored per line (the engine derives it from the stay's options rate): see Open questions.
 
 **Sowel (its own repositories, its own PRs):** `sowel-recipe-guest-home` — `ev_charger` in `SENSOR_TYPES`, aliases
 `energy`, `power`, `vehicle` described and sent under the existing sending policy. Nothing in `sowel-core`.
@@ -177,26 +196,27 @@ Nothing else: the guest app merges the socket's pairs into its own home selectio
   (`server/src/plugins/guest-app/apps/guest/src/hooks/useHome.js`); home tile through `server/src/plugins/guest-app/apps/guest/src/pages/HomePage.jsx`,
   home card from `/me.evCharge`; `server/src/plugins/guest-app/apps/guest/src/components/NotePayButton.jsx` *(new)* — the note's card link, shared with `server/src/plugins/guest-app/apps/guest/src/pages/NotePage.jsx`.
 - Studio `server/src/plugins/guest-app/apps/studio` — nothing hand-written: the screen is declared by the subject (generic Studio); the module icon in `server/src/plugins/guest-app/apps/studio/src/components/StudioIcon.jsx`.
-- Admin `client/src/plugins/guest-app/EvChargingPage.jsx` *(new)* — rules 4 and 13c, on `PageActionBar`; registered in
+- Admin `client/src/plugins/guest-app/EvChargingPage.jsx` *(new)* — rules 4, 11 and 13c, on `PageActionBar`; registered in
   `client/src/plugins/guest-app/index.js` under `routes` (`/recharge-ve`, roles admin and reception) and `nav.items`;
   calls in `client/src/plugins/guest-app/guestAppApi.js`.
 - Admin `client/src/plugins/guest-app/SasEvChargeStep.jsx` *(new)* — rule 12, a departure SAS step (slot `sas.departure.steps`, `after: 'intro'`), like
-  `client/src/plugins/guest-app/SasStayAppStep.jsx`.
+  `client/src/plugins/guest-app/SasStayAppStep.jsx`; its done state lives in the step's `value`, and `client/src/plugins/sas/ReservationSasDialog.jsx`
+  hands `isShown(data, value)` that value so the step stays displayed.
 
 ### 4.3 API contract
 
 | Method | Path | Purpose |
 |---|---|---|
-| GET | `/public/v1/guest/ev-charging` | Guest view: `{ pricePerKwh, active: { since, energyKwh, amount, state, powerKw, readAt, stale } \| null, past: [{ endedAt, energyKwh, amount }] }` |
+| GET | `/public/v1/guest/ev-charging` | Guest view: `{ pricePerKwh, active: { since, energyKwh, amount, state, powerKw, readAt, stale } \| null, past: [{ endedAt, energyKwh, amount, state: 'due' \| 'paid' \| 'offered' }] }` |
 | GET | `/api/guest-app/ev-charging` | Operator view: socket state, price, current payer and its charge so far, `candidates: [{ reservationId, guestName, lodgingName }]`, `session: { since, movable }` or null, refusal reason |
-| PUT | `/api/guest-app/ev-charging/payer` | Body `{ reservationId \| null, fromSession?: true }`. Rules 5-11 and 13c. Returns the line written for the charge it closed, or `billed: false`. 409 `EV_HOUSE_SILENT`, 409 `EV_STAY_NOT_IN_RESIDENCE` |
+| PUT | `/api/guest-app/ev-charging/payer` | Body `{ reservationId \| null, fromSession?: boolean }`. Rules 5-11 and 13c. Returns `{ billed, line?, flag?, notes, summary }`: the line written for the charge it closed, or `billed: false`, the flag and the sentences of rule 11. 409 `EV_HOUSE_SILENT`, 409 `EV_STAY_NOT_IN_RESIDENCE` |
 
 ## 5. Data model
 
 `guest_ev_charges` (plugin table): `id`, `reservationId`, `chargerId`, `priceCentsPerKwh`, `startedAt`, `startIndex`,
 `indexUnit`, `startedBy`, `endedAt` (NULL = the current payer), `endIndex`, `endIndexReadAt`, `endedBy` (`user` id,
-`sas`), `energyDeciKwh`, `amountCents`, `lineId` and `lineLabel` (the custom line written and its label, the one « Ma note » lists while it is due; NULL when nothing billed), `flag`
-(`null` | `stale-index` | `meter-reset`). A partial unique index on `endedAt IS NULL` enforces rule 6.
+`sas`), `energyDeciKwh`, `amountCents`, `lineId` and `lineLabel` (the custom line written and its label; NULL when nothing billed — the guest's state of the line is read from the core by `lineId`, never from the label), `flag`
+(`null` | `stale-index` | `meter-reset` | `no-index` | `sale-refused`). A partial unique index on `endedAt IS NULL` enforces rule 6.
 
 `guest_ev_session` (plugin table, one row): `chargerId`, `startedAt`, `startIndex`, `pushedAt` — the plug-in session
 in progress (rule 13a), deleted when the vehicle is disconnected.
@@ -224,27 +244,33 @@ Read `DESIGN.md` first. Interactive summary: `docs/specs/guest-app-ev-charging.h
   at 0,1, under 0,1, index going backwards), amount at the frozen price.
 - `server/src/plugins/guest-app/tests/guest-ev-charging-switch.unit.test.js` (12 tests) — candidates (in residence only, name and lodging), switching
   payer (same index on both sides, silent house), closing (line written once, nothing under 0,1 kWh, stale index
-  flagged), price change during a charge.
+  flagged, a refused line flagged `sale-refused` with its figures), price change during a charge.
+- `server/src/plugins/guest-app/tests/guest-ev-charging-stuck.unit.test.js` (6 tests) — « Votre véhicule » always closes (`no-index`, socket gone), the sentences and summary
+  after a close, the close as one unit (rollback), the settings lock in the plugin settings and in the Studio subject.
+- `server/src/plugins/guest-app/tests/guest-ev-charging-hand-over.unit.test.js` (4 tests) — a stay already the payer stays the payer past its dates, the cancelled stay's history entry,
+  the session marked pushed when the operator chooses a payer while the car is plugged.
 - `server/src/plugins/guest-app/tests/guest-ev-charging-session.unit.test.js` (11 tests) — session start and end from `vehicle`,
   one push per session and none for the owner's car, moving a session to the owner or to another guest, the switch
   as boundary.
-- `server/src/plugins/guest-app/tests/guest-ev-charging-view.unit.test.js` (11 tests) — guest view idle / active / stale / past,
+- `server/src/plugins/guest-app/tests/guest-ev-charging-view.unit.test.js` (13 tests) — guest view idle / active / stale / past (due, paid, offered, deleted line, sibling line with the same label, unreadable detail),
   module off, demo stay.
 - `server/src/plugins/guest-app/tests/guest-ev-charging-lifecycle.unit.test.js` (5 tests) — departure SAS refused while the stay is the payer,
   nothing closes on its own, a deleted reservation frees the socket.
+- `server/src/tests/guest-ev-charging-core.unit.test.js` (4 tests) — against the real core: a stay already over is not a candidate, the state of a charge's own line (due, paid, offered, deleted), the newest row of the seller's key.
 - `server/src/tests/stay-order-custom-line.unit.test.js` — the `custom` line sold with `fulfilmentRef` lands in the end-of-stay complement and is counted by « Ma note » (4 tests).
 - `server/src/plugins/gate-access/tests/sowel-home-ev-charger.unit.test.js` (3 tests) — catalogue accepts `ev_charger`, the
   selection carries the socket's pairs.
 
 ### Client tests
 
-- Guest app: `server/src/plugins/guest-app/apps/guest/src/__tests__/EvChargingPage.states.test.jsx` (idle, active, due and paid past charges, home card — 5 tests).
-- Admin: `client/src/plugins/guest-app/__tests__/EvChargingPage.payer.test.jsx` (single stay, several stays, session take-back, refusal — 6 tests) and `SasEvChargeStep.stop.test.jsx` (2 tests).
+- Guest app: `server/src/plugins/guest-app/apps/guest/src/__tests__/EvChargingPage.states.test.jsx` (idle, active, due / paid / offered past charges, no payment without a payable note, home card — 6 tests).
+- Admin: `client/src/plugins/guest-app/__tests__/EvChargingPage.payer.test.jsx` (single stay, several stays, list click keeps `fromSession` false, take-back block lists the owner and the other stays, silent house, flags after a close, refusal — 9 tests),
+  `SasEvChargeStep.stop.test.jsx` (4 tests) and `ReservationSasDialog.ev-charge-step.test.jsx` (the done step and « Suivant » to the next page — 2 tests).
 
 ### E2E
 
-- Not written (2026-12-26): it needs a seeded stay in residence and the signed Sowel home route; the chain is covered by `guest-ev-charging-lifecycle.unit.test.js`
-  (sale, « Ma note », departure refusal) and the client tests. To add before the first real charge if the owner wants it.
+- `e2e/guest-ev-charging.spec.js` — without the signed Sowel route: the socket's settings, the readings (`home_readings`) and the connector's `lastPollAt` are seeded in the database, a stay in residence through the API.
+  The stay is billed from « Prise VE », the index is raised, the guest page shows the kWh and the amount, the departure SAS stops and bills the charge and walks to the recap, the line is on the guest's « Ma note ».
 
 ### Manual UI verification
 
@@ -263,8 +289,11 @@ Read `DESIGN.md` first. Interactive summary: `docs/specs/guest-app-ev-charging.h
 
 ## 9. Open questions
 
-- Accounting account and VAT class of the line: 20 % assumed, account of the shop's goods unless the owner names
-  another.
+- Accounting account and VAT class of the line: the line is taxed at the stay's options rate (the pricing engine's VAT step cuts the custom lines of a
+  stay with that one rate; the `vatRate` / `vatClass` columns of a custom line serve the external sales only). Billing at 20 % whatever the regime needs a per-line
+  rate in the stay pipeline — to specify before the first real charge; account of the shop's goods unless the owner names another.
+- Composed stays: the page and the SAS step show the lead property's lodging only.
+- An index frozen while the house still answers (a stuck meter) is not detected: only a house silent for more than 5 minutes is.
 - Billing by the kWh on a meter that is not MID-certified: to be checked by the owner with his accountant; a flat
   fee per charge would be the fallback and is out of scope here.
 
@@ -278,3 +307,4 @@ Read `DESIGN.md` first. Interactive summary: `docs/specs/guest-app-ev-charging.h
 - 2026-12-26 — payment: on « Ma note », paid at once by card or at the departure, like a shop purchase.
 - 2026-12-26 — the tile shows before any charge, with the price and « demandez-nous »; the departure SAS step
   « Arrêter et facturer » is mandatory; energy billed to 0,1 kWh; admin and « Accueil » roles.
+- 2026-12-26 (review) — a list click never takes the session back; only « Ce n'est pas X » does, towards the owner or any other stay in residence. A charge is never stuck: « Votre véhicule » always closes it (`no-index`), a refused line closes it (`sale-refused`). The charge's state is its own line's.

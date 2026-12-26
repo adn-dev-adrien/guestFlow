@@ -61,21 +61,45 @@ test('rule 16 — a house silent for more than 5 min: the figures are marked sta
   assert.equal(active.energyKwh, 3, 'the last index received still counts');
 });
 
-test('rule 15 — the finished charges: date, kWh, amount, and whether the note still asks for them', () => {
+test('rule 15 — the finished charges: date, kWh, amount, and the state of the charge’s own line', () => {
   const { evCharging, house, tick } = build();
+  house.lineStates = new Map();
   evCharging.setPayer({ reservationId: 1 });
   tick(60, 23.4);
   evCharging.setPayer({ reservationId: null });
-  house.dueLabels = [house.sold[0].label];
+  const lineId = [...house.lineStates.keys()][0];
   let { past } = evCharging.guestView(stay, 'fr');
   assert.equal(past.length, 1);
   assert.equal(past[0].energyLabel, '23,4 kWh');
   assert.equal(past[0].amountLabel, '8,19 €');
-  assert.equal(past[0].paid, false);
-  house.dueLabels = [];
-  ({ past } = evCharging.guestView(stay, 'fr'));
-  assert.equal(past[0].paid, true);
+  assert.equal(past[0].state, 'due');
+  house.lineStates.set(lineId, 'paid');
+  assert.equal(evCharging.guestView(stay, 'fr').past[0].state, 'paid');
+  house.lineStates.set(lineId, 'offered');
+  assert.equal(evCharging.guestView(stay, 'fr').past[0].state, 'offered');
+  house.lineStates.delete(lineId);
+  assert.deepEqual(evCharging.guestView(stay, 'fr').past, [], 'a line deleted from the fiche is no longer listed');
   assert.deepEqual(evCharging.guestView({ id: 2, demo: false }, 'fr').past, [], 'only the stay’s own charges');
+});
+
+test('rule 15 — another line with the same label does not make the charge paid: the state is the line’s, not a label’s', () => {
+  const { evCharging, house, tick } = build();
+  house.lineStates = new Map();
+  evCharging.setPayer({ reservationId: 1 });
+  tick(60, 23.4);
+  evCharging.setPayer({ reservationId: null });
+  const lineId = [...house.lineStates.keys()][0];
+  house.lineStates.set(lineId + 1, 'paid');
+  assert.equal(evCharging.guestView(stay, 'fr').past[0].state, 'due');
+});
+
+test('rule 15 — a detail the core cannot read leaves the charge due, never paid', () => {
+  const { evCharging, house, tick } = build();
+  evCharging.setPayer({ reservationId: 1 });
+  tick(60, 23.4);
+  evCharging.setPayer({ reservationId: null });
+  assert.equal(house.lineStates, null);
+  assert.equal(evCharging.guestView(stay, 'fr').past[0].state, 'due');
 });
 
 test('rule 17 — English wording, decimal point and euro sign first', () => {

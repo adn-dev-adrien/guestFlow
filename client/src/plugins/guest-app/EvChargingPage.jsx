@@ -53,6 +53,7 @@ export default function EvChargingPage() {
   const [error, setError] = useState(false);
   const [busy, setBusy] = useState(false);
   const [refusal, setRefusal] = useState(null);
+  const [closed, setClosed] = useState(null);
   const { showError } = useToast();
 
   // Only the latest read lands.
@@ -76,8 +77,10 @@ export default function EvChargingPage() {
   const pick = async (reservationId, fromSession) => {
     setBusy(true);
     setRefusal(null);
+    setClosed(null);
     try {
-      await guestAppApi.setEvPayer(reservationId, fromSession);
+      const out = await guestAppApi.setEvPayer(reservationId, fromSession);
+      setClosed(out && out.summary ? { summary: out.summary, notes: out.notes || [], flagged: Boolean(out.flag) } : null);
       await load();
     } catch (err) {
       const message = err.message || 'Le changement n’a pas pu être enregistré.';
@@ -99,29 +102,49 @@ export default function EvChargingPage() {
     body = <EmptyState icon={<EvStationOutlinedIcon />} message="Aucune prise de recharge n’est choisie : Studio › Établissement › Recharge VE." />;
   } else {
     const { payer, candidates, session } = view;
+    const others = candidates.filter((c) => !payer || c.reservationId !== payer.reservationId);
     const choices = [];
     if (payer) choices.push({ key: 'owner', label: view.ownerLabel, to: null });
-    candidates.forEach((c) => {
-      if (!payer || c.reservationId !== payer.reservationId) choices.push({ key: c.reservationId, label: stayText(c), to: c.reservationId });
-    });
+    if (!view.refusal) others.forEach((c) => choices.push({ key: c.reservationId, label: stayText(c), to: c.reservationId }));
     const single = choices.length === 1;
+    const takeBack = session && payer && !view.refusal ? [{ key: 'owner', label: view.ownerLabel, to: null }, ...others.map((c) => ({ key: c.reservationId, label: stayText(c), to: c.reservationId }))] : [];
     body = (
       <Stack spacing={2}>
         <PayerCard view={view} />
         {view.refusal && <Alert severity="warning">{view.refusal.message}</Alert>}
         {refusal && <Alert severity="error">{refusal}</Alert>}
-        {session && payer && !view.refusal && (
-          <Alert severity="info" action={(
-            <Button color="inherit" size="small" disabled={busy} sx={{ minHeight: 44 }} onClick={() => pick(null, true)}>
-              {`Ce n’est pas ${payer.guestName}`}
-            </Button>
-          )}
-          >
-            {`Branchée ${session.sinceLabel}. La recharge depuis son branchement passe au propriétaire ou à un autre séjour.`}
+        {closed && (
+          <Alert severity={closed.flagged ? 'warning' : 'success'}>
+            {[closed.summary, ...closed.notes].join(' · ')}
           </Alert>
         )}
-        {!view.refusal && (choices.length === 0
-          ? <Typography color="text.secondary">{NOBODY}</Typography>
+        {takeBack.length > 0 && (
+          <Alert severity="info" icon={false}>
+            <Typography variant="subtitle2">{`Ce n’est pas ${payer.guestName}`}</Typography>
+            <Typography variant="body2" sx={{ mb: 1 }}>
+              {`Branchée ${session.sinceLabel}. La recharge depuis son branchement passe à :`}
+            </Typography>
+            <Box component="ul" sx={{ m: 0, p: 0, listStyle: 'none', display: 'grid', gap: 1 }}>
+              {takeBack.map((c) => (
+                <li key={c.key}>
+                  <Button
+                    fullWidth
+                    color="inherit"
+                    variant="outlined"
+                    size="small"
+                    disabled={busy}
+                    onClick={() => pick(c.to, true)}
+                    sx={{ minHeight: 44, justifyContent: 'flex-start', textAlign: 'left', overflowWrap: 'anywhere' }}
+                  >
+                    {`Reprendre pour ${c.label}`}
+                  </Button>
+                </li>
+              ))}
+            </Box>
+          </Alert>
+        )}
+        {choices.length === 0
+          ? (!view.refusal && <Typography color="text.secondary">{NOBODY}</Typography>)
           : (
             <Box component="ul" sx={{ m: 0, p: 0, listStyle: 'none', display: 'grid', gap: 1 }}>
               {choices.map((c) => (
@@ -130,7 +153,7 @@ export default function EvChargingPage() {
                     fullWidth
                     variant="outlined"
                     disabled={busy}
-                    onClick={() => pick(c.to, Boolean(session && payer))}
+                    onClick={() => pick(c.to, false)}
                     sx={{ minHeight: 44, justifyContent: 'flex-start', textAlign: 'left', overflowWrap: 'anywhere' }}
                   >
                     {single || c.to === null ? `Facturer à ${c.label}` : c.label}
@@ -138,7 +161,7 @@ export default function EvChargingPage() {
                 </li>
               ))}
             </Box>
-          ))}
+          )}
       </Stack>
     );
   }

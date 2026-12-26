@@ -7,6 +7,11 @@ const parse = (row) => (row ? { ...row } : null);
 
 function createEvChargesModel(db) {
   return {
+    /** Runs `fn` as one unit: it nests as a savepoint inside the stay sale's own transaction, and a throw undoes both. */
+    atomic(fn) {
+      return db.transaction(fn)();
+    },
+
     current() {
       return parse(db.prepare('SELECT * FROM guest_ev_charges WHERE endedAt IS NULL').get());
     },
@@ -47,7 +52,7 @@ function createEvChargesModel(db) {
 
     /** The stored custom line a charge was written as, found by the seller's key (`fulfilmentRef`). */
     lineOf(reservationId, chargeId) {
-      return db.prepare('SELECT lineId, description FROM read_reservation_custom_options WHERE reservationId = ? AND fulfilmentRef = ?')
+      return db.prepare('SELECT lineId, description FROM read_reservation_custom_options WHERE reservationId = ? AND fulfilmentRef = ? ORDER BY id DESC')
         .get(Number(reservationId), `ev-charge:${Number(chargeId)}`) || null;
     },
 

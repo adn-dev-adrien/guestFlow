@@ -61,18 +61,53 @@ it('no stay in residence: the sentence replaces the buttons', async () => {
   expect(await screen.findByText('Aucun séjour en cours : la prise ne peut être facturée à personne.')).toBeInTheDocument();
 });
 
-it('a plug-in session: « Ce n’est pas Jean Martin » moves the session to the owner', async () => {
-  guestAppApi.getEvCharging.mockResolvedValue(view({ payer: payerOf(jean), candidates: [jean], session: { sinceLabel: 'à 14 h 02', movable: true } }));
+it('a list click during a plug-in session is a normal switch: fromSession stays false, so what the guest charged is kept', async () => {
+  guestAppApi.getEvCharging.mockResolvedValue(view({ payer: payerOf(jean), candidates: [jean, anna], session: { sinceLabel: 'à 14 h 02', movable: true } }));
   renderPage();
-  await userEvent.click(await screen.findByRole('button', { name: 'Ce n’est pas Jean Martin' }));
-  expect(guestAppApi.setEvPayer).toHaveBeenCalledWith(null, true);
+  await userEvent.click(await screen.findByRole('button', { name: 'Anna Roche · La Granja' }));
+  expect(guestAppApi.setEvPayer).toHaveBeenCalledWith(8, false);
+  await userEvent.click(await screen.findByRole('button', { name: 'Facturer à Votre véhicule' }));
+  expect(guestAppApi.setEvPayer).toHaveBeenLastCalledWith(null, false);
 });
 
-it('the house silent: the refusal replaces the choices', async () => {
+it('« Ce n’est pas Jean Martin » offers the owner and every other stay in residence, and moves the session (fromSession true)', async () => {
+  guestAppApi.getEvCharging.mockResolvedValue(view({ payer: payerOf(jean), candidates: [jean, anna], session: { sinceLabel: 'à 14 h 02', movable: true } }));
+  renderPage();
+  expect(await screen.findByText('Ce n’est pas Jean Martin')).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Reprendre pour Jean Martin · Le Gîte' })).toBeNull();
+  await userEvent.click(screen.getByRole('button', { name: 'Reprendre pour Anna Roche · La Granja' }));
+  expect(guestAppApi.setEvPayer).toHaveBeenLastCalledWith(8, true);
+  await userEvent.click(screen.getByRole('button', { name: 'Reprendre pour Votre véhicule' }));
+  expect(guestAppApi.setEvPayer).toHaveBeenLastCalledWith(null, true);
+});
+
+it('the house silent: the refusal sits above the single choice « Votre véhicule » while a guest is the payer', async () => {
+  const refusal = { code: 'EV_HOUSE_SILENT', message: 'La maison ne répond pas : impossible de relever le compteur.' };
+  guestAppApi.getEvCharging.mockResolvedValue(view({ payer: payerOf(jean), candidates: [jean, anna], refusal }));
+  renderPage();
+  expect(await screen.findByText(refusal.message)).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Facturer à Votre véhicule' })).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: /Anna Roche/ })).toBeNull();
+  await userEvent.click(screen.getByRole('button', { name: 'Facturer à Votre véhicule' }));
+  expect(guestAppApi.setEvPayer).toHaveBeenCalledWith(null, false);
+});
+
+it('the house silent with nobody billed: the refusal alone, no « aucun séjour » sentence', async () => {
   guestAppApi.getEvCharging.mockResolvedValue(view({ refusal: { code: 'EV_HOUSE_SILENT', message: 'La maison ne répond pas : impossible de relever le compteur.' } }));
   renderPage();
   expect(await screen.findByText('La maison ne répond pas : impossible de relever le compteur.')).toBeInTheDocument();
+  expect(screen.queryByText(/Aucun séjour en cours/)).toBeNull();
   expect(screen.queryByRole('button', { name: /Facturer à/ })).toBeNull();
+});
+
+it('after a close the page shows the server’s flags and what to enter by hand', async () => {
+  guestAppApi.getEvCharging.mockResolvedValue(view({ payer: payerOf(jean), candidates: [jean] }));
+  guestAppApi.setEvPayer.mockResolvedValue({
+    billed: false, flag: 'meter-reset', notes: ['Compteur incohérent : ligne à saisir à la main'], summary: 'Recharge arrêtée',
+  });
+  renderPage();
+  await userEvent.click(await screen.findByRole('button', { name: 'Facturer à Votre véhicule' }));
+  expect(await screen.findByText('Recharge arrêtée · Compteur incohérent : ligne à saisir à la main')).toBeInTheDocument();
 });
 
 it('a refused change shows the server’s sentence', async () => {

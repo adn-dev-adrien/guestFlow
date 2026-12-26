@@ -303,7 +303,7 @@ const EV_TABLES_SQL = `
     amountCents       INTEGER,
     lineId            INTEGER,
     lineLabel         TEXT,
-    flag              TEXT CHECK (flag IS NULL OR flag IN ('stale-index', 'meter-reset'))
+    flag              TEXT CHECK (flag IS NULL OR flag IN ('stale-index', 'meter-reset', 'no-index', 'sale-refused'))
   );
   CREATE UNIQUE INDEX IF NOT EXISTS idx_guest_ev_charges_current ON guest_ev_charges((1)) WHERE endedAt IS NULL;
   CREATE INDEX IF NOT EXISTS idx_guest_ev_charges_stay ON guest_ev_charges(reservationId);

@@ -100,7 +100,8 @@ export default {
       title: 'Prise VE',
       Icon: EvStationOutlinedIcon,
       after: 'intro',
-      isShown: (data) => Boolean(data && data.evCharge),
+      // The step stays on once the charge is stopped (`value.done`), so « Suivant » goes on to the other pages instead of jumping to the recap.
+      isShown: (data, value) => Boolean((data && data.evCharge) || (value && value.done)),
       Component: lazy(() => import('./SasEvChargeStep')),
     }],
     // Rule 43 — the « Commande client » cards on the planning day of their delivery time.

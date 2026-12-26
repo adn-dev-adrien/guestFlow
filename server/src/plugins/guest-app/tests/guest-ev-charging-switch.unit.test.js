@@ -119,15 +119,19 @@ test('edge — the price changed during a charge: the running charge keeps its p
   assert.equal(charges.current().priceCentsPerKwh, 50);
 });
 
-test('edge — a line the stay’s note refuses keeps the charge open: nothing is lost', () => {
+test('edge — a line the stay’s note refuses never leaves the charge stuck: it closes flagged « sale-refused » with its figures, nothing is lost', () => {
   const { evCharging, house, charges, tick } = build();
   evCharging.setPayer({ reservationId: 1 });
   tick(60, 4);
   house.refuseSale = 'STAY_SETTLED';
   const out = evCharging.setPayer({ reservationId: null });
-  assert.equal(out.ok, false);
-  assert.equal(out.code, 'STAY_SETTLED');
-  assert.equal(charges.current().reservationId, 1);
+  assert.equal(out.ok, true);
+  assert.equal(out.billed, false);
+  assert.equal(out.flag, 'sale-refused');
+  assert.deepEqual(out.notes, ['La note du séjour a refusé la ligne (4,0 kWh · 1,40 €) : ligne à saisir à la main']);
+  assert.equal(charges.current(), null);
+  const row = charges.byId(1);
+  assert.deepEqual([row.flag, row.energyDeciKwh, row.amountCents, row.lineId], ['sale-refused', 40, 140, null]);
 });
 
 test('rule 1 — no socket or no price, nothing is set up and the switch is refused', () => {
