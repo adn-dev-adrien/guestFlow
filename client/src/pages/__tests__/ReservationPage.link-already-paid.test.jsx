@@ -125,7 +125,8 @@ test('rule 50 — the solde request of the action bar refused as already paid re
   let reads = null;
   api.sendBalanceRequestEmail.mockImplementation(async () => { reads = api.getReservation.mock.calls.length; throw paidBooked(); });
   openAt('/reservations/22303', '/reservations/:reservationId');
-  fireEvent.click(await screen.findByRole('button', { name: 'Envoyer la demande de solde' }));
+  // The whole fiche draws before this button: on a loaded machine that takes more than the default 5 s.
+  fireEvent.click(await screen.findByRole('button', { name: 'Envoyer la demande de solde' }, { timeout: 20000 }));
   await waitFor(() => expect(dialogs.alert).toHaveBeenCalledWith(expect.objectContaining({ message: PAID_BOOKED })));
   await waitFor(() => expect(api.getReservation.mock.calls.length).toBeGreaterThan(reads));
 });

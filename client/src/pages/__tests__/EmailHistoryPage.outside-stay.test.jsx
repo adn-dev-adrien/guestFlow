@@ -161,6 +161,6 @@ test('rule 24 — the history filter keeps the templates of no stay (the full pi
   expect(api.getEmailTemplates).toHaveBeenCalledWith('picker');
   api.getEmailTemplates.mockClear();
   render(<EmailManualSendDialog open reservationId={5} onClose={() => {}} />);
-  await waitFor(() => expect(api.getEmailTemplates).toHaveBeenCalledWith('stay-picker'));
+  await waitFor(() => expect(api.getEmailTemplates).toHaveBeenCalledWith('stay-picker', expect.anything()));
   expect(api.getEmailTemplates).not.toHaveBeenCalledWith('picker');
 });

@@ -6,7 +6,7 @@
 import React from 'react';
 import dayjs from 'dayjs';
 import { Box, Typography, Chip } from '@mui/material';
-import { displayDate } from '../../utils/formatters';
+import { displayDateRange } from '../../utils/formatters';
 
 const DEFAULT_COLORS = ['#1976d2', '#2e7d32', '#f57c00', '#6a1b9a', '#00838f', '#d81b60', '#5d4037'];
 
@@ -135,7 +135,7 @@ function SeasonRanges({ season, ranges }) {
       )}
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, flexWrap: 'wrap' }}>
         <Typography variant="body2" sx={{ lineHeight: 1.25, whiteSpace: 'nowrap' }}>
-          {displayDate(range.startDate)} → {displayDate(range.endDate)}
+          {displayDateRange(range.startDate, range.endDate)}
         </Typography>
         {range.minNights != null && (
           <Chip size="small" label={`min ${range.minNights}`} color="warning" variant="outlined" sx={{ height: 20, '& .MuiChip-label': { px: 0.75, fontSize: '0.7rem' } }} />

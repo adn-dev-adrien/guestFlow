@@ -35,7 +35,7 @@ export const emailsApi = {
   updatePushPreferences: (prefs) => request('/push/preferences', { method: 'PUT', body: prefs }),
   sendPushTest: () => request('/push/test', { method: 'POST' }),
   // Email automation (specs/emails/email-automation.md)
-  getEmailTemplates:        (view) => request(`/email-templates${view ? `?view=${view}` : ''}`),
+  getEmailTemplates:        (view, reservationId) => request(`/email-templates${view ? `?view=${view}${reservationId ? `&reservationId=${reservationId}` : ''}` : ''}`),
   getEmailTemplatesTimeline: () => request('/email-templates?view=timeline'),
   describeTemplateWhen:     (body) => request('/email-templates/when', { method: 'POST', body, readOnly: true }),
   getEmailMentions: () => request('/email-mentions'),

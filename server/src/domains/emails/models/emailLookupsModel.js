@@ -111,6 +111,10 @@ function stayLanguages(database, reservationId) {
   return database.prepare('SELECT r.startDate, r.endDate, r.emailLanguage AS reservationLanguage, c.emailLanguage AS clientLanguage FROM read_reservations r LEFT JOIN read_clients c ON c.id = r.clientId WHERE r.id = ?').get(Number(reservationId));
 }
 
+function reservationState(database, reservationId) {
+  return database.prepare('SELECT COALESCE(kind, \'reservation\') AS kind, cancelledAt FROM read_reservations WHERE id = ?').get(Number(reservationId));
+}
+
 function optionLinenRow(db, id) {
   return db.prepare('SELECT id, title, countsAsBathroomLinen, towelLargePerPerson, towelMediumPerPerson, towelSmallPerPerson FROM read_options WHERE id = ?').get(id);
 }
@@ -132,7 +136,7 @@ function resourceNames(database) {
 }
 
 module.exports = {
-  storedKeptColumn, hasKeptFromGuestEntry, lastCancelEntry, stayLanguages, optionLinenRow, allOptions, allResources, optionTexts,
+  storedKeptColumn, hasKeptFromGuestEntry, lastCancelEntry, stayLanguages, reservationState, optionLinenRow, allOptions, allResources, optionTexts,
   resourceNames,
   paymentRequestTemplates, enabledTemplates, allTemplates, keyedTemplateNames, optionExists, propertyById, propertiesOrdered,
   propertyNamesOrdered, upcomingStayRows, hasEmailLanguageColumn, hasEnglishStayBetween, arrivalFacts, latestLodgingTermsVersion,
