@@ -37,6 +37,15 @@ function buildModel(database) {
       return Boolean(database.prepare(`SELECT 1 FROM read_reservations r WHERE r.id = ? AND ${MONEY_ENGAGED}`).get(Number(reservationId)));
     },
 
+    // Whether `soldAt` is no earlier than the first trace of Meetch pricing or subscribing in this instance's own tables (first job, or earliest cached premium).
+    // shortcut: a refreshed cache row moves its fetchedAt forward, so the first trace can be later than the real connection; no connection date is stored, add one if a missed alarm matters.
+    soldWhileLive(soldAt) {
+      return Boolean(database.prepare(`
+        SELECT 1 FROM (SELECT MIN(t) AS t FROM (SELECT datetime(createdAt) AS t FROM meetch_subscriptions UNION ALL SELECT datetime(fetchedAt) FROM meetch_price_cache))
+        WHERE t IS NOT NULL AND datetime(?) >= t
+      `).get(String(soldAt)));
+    },
+
     // Direct, live, not-started, insured reservations with the stay money engaged and no job yet. The platform
     // filter (isDirectChannel) is applied by the caller in JS.
     findEligibleWithoutJob(environment, today) {

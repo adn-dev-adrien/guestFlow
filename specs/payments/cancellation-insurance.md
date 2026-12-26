@@ -128,6 +128,7 @@ site the visitor must say **oui** or **non** before paying: the choice can no lo
    engaged** — no acompte, solde, complement or installment paid, a stored reservation — and a ready processor prices the line, it follows the
    stay: the insurer bills the real amount, so a stay edited between the sale and the first payment reprices the line (the engine input drops the
    insurance lock in `quotePostProcessors.rerun`). The first payment freezes it; a cold cache keeps the stored line; a devis keeps its lock.)_
+   _"No money engaged" is « any payment received » in two places that must agree: `isUnpaidReservation` (core, `catalogueStayReadsModel.js`, what the engine reads) and the plugins' `MONEY_ENGAGED` (Meetch and Neat scans, each in its own SQL over the read views); two definitions exist because core cannot import a plugin and a plugin may not import a core model, so each keeps its own copy, and a change to one is made in the other._
 9. **« Offert » unchanged.** A `percent_of_stay` line can be offered like any other: the line total
    is 0 and the real amount is kept for a lossless un-offering.
 10. **VAT unchanged**: the single global rate ([single-vat-rate.md](../accounting/single-vat-rate.md)) applies, as

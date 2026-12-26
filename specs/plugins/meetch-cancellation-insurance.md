@@ -188,7 +188,7 @@ is subscribed at Meetch without any manual step once the stay is paid.
     (`pricing/compute`) are asked on it; `billedAmount` is the guest's net line, so the fiche's margin and percentage are true. Neat reads the same amount.
 27. **Paid but started** *(2026-12-26, insurance-3)*: a direct stay whose insurance line was paid (money engaged) but that has no job once its arrival day is
     reached — the pass never subscribes a started stay (rule 14), a `failed` job is dropped — shows status `not_subscribed` with the warning
-    `paid_not_subscribed`, « Assurance payée, non souscrite. », so the operator refunds the line.
+    `paid_not_subscribed`, « Assurance payée, non souscrite. », so the operator refunds the line. Only a line sold while Meetch was live counts (its `soldAt`, else the stay's creation, no earlier than the first trace of Meetch in the plugin's own tables: first job or earliest cached premium): a stay insured under Neat or before Meetch was connected raises no alarm. Limit: no connection date is stored and a refreshed premium moves its cache date forward, so a stay sold between the real connection and that first trace is not flagged.
 28. **No insurance offered from the arrival day** *(2026-12-26, insurance-3)*: the public quote answers `cancellationInsurance: null` when the stay starts today
     or earlier, since no policy can be bought for it; a quote or a booking request of that day drops the line itself (core rule 31).
 29. **A refund of the insurance line leaves the policy active** *(2026-12-26, insurance-6, accepted)*: refunding the line has no link with « Annuler chez

@@ -29,12 +29,22 @@ function blockOf(db, id) {
 
 test('rule 27 — paid insurance, stay started, no job: « Assurance payée, non souscrite »', () => {
   const db = freshMeetchDb();
+  buildModel(db).storePremium('preprod', 'prod_1', 30000, 15, '2020-01-01T00:00:00Z'); // date-literal-ok: the first trace of Meetch pricing, before the stays.
   const started = insertReservation(db, { startDate: '2027-07-01', endDate: '2027-07-04' }); // date-literal-ok: fixed input of a pure function or injected clock, nothing compares it with today.
   const unpaid = insertReservation(db, { startDate: '2027-07-01', endDate: '2027-07-04', depositPaid: 0 }); // date-literal-ok: fixed input of a pure function or injected clock, nothing compares it with today.
   const offered = insertReservation(db, { startDate: '2027-07-01', endDate: '2027-07-04', insuranceOffered: 1 }); // date-literal-ok: fixed input of a pure function or injected clock, nothing compares it with today.
   assert.deepEqual([blockOf(db, started).status, blockOf(db, started).warning], ['not_subscribed', 'paid_not_subscribed']);
   assert.equal(blockOf(db, unpaid), null, 'nothing paid: nothing to say');
   assert.equal(blockOf(db, offered).warning, 'paid_not_subscribed');
+  db.close();
+});
+
+test('rule 27 — a stay insured before Meetch was live (Neat, or no processor) raises no alarm', () => {
+  const db = freshMeetchDb();
+  const started = insertReservation(db, { startDate: '2027-07-01', endDate: '2027-07-04' }); // date-literal-ok: fixed input of a pure function or injected clock, nothing compares it with today.
+  assert.equal(blockOf(db, started), null, 'Meetch never priced nor subscribed anything');
+  buildModel(db).storePremium('preprod', 'prod_1', 30000, 15, '2999-01-01T00:00:00Z'); // date-literal-ok: Meetch first seen long after the stay was sold.
+  assert.equal(blockOf(db, started), null, 'sold before the first trace of Meetch');
   db.close();
 });
 
