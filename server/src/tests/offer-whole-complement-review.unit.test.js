@@ -103,3 +103,13 @@ test('the live quote of an offered line keeps the insurance price a plugin set (
     registry.reset();
   }
 });
+
+test('rule 5: the age split of the sold party record decides which minors stay', () => {
+  const { restoredPartyOf } = require('../domains/reservations/utils/addedGuestsOffer');
+  const base = { touristTaxSoldAdults: 2, touristTaxSoldOccupants: 3, adults: 2, teens: 1, children: 1 };
+  const split = JSON.stringify({ total: 3.6, adults: 2, occupants: 3, brut: null, teens: 0, children: 1 });
+  const paid = restoredPartyOf({ ...base, touristTaxSoldParty: split });
+  assert.deepEqual([paid.adults, paid.teens, paid.children], [2, 0, 1]);
+  const guessed = restoredPartyOf({ ...base, touristTaxSoldParty: null });
+  assert.deepEqual([guessed.adults, guessed.teens, guessed.children], [2, 1, 0], 'no split recorded: the heuristic');
+});

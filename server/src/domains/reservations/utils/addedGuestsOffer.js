@@ -19,7 +19,17 @@ function soldPartyOf(row) {
   return { adults: Math.max(1, int(adults)), occupants: Math.max(1, int(occupants)) };
 }
 
-/** The sold party carries no age split beyond the adults: the minors it kept are the occupants less the adults, children leave first, then teens. */
+/** The age split the sold party's record carries (`touristTaxSoldParty` JSON), when it matches the occupants sold. */
+function soldSplitOf(row, sold) {
+  let record = row.touristTaxSoldParty;
+  try { if (typeof record === 'string') record = JSON.parse(record); } catch { record = null; }
+  if (!record || record.teens == null || record.children == null) return null;
+  const teens = int(record.teens);
+  const children = int(record.children);
+  return sold.adults + teens + children === sold.occupants ? { teens, children } : null;
+}
+
+/** The minors kept: the recorded age split when there is one, else the occupants less the adults, children leaving first, then teens. */
 function restoredPartyOf(row) {
   const sold = soldPartyOf(row);
   if (!sold) return null;
@@ -28,9 +38,10 @@ function restoredPartyOf(row) {
   const children = int(row.children);
   if (adults <= sold.adults && adults + teens + children <= sold.occupants) return null;
   const nextAdults = Math.min(adults, sold.adults);
+  const split = soldSplitOf(row, sold);
   const minorsKept = Math.max(0, sold.occupants - nextAdults);
-  const nextTeens = Math.min(teens, minorsKept);
-  const nextChildren = Math.min(children, minorsKept - nextTeens);
+  const nextTeens = split ? Math.min(teens, split.teens) : Math.min(teens, minorsKept);
+  const nextChildren = split ? Math.min(children, split.children) : Math.min(children, minorsKept - nextTeens);
   return {
     adults: nextAdults,
     teens: nextTeens,
