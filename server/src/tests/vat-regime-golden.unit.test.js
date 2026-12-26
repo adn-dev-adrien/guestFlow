@@ -27,6 +27,7 @@
 // On 2026-12-26 (loop dec3 integration): `quote/102` resource lines gain `unitMultiplier` (pricing-components.md rule 130, additive, the quote minus that key is the previous capture);
 // `fiche/102..105` carry the platform's tourist-tax part the report reads, 9 / 16.84 / 62.44 / 9 instead of 0 (platform-added-guests-tourist-tax.md rule 37, remitting platforms);
 // `link/102|103/complement` carry their VAT-component basket (payment-links-vat.md, 19d78352a) and `finance/summary/2027`, `finance/dashboard/2027|2028` count the stay paid by an installment plan (9df6333d2). Each moved key traced to its commit.
+// On 2026-12-26 (loop fix-insurance): the ten `quote/*` gain `cancellationInsuredAmount`, `cancellationInsuredLineTotal` (cancellation-insurance.md rule 30) and `degressiveSaving`; each quote minus those keys is the previous capture.
 // On 2026-11-12 for the 13 captures that carry a stay row: the row gains `cautionWaived: 0` (arrival-departure-sas.md rule 31, additive,
 // nothing else moved: checked key by key).
 // On 2026-11-13 for `pdf/201` and `pdf/202`: the devis gains its « Récapitulatif TVA » table (pricing-components.md rule 15,
