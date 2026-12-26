@@ -4,7 +4,7 @@
  * A recipe is a declarative JSON document describing a whole tariff model: an open list of ranked
  * seasons (prices, discount curve, minimum nights, changeover), how the year is carved into them,
  * and the recurring closures. Two sources, read in order:
- *   1. bundled  — `server/src/recipes/*.json`, shipped with GuestFlow;
+ *   1. bundled  — `server/src/plugins/tariff-recipes/recipes/*.json`, shipped with GuestFlow;
  *   2. local    — `<data dir>/recipes/*.json` on the host; a local recipe with an existing `id`
  *                 REPLACES the bundled one entirely (no field merging), so updating a recipe is a
  *                 file drop + restart, no release.
@@ -20,6 +20,7 @@
 const fs = require('fs');
 const path = require('path');
 const sdk = require('../sdk');
+const { resolveLocalDir, BUNDLED_DIR } = require('./localRecipes');
 const { roundMoneyStrict: round2 } = sdk.coreModule('money');
 
 const VALID_PRICING_MODES = ['fixed', 'progressive'];
@@ -454,7 +455,10 @@ function createRecipeStore({ bundledDir, localDir } = {}) {
       byId.set(entry.recipe.id, { ...entry, overridesBundled: false });
     }
     for (const entry of local.valid) {
-      const overridesBundled = byId.has(entry.recipe.id) && byId.get(entry.recipe.id).source === 'bundled';
+      const bundledTwin = byId.get(entry.recipe.id);
+      // A byte-identical local copy (the boot step of rule 70) overrides nothing: it is the same document.
+      const overridesBundled = bundledTwin?.source === 'bundled'
+        && JSON.stringify(bundledTwin.recipe) !== JSON.stringify(entry.recipe);
       byId.set(entry.recipe.id, { ...entry, overridesBundled });
     }
     cache = {
@@ -491,8 +495,8 @@ function createRecipeStore({ bundledDir, localDir } = {}) {
 // hosts it; overridable via env.
 function createDefaultStore(dbPath) {
   return createRecipeStore({
-    bundledDir: path.join(__dirname, 'recipes'),
-    localDir: process.env.GUESTFLOW_RECIPES_DIR || path.join(path.dirname(dbPath), 'recipes'),
+    bundledDir: BUNDLED_DIR,
+    localDir: resolveLocalDir(dbPath),
   });
 }
 
