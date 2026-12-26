@@ -6,8 +6,8 @@ const { buildController } = require('../domains/emails/controllers/emailTemplate
 const res = () => ({ body: null, json(p) { this.body = p; return this; } });
 const keys = ['site_quote', 'reservation_confirmation', 'cancellation_notice', 'deposit_request'];
 const rows = keys.map((stableKey, i) => ({ id: i + 1, stableKey, name: stableKey, subject: 'S', body: 'B', dayOffset: 0, sendMode: 'manual', enabled: 1 }));
-const pick = (state) => {
-  const ctl = buildController({ list: () => rows.map((r) => ({ ...r })), findById: () => null }, { read: () => ({}), upsert: () => {} },
+const pick = (state, off = []) => {
+  const ctl = buildController({ list: () => rows.map((r) => ({ ...r, enabled: off.includes(r.stableKey) ? 0 : 1 })), findById: () => null }, { read: () => ({}), upsert: () => {} },
     { isLive: () => true, editorTokens: () => ({ variables: [], conditions: [] }), reservationState: () => state });
   const r = res();
   ctl.list({ query: { view: 'stay-picker', reservationId: '7' } }, r);
@@ -27,4 +27,9 @@ test('rule 23 — without a reservation nothing is marked', () => {
   const r = res();
   ctl.list({ query: { view: 'stay-picker' } }, r);
   assert.equal(r.body.some((t) => t.isDefault), false);
+});
+test('rule 23 — the wanted e-mail switched off: another one is named, never the devis', () => {
+  const [named] = pick({ kind: 'reservation', cancelledAt: null }, ['reservation_confirmation']);
+  assert.ok(named && named !== 'site_quote' && named !== 'reservation_confirmation', named);
+  assert.deepEqual(pick({ kind: 'reservation', cancelledAt: null }, ['reservation_confirmation', 'cancellation_notice', 'deposit_request']), []);
 });
