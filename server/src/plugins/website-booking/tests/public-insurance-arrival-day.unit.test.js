@@ -39,7 +39,7 @@ function seed() {
   const db = testDb();
   settings(db, { vatRate: 10 });
   property(db, { id: 1, name: 'Aventura Lodge' });
-  insertRow(db, 'pricing_rules', { id: 1, propertyId: 1, label: 'Tarif', pricePerNight: 100, dateRanges: '[{"startDate":"2026-01-01","endDate":"2026-12-31"}]' });
+  insertRow(db, 'pricing_rules', { id: 1, propertyId: 1, label: 'Tarif', pricePerNight: 100, dateRanges: '[{"startDate":"2026-01-01","endDate":"2026-12-31"}]' }); // date-literal-ok: tariff window of a fixture.
   option(db, { id: 42, title: 'Assurance annulation', priceType: 'percent_of_stay', price: 4, isCancellationInsurance: 1 });
   insertRow(db, 'property_options', { propertyId: 1, optionId: 42 });
   return db;
