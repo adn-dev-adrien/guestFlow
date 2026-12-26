@@ -16,6 +16,13 @@ function create(db) {
     ).all(Number(reservationId), Number(reservationId)),
     tenders: (reservationId) => db.prepare(`SELECT s.id AS settlementId, s.targetKind, s.targetKey, t.method, t.amountCents, t.internal
       FROM payment_settlements s JOIN payment_tenders t ON t.settlementId = s.id WHERE s.reservationId = ? ORDER BY s.id, t.position`).all(Number(reservationId)),
+    // Specs/payments/cancellation-insurance.md rule 36 — the processor-priced insurance lines of the stay (their stored split) and the options the stay sold, in cents: what an invoice cuts the options of a payment by.
+    insuranceLines: (reservationId) => db.prepare(`SELECT totalPrice, insurancePremiumCents, insuranceMarginVatRate FROM read_reservation_options
+      WHERE reservationId = ? AND offered = 0 AND insurancePremiumCents IS NOT NULL AND totalPrice > 0`).all(Number(reservationId)),
+    optionsTotalCents: (reservationId) => Math.round(Number(db.prepare(`SELECT
+      COALESCE((SELECT SUM(totalPrice) FROM read_reservation_options WHERE reservationId = ? AND offered = 0), 0)
+      + COALESCE((SELECT SUM(amount) FROM read_reservation_custom_options WHERE reservationId = ? AND offered = 0), 0) AS total`)
+      .get(Number(reservationId), Number(reservationId)).total) * 100),
   };
 }
 

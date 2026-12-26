@@ -22,7 +22,7 @@ const isDirectChannel = (platform) => sdk.coreModule('platformNameFormat').isDir
 
 const EMPTY_CFG = {
   environment: 'preprod', apiKey: '', productionApiBase: '', productId: '', productLabel: '',
-  ratePercent: null, rateCheckedAt: '', marginPoints: null, documentsUrl: '',
+  ratePercent: null, rateCheckedAt: '', marginPoints: null, marginVatRate: 20, documentsUrl: '',
 };
 
 const REFERENCE_AMOUNT = 1000;
@@ -62,6 +62,7 @@ function createMeetchController({
       meetchRatePercent: cfg.ratePercent,
       meetchRateCheckedAt: cfg.rateCheckedAt || null,
       marginPoints: cfg.marginPoints,
+      marginVatRate: cfg.marginVatRate,
       totalPercent: totalPercent(cfg.ratePercent, cfg.marginPoints),
       example: workedExample(cfg.ratePercent, cfg.marginPoints),
       documentsUrl: cfg.documentsUrl,
@@ -141,6 +142,12 @@ function createMeetchController({
           if (!validMargin(n) || round2(n) !== n) return invalid(res, 'marginPoints', 'Marge invalide (0 à 20 points, 2 décimales).');
           payload.marginPoints = n;
         }
+      }
+      if (body.marginVatRate !== undefined) {
+        const raw = body.marginVatRate;
+        const n = typeof raw === 'number' ? raw : (typeof raw === 'string' && raw.trim() !== '' ? Number(raw.trim().replace(',', '.')) : NaN);
+        if (!Number.isFinite(n) || n < 0 || n >= 100 || round2(n) !== n) return invalid(res, 'marginVatRate', 'Taux de TVA invalide (0 à 99,99 %).');
+        payload.marginVatRate = n;
       }
       const envName = payload.environment || cfg.environment;
       const base = payload.productionApiBase !== undefined ? payload.productionApiBase : cfg.productionApiBase;

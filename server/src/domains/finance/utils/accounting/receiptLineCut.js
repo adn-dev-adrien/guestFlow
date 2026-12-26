@@ -17,6 +17,10 @@
  */
 const { vatOf, splitTtc } = require('../../../pricing/utils/pricing/vat');
 const { allocateCents, toCents, fromCents } = require('../../../../shared/money');
+const { partsOf, marginClassOf, withInsuranceRates, PREMIUM_CLASS } = require('../../../pricing/utils/insuranceSplit');
+
+// Cancellation-insurance rule 36 — the premium is no revenue of ours: its own bucket, which the plan books on a third-party account.
+const PREMIUM_BUCKET = 'insurancePremium';
 
 const FAMILIES = Object.freeze(['accommodation', 'options', 'resources']);
 const FAMILY_OF_KIND = Object.freeze({
@@ -30,14 +34,19 @@ function classesOf(family, saleLines) {
   for (const line of saleLines || []) {
     if (FAMILY_OF_KIND[line.kind] !== family || !line.vatClass) continue;
     const weight = Math.max(0, Number(line.totalCents || 0));
-    if (weight > 0) weights.set(line.vatClass, (weights.get(line.vatClass) || 0) + weight);
+    const parts = partsOf(line, weight);
+    if (parts) {
+      // A line that carries a split weighs its two parts, each in its own class.
+      if (parts.premiumCents > 0) weights.set(PREMIUM_CLASS, (weights.get(PREMIUM_CLASS) || 0) + parts.premiumCents);
+      if (parts.marginCents > 0) weights.set(marginClassOf(parts.marginVatRate), (weights.get(marginClassOf(parts.marginVatRate)) || 0) + parts.marginCents);
+    } else if (weight > 0) weights.set(line.vatClass, (weights.get(line.vatClass) || 0) + weight);
   }
   return weights.size ? [...weights.entries()] : [[family, 1]];
 }
 
 function bucketsFrom(tagged, regime) {
   if (!tagged.length) return [];
-  const { amounts } = vatOf(tagged, { regime, settings: null });
+  const { amounts } = vatOf(tagged, { regime, settings: withInsuranceRates(null) });
   const byBucket = new Map();
   for (const amount of amounts) {
     const key = `${amount.bucket}|${amount.rate}`;
@@ -74,7 +83,7 @@ function cutReceipt(entry, { regime = null, saleLines = [] } = {}) {
     classes.forEach(([vatClass], position) => {
       if (classCents[position] > 0) {
         tagged.push({
-          amountCents: classCents[position], vatClass, customerContext: 'hosted', bucket: family.name, source: { kind: 'receipt' }, docKey: entry.kind,
+          amountCents: classCents[position], vatClass, customerContext: 'hosted', bucket: vatClass === PREMIUM_CLASS ? PREMIUM_BUCKET : family.name, source: { kind: 'receipt' }, docKey: entry.kind,
         });
       }
     });

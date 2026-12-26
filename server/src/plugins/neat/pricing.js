@@ -151,7 +151,12 @@ function createInsuranceProcessor({ settings, cacheModel, buildClient, now, logg
     if (!clients.has(key)) clients.set(key, buildClient(cfg));
     return clients.get(key);
   };
-  const answer = (pricing) => (pricing ? { cancellationInsurancePrice: pricing.unitPrice } : null);
+  // Specs/payments/cancellation-insurance.md rule 36 — the price and its split: Neat's own premium, and the VAT rate of our margin (the plugin's setting).
+  const answer = (pricing) => (pricing ? {
+    cancellationInsurancePrice: pricing.unitPrice,
+    cancellationInsurancePremium: Math.min(Math.round(Number(pricing.premium) * 100) / 100, pricing.unitPrice),
+    cancellationInsuranceMarginVatRate: marginVatRateOf(settings),
+  } : null);
   return {
     id: 'neat',
     isReady: () => isNeatPricingActive(settings),
@@ -160,6 +165,11 @@ function createInsuranceProcessor({ settings, cacheModel, buildClient, now, logg
       settingsModel: settings, cacheModel: cacheModel(), buildClient: sharedClient, now, logger,
     }, snapshot)),
   };
+}
+
+function marginVatRateOf(settingsModel) {
+  const cfg = readNeatConfig(settingsModel);
+  return cfg && Number.isFinite(Number(cfg.marginVatRate)) ? Number(cfg.marginVatRate) : 20;
 }
 
 // Whether Neat-derived guest pricing is fully configured (drives the public visibility of a

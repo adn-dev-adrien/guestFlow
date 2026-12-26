@@ -27,7 +27,11 @@ const { TABLE } = receiptLineSplitsModel;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 const soldBy = (day) => (line) => !line.soldAt || localIsoDate(new Date(line.soldAt)) <= day;
-const frozenLine = (line) => ({ ref: line.ref || null, kind: line.kind, vatClass: line.vatClass || null, totalCents: Math.round(Number(line.totalCents || 0)) });
+const frozenLine = (line) => ({
+  ref: line.ref || null, kind: line.kind, vatClass: line.vatClass || null, totalCents: Math.round(Number(line.totalCents || 0)),
+  // Cancellation-insurance rule 36 — the split of a processor-priced line freezes with it (a line without one writes the same bytes as before).
+  ...(line.insurancePremiumCents != null ? { insurancePremiumCents: Math.round(Number(line.insurancePremiumCents)), insuranceMarginVatRate: Number(line.insuranceMarginVatRate) || 0 } : {}),
+});
 
 // null when the stay cannot be read as a sale: nothing is frozen then, the day keeps the fallback cut.
 const defaultLinesOf = (id) => {

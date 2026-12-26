@@ -22,6 +22,9 @@ import {
 import TaskAltIcon from '@mui/icons-material/TaskAlt';
 import { api, ErrorAlert, MaskedTextField, StatusBadge } from '../sdk';
 
+// Rule 36 of specs/payments/cancellation-insurance.md — the VAT rate of the resale margin; the premium sent to Meetch is exempt, so only the margin carries it.
+const MARGIN_VAT_RATES = ['20', '10', '5.5', '0'];
+const vatRateText = (value) => (value === null || value === undefined ? '20' : String(value));
 const marginText = (value) => (value === null || value === undefined ? '' : String(value));
 const formatPercent = (n) => `${String(Math.round(n * 100) / 100).replace('.', ',')} %`;
 const formatEuro = (n) => `${n.toFixed(2).replace('.', ',')} €`;
@@ -40,6 +43,7 @@ function SettingsMeetchSection({ onDirtyChange }, ref) {
   const [keyDraft, setKeyDraft] = useState(undefined);
   const [baseDraft, setBaseDraft] = useState('');
   const [marginDraft, setMarginDraft] = useState('');
+  const [vatRateDraft, setVatRateDraft] = useState('20');
   const [documentsDraft, setDocumentsDraft] = useState('');
   const [productDraft, setProductDraft] = useState('');
   const [products, setProducts] = useState(null);
@@ -54,6 +58,7 @@ function SettingsMeetchSection({ onDirtyChange }, ref) {
     setKeyDraft(undefined);
     setBaseDraft(data.productionApiBase || '');
     setMarginDraft(marginText(data.marginPoints));
+    setVatRateDraft(vatRateText(data.marginVatRate));
     setDocumentsDraft(data.documentsUrl || '');
     setProductDraft(data.productId || '');
     setFieldErrors({});
@@ -71,6 +76,7 @@ function SettingsMeetchSection({ onDirtyChange }, ref) {
     || keyDraft !== undefined
     || baseDraft !== (settings.productionApiBase || '')
     || marginDraft !== marginText(settings.marginPoints)
+    || vatRateDraft !== vatRateText(settings.marginVatRate)
     || documentsDraft !== (settings.documentsUrl || '')
   );
   const productDirty = Boolean(settings) && productDraft !== (settings.productId || '');
@@ -106,6 +112,7 @@ function SettingsMeetchSection({ onDirtyChange }, ref) {
         productionApiBase: baseDraft,
         documentsUrl: documentsDraft,
         marginPoints: marginDraft === '' ? null : marginDraft,
+        marginVatRate: vatRateDraft,
       };
       if (keyDraft !== undefined) payload.apiKey = keyDraft;
       try {
@@ -222,6 +229,16 @@ function SettingsMeetchSection({ onDirtyChange }, ref) {
                 slotProps={{ input: { endAdornment: <InputAdornment position="end">pts</InputAdornment> }, htmlInput: { inputMode: 'decimal' } }}
                 helperText={fieldErrors.marginPoints || 'Points ajoutés au taux Meetch, de 0 à 20. Vide : tarif manuel des Options.'}
               />
+              <TextField
+                select fullWidth size="small" label="TVA de la marge" value={vatRateDraft}
+                onChange={(e) => setVatRateDraft(e.target.value)}
+                error={Boolean(fieldErrors.marginVatRate)}
+                helperText={fieldErrors.marginVatRate || 'La prime reversée à Meetch est exonérée de TVA : seule la marge en porte.'}
+              >
+                {[...new Set([...MARGIN_VAT_RATES, vatRateDraft])].map((rate) => (
+                  <MenuItem key={rate} value={rate} sx={{ minHeight: 44 }}>{`${rate.replace('.', ',')} %`}</MenuItem>
+                ))}
+              </TextField>
               <Box aria-live="polite" sx={{ p: 1.5, borderRadius: 1, bgcolor: 'action.hover' }}>
                 {total === null || total === undefined ? (
                   <Typography variant="body2">

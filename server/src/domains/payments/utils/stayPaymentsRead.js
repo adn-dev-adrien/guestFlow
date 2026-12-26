@@ -9,6 +9,7 @@
  *     ledgerKey   `deposit` | `balance` | `installment-<n>` | `complement` | `endOfStayComplement` | `note-<id>` — the key of the row in the ledger and of a bank reconciliation line; `ledgerKeys` lists every key a merged payment covers
  *     method      `link` | `transfer` | `card` | `cash` | `cheque` | `other`
  *     split       { taxCents, accommodationCents, optionsCents, resourcesCents }, adding up to `amountCents`
+ *     insurance   { premiumCents, marginCents, marginVatRate } — only when the stay holds a processor-priced insurance line (rule 36 of specs/payments/cancellation-insurance.md): the part of `split.optionsCents` it makes
  *     keepApart   ledger keys that already have an invoice: an acompte listed there is never merged with the solde
  *     includeInternal  also returns, after the others and flagged `internalOnly`, the payments kept out of the books (no number, no kind)
  *     kind        `deposit` (more is due), `final` (settles the stay after earlier payments) or `full` (the only payment, settles the stay)
@@ -64,6 +65,24 @@ function withoutInternal(payment, internalCents) {
 }
 
 const internalOf = (tenders) => tenders.filter((t) => flag(t.internal)).reduce((sum, t) => sum + Number(t.amountCents), 0);
+
+/**
+ * Rule 36 of specs/payments/cancellation-insurance.md — the part of a payment's options that is a processor-priced insurance line, in its two parts (the premium,
+ * exempt, and the margin at its rate): the options of the payment weighed by the insurance share of the stay's options, as the receipts of the books are.
+ * `null` when the stay holds no split line.
+ */
+function insuranceOf(read, reservationId, optionsCents) {
+  if (!(optionsCents > 0)) return null;
+  const lines = read.insuranceLines(reservationId);
+  if (!lines.length) return null;
+  const insuredCents = lines.reduce((sum, line) => sum + toCents(line.totalPrice), 0);
+  const optionsTotal = read.optionsTotalCents(reservationId);
+  if (!(insuredCents > 0) || !(optionsTotal > 0)) return null;
+  const shareCents = Math.min(optionsCents, Math.round((optionsCents * insuredCents) / optionsTotal));
+  const premiumTotal = lines.reduce((sum, line) => sum + Math.min(toCents(line.totalPrice), Number(line.insurancePremiumCents)), 0);
+  const premiumCents = Math.min(shareCents, Math.round((shareCents * premiumTotal) / insuredCents));
+  return { premiumCents, marginCents: shareCents - premiumCents, marginVatRate: Number(lines[0].insuranceMarginVatRate) || 0 };
+}
 
 function paidPaymentsOf(reservationId, db = require('../../../database'), { keepApart = [], includeInternal = false } = {}) {
   const read = stayPaymentsReadModel.create(db);
@@ -177,8 +196,10 @@ function paidPaymentsOf(reservationId, db = require('../../../database'), { keep
   const settled = obligations.every((key) => covered.has(key));
   const shown = paid.filter((p) => !p.internalOnly).map((p, i, list) => {
     const { internalOnly, ...rest } = p;
+    const insurance = insuranceOf(read, reservationId, rest.split.optionsCents);
     return {
       ...rest,
+      ...(insurance ? { insurance } : {}),
       number: i + 1,
       kind: settled && i === list.length - 1 ? (list.length === 1 ? 'full' : 'final') : 'deposit',
     };

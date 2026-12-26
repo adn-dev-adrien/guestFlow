@@ -63,7 +63,7 @@ const views = [
       acompteContribTtc, soldeContribTtc, cardOccurrences, cardPersons, sasArrivalOrigin, sasSessionUnits, cardNights,
       propertyId, stayWide, countFollowsParty, lineId, source, collectAt, collectAtDefault, soldAt, settlementRef,
       discountCents, stayDiscountShareCents, allowanceUsed, orderRef, vatRate, vatClass, fulfilmentRef, articleRef,
-      family, label, components, addedOnReopen
+      family, label, components, addedOnReopen, insurancePremiumCents, insuranceMarginVatRate
       FROM reservation_options`,
   },
   {

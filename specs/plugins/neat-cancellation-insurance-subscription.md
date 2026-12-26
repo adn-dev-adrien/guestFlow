@@ -146,6 +146,7 @@ through.
       quote), asynchronously, and is handed to the pricing engine as a pre-resolved unit-price
       override — the engine itself stays pure and synchronous, and remains the single source of
       truth for the line (`quantity` still clamped to 1, price lock, « offert », VAT unchanged).
+    - **The premium and the margin's VAT** *(2026-12-26, insurance-8; specs/payments/cancellation-insurance.md rule 36)*: the processor's answer also carries Neat's own premium (`cancellationInsurancePremium`) and the plugin setting `neatMarginVatRate` (« TVA de la marge », 20 % by default, `PUT /api/neat/settings` `marginVatRate`, 400 `SETTINGS_INVALID` outside 0-99,99): the premium is exempt, the margin carries the rate. Tests: `server/src/plugins/neat/tests/neat-margin-vat-rate.unit.test.js`.
     - **Premiums are cached** (`neat_price_cache`, keyed by environment + contract + a hash of the
       priced fields, 24 h freshness) so the funnel stays fast and quoting does not hammer Neat.
     - **Fallback ladder** when no live answer: fresh cache → stale cache → the static tariff from

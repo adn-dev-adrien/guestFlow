@@ -2863,6 +2863,8 @@ detail in the fiche and in both SAS — without ever re-pricing the nights.
     helper `getQuantityMultiplier` and its persons × nights product are gone; while the quote is pending or has not priced the line yet, the field of a per-person / per-night / per-person-per-night resource is locked (a figure typed against a stale multiplier would store a wrong quantity); until the first quote lands, that locked field shows the stored base quantity. Tests:
     `resource-unit-multiplier.unit.test.js`, `ExtrasSection.unit-multiplier.test.jsx` (also the guard « no persons × nights in `client/src` »).
 
+131. **A processor-priced insurance line is cut in two for the VAT** _(loop dec3, insurance-8, 2026-12-26; specs/payments/cancellation-insurance.md rule 36)_. The VAT step takes the premium (class `insurancePremium`, 0 %) and the margin (class `insuranceMargin@<rate>`, the rate stored with the line) out of the options group and cuts them apart with the same `vatOf`; `optionsNetPrice` / `optionsVatAmount` stay the whole options family, `quote.insuranceVat` gives the parts, `vatRecap.vatByRateOf` prints them at their rates, the sale detail cuts each such line in two VAT parts. The split is stored on `reservation_options` (`insurancePremiumCents`, `insuranceMarginVatRate`) and frozen with the line. Tests: `server/src/tests/insurance-vat-split.unit.test.js`.
+
 ## 4. Architecture
 
 > **Fat backend, thin frontend.** Every amount, status, discount share and grouping in this spec is computed

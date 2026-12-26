@@ -127,7 +127,7 @@ function buildCancellationInsurance(input, engineQuote, insurancePrice, { lang =
   const amount = line
     ? Number(line.totalPrice || 0)
     : (insurancePrice !== null
-      ? Number(insurancePrice)
+      ? Number(insurancePrice.price)
       : (String(option.priceType) === 'percent_of_stay'
         ? computePercentOfStayAmount(option.price, engineQuote.cancellationInsuranceBase)
         : fixedInsuranceAmount(option, engineQuote)));
@@ -211,7 +211,7 @@ async function quote(req, res) {
   // price and the engine stays the single pricing authority.
   const insurancePrice = await quotePostProcessors.livePrice({ engineInput: { db, ...stayInput }, quote: discounted || engineQuote });
   if (insurancePrice !== null) {
-    stayInput = { ...stayInput, cancellationInsurancePriceOverride: insurancePrice };
+    stayInput = { ...stayInput, cancellationInsurancePriceOverride: insurancePrice.price, cancellationInsuranceSplit: insurancePrice.split };
     engineQuote = buildEngineQuote(stayInput);
   } else if (discounted) {
     engineQuote = discounted;

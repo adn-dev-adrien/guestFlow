@@ -183,6 +183,10 @@ the bank credit that carries the money, and the guest receives it.
     the owner decides (F-2026-024). Tests: `server/src/tests/stay-payments-read.internal-cash-flag.unit.test.js`,
     `server/src/plugins/stay-invoices/tests/stay-invoices.internal-flag-keeps-invoice.unit.test.js`.
 
+20. **A processor-priced insurance line is invoiced in two lines** _(loop dec3, insurance-8, 2026-12-26; specs/payments/cancellation-insurance.md rule 36)_. `paidPaymentsOf` adds
+    `insurance: { premiumCents, marginCents, marginVatRate }` to a payment of a stay that holds a split line — the part of the payment's options that is the insurance (the options of the payment weighed by the stay's
+    insurance share). The invoice then carries « Options » (the rest), « Assurance annulation · prime » at 0 % and « Assurance annulation · frais de gestion » at the margin's rate (0 % under a franchise); the payment's total does not move. Test: `server/src/plugins/stay-invoices/tests/stay-invoices.insurance-split.unit.test.js`.
+
 ## 4. Architecture
 
 ### 4.1 Server side (`server/src/`)

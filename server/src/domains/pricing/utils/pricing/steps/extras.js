@@ -17,6 +17,7 @@ const { extraLineKey, isPricedCustomLine } = require('../storedLines');
 const { keyLines, lineRef, parseLineRef } = require('../lineKeys');
 const { lockedUnitPriceOr } = articles;
 const { resolveBathrobeCount } = require('../bathrobeCount');
+const { splitForLine } = require('../../insuranceSplit');
 
 // The ledger scope of the lines sold for the whole stay of a composed stay (composed-stay-shared-options rule 6): `stay:<optionId>`.
 const STAY_SCOPE = 'stay';
@@ -64,7 +65,7 @@ const step = {
   requires: [
     'adults', 'teens', 'equipmentSessions', 'clock',
     'autoOptionsInComplement', 'billableBabyBeds', 'cancellationInsuranceBase',
-    'cancellationInsurancePriceOverride', 'cancellationInsuranceExempt', 'channel', 'checkInTime', 'checkOutTime', 'composedStay', 'customOptions',
+    'cancellationInsurancePriceOverride', 'cancellationInsuranceSplit', 'cancellationInsuranceExempt', 'channel', 'checkInTime', 'checkOutTime', 'composedStay', 'customOptions',
     'defaultOfferedOptionIds', 'endDate', 'families', 'isDirectBooking', 'lockedOptionLines', 'lockedOptionUnits',
     'lockedResourceLines', 'lockedResourceUnits', 'lockedTariff', 'nightlyBreakdown', 'nights', 'offeredOptionIds',
     'optionsById', 'persons', 'planningCardAsQuantity', 'resourcesById', 'rules', 'selectedOptions',
@@ -79,7 +80,7 @@ const step = {
     const {
       adults, teens, equipmentSessions, clock,
       autoOptionsInComplement, billableBabyBeds, cancellationInsuranceBase,
-      cancellationInsurancePriceOverride, cancellationInsuranceExempt, channel, checkInTime, checkOutTime, composedStay, customOptions,
+      cancellationInsurancePriceOverride, cancellationInsuranceSplit, cancellationInsuranceExempt, channel, checkInTime, checkOutTime, composedStay, customOptions,
       defaultOfferedOptionIds, endDate, families, isDirectBooking, lockedOptionLines, lockedOptionUnits,
       lockedResourceLines, lockedResourceUnits, lockedTariff, nightlyBreakdown, nights, offeredOptionIds,
       optionsById, persons, planningCardAsQuantity, resourcesById, rules, selectedOptions,
@@ -442,7 +443,16 @@ const step = {
           titleEn: option.titleEn || null,
           ...priced.figures,
           ...priced.offeredFigures,
-          ...(cancellationInsuranceExempt && Number(option.isCancellationInsurance || 0) === 1 ? { processorPriced: true } : {}),
+          ...(cancellationInsuranceExempt && Number(option.isCancellationInsurance || 0) === 1 ? {
+            processorPriced: true,
+            // Rule 36 — the split the VAT and the books read: the stored line's own, else the processor's, shared over the property lines.
+            ...splitForLine({
+              totalCents: toCents(priced.offeredFigures.totalPrice),
+              priceCents: toCents(stayLine ? cancellationInsurancePriceOverride : processorAmountOf(lineProperty)),
+              locked,
+              split: cancellationInsuranceSplit,
+            }),
+          } : {}),
           ...(bathrobe ? {
             countFollowsParty: bathrobe.countFollowsParty,
             stayCount: bathrobe.stayCount,
