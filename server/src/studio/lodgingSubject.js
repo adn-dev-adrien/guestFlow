@@ -68,7 +68,7 @@ function createLodgingSubject({ db }) {
             type: 'readOnly',
             label: 'Contacts',
             lines: 'contacts',
-            help: 'Les mêmes pour tous les logements et le bain.',
+            help: 'Les mêmes pour tous les logements et les séances.',
             link: { label: 'Modifier dans Paramètres', to: '/settings/etablissement' },
           }],
         },

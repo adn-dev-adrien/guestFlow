@@ -31,8 +31,8 @@ function sampleFacts(stableKey, lang = 'fr', { today = todayIso() } = {}) {
   const money = (amount) => emailAmount(amount, lang);
   const isoSaturday = `${saturday.getUTCFullYear()}-${String(saturday.getUTCMonth() + 1).padStart(2, '0')}-${String(saturday.getUTCDate()).padStart(2, '0')}`;
   const session = {
-    resourceName: en ? 'Nordic bath' : 'Bain nordique',
-    resourceNameLower: en ? 'nordic bath' : 'bain nordique',
+    resourceName: 'Sauna',
+    resourceNameLower: 'sauna',
     clientFirstName: 'Camille',
     sessionDayLabel: facts.dayLabel(isoSaturday, lang),
     sessionDateLong: facts.dateLong(isoSaturday, lang),
@@ -64,7 +64,7 @@ function sampleFacts(stableKey, lang = 'fr', { today = todayIso() } = {}) {
     providedTowelsOnly: false,
     providedNone: false,
   };
-  const voucherTitle = en ? 'Nordic bath for two' : 'Bain nordique pour deux';
+  const voucherTitle = en ? 'Session for two' : 'Séance pour deux';
   const code = 'ABCD-EFGH-JKLM-3NPC';
   switch (stableKey) {
     case 'session_booking_confirmation':
@@ -111,7 +111,7 @@ function sampleFacts(stableKey, lang = 'fr', { today = todayIso() } = {}) {
       return { vars: session, flags: sessionFlags };
     case 'voucher_payment_link':
       return {
-        vars: { voucherLabel: voucherTitle, paymentLink: 'https://paiement.exemple.fr/lien', termsLink: 'https://exemple.fr/conditions-generales' },
+        vars: { voucherLabel: voucherTitle, paymentLink: 'https://paiement.exemple.fr/lien', termsLink: 'https://exemple.fr/conditions-generales', linkValidity: en ? 'one hour' : 'une heure' },
         flags: { hasTermsLink: true },
       };
     case 'visit_payment_request':
@@ -125,7 +125,7 @@ function sampleFacts(stableKey, lang = 'fr', { today = todayIso() } = {}) {
     case 'stay_invoice':
       return {
         vars: {
-          clientFirstName: 'Marie', invoiceNumber: 'F-2026-0231', saleLabel: en ? 'Nordic bath session on 12/12' : 'Séance de bain nordique du 12/12', invoiceAmount: money(64),
+          clientFirstName: 'Marie', invoiceNumber: 'F-2026-0231', saleLabel: en ? 'Session on 12/12' : 'Séance du 12/12', invoiceAmount: money(64),
         },
         flags: {},
       };

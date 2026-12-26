@@ -566,7 +566,7 @@ export function useFicheSave(ctx) {
       // specs/guest-app/guest-bath-session-move.md rule 8 — a bath that heats or is lit is not moved without a word: confirmed, the same save goes again.
       if (err?.code === 'SESSION_MOVE_LOCKED' && !heatingMoveConfirmedRef.current) {
         const proceed = await confirm({
-          title: 'Le bain est déjà en chauffe',
+          title: 'La séance est déjà en chauffe',
           message: 'Le déplacer quand même ?',
           confirmLabel: 'Déplacer quand même',
           cancelLabel: 'Annuler',

@@ -37,6 +37,6 @@ test('rule 3: while the app is off for the resource the sentence and its link ar
 
 test('rule 3: the variable and its condition are declared for the two templates', () => {
   const tokens = VARIABLES.filter((t) => t.name === 'sessionAppUrl');
-  assert.deepEqual([tokens.length, tokens[0].label, tokens[0].templates], [1, 'Lien Mon bain', KEYS]);
+  assert.deepEqual([tokens.length, tokens[0].label, tokens[0].templates], [1, 'Lien de l’application de la séance', KEYS]);
   assert.deepEqual(FLAGS.find((f) => f.name === 'hasSessionApp').templates, KEYS);
 });

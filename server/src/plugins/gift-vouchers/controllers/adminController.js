@@ -9,7 +9,7 @@ const crypto = require('crypto');
 const code = require('../code');
 const rules = require('../voucherRules');
 const { presentMovement, actorNameOf } = require('../movementView');
-const { statusOf, LINK_MINUTES } = require('../offerService');
+const { statusOf, LINK_MINUTES, REQUEST_LINK_MINUTES } = require('../offerService');
 const { paymentLinkFacts } = require('../mailTemplate');
 const { DOCUMENT_REFUSALS } = require('../documentRefusals');
 const { contentLines } = require('../contentsText');
@@ -37,7 +37,7 @@ const REFUSALS = Object.freeze({
   VOUCHER_NOT_FOUND: [404, 'Bon introuvable.'],
   VOUCHER_CANCELLED: [409, 'Ce bon est annulé.'],
   VOUCHER_ALREADY_PAID: [409, 'Ce bon est déjà payé.'],
-  PAYMENT_LINK_OPEN: [409, 'Le lien de paiement envoyé est encore valable : la demande pourra être écartée une heure après l’envoi.'],
+  PAYMENT_LINK_OPEN: [409, 'Le lien de paiement envoyé est encore valable : la demande pourra être écartée 48 h après l’envoi.'],
   VOUCHER_ALREADY_REDEEMED: [409, 'Ce bon a déjà servi : il ne peut plus être annulé.'],
   HOLD_NOT_FOUND: [404, 'Réservation introuvable.'],
   HOLD_NOT_OPEN: [409, 'Cette réservation est déjà libérée.'],
@@ -281,12 +281,15 @@ function buildAdminController({
     return found.ok ? termsUrlOfActivity(found.activity) : '';
   }
 
+  const linkMinutesOf = (order) => (order && order.paymentRequestedAt ? REQUEST_LINK_MINUTES : LINK_MINUTES);
   const partiesLabelOf = (value) => value.senderName || `${value.recipientFirstName} ${value.recipientLastName}`.trim();
 
   async function sendLink({
-    orderId, email, language, url, label, termsUrl, clientLabel = '',
+    orderId, email, language, url, label, termsUrl, clientLabel = '', validityMinutes = LINK_MINUTES,
   }) {
-    const facts = paymentLinkFacts({ url, label, termsUrl });
+    const facts = paymentLinkFacts({
+      url, label, termsUrl, language: language === 'en' ? 'en' : 'fr', validityMinutes,
+    });
     let done;
     try {
       // The operator's click: an English client with no English side is refused, never mailed in French (specs/emails/outside-stay-email-log.md rule 19).
@@ -581,13 +584,14 @@ function buildAdminController({
   async function resendPaymentLink({ mailKey, to }) {
     const orderId = Number(String(mailKey || '').replace('gift-voucher-link:', ''));
     if (!Number.isInteger(orderId) || orderId < 1) throw ownerRefusal('La commande n’existe plus.');
-    const started = await offerService.startPayment(orderId);
+    const validityMinutes = linkMinutesOf(orders.find(orderId));
+    const started = await offerService.startPayment(orderId, { validityMinutes });
     if (!started.ok) throw ownerRefusal(started.code === 'VOUCHER_ORDER_NOT_FOUND' ? 'La commande n’existe plus.' : started.message);
     // Promo codes rule 13 — the order had nothing left to pay: the voucher was just issued, no link to send.
     if (started.free) throw ownerRefusal('Le bon est émis : il ne restait rien à payer.');
     try {
       await sendLink({
-        orderId, email: to, language: started.language, url: started.url, label: started.label, termsUrl: termsUrlOfActivity(started.activity), clientLabel: started.clientLabel,
+        orderId, email: to, language: started.language, url: started.url, label: started.label, termsUrl: termsUrlOfActivity(started.activity), clientLabel: started.clientLabel, validityMinutes,
       });
     } catch (error) {
       if (error instanceof Refusal && error.code !== 'MAIL_FAILED') throw wordsOf(error.code);
@@ -595,8 +599,8 @@ function buildAdminController({
     }
   }
 
-  // Rule 10 — a request whose link was mailed less than an hour ago stays: the buyer may still pay it, and money on a deleted order would be a refund owed.
-  const linkOpen = (o) => Boolean(o.linkSentAt) && now().getTime() - Date.parse(o.linkSentAt) < LINK_MINUTES * 60 * 1000;
+  // Rule 10 — a request whose link was mailed less than 48 h ago stays (an hour for the link of a direct « Nouveau bon »): the buyer may still pay it, and money on a deleted order would be a refund owed.
+  const linkOpen = (o) => Boolean(o.linkSentAt) && now().getTime() - Date.parse(o.linkSentAt) < linkMinutesOf(o) * 60 * 1000;
 
   /** Payment-failure-fallback rule 10 — the buyers who asked for a payment link, oldest first, as the section of the « Bons cadeaux » page reads them. */
   const requests = guarded((req, res) => res.json({
@@ -618,12 +622,12 @@ function buildAdminController({
     const id = idOf(req);
     const order = id ? orders.find(id) : null;
     if (!order || !order.paymentRequestedAt) throw new Refusal('VOUCHER_NOT_FOUND');
-    const started = await offerService.startPayment(order.id);
+    const started = await offerService.startPayment(order.id, { validityMinutes: REQUEST_LINK_MINUTES });
     if (!started.ok) return answerSale(res, started);
     // A promo code covering the whole voucher issues it at once: nothing to pay, the request is settled.
     if (started.free) return res.json({ data: { issued: true } });
     await sendLink({
-      orderId: order.id, email: order.email, language: started.language, url: started.url, label: started.label, termsUrl: termsUrlOfActivity(started.activity), clientLabel: started.clientLabel,
+      orderId: order.id, email: order.email, language: started.language, url: started.url, label: started.label, termsUrl: termsUrlOfActivity(started.activity), clientLabel: started.clientLabel, validityMinutes: REQUEST_LINK_MINUTES,
     });
     orders.markLinkSent(order.id);
     return res.json({ data: { linkSentAt: orders.find(order.id).linkSentAt, canDismiss: false } });

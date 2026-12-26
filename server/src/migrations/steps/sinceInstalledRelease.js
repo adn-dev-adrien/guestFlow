@@ -12,6 +12,7 @@
  * - specs/options/baby-bed-supplement.md rule 20 (genericity-7): `platforms.babyBedFree` is added and ticked for the platforms that were free before.
  * - specs/payments/cheque-planned-bank-date.md §5: `payment_tenders.plannedBankDate` is added.
  * - specs/reservations/reservation-fiche-declutter.md §5: `payment_tenders.chequeNumber` is added.
+ * - specs/site/payment-failure-fallback.md rule 10: the gift voucher payment-link mail says its validity through `{{linkValidity}}`.
  */
 
 function run(db) {
@@ -23,6 +24,7 @@ function run(db) {
   require('../dropLegacySettingsColumns').dropLegacySettingsColumns(db);
   require('../settingsFewerFieldsMigration').run(db);
   if (require('../quoteChoicesLinkPlacementMigration').runQuoteChoicesLinkPlacementMigration(db).updated) console.log('[migration:quote-choices-link-placement] site_quote updated');
+  if (require('../voucherLinkValidityMigration').run(db).updated) console.log('[migration:voucher-link-validity] voucher_payment_link updated');
 }
 
 module.exports = { run };

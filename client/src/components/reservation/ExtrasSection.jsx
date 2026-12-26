@@ -237,13 +237,24 @@ function PropertyOptionsCard({ group, lead }) {
   const foldable = useFoldable();
   const [expanded, setExpanded] = useState(false);
   const counts = foldCounts(scoped);
+  // Loop dec3 hourly-gift-9 — on a quote or a fiche being created each property's card shows one line and « Modifier »; only the lead property's opens at once.
+  const [cardOpen, setCardOpen] = useState(lead);
+  const oneLine = !foldable && !cardOpen && Boolean(group.catalogue) && hasRows;
+  const takenTitles = useMemo(() => {
+    const { ungrouped, groups } = optionLists(scoped);
+    return [...ungrouped, ...groups.flatMap((g) => g.options)].filter((opt) => isOptionTaken(scoped, opt)).map((opt) => opt.title || opt.name).filter(Boolean);
+  }, [scoped]);
   return (
     <Card variant="outlined" data-testid="option-property-card" role="group" aria-label={group.name} sx={{ ...formSectionCardSx, ...(extrasWindowOpen ? null : lockedSectionSx) }}>
       <CardContent sx={formSectionContentSx}>
-        <Typography variant="sectionHeader" component="h2" sx={{ overflowWrap: 'anywhere' }}>{group.name}</Typography>
-        <Typography variant="body2" color="text.secondary" sx={{ mb: 2, fontVariantNumeric: 'tabular-nums' }}>
-          {peopleText(group.persons)}{lead ? ' · logement principal' : ''}
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
+          <Typography variant="sectionHeader" component="h2" sx={{ overflowWrap: 'anywhere', minWidth: 0 }}>{group.name}</Typography>
+          {!foldable && group.catalogue && hasRows && <FoldToggle expanded={cardOpen} onToggle={() => setCardOpen((v) => !v)}>{cardOpen ? 'Replier' : 'Modifier'}</FoldToggle>}
+        </Box>
+        <Typography variant="body2" color="text.secondary" sx={{ mb: oneLine ? 0 : 2, fontVariantNumeric: 'tabular-nums', overflowWrap: 'anywhere' }}>
+          {peopleText(group.persons)}{lead ? ' · logement principal' : ''}{oneLine && takenTitles.length > 0 ? ` · ${takenTitles.join(', ')}` : ''}
         </Typography>
+        {!oneLine && (
         <ReservationFormProvider value={scoped}>
           {!group.catalogue && <Typography variant="body2" color="text.secondary">Chargement des options…</Typography>}
           {group.catalogue && hasRows && <OptionsBlock expanded={foldable ? expanded : undefined} />}
@@ -251,6 +262,7 @@ function PropertyOptionsCard({ group, lead }) {
           {group.catalogue && !hasRows && <Typography variant="body2" color="text.secondary">Aucune option propre à ce logement.</Typography>}
           {group.catalogue && scoped.composedBeds && !scoped.composedBeds.hasLinen && <ComposedBedCounters />}
         </ReservationFormProvider>
+        )}
       </CardContent>
     </Card>
   );

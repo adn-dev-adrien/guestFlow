@@ -36,5 +36,5 @@ test('prod-data-r3-4: a platform stay with a placed session reads « Séjour de 
 
 test('prod-data-r3-4: a stay holding nothing keeps the sessions reason', () => {
   const { model, stay } = stayWithSession('direct');
-  assert.match(model.convertToDevisLockedReason(stay), /séances de bain/);
+  assert.match(model.convertToDevisLockedReason(stay), /séances sont placées/);
 });

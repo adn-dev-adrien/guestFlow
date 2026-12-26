@@ -1,0 +1,1 @@
+- The session fiche takes the stay fiche's declutter: price tiles under « Ajuster le prix », « Ventes de la séance » on one line with « Détail », a summary without « Déjà payé » / « Reste à payer » / payment chips, a locked session read as text.

@@ -47,7 +47,7 @@ test('a typed count offers « Revenir à N », the server default', () => {
 test('the sessions\' units are named beside the field and are not in it', () => {
   renderRow({ quantity: 6, stayCount: 3, sessionsCount: 3 });
   expect(screen.getByLabelText('Peignoirs').value).toBe('3');
-  expect(screen.getByText('+ 3 pour le bain')).toBeTruthy();
+  expect(screen.getByText('+ 3 pour les séances')).toBeTruthy();
 });
 
 test('a row of session units alone shows 0 and lets the operator add stay bathrobes', () => {

@@ -99,7 +99,7 @@ test('rule 22: no resource shows « Aucune ressource » and a way to add one', a
   catalogueApi.getResourcesCatalogueView.mockResolvedValue({ items: [] });
   renderPage();
   expect(await screen.findByText('Aucune ressource')).toBeInTheDocument();
-  expect(screen.getByText('Lit bébé, bain nordique, vélos…')).toBeInTheDocument();
+  expect(screen.getByText('Lit bébé, sauna, vélos…')).toBeInTheDocument();
   await user.click(screen.getByRole('button', { name: 'Ajouter une ressource' }));
   expect(await screen.findByRole('heading', { name: 'Nouvelle ressource' })).toBeInTheDocument();
 });

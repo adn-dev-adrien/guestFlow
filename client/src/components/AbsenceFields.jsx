@@ -100,7 +100,7 @@ export default function AbsenceFields({ value, onChange, newTab, editId = null, 
           <ConflictList
             severity="warning"
             groups={[
-              { title: 'Séances de bain', items: found.sessions },
+              { title: 'Séances', items: found.sessions },
               { title: 'Commandes à livrer', items: found.orders },
             ]}
             newTab={newTab}
