@@ -31,7 +31,7 @@ const model = reservationsModel;
 const { CLIENT_REQUIRED, CreationRefused, acompteOffRefusal, alertsForQuote, availabilityRefusalBody, changeoverErrorPayload, checkBabyBeds, checkCapacity, compositionRefusalBody, gateInsurance, hasBedLinenOption, insertResourceLines, maxNightsErrorPayload, normalisePlatform, pastUnlockRequested, refuseMisplacedSession, refuseSessionConflict, reservationNumberOverrideError, unknownClient } = require('./reservationsSupport');
 const { numberRepeatedCustomLabels } = require('./reservationsMidStayWindow');
 
-function createStay(req, res) {
+function createStay(req, res, { silent = false } = {}) {
   // specs/tech/reservations-backend-mvc.md rule 20 — the shape of the fields, before anything reads them.
   const shapeRefusal = stayShapeRefusal(req.body);
   if (shapeRefusal) return res.status(400).json(shapeRefusal);
@@ -305,8 +305,8 @@ function createStay(req, res) {
   withdrawForStay(db, reservationId);
 
   res.json({ id: reservationId, reservationNumber: model.getReservationNumber(reservationId) });
-  // Plugins react after the response and can never fail it (specs/plugins/plugins-phase-1-sdk.md rule 9).
-  emitPluginEvent('reservation.created', { reservationId });
+  // Plugins react after the response and can never fail it (specs/plugins/plugins-phase-1-sdk.md rule 9). `silent`: the caller emits once its own transaction has committed.
+  if (!silent) emitPluginEvent('reservation.created', { reservationId });
   // No acompte request leaves here (specs/payments/payment-schedule-and-cancellation.md §1 amendment, rule 36):
   // the booking raises a `deposit_to_request` row on the dashboard instead, and the operator sends it.
 }
@@ -335,4 +335,32 @@ function create(req, res) {
   return res.status(result.status).json(result.body);
 }
 
-module.exports = { create };
+
+const DRY_RUN = Symbol('create-dry-run');
+/**
+ * The fiche's creation called from the server (specs/guest-app/guest-app-party-and-beds.md rule 36): `dryRun` plays it inside a transaction rolled back and answers
+ * `{ status, body, stay }` with the stay it would have stored; otherwise it is written and `emit()` sends `reservation.created` (to call once the caller's transaction committed).
+ */
+function performCreate(body, { dryRun = false } = {}) {
+  const recorder = createResultRecorder();
+  const req = { body: structuredClone(body), user: { role: 'admin' }, query: {}, headers: {} };
+  let stay = null;
+  const run = () => {
+    createStay(req, recorder, { silent: true });
+    const result = recorder.result();
+    if (result.status === 200) stay = model.getByIdWithDetails(result.body.id);
+  };
+  if (!dryRun) {
+    db.transaction(run)();
+  } else {
+    try {
+      db.transaction(() => { run(); throw DRY_RUN; })();
+    } catch (err) {
+      if (err !== DRY_RUN) throw err;
+    }
+  }
+  const result = recorder.result();
+  return { ...result, stay, emit: () => emitPluginEvent('reservation.created', { reservationId: result.body.id }) };
+}
+
+module.exports = { create, performCreate };
