@@ -176,7 +176,7 @@ exact amount due (evening supplement, extra hours), computed by the server.
 25. **One page books the bath** _(Adrien, 2026-12-26, loop December 3 round 2, guest-shop-6; replaces the shop's own slot picker)_. The shop's bath tile opens this page (`/bain/programmer/:id`; the former `/boutique/bain[/:id]` paths render it too, and the home's tile
     with no id). With no home card for the bath (no hour held, nothing booked yet) the page reads the shop's own bath article (name, category, `maxQuantity` as the extra hours' ceiling): one hour to pick, « Heures en plus » to add more, the closed shop's sentence instead of a grid.
     When the article carries equipment (rule 21 of `specs/resources/per-person-equipment.md`) each picked session has a count stepper; the count rides on the session sent to the quote, the price stays the server's. The sessions the basket already holds
-    for this bath come back as picks (once), and a session the quote says is no longer free carries a « Retirer » button that takes it off the picks and its hour off the extra ones. The former `SlotPickerPage` no longer exists.
+    for this bath come back (once): a single session longer than one hour as the « À la suite » block, otherwise as picks of « Réparties ». A session the quote says is no longer free carries a « Retirer » button that takes it off; in « Réparties » its hour leaves the extra ones too, in « À la suite » the hours stay the guest's choice. The former `SlotPickerPage` no longer exists.
     Tests: `ShopPage.bath-door.test.jsx` (1), `BathPlanPage.shop-door-equipment.test.jsx` (1), `BathPlanPage.shop-door-closed.test.jsx` (1), `cart.integrity.test.jsx` (rule 29 case).
 
 ## 4. Architecture

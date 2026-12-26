@@ -130,6 +130,7 @@ export default function BathPlanPage() {
   const [ticked, setTicked] = useState(() => new Set());
   const [equip, setEquip] = useState({});
   const preloaded = useRef(false);
+  const keepBlock = useRef(null);
   const attempt = useRef(null);
 
   const slots = useLoad(() => (card && mode === 'spread' ? api.slots(card.resourceId) : Promise.resolve(null)), [card && card.resourceId, mode, lang]);
@@ -140,12 +141,25 @@ export default function BathPlanPage() {
     preloaded.current = true;
     const own = inCart.sessions.map(({ equipment: _e, ...rest }) => rest);
     const hours = own.reduce((sum, s) => sum + (Number(s.end.slice(0, 2)) * 60 + Number(s.end.slice(3)) - Number(s.start.slice(0, 2)) * 60 - Number(s.start.slice(3))) / 60, 0);
-    setExtra(Math.min(maxExtra, Math.max(minExtra, Math.ceil(hours) - ownedHours)));
-    setMode('spread');
-    setPicked(own);
+    const newExtra = Math.min(maxExtra, Math.max(minExtra, Math.ceil(hours) - ownedHours));
+    setExtra(newExtra);
+    // One session longer than a slot is a « À la suite » block, not a pick of the grid.
+    const asBlock = own.length === 1 && hours > 1 ? own[0] : null;
+    if (asBlock) {
+      setMode('suite');
+      setPicked([]);
+      if (ownedHours + newExtra === target && mode === 'suite') setBlock(asBlock); else keepBlock.current = { target: ownedHours + newExtra, block: asBlock };
+    } else {
+      setMode('spread');
+      setPicked(own);
+    }
     setEquip(Object.fromEntries(inCart.sessions.filter((s) => s.equipment > 0).map((s) => [keyOf(s), s.equipment])));
   }, [inCart]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { setBlock(null); }, [target, mode]);
+  useEffect(() => {
+    const keep = keepBlock.current;
+    if (keep && mode === 'suite' && target === keep.target) { keepBlock.current = null; setBlock(keep.block); return; }
+    setBlock(null);
+  }, [target, mode]);
   // The held hours can drop to 0 under the page (a refusal re-reads the session): the stepper's floor follows; a slot refusal keeps its message.
   useEffect(() => { setError((e) => (e && /^SLOT_/.test(e.code) ? e : null)); }, [ownedHours]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (picked.length > target) setPicked((cur) => cur.slice(0, target)); }, [target]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -183,6 +197,7 @@ export default function BathPlanPage() {
   const dropSession = (s) => {
     setError(null);
     setBlock(null);
+    if (mode === 'suite') return;
     setPicked((cur) => cur.filter((p) => !sameSession(p, s)));
     setExtra(Math.max(minExtra, extra - 1));
   };
