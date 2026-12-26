@@ -405,5 +405,10 @@
  "hours.saved": "Times saved.",
  "hours.refunded": "To be refunded: {amount}",
  "hours.takenOff": "Taken off your bill: {amount}",
- "arrival.hide": "Hide"
+ "arrival.hide": "Hide",
+ "ev.title": "Charging",
+ "ev.past": "Past charges",
+ "ev.paid": "Paid",
+ "ev.due": "To pay",
+ "ev.pay": "Pay now · {amount}"
 }

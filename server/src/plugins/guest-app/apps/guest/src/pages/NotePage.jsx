@@ -5,11 +5,11 @@
  * themselves (delivery, status) stay below, each opening its own page — never an offered one (the included bath).
  */
 import { useNavigate, useSearchParams } from 'react-router';
-import { useState } from 'react';
 import AppBar from '../components/AppBar';
 import OrderCard from '../components/OrderCard';
 import EmptyState from '../components/EmptyState';
 import ErrorAlert from '../components/ErrorAlert';
+import NotePayButton from '../components/NotePayButton';
 import Skeleton from '../components/Skeleton';
 import { useSession } from '../hooks/useSession';
 import { useLoad } from '../hooks/useLoad';
@@ -49,24 +49,10 @@ export default function NotePage() {
   const [params] = useSearchParams();
   const note = useLoad(() => api.note(), [lang, params.get('retour')]);
   const list = useLoad(() => api.orders(), [lang]);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState(null);
   // An offered order (the bath the stay includes, any 0 € order: `payment: 'none'`) is nothing consumed: it is shown on its own card, never here.
   const orders = ((list.data && list.data.orders) || []).filter((o) => CURRENT.has(o.status) && o.payment !== 'none');
   const data = note.data;
   const empty = data && !data.due.lines.length && !data.paid.lines.length && !orders.length;
-
-  const pay = async () => {
-    setBusy(true);
-    setError(null);
-    try {
-      const out = await api.payNote();
-      window.location.assign(out.paymentUrl);
-    } catch (err) {
-      setError(err);
-      setBusy(false);
-    }
-  };
 
   return (
     <div className="scroll enter">
@@ -83,10 +69,7 @@ export default function NotePage() {
           <>
             <Section title={t('note.due')} lines={data.due.lines} total={data.due.total} totalLabel={data.due.totalLabel} />
             {data.payable ? (
-              <>
-                {error ? <ErrorAlert error={error} /> : null}
-                <button type="button" className="btn block" disabled={busy} onClick={pay}>{t('note.pay', { amount: data.payable.amountLabel })}</button>
-              </>
+              <NotePayButton label={t('note.pay', { amount: data.payable.amountLabel })} />
             ) : null}
             <Section title={t('note.paid')} lines={data.paid.lines} total={data.paid.total} totalLabel={data.paid.totalLabel} />
           </>
