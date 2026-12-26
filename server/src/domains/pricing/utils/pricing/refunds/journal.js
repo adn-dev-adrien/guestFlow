@@ -5,6 +5,7 @@
  */
 
 const { netFirst } = require('../vat');
+const { allocateCents } = require('../../../../../shared/money');
 const {
   bucketFromTtc, round2, CONTRIB_RESIDUE_TOLERANCE_TTC,
 } = require('../../legacyBucketSplit');
@@ -174,7 +175,43 @@ function closeStayBooks(entry, row, { entriesOfStay, earlierRefundsOf, entryOf, 
   return { ...entry, closing };
 }
 
+// Cancellation-insurance rule 37 — the avoir of a split insurance line is cut over its two parts, derived when the journal is read (no stored bucket).
+// `refund.lines` is the register's; a line that names a split line (`lineRef` in `splits`: Map(lineRef → { totalCents, premiumCents, marginVatRate })) becomes two lines,
+// the premium (`insurancePremium`, 0 %) and the margin (`options`, at the margin's rate, 0 under a franchise). A line that names none, and a `retained` avoir, stay as they are.
+// The parts follow the line's stored proportion (largest remainder); the refund that completes the line (`refundedBefore`: cents given back on it by earlier avoirs)
+// gives back its share of what is LEFT on the third-party account (`leftCents`), so a full refund brings the account to 0 whatever each receipt rounded; a premium
+// never exceeds what is left.
+function splitInsuranceLines(refund, { splits, refundedBefore = new Map(), leftCents = Infinity }) {
+  const lines = refund.lines || [];
+  if (refund.method === 'retained' || !splits || !splits.size || !lines.some((line) => line.bucket === 'options' && splits.has(line.lineRef))) return refund;
+  const given = new Map(refundedBefore);
+  const open = (ref) => {
+    const split = splits.get(ref);
+    return split.premiumCents - Math.round((split.premiumCents * Math.min(given.get(ref) || 0, split.totalCents)) / split.totalCents);
+  };
+  let left = leftCents;
+  const out = [];
+  for (const line of lines) {
+    const split = line.bucket === 'options' ? splits.get(line.lineRef) : null;
+    const cents = Math.round(Number(line.amountTtc || 0) * 100);
+    if (!split || !(cents > 0) || !(split.totalCents > 0)) { out.push(line); continue; }
+    let premium = allocateCents(cents, [split.premiumCents, split.totalCents - split.premiumCents])[0];
+    if ((given.get(line.lineRef) || 0) + cents >= split.totalCents && Number.isFinite(left)) {
+      const openSum = [...splits.keys()].reduce((sum, ref) => sum + open(ref), 0);
+      if (openSum > 0) premium = Math.round((left * open(line.lineRef)) / openSum);
+    }
+    premium = Math.max(0, Math.min(premium, cents, left));
+    given.set(line.lineRef, (given.get(line.lineRef) || 0) + cents);
+    left -= premium;
+    const margin = cents - premium;
+    if (premium > 0) out.push({ ...line, bucket: 'insurancePremium', vatRate: 0, amountTtc: premium / 100, unitPrice: null });
+    if (margin > 0) out.push({ ...line, vatRate: Number(line.vatRate) > 0 ? split.marginVatRate : 0, amountTtc: margin / 100, unitPrice: null });
+  }
+  return { ...refund, lines: out };
+}
+
 module.exports = {
+  splitInsuranceLines,
   buildRefundEntry,
   isAdjustedLine,
   earlierSplits,

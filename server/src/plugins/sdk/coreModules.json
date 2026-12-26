@@ -1065,7 +1065,8 @@
     "closeStayBooks",
     "earlierSplits",
     "indemnityShare",
-    "isAdjustedLine"
+    "isAdjustedLine",
+    "splitInsuranceLines"
   ],
   "csvJournal": [
     "create"

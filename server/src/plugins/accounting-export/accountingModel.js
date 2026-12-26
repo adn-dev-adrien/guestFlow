@@ -41,7 +41,7 @@ const {
   create: createAccountingOutput, buildStandaloneEntry, buildPenaltyEntry, buildCompensationEntry,
 } = sdk.coreModule('accountingOutput');
 const {
-  buildRefundEntry, isAdjustedLine, closeStayBooks: closeBooksOf,
+  buildRefundEntry, isAdjustedLine, closeStayBooks: closeBooksOf, splitInsuranceLines,
 } = sdk.coreModule('refundJournal');
 
 // The entry builders and the sale entries are the core's `AccountingOutput`; this model reads the stored data they need.
@@ -293,8 +293,47 @@ function createAccountingModel(database, { settings = createAccountSettings(data
     };
   };
 
+  // Cancellation-insurance rule 37 — a refund line that names a split insurance line is cut over its premium and its margin. What the cut reads, all derived: the split of
+  // each line (its stored columns, else its last frozen copy), what earlier avoirs gave back on it, and the premium the stay's books still hold on the third-party account.
+  const premiumCentsOf = (entry) => (entry.buckets || []).filter((b) => b.name === 'insurancePremium').reduce((sum, b) => sum + Math.round(Number(b.ht || 0) * 100), 0);
+  const insuranceSplitsOf = (row) => {
+    const splits = new Map();
+    const frozen = [...frozenSplitsOf({ id: row.reservationId }).entries()].sort(([a], [b]) => String(a).localeCompare(String(b)));
+    for (const [, lines] of frozen) {
+      for (const line of lines) {
+        if (line.insurancePremiumCents != null && /^reservation_options:\d+$/.test(String(line.ref || ''))) {
+          splits.set(`line:${line.ref}`, { totalCents: Number(line.totalCents), premiumCents: Number(line.insurancePremiumCents), marginVatRate: Number(line.insuranceMarginVatRate) || 0 });
+        }
+      }
+    }
+    for (const line of database.prepare('SELECT lineId, totalPrice, insurancePremiumCents, insuranceMarginVatRate FROM read_reservation_options WHERE reservationId = ? AND insurancePremiumCents IS NOT NULL AND offered = 0').all(Number(row.reservationId))) {
+      splits.set(`line:reservation_options:${line.lineId}`, { totalCents: Math.round(Number(line.totalPrice) * 100), premiumCents: Number(line.insurancePremiumCents), marginVatRate: Number(line.insuranceMarginVatRate) || 0 });
+    }
+    return splits;
+  };
+  const named = (register) => {
+    const refs = refunds.lineRefsOf(register.id);
+    return { ...register, lines: (register.lines || []).map((line) => ({ ...line, lineRef: refs.get(line.id) || null })) };
+  };
+  const withInsuranceSplit = (register) => {
+    if (register.method === 'retained' || !(register.lines || []).some((line) => line.bucket === 'options')) return register;
+    const row = named(register);
+    if (!row.lines.some((line) => line.bucket === 'options' && line.lineRef)) return register;
+    const splits = insuranceSplitsOf(row);
+    if (![...splits.keys()].some((ref) => row.lines.some((line) => line.bucket === 'options' && line.lineRef === ref))) return register;
+    const earlier = earlierRefundsOf(row).map(named);
+    const refundedBefore = new Map();
+    for (const other of earlier.filter((o) => o.method !== 'retained')) {
+      for (const line of other.lines || []) if (line.lineRef && line.bucket === 'options') refundedBefore.set(line.lineRef, (refundedBefore.get(line.lineRef) || 0) + Math.round(Number(line.amountTtc || 0) * 100));
+    }
+    const booked = encaissementsIn('0000-01-01', '9999-12-31', row.reservationId).filter((e) => String(e.paidDate || '') <= row.refundDate).reduce((sum, e) => sum + premiumCentsOf(e), 0);
+    const given = earlier.reduce((sum, other) => { const e = refundEntry(other); return sum + (e ? premiumCentsOf(e) : 0); }, 0);
+    return splitInsuranceLines(row, { splits, refundedBefore, leftCents: Math.max(0, booked - given) });
+  };
+
   // One refund's avoir (specs/payments/reservation-refunds.md §3.4).
-  const refundEntry = (row) => {
+  const refundEntry = (register) => {
+    const row = withInsuranceSplit(register);
     // Rule 48 — the share a cancelled stay gives back from its indemnity debits the account the indemnity was credited
     // on, at its rate: read only when such a share exists, so a minimal test schema without settings never needs them.
     const indemnity = (row.lines || []).some((line) => line.bucket === 'indemnity') ? compensationSettings(settings.read()) : null;

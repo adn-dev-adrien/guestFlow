@@ -20,10 +20,10 @@ function create(db) {
       FROM payment_settlements s JOIN payment_tenders t ON t.settlementId = s.id WHERE s.reservationId = ? ORDER BY s.id, t.position`).all(Number(reservationId)),
     // specs/payments/cancellation-insurance.md rule 36 — the options the stay sold (lines and custom lines, in cents, with the stored split of a processor-priced insurance line): what an invoice cuts the options of a payment by.
     optionLines: (reservationId) => [
-      ...db.prepare(`SELECT totalPrice AS euros, insurancePremiumCents AS premiumCents, insuranceMarginVatRate AS marginVatRate FROM read_reservation_options
+      ...db.prepare(`SELECT totalPrice AS euros, insurancePremiumCents AS premiumCents, insuranceMarginVatRate AS marginVatRate, COALESCE(collectAt, CASE WHEN COALESCE(inComplement, 0) = 1 THEN 'arrival' ELSE 'plan' END) AS collectAt FROM read_reservation_options
         WHERE reservationId = ? AND offered = 0 AND totalPrice > 0`).all(Number(reservationId)),
-      ...db.prepare('SELECT amount AS euros, NULL AS premiumCents, NULL AS marginVatRate FROM read_reservation_custom_options WHERE reservationId = ? AND offered = 0 AND amount > 0' + notDepartureCharge(db)).all(Number(reservationId)),
-    ].map((row) => ({ totalCents: Math.round(Number(row.euros) * 100), premiumCents: row.premiumCents == null ? null : Number(row.premiumCents), marginVatRate: Number(row.marginVatRate) || 0 })),
+      ...db.prepare("SELECT amount AS euros, NULL AS premiumCents, NULL AS marginVatRate, COALESCE(collectAt, CASE WHEN COALESCE(inComplement, 0) = 1 THEN 'arrival' ELSE 'plan' END) AS collectAt FROM read_reservation_custom_options WHERE reservationId = ? AND offered = 0 AND amount > 0" + notDepartureCharge(db)).all(Number(reservationId)),
+    ].map((row) => ({ totalCents: Math.round(Number(row.euros) * 100), premiumCents: row.premiumCents == null ? null : Number(row.premiumCents), marginVatRate: Number(row.marginVatRate) || 0, collectAt: row.collectAt })),
   };
 }
 
