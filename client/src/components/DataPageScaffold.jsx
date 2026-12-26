@@ -33,7 +33,7 @@
  *   cardsWhenOverflow?: boolean    the cards also replace the table whenever it would scroll inside its card (ResponsiveTable)
  */
 import React from 'react';
-import { Box, Button, Card, CardContent, TableBody, TableHead, TableRow, TableCell } from '@mui/material';
+import { Box, Card, CardContent, TableBody, TableHead, TableRow, TableCell } from '@mui/material';
 import PageActionBar from './PageActionBar';
 import TableCard from './TableCard';
 import EmptyState from './EmptyState';
@@ -67,19 +67,7 @@ export default function DataPageScaffold({
   cardsBelowWidth,
   cardsWhenOverflow,
 }) {
-  const actionsBefore = (actionLabel && onAction) ? [{
-    node: (
-      <Button
-        key="scaffold-create"
-        variant="contained"
-        size="small"
-        startIcon={actionIcon}
-        onClick={onAction}
-      >
-        {actionLabel}
-      </Button>
-    ),
-  }] : [];
+  const actionsBefore = [];
   if (barActions) actionsBefore.push({ node: <React.Fragment key="scaffold-extra">{barActions}</React.Fragment> });
 
   const mobileCardsMode = Array.isArray(items) && !!renderRow && !!renderMobileCard && !!getKey;
@@ -126,7 +114,12 @@ export default function DataPageScaffold({
 
   return (
     <>
-      <PageActionBar title={title} tabs={barTabs} actionsBefore={actionsBefore} />
+      <PageActionBar
+        title={title}
+        tabs={barTabs}
+        create={(actionLabel && onAction) ? { label: actionLabel, onClick: onAction, icon: actionIcon } : undefined}
+        actionsBefore={actionsBefore}
+      />
 
       <Box sx={{ mt: 2 }}>
         {topContent && (

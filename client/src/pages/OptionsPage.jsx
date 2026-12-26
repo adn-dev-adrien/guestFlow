@@ -8,7 +8,6 @@
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Box, Chip, LinearProgress } from '@mui/material';
-import AddIcon from '@mui/icons-material/Add';
 import InventoryIcon from '@mui/icons-material/Inventory2Outlined';
 import SearchOffIcon from '@mui/icons-material/SearchOff';
 import { catalogueApi } from '../services/catalogueApi';
@@ -218,7 +217,7 @@ export default function OptionsPage({ barTabs }) {
         title={PAGE_TITLE}
         backTo="/settings"
         tabs={barTabs}
-        actionsBefore={[{ icon: <AddIcon />, tooltip: TEXTS.newOption, onClick: openNew, color: 'primary' }]}
+        create={{ label: TEXTS.newOption, onClick: openNew }}
       />
       <Box sx={{ mt: 2, maxWidth: 1240, mx: 'auto' }}>{body}</Box>
       <OptionEditorPanel

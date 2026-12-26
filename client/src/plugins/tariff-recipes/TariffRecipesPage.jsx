@@ -12,7 +12,6 @@ import {
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import ExpandLessIcon from '@mui/icons-material/ExpandLess';
 import MenuBookIcon from '@mui/icons-material/MenuBook';
-import AddIcon from '@mui/icons-material/Add';
 import TariffChangeJournal from './TariffChangeJournal';
 import { api, PageActionBar, LoadingState, EmptyState, ErrorAlert } from '../sdk';
 
@@ -131,12 +130,8 @@ export default function TariffRecipesPage() {
     <Box>
       <PageActionBar
         title="Recettes tarifaires"
-        actionsBefore={[{
-          icon: <AddIcon />,
-          tooltip: 'Déclarer un changement tarifaire',
-          onClick: () => setDeclareOpen(true),
-          color: 'primary',
-        }]}
+        backTo="/settings"
+        create={{ label: 'Déclarer un changement tarifaire', onClick: () => setDeclareOpen(true) }}
       />
 
       <Box sx={{ p: { xs: 1.5, sm: 3 }, maxWidth: 1240, mx: 'auto' }}>

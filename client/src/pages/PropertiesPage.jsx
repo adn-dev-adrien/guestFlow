@@ -4,7 +4,6 @@ import {
   Box, Typography, Button, Card, CardContent, CardMedia, CardActions,
   Grid
 } from '@mui/material';
-import AddIcon from '@mui/icons-material/Add';
 import SwapVertIcon from '@mui/icons-material/SwapVert';
 import PageActionBar from '../components/PageActionBar';
 import LoadingState from '../components/LoadingState';
@@ -79,22 +78,14 @@ export default function PropertiesPage() {
         saveBusy={saving}
         onCancel={ordering ? stopOrdering : undefined}
         cancelDisabled={saving}
-        actionsBefore={ordering ? [] : [
-          ...(properties.length > 1 ? [{
-            node: (
-              <Button key="order-properties" size="small" startIcon={<SwapVertIcon />} onClick={startOrdering}>
-                Ordre
-              </Button>
-            ),
-          }] : []),
-          {
-            node: (
-              <Button key="create-property" variant="contained" size="small" startIcon={<AddIcon />} onClick={createProperty}>
-                Nouveau logement
-              </Button>
-            ),
-          },
-        ]}
+        create={ordering ? undefined : { label: 'Nouveau logement', onClick: createProperty }}
+        actionsBefore={ordering || properties.length < 2 ? [] : [{
+          node: (
+            <Button key="order-properties" size="small" startIcon={<SwapVertIcon />} onClick={startOrdering}>
+              Ordre
+            </Button>
+          ),
+        }]}
       />
 
       {listError && <ErrorAlert message="Impossible de charger les logements." onRetry={() => reload()} sx={{ mb: 3 }} />}

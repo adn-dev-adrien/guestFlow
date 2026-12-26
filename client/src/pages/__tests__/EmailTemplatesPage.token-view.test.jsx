@@ -92,5 +92,5 @@ test('rule 18: a pending email has its own « Envoyer » button', async () => {
   renderPage();
   const card = (await screen.findByText('E-mails à envoyer')).closest('.MuiCard-root');
   fireEvent.click(within(card).getByRole('button', { name: 'Envoyer' }));
-  expect(await screen.findByText('Aperçu de l\'email')).toBeInTheDocument();
+  expect(await screen.findByText('Aperçu de l\'e-mail')).toBeInTheDocument();
 });

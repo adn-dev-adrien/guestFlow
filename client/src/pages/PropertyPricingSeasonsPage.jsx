@@ -3,7 +3,6 @@ import { useNavigate, useParams } from 'react-router';
 import 'dayjs/locale/fr';
 import { localIsoToday } from '../utils/isoDay';
 import { Box, Typography, Button, FormControl, InputLabel, Select, MenuItem, Alert, FormControlLabel, Switch, useMediaQuery, useTheme } from '@mui/material';
-import AddIcon from '@mui/icons-material/Add';
 import DateRangeIcon from '@mui/icons-material/DateRange';
 import ContentCopyIcon from '@mui/icons-material/ContentCopy';
 import PageActionBar from '../components/PageActionBar';
@@ -629,6 +628,7 @@ export default function PropertyPricingSeasonsPage() {
           <Typography variant="body2" color="text.secondary">{property.name}</Typography>
         )}
         backTo={backTarget}
+        create={{ label: 'Nouvelle saison', onClick: openCreateSeason }}
         // Compact: ICON actions, which PageActionBar collapses into its « … » overflow menu past two
         // items. As custom `node` buttons they stayed inline by design and stacked into a staircase
         // that squeezed the title out.
@@ -637,8 +637,6 @@ export default function PropertyPricingSeasonsPage() {
           onClick: openApplyDialog, disabled: otherProperties.length === 0,
         }, {
           icon: <DateRangeIcon />, tooltip: 'Affecter une période', onClick: () => openAssignDialog({}),
-        }, {
-          icon: <AddIcon />, tooltip: 'Nouvelle saison', onClick: openCreateSeason, color: 'primary',
         }] : [{
           node: (
             <Button key="apply-other" variant="outlined" size="small" onClick={openApplyDialog} disabled={otherProperties.length === 0}>
@@ -649,12 +647,6 @@ export default function PropertyPricingSeasonsPage() {
           node: (
             <Button key="assign-period" variant="outlined" size="small" startIcon={<DateRangeIcon />} onClick={() => openAssignDialog({})}>
               Affecter une période
-            </Button>
-          ),
-        }, {
-          node: (
-            <Button key="new-season" variant="contained" size="small" startIcon={<AddIcon />} onClick={openCreateSeason}>
-              Nouvelle saison
             </Button>
           ),
         }]}

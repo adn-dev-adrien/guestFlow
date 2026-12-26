@@ -7,7 +7,6 @@ import React, { useCallback, useEffect, useState } from 'react';
 import {
   Box, Card, CardContent, IconButton, Stack, Tooltip, Typography,
 } from '@mui/material';
-import AddIcon from '@mui/icons-material/Add';
 import DeleteIcon from '@mui/icons-material/Delete';
 import EditIcon from '@mui/icons-material/Edit';
 import ImageOutlinedIcon from '@mui/icons-material/ImageOutlined';
@@ -92,7 +91,7 @@ export default function VisualsPage() {
     <Box>
       <PageActionBar
         title={T.title} tabs={<GiftVoucherTabs value="visuals" />}
-        actionsBefore={[{ icon: <AddIcon />, tooltip: T.add, onClick: () => setForm({ open: true, visual: null }), color: 'primary' }]}
+        create={{ label: T.add, onClick: () => setForm({ open: true, visual: null }) }}
       />
       <Stack spacing={2} sx={{ p: { xs: 1.5, sm: 3 } }}>
         <Typography variant="body2" color="text.secondary">{T.note}</Typography>

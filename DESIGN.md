@@ -79,6 +79,10 @@ Fixed `rem` scale, never `clamp`/`vw`; hierarchy = weight + size + leading, emph
   Save is the only filled button; one icon per role: Save `SaveIcon`, Cancel `CloseIcon`, Delete
   `DeleteIcon` (error), Edit `EditIcon`, Download `DownloadIcon`, Sync `SyncIcon` (info; the word is « Actualiser »),
   PDF `DescriptionIcon` (info) — filled variants only. An icon-only button is an `IconAction` (aria-label + French tooltip).
+- **Create action:** the bar's `create` prop — « Nouveau … » labelled from `sm`, a « + » icon button on a phone; never a hand-rolled button.
+- **Save:** the bar's Save is always drawn, greyed until dirty; « X » reverts (never leaves); a card saves itself only for an outside
+  service (Mollie, Google) and then the bar has no Save. Applied as pages are touched. Settings pages carry the back arrow to `/settings`.
+- **Where a creation form opens:** short form → `FormDialog`; long sectioned form → `SidePanel`; multi-step → its own page.
 - **Segmented choice:** any `ToggleButtonGroup` (`SegmentedSelect`, `PeriodSelector`, raw) — the selected segment is
   filled fir, set once in the theme's `MuiToggleButton`; never restyle it locally.
 - **Status:** `StatusBadge` (600, `<sem>.soft` bg + `<sem>.text`; `wrap` for long labels) or `softChipSx`

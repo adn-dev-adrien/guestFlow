@@ -106,7 +106,7 @@ export default function AccountPage() {
   return (
     <Box>
       <PageActionBar title="Mon compte" backTo="/settings" subtitle={subtitle} />
-      <Box sx={{ maxWidth: 880, mx: 'auto', p: { xs: 1.5, sm: 3 } }}>
+      <Box sx={{ maxWidth: 900, mx: 'auto', p: { xs: 1.5, sm: 3 } }}>
         <SelfProfileSection
           initialValues={me}
           emailStatus={emailStatus}

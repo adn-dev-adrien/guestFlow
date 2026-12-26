@@ -15,7 +15,7 @@
  *   tabs?:         ReactNode         — a <PageTabs> node for the bar (specs/design-system/ds-tabs.md rule 2)
  *   backTo?:       string            — the back arrow's route (default « Paramètres »)
  *   onBack?:       () => void        — computed back navigation, over `backTo`
- *   maxWidth?:     number            — the column's width (default 880; a master-detail page takes 1240)
+ *   maxWidth?:     number            — the column's width (default 900; a master-detail page takes 1240)
  *   children:      ReactNode         — the page's cards
  */
 import React from 'react';
@@ -25,7 +25,7 @@ import ErrorAlert from './ErrorAlert';
 import ConfirmDialog from './ConfirmDialog';
 
 export default function SettingsFormPage({
-  title, form, onSave, onCancel, dirty, saveBlocked = false, actionsBefore, tabs, backTo = '/settings', onBack, maxWidth = 880, children,
+  title, form, onSave, onCancel, dirty, saveBlocked = false, actionsBefore, tabs, backTo = '/settings', onBack, maxWidth = 900, children,
 }) {
   const isDirty = dirty === undefined ? form.isDirty : dirty;
   const busy = form.loading || form.saving;

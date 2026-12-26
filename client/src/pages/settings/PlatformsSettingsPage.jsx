@@ -285,7 +285,7 @@ export default function PlatformsSettingsPage() {
         onCancel={() => { setDraft(saved); setErrors({}); }}
         cancelDisabled={!isDirty || saving}
       />
-      <Box sx={{ maxWidth: 1040, mx: 'auto', p: { xs: 1.5, sm: 3 } }}>
+      <Box sx={{ maxWidth: 1240, mx: 'auto', p: { xs: 1.5, sm: 3 } }}>
         {loadError && <ErrorAlert message="Impossible de charger les plateformes." onRetry={load} sx={{ mb: 2 }} />}
         <Alert severity="info" sx={{ mb: 2 }}>
           Ces réglages valent pour <strong>tous</strong> les logements : chaque fiche logement ne garde

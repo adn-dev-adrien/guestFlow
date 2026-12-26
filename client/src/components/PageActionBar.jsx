@@ -35,6 +35,11 @@
  *   cancelDisabled? boolean
  *   cancelTooltip?  string      (default 'Annuler')
  *
+ *   create?      { label, onClick, icon?, disabled?, labelFrom? } | that[]  (the page's create action, drawn first among the extras: a
+ *                                labelled contained button from `labelFrom` (default sm; a bar crowded by a centre raises it), a bare « + » icon button on a phone that keeps
+ *                                the label as its name and tooltip. The one way to create — pages never hand-roll it;
+ *                                a list draws the first contained, the others outlined, each with its own icon. DESIGN.md « Create action »)
+ *
  *   actionsBefore? Action[]     (inserted BEFORE Save — page-specific helpers)
  *   actionsAfter?  Action[]     (inserted AFTER Cancel — destructive zone)
  *
@@ -76,11 +81,12 @@
  */
 import React, { useLayoutEffect, useRef, useState } from 'react';
 import {
-  Box, Typography, IconButton, Tooltip, Menu, MenuItem,
+  Box, Typography, IconButton, Button, Tooltip, Menu, MenuItem,
   ListItemIcon, ListItemText, useMediaQuery, CircularProgress, LinearProgress,
 } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
+import AddIcon from '@mui/icons-material/Add';
 import SaveIcon from '@mui/icons-material/Save';
 import CloseIcon from '@mui/icons-material/Close';
 import MoreVertIcon from '@mui/icons-material/MoreVert';
@@ -180,6 +186,7 @@ export default function PageActionBar({
   // A <PageTabs> node: centred in the bar on sm+, second row of the same sticky block on xs.
   tabs,
   progress = false,
+  create,
   onSave,
   saveDisabled = false,
   saveTooltip = 'Enregistrer',
@@ -199,6 +206,10 @@ export default function PageActionBar({
   const topBarSlot = useTopBarActionSlot();
   const barRef = useRef(null);
 
+  const creates = [].concat(create || []);
+  // The create action shows its label from `labelFrom` up (default sm), a « + » icon below it.
+  const createIconOnly = useMediaQuery(theme.breakpoints.down((creates[0] && creates[0].labelFrom) || 'sm'));
+
   // Only icon actions collapse into the mobile overflow menu; custom-node items always stay inline.
   const iconExtras = [...actionsBefore, ...actionsAfter].filter((a) => !a.node);
   const useOverflow = isMobile && iconExtras.length > 2;
@@ -209,14 +220,14 @@ export default function PageActionBar({
   const tabsOnSecondRow = Boolean(tabs) && isMobile;
   const centerNode = tabsOnSecondRow ? null : (tabs || center);
   // On a phone the title is the top bar's; `center` is hidden there. Nothing else → no empty band.
-  const hasActions = Boolean(onSave || onCancel || useOverflow || visibleBefore.length || visibleAfter.length);
+  const hasActions = Boolean(creates.length || onSave || onCancel || useOverflow || visibleBefore.length || visibleAfter.length);
   const bareOnPhone = isMobile && !(onBack || backTo) && !subtitle && !tabs && !identityOnSecondRow;
   // A phone bar left with one ICON action and nothing else gives it to the top bar instead of drawing
   // a nearly empty band (specs/planning/shell-and-home-day-first.md rule 23). Never Save / Cancel, never a
   // custom node (a text button, a select), never a destructive action, never the « ⋯ » menu; and only
   // while the top bar's title keeps its full text beside it (the slot is null otherwise).
   const lone = [...visibleBefore, ...visibleAfter];
-  const movable = lone.length === 1 && !lone[0].node && lone[0].color !== 'error';
+  const movable = lone.length + creates.length === 1 && (creates.length === 1 || (!lone[0].node && lone[0].color !== 'error'));
   const inTopBar = bareOnPhone && !onSave && !onCancel && !useOverflow && movable && Boolean(topBarSlot);
   usePublishBarBottom(barRef, isMobile, !(bareOnPhone && !hasActions) && !inTopBar);
 
@@ -237,6 +248,8 @@ export default function PageActionBar({
     ? progressBar({ position: 'fixed', top: APP_BAR_HEIGHT.xs + 1, left: 0, right: 0, zIndex: (t) => t.zIndex.appBar - 1 })
     : null;
   if (bareOnPhone && !hasActions) return undrawnProgress;
+  // A phone bar that holds only its tabs draws no empty first row above them (a 16 px strip on /comptabilite).
+  const rowDrawn = !(isMobile && tabsOnSecondRow && !(onBack || backTo) && !subtitle && !hasActions);
 
   // The actions keep their full width: when they do not fit beside the title they take a row of their
   // own, right-aligned — never a column of stacked buttons.
@@ -259,6 +272,33 @@ export default function PageActionBar({
         '& .MuiButton-root': { whiteSpace: 'nowrap' },
       }}
     >
+      {creates.map((c, i) => (createIconOnly ? (
+        <Tooltip key={`create-${i}`} title={c.label} enterDelay={500} enterNextDelay={500}>
+          <span>
+            <IconButton
+              aria-label={c.label}
+              color="primary"
+              onClick={c.onClick}
+              disabled={c.disabled}
+              sx={borderedSx('primary')}
+            >
+              {c.icon || <AddIcon />}
+            </IconButton>
+          </span>
+        </Tooltip>
+      ) : (
+        <Button
+          key={`create-${i}`}
+          variant={i === 0 ? 'contained' : 'outlined'}
+          size="small"
+          startIcon={c.icon || <AddIcon />}
+          onClick={c.onClick}
+          disabled={c.disabled}
+        >
+          {c.label}
+        </Button>
+      )))}
+
       {visibleBefore.map((action, i) => renderCustomAction(action, `before-${i}`))}
 
       {useOverflow && (
@@ -342,6 +382,7 @@ export default function PageActionBar({
       }}
     >
       {progress && progressBar({ position: 'absolute', top: 'calc(100% + 1px)', left: 0, right: 0 })}
+      {rowDrawn && (
       <Box
         data-testid="page-action-bar-row"
         sx={{
@@ -433,6 +474,7 @@ export default function PageActionBar({
 
         {actions}
       </Box>
+      )}
 
       {identityOnSecondRow && (
         <Typography
@@ -449,7 +491,7 @@ export default function PageActionBar({
       {/* xs: the centre slot is hidden, so the tabs take a second row of the SAME sticky block —
           never a detached strip above or below it (specs/design-system/ds-tabs.md rule 2). */}
       {tabsOnSecondRow && (
-        <Box sx={{ px: 0.5, borderTop: '1px solid', borderColor: 'divider' }}>
+        <Box sx={{ px: 0.5, ...(rowDrawn ? { borderTop: '1px solid', borderColor: 'divider' } : {}) }}>
           {tabs}
         </Box>
       )}

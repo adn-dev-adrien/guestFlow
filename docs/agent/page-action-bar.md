@@ -15,6 +15,9 @@ The component bundles two canonical actions — **Save** and **Cancel** — that
   subtitle={<Chip ... />}              // optional ReactNode beside the title (chip, caption, etc.)
   center={<Box>…</Box>}                // optional ReactNode CENTERED in the bar (3-equal-cols layout); hidden on xs
 
+  // The page's create action — one shared way (a list is allowed: first contained, others outlined)
+  create={{ label: 'Nouveau client', onClick: openNew }}  // labelled button from `sm` (labelFrom raises it), « + » icon button on a phone
+
   // Canonical actions — both optional. Omit a prop to hide the button.
   onSave={handleSave}                  // omit → no Save button
   saveDisabled={!isDirty}              // optional, default false
@@ -57,6 +60,12 @@ Each action item:
 - **Responsive overflow:** on `xs`, if `actionsBefore + actionsAfter` has more than 2 items combined, the extras collapse into a "…" overflow menu before Save (the canonical Save/Cancel always stay visible).
 - **Save button visual:** filled `bgcolor: 'primary.main'`, white icon, hover darkens. When `saveBusy` is true → swap icon for `<CircularProgress size={18} color="inherit" />`.
 - **Cancel button visual:** bordered IconButton with divider border, default icon color.
+
+**Create action:** pages never hand-roll the « + » or the labelled button: they pass `create` (`DataPageScaffold` does from `actionLabel`/`onAction`). A bar crowded by a centre (the planning's week controls) passes `labelFrom: 'lg'`.
+
+**Settings pages:** every page the Paramètres hub opens carries the back arrow to `/settings` (`SettingsFormPage` does by default; others pass `backTo="/settings"`). Page columns are 900 (form) or 1240 (wide).
+
+**Saving (written 2026-12-26, ui-uniformity-5):** the bar's Save is always drawn and greyed until the form is dirty — never absent then present; « X » reverts the draft and never leaves the page; a card saves itself only when it talks to an outside service (Mollie, Google), and then the bar carries no Save. Applied page by page as pages are touched (the logement sheet first).
 
 **When to skip Save/Cancel:**
 - Read-only pages (no save action) → omit `onSave` and `onCancel`. The bar still renders with title + any actions.

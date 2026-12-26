@@ -417,7 +417,7 @@ export default function EmailTextsSettingsPage() {
   );
 
   return (
-    <Box sx={{ p: { xs: 1.5, sm: 3 }, maxWidth: 1400, mx: 'auto' }} onClickCapture={guardLinks}>
+    <Box sx={{ p: { xs: 1.5, sm: 3 }, maxWidth: 1240, mx: 'auto' }} onClickCapture={guardLinks}>
       <PageActionBar
         title={desktop ? 'Textes des e-mails' : 'Textes'}
         onBack={() => leave(returnTo)}

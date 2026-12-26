@@ -67,7 +67,7 @@ beforeEach(() => {
 test('rule 35: an « Arrivée » edit lights the page bar, is saved by it, and is guarded on leaving', async () => {
   renderAt();
   const field = await screen.findByLabelText('Adresse');
-  expect(screen.queryByRole('button', { name: 'Enregistrer' })).toBeNull();
+  expect(screen.getByRole('button', { name: 'Enregistrer' })).toBeDisabled();
   fireEvent.change(field, { target: { value: 'Moulin-Invites' } });
   expect(screen.getByRole('tab', { name: /Séjour/ })).toContainElement(screen.getByLabelText('modifié'));
   // The menu asks the page first: blocked while unsaved.

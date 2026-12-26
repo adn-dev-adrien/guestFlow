@@ -573,13 +573,12 @@ export default function PropertyDetail() {
       <PageActionBar
         title={isNew ? 'Nouveau logement' : (property.name || 'Logement')}
         tabs={<PageTabs value={tab} onChange={selectTab} items={tabItems} ariaLabel="Onglets du logement" />}
-        {...(showSaveCancel ? {
-          onSave: handleSaveProperty,
-          saveTooltip: isNew ? 'Créer le logement' : 'Enregistrer',
-          saveDisabled: saving || !form.name?.trim(),
-          saveBusy: saving,
-          onCancel: isNew ? () => navigateBackWithFrom(navigate, from, PROPERTIES_LIST) : handleCancel,
-        } : {})}
+        onSave={handleSaveProperty}
+        saveTooltip={isNew ? 'Créer le logement' : 'Enregistrer'}
+        saveDisabled={saving || !form.name?.trim() || !showSaveCancel}
+        saveBusy={saving}
+        onCancel={isNew ? () => navigateBackWithFrom(navigate, from, PROPERTIES_LIST) : handleCancel}
+        cancelDisabled={!showSaveCancel}
         actionsAfter={!isNew ? [{
           icon: <DeleteIcon />,
           tooltip: 'Supprimer le logement',
@@ -587,7 +586,7 @@ export default function PropertyDetail() {
           color: 'error',
         }] : []}
       />
-      <Box sx={{ maxWidth: 980, mx: 'auto', px: { xs: 0, sm: 1 } }}>
+      <Box sx={{ maxWidth: 900, mx: 'auto', px: { xs: 0, sm: 1 } }}>
         {tab === 'general' && (
           <PropertyGeneralTab
             {...common}
