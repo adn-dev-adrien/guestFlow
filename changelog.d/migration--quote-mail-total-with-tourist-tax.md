@@ -1,0 +1,1 @@
+- At boot, the five stored mail templates that still hold the shipped line « Montant total du séjour : {{finalPrice}} » get the total with the tourist tax (`{{stayTotalWithTax}}`); a rewritten line is left alone.

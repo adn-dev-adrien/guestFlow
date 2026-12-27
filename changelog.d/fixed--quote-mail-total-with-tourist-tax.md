@@ -1,0 +1,1 @@
+- The quote mail, the deposit and balance requests and their reminders give the stay's total with the tourist tax included (« Montant total du séjour (taxe de séjour incluse) »), instead of the price without it.

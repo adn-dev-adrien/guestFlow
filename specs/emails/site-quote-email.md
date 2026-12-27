@@ -199,10 +199,16 @@ question or extra request.
     text actually sent — the operator's override, else the template side for the send language — carries `{{paymentLink}}` (or the
     preview's placeholder). A template edited to drop the variable mints no link and the request is not counted as sent.
 14g. **The amount of the link is written beside it** (2026-11-29, loop r3 RL3-17): « réglez l'acompte en ligne ({{paymentLinkAmount}}) :
-    … » / « réglez votre séjour en ligne ({{paymentLinkAmount}}) : … » (and the English equivalents). The recap's « Montant total du
-    séjour » is the stay's price without the tourist tax, while a `full` link charges what the stay owes with it, so the visitor
+    … » / « réglez votre séjour en ligne ({{paymentLinkAmount}}) : … » (and the English equivalents). The recap's total once left the tourist
+    tax out (rule 14h now includes it), while a `full` link charges what the stay owes with it, so the visitor
     reads the figure they will pay next to the link. `paymentLinkAmount` is the minted link's amount, or in a preview what the send
     would mint; empty without a link.
+14h. **The recap's total includes the tourist tax** (2026-12-27, asked by the operator): the line reads « Montant total du séjour (taxe
+    de séjour incluse) : {{stayTotalWithTax}} » / « Total stay amount (tourist tax included): {{stayTotalWithTax}} », where
+    `stayTotalWithTax` = `finalPrice` + `touristTaxTotal`, summed server-side (`server/src/domains/emails/utils/emailContextBuilder.js`).
+    The deposit and balance requests and their reminders carry the same line. A stored template that still holds the shipped line
+    `{{finalPrice}}` gets the new one at boot (`server/src/migrations/quoteTotalWithTouristTaxMigration.js`); a line the operator
+    rewrote is left alone. The link's amount of rule 14g stays beside the link.
 15. Wording follows the guest-mail tone: warm, short, no sales push, no option offered; every URL
     written in full with `https://`.
 16. The mail is the branded guest mail (logo, Solio colours) with its plain-text part, like every
@@ -374,7 +380,8 @@ Server unit tests in `server/src/plugins/website-booking/tests/site-quote-email.
   (rules 19–20, 23); one mail per address per 24 h (rule 23);
 - preview and send share one refusal (rule 5: `site-quote-email.refusal-symmetry.unit.test.js`); the language of the request
   (rule 12: `site-quote-email.language.unit.test.js`); a link only when the text carries it, and its amount beside it (rules 14f,
-  14g: `site-quote-email.link-text.unit.test.js`); the stale mail link retired (rule 14d: `site-quote-email.stale-link.unit.test.js`);
+  14g: `site-quote-email.link-text.unit.test.js`); the recap's total with the tourist tax and its boot migration (rule 14h:
+  `quote-total-with-tourist-tax.unit.test.js`); the stale mail link retired (rule 14d: `site-quote-email.stale-link.unit.test.js`);
   a manual send is an operator act (rule 14d: `site-quote-email.operator-sent.unit.test.js`; the other acts, « marked as sent » and « Ignorer »: `site-quote-email.operator-acts.unit.test.js`); the most recent request of an address wins (rule 24: `site-quote-email.latest-request.unit.test.js`, `site-quote-email.latest-sendable.unit.test.js`, which also pins the manual mode); the purge of an abandoned request and its mail link (`public-request-purge.mail-link*.unit.test.js`, rules of the abuse spec);
 - deposit devis → `deposit` link at the acompte amount; acompte off / last-minute → `full` link;
   open link with ≥ 24 h reused, younger than that retired and re-minted; no provider → fallback

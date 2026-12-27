@@ -549,6 +549,8 @@ function buildContext({ reservation, client, property, options = [], resources =
       propertyAddress:     stayContent.vars.propertyAddress,
       // Financial
       finalPrice:      money(Number(r.finalPrice || 0)),
+      // The recap's total of the quote and payment mails: what the stay costs the guest, tourist tax included (specs/emails/site-quote-email.md rule 14h).
+      stayTotalWithTax: money(Math.round((Number(r.finalPrice || 0) + Number(r.touristTaxTotal || 0)) * 100) / 100),
       depositAmount:   money(Number(r.depositAmount || 0)),
       depositDueDate:  formatDateLong(r.depositDueDate, L),
       validUntil:      formatDateLong(r.validUntil, L), // devis validity date — used by the deposit reminder
