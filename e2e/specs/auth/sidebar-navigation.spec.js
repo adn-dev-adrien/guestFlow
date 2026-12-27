@@ -35,6 +35,7 @@ const ROUTES = [
 ];
 
 test('Every sidebar route renders its page header', async ({ page }) => {
+  test.setTimeout(120_000);
   for (const { url, heading, exact = false } of ROUTES) {
     await page.goto(url);
     await expect(

@@ -11,16 +11,16 @@ test('rules 5-6 — the home gets `today`, `events`, `daySummary` and `nextArriv
   const db = testDb();
   insertRow(db, 'clients', { id: 1, firstName: 'Jean', lastName: 'Dupont' });
   insertRow(db, 'properties', { id: 1, name: 'Gite' });
-  insertRow(db, 'reservations', { id: 1, kind: 'reservation', propertyId: 1, clientId: 1, startDate: '2026-11-06', endDate: '2026-11-09' });
+  insertRow(db, 'reservations', { id: 1, kind: 'reservation', propertyId: 1, clientId: 1, startDate: '2026-11-06', endDate: '2026-11-09' }); // date-literal-ok: the controller is given its own day
   const controller = buildController({
     planningDaysModel: planningDaysModel.create(db),
-    detailOf: (id) => ({ id, kind: 'detailed', startDate: '2026-11-06', options: [], totalPrice: 100, checkInDone: 0 }),
-    today: () => '2026-10-28',
+    detailOf: (id) => ({ id, kind: 'detailed', startDate: '2026-11-06', options: [], totalPrice: 100, checkInDone: 0 }), // date-literal-ok: the controller is given its own day
+    today: () => '2026-10-28', // date-literal-ok: the controller is given its own day
     dayEventsOfPlugins: () => [],
   });
   let body = null;
   controller.today({ user: { roles: ['admin'] }, query: {} }, { json: (b) => { body = b; } });
   assert.deepEqual(Object.keys(body).sort(), ['daySummary', 'events', 'nextArrival', 'today']);
   assert.ok(Array.isArray(body.events));
-  assert.equal(body.nextArrival.date, '2026-11-06');
+  assert.equal(body.nextArrival.date, '2026-11-06'); // date-literal-ok: the controller is given its own day
 });

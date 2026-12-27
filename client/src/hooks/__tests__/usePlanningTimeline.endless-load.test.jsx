@@ -11,7 +11,7 @@ import usePlanningTimeline from '../usePlanningTimeline';
 import { daysPayload } from '../../pages/__tests__/planningDaysFixtures';
 
 const mount = () => renderHook(() => usePlanningTimeline({
-  today: '2026-10-25', contributions: [], holdAnchor: () => {}, onPluginError: () => {},
+  today: '2026-10-25', contributions: [], holdAnchor: () => {}, onPluginError: () => {}, // date-literal-ok: the controller is given its own day
 }));
 
 beforeEach(() => {

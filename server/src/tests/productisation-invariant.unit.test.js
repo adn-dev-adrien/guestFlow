@@ -18,8 +18,8 @@ registry.configure({ isActive: (id) => id === 'hourly-resources', allows: () => 
 registry.ensure('hourly-resources');
 
 const SEASON = {
-  [MAIL.NOVEMBER]: { sendDate: '2027-11-15', giftDeadline: '2027-12-15', unsubscribeUrl: 'https://guestflow.example/preferences/emails?t=abc' },
-  [MAIL.JANUARY]: { sendDate: '2028-01-06', giftDeadline: '2028-02-29', unsubscribeUrl: 'https://guestflow.example/preferences/emails?t=abc' },
+  [MAIL.NOVEMBER]: { sendDate: '2027-11-15', giftDeadline: '2027-12-15', unsubscribeUrl: 'https://guestflow.example/preferences/emails?t=abc' }, // date-literal-ok: rendered text, nothing compares these days with today
+  [MAIL.JANUARY]: { sendDate: '2028-01-06', giftDeadline: '2028-02-29', unsubscribeUrl: 'https://guestflow.example/preferences/emails?t=abc' }, // date-literal-ok: rendered text, nothing compares these days with today
 };
 
 function renderAll() {
