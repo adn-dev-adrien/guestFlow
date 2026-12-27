@@ -34,11 +34,12 @@ const ROUTES = [
   { url: '/parametres/stock-blanchisserie', heading: 'Linge' },
 ];
 
-for (const { url, heading, exact = false } of ROUTES) {
-  test(`Direct nav to ${url} renders its header`, async ({ page }) => {
+test('Every sidebar route renders its page header', async ({ page }) => {
+  for (const { url, heading, exact = false } of ROUTES) {
     await page.goto(url);
     await expect(
       page.getByRole('heading', { name: heading, exact }).first(),
+      `route ${url}`,
     ).toBeVisible({ timeout: 10_000 });
-  });
-}
+  }
+});
