@@ -7,6 +7,7 @@ const assert = require('node:assert/strict');
 const { freshDb, addStay } = require('./gateKeysFixtures');
 const { buildKeyList } = require('../keys');
 
+// date-literal-ok: the properties list never depends on the clock
 const NOW = new Date('2026-09-27T18:00:00.000Z');
 
 // specs/guest-app/gate-access-sowel-connector.md §3.1 rule 4c — every property, with or without a stay in the week.
