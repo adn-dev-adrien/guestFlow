@@ -187,7 +187,7 @@ for (const [label, viewport] of [['desktop', { width: 1280, height: 900 }], ['ph
       await dialog.getByLabel(drinks.beer.title).check();
       await expect(dialog.getByRole('list', { name: 'Articles ajoutés' }).getByText(/1\s×\s6,50\s€/)).toBeVisible();
       await dialog.getByRole('button', { name: 'Suivant' }).click();
-      await expect(dialog.getByText(/tous rendus/)).toBeVisible();
+      await expect(dialog.getByText(/sont-ils rendus/)).toBeVisible();
       await dialog.getByRole('button', { name: 'Oui' }).click();
 
       await expect(dialog.getByTestId('sas-step-title')).toHaveText('Récapitulatif');

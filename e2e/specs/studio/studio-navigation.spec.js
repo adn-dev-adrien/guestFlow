@@ -36,7 +36,7 @@ test('« Lieux » lists the lodgings, then the bath; the place chosen shows its 
   expect(at(bath.name)).toBeGreaterThan(lastLodging);
 
   const screens = sidebar(page).getByRole('list', { name: `Écrans de ${lodging.name}` });
-  await expect(screens.getByRole('button')).toHaveText(['Modules', 'Infos du logement', 'Livret', 'Boutique', 'Domotique']);
+  await expect(screens.getByRole('button')).toHaveText(['Modules', 'Infos du logement', 'Livret', 'Boutique', 'Domotique', 'Couchages']);
   await expect(sidebar(page).getByRole('list', { name: 'Réglages' }).getByRole('button')).toHaveText(['Service', 'Pratique', 'Application', 'Photos']);
 
   await sidebar(page).getByRole('list', { name: 'Lieux' }).getByRole('button', { name: new RegExp(bath.name) }).click();

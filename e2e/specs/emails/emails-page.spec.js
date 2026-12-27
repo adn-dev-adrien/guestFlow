@@ -16,7 +16,7 @@ test('Emails page shows the two cards and the seeded J-7 template', async ({ pag
 
   // Page header + the always-visible templates card.
   await expect(page.getByRole('heading', { name: 'E-mails', exact: true })).toBeVisible();
-  await expect(page.getByRole('heading', { name: "Modèles d'emails" })).toBeVisible();
+  await expect(page.getByRole('heading', { name: "Modèles d'e-mails" })).toBeVisible();
 
   // The default registry template seeded on boot.
   // The seeded J-7 template row: scoped to its « Modifier les textes » button — once an e-mail of that template was
