@@ -22,6 +22,8 @@ import NextArrivalBlock from '../components/NextArrivalBlock';
 import UpcomingEventsList from '../components/UpcomingEventsList';
 import SasLaunchButton from '../components/SasLaunchButton';
 import StayEventBody, { bedsLabel } from '../components/StayEventBody';
+import DaySummaryStrip from '../components/DaySummaryStrip';
+import DashboardKeyFigures from '../components/DashboardKeyFigures';
 
 export default function Dashboard() {
   const navigate = useNavigate();
@@ -44,6 +46,7 @@ export default function Dashboard() {
   const eventKinds = useSlot('dashboard.events');
   const [events, setEvents] = useState([]);
   const [nextArrival, setNextArrival] = useState(null);
+  const [daySummary, setDaySummary] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
   const [reloadNonce, setReloadNonce] = useState(0);
@@ -94,6 +97,7 @@ export default function Dashboard() {
       if (!isCurrent()) return;
       setEvents(data.events);
       setNextArrival(data.nextArrival);
+      setDaySummary(data.daySummary || []);
       setLoadError(false);
     } catch (e) {
       if (isCurrent()) setLoadError(true);
@@ -152,8 +156,10 @@ export default function Dashboard() {
       <PageActionBar title="Tableau de bord" />
 
       {/* The day first (specs/planning/shell-and-home-day-first.md rules 1–3): the gate keys and the payment
-          deadlines stay unfolded above it; everything else waits in « À traiter » below it. The KPI
-          tiles left the home (decision 1) — their figures live in Suivi financier. */}
+          deadlines stay unfolded above it; everything else waits in « À traiter » below it. Under the page bar, the day in four
+          counts (reception too) and the month's two figures (an admin read: any other role makes no request) — specs/planning/dashboard-day-strip-and-key-figures.md. */}
+      {!loadError && !loading && <DaySummaryStrip summary={daySummary} />}
+      {showAttention && <DashboardKeyFigures />}
       {showAttention && <AttentionPinned subjects={attention.pinned} />}
       {/* Plugin packages older than SDK 1.4.0 keep their own alert (rule 22). */}
       {showAttention && attention.loaded && <LegacyPluginAlerts declared={attention.declared} />}

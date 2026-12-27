@@ -13,7 +13,9 @@
  *   badges?     [{ label, status }]                   what needs action, visible on the closed line
  *   ticks?      [{ label, caption, checked, onChange, disabled?, tooltip? }]
  *   action?     ReactNode                             the SAS button, drawn before the ticks
- *   detail?     ReactNode                             what opens with the line
+ *   detail?     ReactNode                             what opens with the line (or behind `detailSummary`)
+ *   detailSummary? string                             with an `onClick`: the summary row that folds the detail (`PlanningLine`)
+ *   status?     ReactNode                             under the line, never folded
  *   onClick?    () => void                            a line without detail that opens the fiche
  */
 import React from 'react';
@@ -29,7 +31,7 @@ const KINDS = {
 };
 
 export default function DayEventTile({
-  kind, name, meta, time, done = false, badges, ticks, action, detail, onClick,
+  kind, name, meta, time, done = false, badges, ticks, action, detail, detailSummary, status, onClick,
 }) {
   const { Icon, tone } = KINDS[kind] || KINDS.arrival;
   return (
@@ -47,6 +49,8 @@ export default function DayEventTile({
       ticks={ticks}
       actions={action}
       detail={detail}
+      detailSummary={detailSummary}
+      status={status}
       onClick={onClick}
     />
   );

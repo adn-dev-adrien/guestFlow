@@ -10,14 +10,14 @@ import { vi } from 'vitest';
  */
 
 import React from 'react';
-import { render, screen } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { ThemeProvider } from '@mui/material/styles';
 import theme from '../../theme';
 import DialogProvider from '../../components/DialogProvider';
 
 vi.mock('../../services/calendarApi', () => ({ __esModule: true, calendarApi: { getPlanningToday: vi.fn() } }));
-vi.mock('../../services/dashboardApi', () => ({ __esModule: true, dashboardApi: { getAttention: vi.fn() } }));
+vi.mock('../../services/dashboardApi', () => ({ __esModule: true, dashboardApi: { getKeyFigures: vi.fn(() => new Promise(() => {})), getAttention: vi.fn() } }));
 vi.mock('../../services/reservationsApi', () => ({ __esModule: true, reservationsApi: { markPayment: vi.fn() } }));
 
 // specs/sas/reception-role-checkin-only.md — Dashboard branches on the current user's roles. Mock the
@@ -40,6 +40,9 @@ import { dashboardApi } from '../../services/dashboardApi';
 import Dashboard from '../Dashboard';
 import { localIsoToday } from '../../utils/isoDay';
 import { dayLists as serverDay } from './dashboardFixtures';
+
+// The stay's detail is folded behind a summary row (specs/planning/dashboard-day-strip-and-key-figures.md rule 1).
+const openFolds = () => screen.getAllByRole('button', { name: /^(Lits|Options|Note)/i }).forEach((b) => fireEvent.click(b));
 
 function renderPage() {
   return render(
@@ -129,6 +132,7 @@ describe('« Paiements » column (specs/planning/dashboard-collection-alert.md)'
     calendarApi.getPlanningToday.mockReset().mockResolvedValue(dayLists({ arrivals: [{ ...base, babyBeds: 1 }] }));
     renderPage();
     await screen.findByText('Luc Martin');
+    openFolds();
     expect((await screen.findAllByText(/1 double, 1 bébé/)).length).toBeGreaterThan(0);
   });
 

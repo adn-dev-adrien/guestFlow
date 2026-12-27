@@ -68,4 +68,8 @@ export const STAY_EVENT_COPY = Object.freeze({
   leftTitle: 'Départ effectué',
   left: 'Parti',
   extras: 'Options',
+  // The folded detail's summary row, in the order the detail is read (« Lits, options, note »).
+  summaryBeds: 'lits',
+  summaryExtras: 'options',
+  summaryNote: 'note',
 });

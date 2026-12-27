@@ -84,7 +84,8 @@ One « Planning » entry: « À faire » shows the day's work in one consistent,
 15. The home's « Événements à venir » and « Réservations à venir » draw a stay with the same line
     component: three drawings become one. What they list is unchanged, and so is what a click does: on those two
     screens a click on the line opens the fiche (the line does not fold there; the home's reception line, which has no
-    fiche, folds). Only the planning folds the detail (rule 10).
+    fiche, folds). Only the planning folds the detail with its line (rule 10); the home's stay tile folds it behind its own
+    summary row (`specs/planning/dashboard-day-strip-and-key-figures.md` rule 1).
 16. (2026-12-25, loop) « Retour » from a fiche opened in « Occupation · Tous les logements » comes back on « Tous »: the back
     address keeps the `logement` of the screen left, and sets one only when that address already had one
     (`client/src/pages/__tests__/reservationPageHelpers.back-url.test.js`, rule 4).

@@ -197,7 +197,7 @@ const clientGroups = {
   ],
   planning: [
     `${C}/pages/{CalendarPage,PlanningPage}.jsx`,
-    `${C}/components/{Calendar*,Month{Day,Jump,Year}*,InfiniteMonthScroller,MiniPlanningStrip,SlotPickerGrid,OccurrenceGrid,FoldedDayList,UpcomingEventsList,DepartureMiniRow,OptionDayCard,IcalExportCard,IcalCancellationAlert,IcalDateDriftAlert,PeriodSelector,RelativeDayField,DurationField,TimeField}.jsx`,
+    `${C}/components/{Calendar*,Month{Day,Jump,Year}*,InfiniteMonthScroller,MiniPlanningStrip,SlotPickerGrid,OccurrenceGrid,FoldedDayList,UpcomingEventsList,DaySummaryStrip,DashboardKeyFigures,DepartureMiniRow,OptionDayCard,IcalExportCard,IcalCancellationAlert,IcalDateDriftAlert,PeriodSelector,RelativeDayField,DurationField,TimeField}.jsx`,
     `${C}/utils/{calendarDaySummary,calendarLayout,calendarVisuals,cardOccurrences,closureCalendar,monthStamps,periodWindow,planningDayOrder,planningDayTasks,planningTimeline,dateHorizon,isoDay}.js`,
     `${C}/hooks/{useDayMarkers,useInfiniteEdgeScroll,useInfiniteMonthScroll,useMonthDataCache,usePlanningTimeline,useSteadyMonthFeed,useServerToday}.js`,
     `${C}/constants/{dateHorizon,months,timeOptions}.js`,

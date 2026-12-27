@@ -33,8 +33,8 @@ and « Occupation du mois » · figures at the top.
 
 ### 3.A Folded stay detail
 
-1. On the home, a stay tile's detail (beds, options and resources, note) is **folded by default** for every role. A 44 px
-   chevron button at the end of a summary row under the line opens and closes it (`aria-expanded`, `aria-controls`); the
+1. On the home, a stay tile's detail (beds, options and resources, note) is **folded by default** for every role. The summary row under the line — one 44 px button across the tile, a chevron at its end —
+   opens and closes it (`aria-expanded`, `aria-controls`); the
    summary row names what the detail holds, from what the stay has, in this order: « Lits », « options », « note »
    (e.g. « Lits, options, note »; « Options » alone). A stay with none of the three has no row.
 2. The rest of the line still opens the fiche (admin); reception keeps its line-wide fold (unchanged).
@@ -104,8 +104,8 @@ and « Occupation du mois » · figures at the top.
 | pages | `client/src/pages/Dashboard.jsx` | T | Strip and key figures above the pinned subjects. |
 | components | `client/src/components/DaySummaryStrip.jsx` | N | The four static tiles (`SelectableTile` without `onClick`). |
 | components | `client/src/components/DashboardKeyFigures.jsx` | N | Loads and draws the two tiles (`SelectableTile`, `LoadingState`, `ErrorAlert`). |
-| components | `client/src/components/PlanningLine.jsx` | T | `detailSummary` prop: with an `onClick`, the detail folds behind a summary row and its own chevron button. |
-| components | `client/src/components/StayEventBody.jsx`, `client/src/components/DayEventTile.jsx` | T | Pass the summary words; collection status outside the fold (rule 3). |
+| components | `client/src/components/PlanningLine.jsx` | T | `detailSummary` prop: with an `onClick`, the detail folds behind a summary row and its own chevron button; `status` prop: what asks for action, drawn under the line and never folded. |
+| components | `client/src/components/StayEventBody.jsx`, `client/src/components/DayEventTile.jsx` | T | Pass the summary words; collection status passed as `status`, outside the fold (rule 3). |
 | services | `client/src/services/dashboardApi.js` | T | `getKeyFigures()`. |
 | constants | `client/src/constants/planningCopy.js` | T | « Lits », « options », « note » summary words. |
 

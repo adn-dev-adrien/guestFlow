@@ -18,6 +18,10 @@
  *   detail?   ReactNode               folded detail: the line becomes a button (`aria-expanded`) that opens it one level below;
  *                                     with an `onClick` too, the click is the caller's (the home, « Réservations à venir ») and the
  *                                     detail stays drawn under the line, never folded
+ *   detailSummary? string             with an `onClick` AND a `detail`: the detail folds behind a summary row (« Lits, options, note ») whose
+ *                                     whole width is a 44 px button with a chevron (`aria-expanded`), the click on the line still being the
+ *                                     caller's; absent → the detail stays drawn under the line (the other callers)
+ *   status?   ReactNode               drawn under the line and never folded: what asks for action (« À encaisser »)
  *   defaultOpen? boolean              the detail starts open (a card whose figures are the task: the laundry trip)
  *   onClick?  () => void              what a click on the line does (opens a fiche); on a line with a detail it replaces the fold
  *   done?     boolean                 quiet line: no background, muted name
@@ -31,6 +35,7 @@ import {
   Box, ButtonBase, Collapse, Tooltip, Typography, useMediaQuery,
 } from '@mui/material';
 import { alpha } from '@mui/material/styles';
+import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import StatusBadge from './StatusBadge';
 
 const GLYPH_TONES = ['success', 'info', 'warning'];
@@ -113,14 +118,18 @@ export function LineDetails({ items }) {
 }
 
 export default function PlanningLine({
-  time, icon, tone = 'neutral', title, meta, badges = [], ticks = [], actions, detail, defaultOpen = false, onClick, done = false, stripe, ...rest
+  time, icon, tone = 'neutral', title, meta, badges = [], ticks = [], actions, detail, detailSummary, status, defaultOpen = false, onClick, done = false, stripe, ...rest
 }) {
   const [open, setOpen] = useState(defaultOpen);
   const detailId = useId();
   const reduceMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
   const clickable = typeof onClick === 'function';
-  const foldable = Boolean(detail) && !clickable;
-  const pressable = foldable || clickable;
+  const lineFolds = Boolean(detail) && !clickable;
+  const rowFolds = Boolean(detail) && clickable && Boolean(detailSummary);
+  const foldable = lineFolds || rowFolds;
+  const pressable = lineFolds || clickable;
+  const toggle = () => setOpen((value) => !value);
+  const detailInset = { mx: { xs: 1, sm: 1.5 }, pl: { xs: 0, sm: '64px' } };
   const glyphTone = done ? 'success' : tone;
 
   const main = (
@@ -166,8 +175,8 @@ export default function PlanningLine({
       <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr) auto', sm: 'minmax(0, 1fr) auto auto' }, alignItems: 'center', columnGap: 0.5 }}>
         {pressable ? (
           <ButtonBase
-            onClick={foldable ? () => setOpen((value) => !value) : onClick}
-            {...(foldable ? { 'aria-expanded': open, ...(open && { 'aria-controls': detailId }) } : {})}
+            onClick={lineFolds ? toggle : onClick}
+            {...(lineFolds ? { 'aria-expanded': open, ...(open && { 'aria-controls': detailId }) } : {})}
             sx={{ ...mainSx, width: '100%', justifyContent: 'flex-start', ...FOCUS_SX }}
           >
             {main}
@@ -186,6 +195,21 @@ export default function PlanningLine({
           </Box>
         )}
       </Box>
+      {status && <Box sx={{ ...detailInset, pb: 1 }}>{status}</Box>}
+      {rowFolds && (
+        <ButtonBase
+          onClick={toggle}
+          aria-expanded={open}
+          {...(open && { 'aria-controls': detailId })}
+          sx={{ ...detailInset, width: 'auto', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1, minHeight: 44, borderTop: '1px solid', borderColor: 'divider', textAlign: 'left', ...FOCUS_SX }}
+        >
+          <Typography variant="body2" color="text.secondary">{detailSummary}</Typography>
+          <ExpandMoreIcon
+            aria-hidden="true"
+            sx={{ color: 'text.secondary', transition: reduceMotion ? 'none' : `transform 200ms ${EXPAND_EASING}`, transform: open ? 'rotate(180deg)' : 'none' }}
+          />
+        </ButtonBase>
+      )}
       {Boolean(detail) && !foldable && (
         <Box sx={{ borderTop: '1px solid', borderColor: 'divider', mx: { xs: 1, sm: 1.5 }, py: 1, pl: { xs: 0, sm: '64px' } }}>{detail}</Box>
       )}
@@ -193,7 +217,7 @@ export default function PlanningLine({
         <Collapse in={open} timeout={reduceMotion ? 0 : 200} easing={EXPAND_EASING} unmountOnExit>
           <Box
             id={detailId}
-            sx={{ borderTop: '1px solid', borderColor: 'divider', mx: { xs: 1, sm: 1.5 }, py: 1, pl: { xs: 0, sm: '64px' } }}
+            sx={{ ...(rowFolds ? {} : { borderTop: '1px solid', borderColor: 'divider' }), ...detailInset, py: 1 }}
           >
             {detail}
           </Box>
