@@ -2,14 +2,14 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Implemented (2026-09-27) |
+| **Status** | Implemented (2026-09-27; contract v4 2026-12-27) |
 | **Branch** | `feature/gate-keys-sowel` |
 | **Created** | 2026-09-20, rewritten 2026-09-27, contract v2 the same day |
 | **Author** | Adrien |
 | **Related PR** | #623 |
-| **Update** | 2026-10-09 — the SAS « Portail » step gains « Partager » (rule 24b): guests renting together send each other the link through the phone's native share sheet |
+| **Update** | 2026-12-27 — contract v4 (rule 4c): the list names every property, so a property with no stay in the coming week (a lodging closed for the season) stays known to Sowel instead of going offline. 2026-10-09 — the SAS « Portail » step gains « Partager » (rule 24b): guests renting together send each other the link through the phone's native share sheet |
 | **Supersedes** | PR #563 (`claude/sowel-guestflow-connector-y0df44`): its stay **feed** (`GET /stays` with revisions and a cursor, the `gate_stay_feed` table, its reconciler and its purge) and its `POST /invitations`. What #563 got right is kept as it was: the signed channel, the window computation, the email tokens, the SAS step with its QR, the fiche card and the settings card |
-| **Wire contract** | « guestFlow ↔ Sowel gate keys — wire contract » v1 + its « v2 changes » (2026-09-27: wider window, signed responses, `implausible_stay`, the secrets in Réglages) + **v3** (2026-10-05, additive: the `stay` block on every key, rule 4b), implemented on the Sowel side by the `guestflow` plugin. §4.3 below is guestFlow's copy of it |
+| **Wire contract** | « guestFlow ↔ Sowel gate keys — wire contract » v1 + its « v2 changes » (2026-09-27: wider window, signed responses, `implausible_stay`, the secrets in Réglages) + **v3** (2026-10-05, additive: the `stay` block on every key, rule 4b) + **v4** (2026-12-27, additive: the `properties` list beside the keys, rule 4c), implemented on the Sowel side by the `guestflow` plugin. §4.3 below is guestFlow's copy of it |
 
 > **Reviewed 2026-11-26 (spec reorganization).** Contract-v3 citations now point at rule 4b (`specs/guest-app/gate-access-sowel-connector.md` was folded into it); pointer added to the `/public/v1/home` tree (`plugins/gate-access/index.js:116`). Stay-window code now lives in core `utils/stayWindow.js` (no more `plugins/gate-access/window.js` or `utils/gateWindow.js`); rule 4 and the §4 note corrected.
 
@@ -83,6 +83,13 @@ a key could not be made or when Sowel stopped asking.
    and the stored window minus its margins. The block is **optional**: it is left out when the
    property is not known any more — a result filed before the column existed for a reservation
    deleted since, or a property deleted — rather than sent half-filled.
+4c. **The properties** (contract v4): beside `keys`, the answer carries `properties: [{ propertyId,
+   propertyName }]` — every property of the catalogue (`read_properties`), ordered by id, whether or
+   not it has a stay in the coming week. The plugin learns from the keys only the properties with a
+   stay in sight, and its Sowel gives it no data directory to remember the others: a lodging closed
+   for the season (the Estiva in winter) was forgotten at each Sowel restart and its « Séjours »
+   device showed offline. With the list, it stays known, unoccupied, with no dates. A property deleted
+   from guestFlow leaves the list; the plugin keeps its device (it never forgets a property).
 5. **The label** is short and human, with no family name: `property name · reservation number ·
    guest first name` (« Gîte · R-2026-041 · Marie »). A family name has no business on an equipment
    that opens a gate.
@@ -286,7 +293,7 @@ stand, so a hand-made fix, an iCal import or a restore is seen like everything e
 
 | Method | Endpoint | Body | Response | Notes |
 |---|---|---|---|---|
-| GET | `/public/v1/gate/keys` | — | `{ now, keys[] }` | `keys[]` = `{ reservationId (string), action: "create"\|"revoke", label, startsAt, endsAt, stay? }`; stamps `lastReadAt` |
+| GET | `/public/v1/gate/keys` | — | `{ now, keys[], properties[] }` | `keys[]` = `{ reservationId (string), action: "create"\|"revoke", label, startsAt, endsAt, stay? }`; `properties[]` = `{ propertyId, propertyName }` (contract v4, rule 4c); stamps `lastReadAt` |
 | POST | `/public/v1/gate/results` | `{ results[] }` | `{ stored }` | `results[]` = `{ reservationId, action, ok, state?, code?, url?, error?, message? }`; 400 without the list, 413 past 500 |
 | GET | `/public/v1/gate/ping` | — | `{ ok, now }` | Checks key, signature and clock in one call |
 | GET | `/api/dashboard/gate-keys` | — | `{ failures[], stale, lastReadAt }` | Admin; `failures[]` = `{ reservationId, reservationNumber, guestFirstName, name, action, title, reason, exists, to? }` (`to` = `/passages/<id>` for an outside bath session key) |
@@ -309,6 +316,17 @@ stand, so a hand-made fix, an iCal import or a restore is seen like everything e
 with the Europe/Paris offset of that instant, not UTC. Additive: a v0.3.0 plugin validates only
 `reservationId`, `action`, `label`, `startsAt`, `endsAt` and ignores it; nothing else in the
 contract moved (endpoint, auth, signatures, the 7-day lead, the results).
+
+**Contract v4 (2026-12-27) — `properties`**, beside `keys` (rule 4c):
+
+```json
+"properties": [
+  { "propertyId": 1, "propertyName": "Granja" },
+  { "propertyId": 2, "propertyName": "Estiva" }
+]
+```
+
+Additive: a plugin up to v0.6.0 reads `now` and `keys` only and ignores it; nothing else moved.
 
 `state` is Sowel's access status (`live | outside_hours | not_yet | ended | suspended | revoked |
 no_gate`); `error` is one of Sowel's codes (`disabled`, `unknown_profile`, `profile_incomplete`,
@@ -374,6 +392,8 @@ nothing overflows horizontally.
       shapes, each stay's own times and their fallback, a stay across 2026-10-25, a deleted stay
       rebuilt from the results table, no block without a known property, the stored property kept,
       the migration and its backfill
+- [x] `gate-keys-properties.unit.test.js` (contract v4, rule 4c) — every property listed, with or
+      without a stay in the week, ordered by id, an empty catalogue gives `[]`
 
 ### Client unit tests
 - [x] `GateKeysAlert.test.jsx` — nothing to say, a failure row, the stale row, a silent server
@@ -403,6 +423,10 @@ nothing overflows horizontally.
 - The global `portalCode` setting, which stays as it is while the physical keypad exists.
 
 ## 9. Questions settled
+
+- Q: how does Sowel keep a property with no stay in the coming week (contract v4)?
+  - A (2026-12-27, Adrien): **guestFlow names every property in the list** (rule 4c), rather than the
+    plugin reading back its devices from Sowel's core, which is outside the plugin contract.
 
 - Q: a feed with a cursor, or the list of the keys that should exist now?
   - A (2026-09-27, Adrien): **the list**, read hourly by the Sowel plugin, which posts every outcome

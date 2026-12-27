@@ -108,7 +108,7 @@ function mayHoldKey(result) {
 }
 
 /**
- * GET /public/v1/gate/keys — rules 2-7.
+ * GET /public/v1/gate/keys — rules 2-7, and the properties (rule 4c).
  *
  * @param {ReturnType<import('./keysModel')>} model
  * @param {Date} now
@@ -162,7 +162,7 @@ function buildKeyList(model, now = new Date(), { sessions = [] } = {}) {
     });
   }
 
-  return { now: now.toISOString(), keys };
+  return { now: now.toISOString(), keys, properties: model.properties() };
 }
 
 /** Sowel's error codes, as a short French reason for the push and the dashboard (rule 15). */

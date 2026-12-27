@@ -158,6 +158,10 @@ test('every successful read of the list records lastReadAt', () => {
   const controller = buildController({ model: () => model, clock: () => at('2026-09-27T18:00:00.000Z') });
   let payload = null;
   controller.keys({}, { json(body) { payload = body; return this; } });
-  assert.deepEqual(payload, { now: '2026-09-27T18:00:00.000Z', keys: [] });
+  assert.deepEqual(payload, {
+    now: '2026-09-27T18:00:00.000Z',
+    keys: [],
+    properties: [{ propertyId: 1, propertyName: 'Gîte' }, { propertyId: 2, propertyName: 'Lodge' }],
+  });
   assert.equal(model.readState().lastReadAt, '2026-09-27T18:00:00.000Z');
 });
