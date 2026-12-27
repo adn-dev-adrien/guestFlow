@@ -46,6 +46,7 @@ The hours of a release are not the unit suites: they are the whole E2E that runs
    > **Sans test** — a definition; rule 9 gates its measurable part.
 5. **Deleted specs** (coverage knowingly dropped; what a server or component test already proves is noted):
    - `reservations/review-2026-10-18-layout.spec.js`, `reservations/ui-review-2026-10-19-operations.spec.js` (dated snapshots of a review);
+   - `mobile/narrow-bar-and-touch-targets.spec.js`, `e2e/bare/planning-past-progress.spec.js` (pure geometry: `boundingBox`, wheel, `getBoundingClientRect`);
    - `planning/timeline-scroll.spec.js` (wheel loop + timeouts; the « no endless load » guard becomes a hook test on the planning loader, `client/src/hooks/__tests__/`), `mobile/page-tabs.spec.js`, `mobile/switch-no-sideways-scroll.spec.js`, `mobile/planning-mobile.spec.js`, `settings/options-mobile-cards.spec.js`, `finance/pace-chart-phone.spec.js` (geometry at 390 px; the component tests of these screens render at 390 px already — 23 client test files do);
    - `auth/sidebar-navigation.spec.js` is reduced to one test (every entry reachable) instead of 22 (one per entry).
    > **Sans test** — a list of deletions, visible in the tree.
@@ -64,17 +65,19 @@ The hours of a release are not the unit suites: they are the whole E2E that runs
 
    | Step | Inputs (subtrees of HEAD) |
    |---|---|
-   | server suite, isolated pass | `server/` (apps included), `scripts/test-runner/`, `package-lock.json`, `server/package-lock.json` |
-   | client suite (3 shards), client build | `client/`, `server/src/plugins/*/client/` if any, `package-lock.json`, `client/package-lock.json` |
-   | guest app suite + build | `server/src/plugins/guest-app/apps/guest/` |
-   | studio app suite + build | `server/src/plugins/guest-app/apps/studio/` |
-   | control-plane suites + build | `control-plane/` |
+   | server suite, isolated pass | every top-level entry of HEAD but `e2e/` (the server tests read `scripts/`, `.github/`, `.claude/`, `specs/`, `versions.d/`, `client/`, `integrations/`…) |
+   | client suite (3 shards), client build | `client/`, `integrations/`, `server/src/plugins/`, `package-lock.json`, `.nvmrc` |
+   | guest app suite + build | `server/src/plugins/guest-app/apps/guest/`, `.nvmrc` |
+   | studio app suite + build | the studio app, the guest app, `client/src/` (Vite aliases `@guestflow`, `@guest`), `client/package-lock.json`, `.nvmrc` |
+   | control-plane suites + build | `control-plane/`, `.nvmrc` |
 
-12. **A red at release costs one E2E run.** With rules 1, 2 and 11, the release's second `verify -- --full-e2e` after a test-only fix (files under `e2e/`, `**/__tests__/`, `server/src/tests/`) re-runs only the E2E (≤ 5 min smoke + bare + prod). The release skill's step 5c says so and stops rerunning the whole proof by hand.
+   The meta tests of prepush run in `verify` too (seconds): the server suite that holds them may be the step skipped.
+
+12. **A red at release costs one E2E run.** With rules 1, 2 and 11, the release's second `verify -- --full-e2e` after a fix limited to `e2e/` re-runs only the E2E (≤ 5 min smoke + bare + prod). The release skill's step 5c says so and stops rerunning the whole proof by hand.
 
 ### 3.4 Unit suites
 
-13. **Golden suites become invariants.** `server/src/tests/vat-regime-golden.unit.test.js`, `server/src/tests/productisation-golden.unit.test.js` and `server/src/tests/fixtures/{vat-regime,productisation}/` (5.7 MB) are deleted. `server/src/tests/vat-regime-invariant.unit.test.js` keeps `vat-optional-mode` rule 23 on what matters: on the Solio-shaped fixture, a quote, a fiche payload, one month of the accounting journal and the finance summary give the **same totals** (amount, VAT, tourist tax, balance) with the VAT regime declared and without it; `productisation-invariant.unit.test.js` does the same for the productisation fixture's totals. No byte-for-byte comparison anywhere.
+13. **Golden suites become invariants.** `server/src/tests/vat-regime-golden.unit.test.js`, `server/src/tests/productisation-golden.unit.test.js` and `server/src/tests/fixtures/vat-regime/` are deleted (`fixtures/productisation/` stays: `guest-email-html` reads its `golden.json` as a corpus of texts and the builders read its other files). `server/src/tests/vat-regime-invariant.unit.test.js` keeps `vat-optional-mode` rule 23 on what matters: on the Solio-shaped fixture, a quote, a fiche payload, one month of the accounting journal and the finance summary give the **same totals** (amount, VAT, tourist tax, balance) with the VAT regime declared and without it; `productisation-invariant.unit.test.js` does the same for the productisation fixture's totals. No byte-for-byte comparison anywhere.
 14. **Phase 2 is measured first.** The unit suites are not the release's bottleneck (15 min, green on every run today); the 315 server test files that read the sources (`floor`, `matrix`, `hardening` guards) churn no more per file than the others (3.7 touches vs 3.4). Their pruning waits for the churn list of §8 after one month of rule 3's numbers.
    > **Sans test** — a decision to wait.
 
@@ -85,7 +88,7 @@ The hours of a release are not the unit suites: they are the whole E2E that runs
 - `server/src/tests/planning-today-payload.unit.test.js` — new: the `/api/planning/today` payload in one call (from `e2e/specs/dashboard/next-arrival.spec.js`).
 - `server/src/tests/sas-stay-step-direct-only.unit.test.js` — new: the SAS stay step is offered on direct stays only (from the E2E of the same name).
 - `server/src/tests/vat-regime-invariant.unit.test.js`, `server/src/tests/productisation-invariant.unit.test.js` — new (rule 13).
-- Deleted: `server/src/tests/vat-regime-golden.unit.test.js`, `server/src/tests/productisation-golden.unit.test.js`, `server/src/tests/fixtures/vat-regime/`, `server/src/tests/fixtures/productisation/`.
+- Deleted: `server/src/tests/vat-regime-golden.unit.test.js`, `server/src/tests/productisation-golden.unit.test.js`, `server/src/tests/fixtures/vat-regime/`.
 - `server/src/tests/verify-plan.unit.test.js`, `server/src/tests/verify-faster.unit.test.js` — amended: whole smoke in the plan, the step cache (rule 11), the description (rule 3).
 - `server/src/tests/prepush-meta-set.unit.test.js` — amended: the new gate is in the set.
 - `server/src/tests/e2e-patterns-gate.unit.test.js` — new: the gate refuses each pattern of rule 9 and accepts the suite as shipped.

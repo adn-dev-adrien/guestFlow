@@ -2,7 +2,7 @@
 // share only while the centre sits beside the title. On a phone the centre is hidden and under 720 px
 // it takes its own row: the actions kept half the bar and « Planning ressources » read « Planning
 // ressou… » with 120 px free (review of PR #700, finding 2). jsdom does no layout: these tests pin
-// the emitted styles; the e2e spec `mobile/narrow-bar-and-touch-targets.spec.js` measures the title.
+// the emitted styles; the e2e spec that measured the title was removed on 2026-12-27 (test-suite-diet rule 5).
 import React from 'react';
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';

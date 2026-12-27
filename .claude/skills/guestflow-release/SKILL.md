@@ -316,7 +316,7 @@ at step 5b. A red there is yours to fix, without asking: a `fix/` branch, `npm r
 into the release branch, then 5b and 5c again. A failure that is not the code's (infrastructure, a persistent flake) is reported to the owner
 instead (the `guestflow-flaky-test` skill for a flake).
 
-After a **test-only** fix (files under `e2e/`, `**/__tests__/`, `server/src/tests/`), the second `npm run verify -- --full-e2e` re-runs only the E2E: every
+After a **test-only** fix limited to `e2e/` (a server or client test changes `server/` or `client/`, which re-runs that suite), the second `npm run verify -- --full-e2e` re-runs only the E2E: every
 unit step is skipped as « proved on … » because its input subtrees did not change (`test-suite-diet` rules 11-12, `~/.cache/guestflow-verify/steps.json`, 7 days).
 Do not rerun the whole proof by hand; `--no-cache` forces every step when a cached result is in doubt.
 

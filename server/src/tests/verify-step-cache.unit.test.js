@@ -44,7 +44,7 @@ test('ci-lite-local-proof rule 25 (test-suite-diet rule 11): a green run writes 
 
 test('test-suite-diet rule 11: the E2E steps, the gates and the no-ops are never cacheable; every unit step declares inputs', async () => {
   const { buildVerifyPlan, cacheable } = await load();
-  const plan = buildVerifyPlan({ base: 'origin/master', changed: ['scripts/x.mjs', 'e2e/specs/a/one.spec.js'], fullE2e: true });
+  const plan = buildVerifyPlan({ base: 'origin/master', changed: ['scripts/x.mjs', 'e2e/specs/a/one.spec.js'], fullE2e: true, topLevel: ['server', 'scripts', 'e2e', '.nvmrc'] });
   for (const s of plan.filter((x) => x.e2e || /^(spec coverage|plugin versions|test dates|schema probes|machine paths|e2e patterns|architecture docs|burn-in|meta tests)/.test(x.name))) assert.equal(cacheable(s), false, s.name);
   const cached = plan.filter(cacheable).map((s) => s.name);
   assert.equal(cached.length, 13, cached.join(' | '));
@@ -58,11 +58,17 @@ test('test-suite-diet rule 11: the report line names the sha, the time and the c
   assert.match(line, /^↷ unit — proved on abcdef123 at \d\d:\d\d, \d\d\/\d\d\/\d{4} \(42 tests\)$/);
 });
 
-test('test-suite-diet rule 11: the client steps also read the plugins\' client folders, and a skipped step does not break the lanes', async () => {
-  const { buildVerifyPlan, withPluginClientInputs, splitLanes } = await load();
-  const plan = withPluginClientInputs(buildVerifyPlan({ base: 'origin/master', changed: [] }), ['server/src/plugins/p/client']);
-  assert.ok(plan.find((s) => /^client suite, shard 1/.test(s.name)).inputs.includes('server/src/plugins/p/client'));
-  assert.equal(plan.find((s) => s.name === 'server suite').inputs.includes('server/src/plugins/p/client'), false);
+test('test-suite-diet rule 11: the inputs are what each suite really reads — the server everything but e2e/, the client the connector and the plugins, the studio the client sources; Node everywhere; no inputs → never cached', async () => {
+  const { buildVerifyPlan, serverInputsOf, cacheable, splitLanes } = await load();
+  assert.deepEqual(serverInputsOf(['.github', 'e2e', 'server', 'scripts', 'specs']), ['.github', 'server', 'scripts', 'specs']);
+  const plan = buildVerifyPlan({ base: 'origin/master', changed: [], topLevel: ['.nvmrc', 'client', 'e2e', 'server', 'scripts'] });
+  const inputs = (re) => plan.find((s) => re.test(s.name)).inputs;
+  assert.deepEqual(inputs(/^server suite$/), ['.nvmrc', 'client', 'server', 'scripts']);
+  for (const p of ['client', 'integrations', 'server/src/plugins']) assert.ok(inputs(/^client suite, shard 1/).includes(p), p);
+  for (const p of ['client/src', 'server/src/plugins/guest-app/apps/guest']) assert.ok(inputs(/^studio app suite/).includes(p), p);
+  for (const s of plan.filter(cacheable)) assert.ok(s.inputs.includes('.nvmrc'), s.name);
+  const bare = buildVerifyPlan({ base: 'origin/master', changed: [] });
+  assert.equal(cacheable(bare.find((s) => s.name === 'server suite')), false);
   const { main, lane, anchor } = splitLanes(plan);
   assert.equal(main[anchor].name, 'server suite');
   assert.ok(lane.length > 0);

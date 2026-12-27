@@ -26,7 +26,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { buildPlan, changedFiles, e2eSpecsOf } from './prepush.mjs';
+import { createRequire } from 'node:module';
+import { buildPlan, changedFiles, e2eSpecsOf, metaTestsFor, readServerTests } from './prepush.mjs';
 import { addedFiles, classifyAdded } from './test-runner/burn-in.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -39,26 +40,37 @@ export const SERVER_CONCURRENCY = '8';
 /** Rule 24 (amended 2026-12-26, tests-ci-5): the small suites and the builds run in a second lane beside the server suite, one step at a time, at most this many test workers. */
 export const LANE_PROCESSES = 4;
 const SMALL = { lane: 'small' };
-/** test-suite-diet rule 11: the subtrees of HEAD each unit step reads (a step whose inputs are all unchanged is not run again). */
-const SERVER_INPUTS = ['server', 'scripts/test-runner', 'package-lock.json', 'server/package-lock.json'];
-const CLIENT_INPUTS = ['client', 'package-lock.json', 'client/package-lock.json'];
+/**
+ * test-suite-diet rule 11: the subtrees of HEAD each unit step reads (a step whose inputs are all unchanged is not run again).
+ * The server tests read `scripts/`, `.github/`, `.claude/`, `specs/`, `versions.d/`, `client/`, `integrations/`… — every top-level entry
+ * of HEAD but `e2e/` (rule 12: a fix limited to `e2e/` re-runs the E2E only). `.nvmrc` is in every list: another Node is another run.
+ */
+export const serverInputsOf = (topLevel) => topLevel.filter((p) => p !== 'e2e');
+const NODE = ['.nvmrc'];
+/** Client tests read the WordPress connector and plugin server modules (gift-voucher card back, SAS cheque bodies). */
+const CLIENT_INPUTS = ['client', 'integrations', 'server/src/plugins', 'package-lock.json', ...NODE];
+const GUEST_INPUTS = [GUEST, ...NODE];
+/** `apps/studio/vite.config.js` aliases `@guestflow` → `client/src` and `@guest` → the guest app. */
+const STUDIO_INPUTS = [STUDIO, GUEST, 'client/src', 'client/package-lock.json', ...NODE];
+const CONTROL_PLANE_INPUTS = ['control-plane', ...NODE];
 const cappedVitest = `npm test -- --maxWorkers=${LANE_PROCESSES}`;
 
 /** Rule 1.2: the full suites, as the `unit-tests.yml` jobs ran them. */
-export function fullSuiteSteps() {
+export function fullSuiteSteps({ topLevel = [] } = {}) {
+  const SERVER_INPUTS = serverInputsOf(topLevel);
   const shards = (n, make) => Array.from({ length: n }, (_, i) => make(i + 1));
   return [
     // One run, not two shards (the shards are for GitHub's 15-minute cap, rule 19), at 8 files at a time (rule 24): never more than 8 cores at once.
     { name: 'server suite', cmd: 'node ../scripts/test-runner/run-test-shard.mjs 1/1', cwd: 'server', counts: true, inputs: SERVER_INPUTS, env: { GUESTFLOW_TEST_CONCURRENCY: SERVER_CONCURRENCY } },
     ...shards(3, (n) => ({ name: `client suite, shard ${n}/3`, cmd: `npm test -- --shard=${n}/3`, cwd: 'client', counts: true, inputs: CLIENT_INPUTS })),
     { name: 'client build + initial JavaScript budget', cmd: 'npm run build && cd .. && node scripts/check-bundle-budget.mjs', cwd: 'client', inputs: CLIENT_INPUTS, ...SMALL },
-    { name: 'guest app suite', cmd: cappedVitest, cwd: GUEST, counts: true, inputs: [GUEST], ...SMALL },
-    { name: 'guest app build + 200 kB first-load budget', cmd: `npm run build && cd ${path.posix.relative(GUEST, '.')} && node scripts/check-bundle-budget.mjs --dist ${GUEST}/dist --budget 200000`, cwd: GUEST, inputs: [GUEST], ...SMALL },
-    { name: 'studio app suite', cmd: cappedVitest, cwd: STUDIO, counts: true, inputs: [STUDIO], ...SMALL },
-    { name: 'studio app build', cmd: 'npm run build', cwd: STUDIO, inputs: [STUDIO], ...SMALL },
-    { name: 'control-plane server suite', cmd: 'npm test', cwd: 'control-plane/server', counts: true, inputs: ['control-plane'], ...SMALL },
-    { name: 'control-plane client suite', cmd: cappedVitest, cwd: 'control-plane/client', counts: true, inputs: ['control-plane'], ...SMALL },
-    { name: 'control-plane client build', cmd: 'npm run build', cwd: 'control-plane/client', inputs: ['control-plane'], ...SMALL },
+    { name: 'guest app suite', cmd: cappedVitest, cwd: GUEST, counts: true, inputs: GUEST_INPUTS, ...SMALL },
+    { name: 'guest app build + 200 kB first-load budget', cmd: `npm run build && cd ${path.posix.relative(GUEST, '.')} && node scripts/check-bundle-budget.mjs --dist ${GUEST}/dist --budget 200000`, cwd: GUEST, inputs: GUEST_INPUTS, ...SMALL },
+    { name: 'studio app suite', cmd: cappedVitest, cwd: STUDIO, counts: true, inputs: STUDIO_INPUTS, ...SMALL },
+    { name: 'studio app build', cmd: 'npm run build', cwd: STUDIO, inputs: STUDIO_INPUTS, ...SMALL },
+    { name: 'control-plane server suite', cmd: 'npm test', cwd: 'control-plane/server', counts: true, inputs: CONTROL_PLANE_INPUTS, ...SMALL },
+    { name: 'control-plane client suite', cmd: cappedVitest, cwd: 'control-plane/client', counts: true, inputs: CONTROL_PLANE_INPUTS, ...SMALL },
+    { name: 'control-plane client build', cmd: 'npm run build', cwd: 'control-plane/client', inputs: CONTROL_PLANE_INPUTS, ...SMALL },
   ];
 }
 
@@ -76,6 +88,9 @@ const E2E_ENV = { CI: 'true' };
 /** test-suite-diet rule 2: the smoke suite (and its burn-in replay) runs 4 workers on the Mac; bare and production build stay at one. */
 export const SMOKE_WORKERS = '4';
 const SMOKE_ENV = { ...E2E_ENV, E2E_WORKERS: SMOKE_WORKERS };
+/** The specs of the serialised projects of `e2e/projects.js`: touched, they run with one worker (`--no-deps` would otherwise run them beside the `chromium` specs). */
+const SERIALISED_SPECS = createRequire(import.meta.url)('../e2e/projects.js').PROJECTS.filter((p) => p.name !== 'chromium').flatMap((p) => [].concat(p.testMatch));
+export const isSerialised = (file) => SERIALISED_SPECS.some((re) => re.test(file));
 
 /** Rule 2: files that make the `bare` job relevant when the scope is « touched ». */
 const BARE_AREA = /^(?:e2e\/(?:bare|fixtures)\/|e2e\/(?:global-setup|wipe-db|projects|clientUrl)\.js$|playwright\.bare\.config\.js$)/;
@@ -88,13 +103,14 @@ const PROD_AREA = /^(?:e2e\/prod\/|playwright\.prod\.config\.js$|scripts\/build-
  * Otherwise, pull request or not, smoke runs the specs the branch touches; bare and production-build run only when the branch touches what they exercise.
  * `scope` is what the status description reports.
  */
-export function e2eSteps({ fullE2e, changed, added = [] }) {
+export function e2eSteps({ fullE2e, changed, added = [], serialised = isSerialised }) {
   const full = Boolean(fullE2e);
   const replayed = new Set(classifyAdded(added).e2e);
   const specs = e2eSpecsOf(changed).filter((f) => !replayed.has(f));
   let smoke;
   if (full) smoke = { name: 'E2E smoke, the whole suite', cmd: 'npm run test:e2e', e2e: true, e2eCounts: true, scope: 'full', env: SMOKE_ENV };
   else if (!specs.length) smoke = { name: 'E2E smoke, no spec touched by the branch (an added spec runs in its burn-in)', noop: true, e2e: true, scope: 'touched' };
+  else if (specs.some(serialised)) smoke = { name: `E2E smoke, specs the branch touches (${specs.length}), one worker: a serialised spec is among them`, cmd: `node e2e/wipe-db.js && npx playwright test --no-deps ${specs.join(' ')}`, e2e: true, e2eCounts: true, scope: 'touched', env: E2E_ENV };
   else smoke = { name: `E2E smoke, specs the branch touches (${specs.length})`, cmd: `node e2e/wipe-db.js && npx playwright test --no-deps ${specs.join(' ')}`, e2e: true, e2eCounts: true, scope: 'touched', env: SMOKE_ENV };
   const scope = full ? 'full' : 'touched';
   const bare = { name: 'E2E bare install (no plugin)', cmd: 'npm run test:e2e:bare', e2e: true, scope, env: E2E_ENV };
@@ -113,21 +129,21 @@ const MAY_TOUCH_SERVER_TESTS = /^(?:server\/.*\/tests\/|server\/scripts\/|script
  * ci-lite-local-proof rules 19-20: the isolated pass of the touched server tests, in a zone whose date is not Paris's; a green no-op, named
  * as such, when nothing the branch changed can be a server test.
  */
-export function isolatedStep({ base, changed }) {
+export function isolatedStep({ base, changed, topLevel = [] }) {
   if (!changed.some((f) => MAY_TOUCH_SERVER_TESTS.test(f))) return { name: 'isolated pass, no server test touched by the branch', noop: true };
-  return { name: 'isolated pass: the server tests the branch touches, each with only its plugins, on another day', cmd: `node scripts/plugin-removal.mjs isolated --base ${base}`, inputs: SERVER_INPUTS };
+  return { name: 'isolated pass: the server tests the branch touches, each with only its plugins, on another day', cmd: `node scripts/plugin-removal.mjs isolated --base ${base}`, inputs: serverInputsOf(topLevel) };
 }
 
 /** Rule 1: the ordered plan (prepush's steps, the full suites, the isolated pass, then E2E and the burn-in of the added E2E specs). */
-export function buildVerifyPlan({ base, changed, fullE2e = false, added = [] }) {
-  // No meta/plugin test steps: the full server suite below runs every one of those files (same glob as `server/package.json` test).
-  const fast = buildPlan({ base, changed: changed.filter((f) => !e2eSpecsOf([f]).length), metaTests: [], e2e: false });
+export function buildVerifyPlan({ base, changed, fullE2e = false, added = [], topLevel = [], metaTests = [] }) {
+  // The meta tests run as prepush runs them (seconds): the server suite that also holds them may be skipped by the cache (rule 11). No plugin test step: the suite runs those files.
+  const fast = buildPlan({ base, changed: changed.filter((f) => !e2eSpecsOf([f]).length), metaTests, e2e: false });
   const [smoke, ...rest] = e2eSteps({ fullE2e, changed, added });
   const burnIn = classifyAdded(added).e2e.length
     ? [{ name: 'burn-in of the added E2E specs (rule 18)', cmd: `node scripts/test-runner/burn-in.mjs --base ${base} --suite e2e`, env: SMOKE_ENV }]
     : [];
-  const [serverSuite, ...otherSuites] = fullSuiteSteps();
-  return [...fast, serverSuite, isolatedStep({ base, changed }), ...otherSuites, smoke, ...burnIn, ...rest];
+  const [serverSuite, ...otherSuites] = fullSuiteSteps({ topLevel });
+  return [...fast, serverSuite, isolatedStep({ base, changed, topLevel }), ...otherSuites, smoke, ...burnIn, ...rest];
 }
 
 /** `24.23.1` matches `24.23.0` (major and minor, rule 4). */
@@ -250,7 +266,7 @@ export const CACHE_TTL_MS = 7 * 24 * 3600 * 1000;
 export const CACHE_FILE = path.join(os.homedir(), '.cache', 'guestflow-verify', 'steps.json');
 
 /** A unit step the cache may skip: it declares inputs and runs something; E2E steps, gates and no-ops never do. */
-export const cacheable = (step) => Array.isArray(step.inputs) && Boolean(step.cmd) && !step.e2e && !step.noop;
+export const cacheable = (step) => Array.isArray(step.inputs) && step.inputs.length > 0 && Boolean(step.cmd) && !step.e2e && !step.noop;
 
 /** `{ path: tree sha }` for the step's inputs; `revParse(spec)` answers the sha of `HEAD:<path>` or null, a missing path is the string `absent`. */
 export const hashInputs = (step, revParse) => Object.fromEntries((step.inputs || []).map((p) => [p, revParse(`HEAD:${p}`) || 'absent']));
@@ -290,11 +306,6 @@ export function readCache(file = CACHE_FILE) {
 export function writeCache(cache, file = CACHE_FILE) {
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, `${JSON.stringify(cache, null, 2)}\n`);
-}
-
-/** The client suites also read the plugins' own client folders (`server/src/plugins/<id>/client`), which a static list cannot name. */
-export function withPluginClientInputs(plan, pluginClientDirs) {
-  return plan.map((s) => (s.inputs && s.inputs.includes('client') ? { ...s, inputs: [...s.inputs, ...pluginClientDirs] } : s));
 }
 
 const run = (cmd, args, opts = {}) => spawnSync(cmd, args, { cwd: ROOT, encoding: 'utf8', ...opts });
@@ -339,9 +350,8 @@ async function main() {
   const ghAuthenticated = run('gh', ['auth', 'status']).status === 0 && Boolean(repo);
   const prState = () => (ghAuthenticated && branch ? run('gh', ['pr', 'view', branch, '--repo', repo, '--json', 'state', '-q', '.state']).stdout.trim() : '');
   const changed = changedFiles(base);
-  const pluginsDir = path.join(ROOT, 'server/src/plugins');
-  const pluginClientDirs = fs.readdirSync(pluginsDir, { withFileTypes: true }).filter((e) => e.isDirectory() && fs.existsSync(path.join(pluginsDir, e.name, 'client'))).map((e) => `server/src/plugins/${e.name}/client`);
-  const plan = withPluginClientInputs(buildVerifyPlan({ base, changed, added: addedFiles(base), fullE2e: argv.includes('--full-e2e') }), pluginClientDirs);
+  const topLevel = run('git', ['ls-tree', '--name-only', 'HEAD']).stdout.trim().split('\n').filter(Boolean);
+  const plan = buildVerifyPlan({ base, changed, added: addedFiles(base), fullE2e: argv.includes('--full-e2e'), topLevel, metaTests: metaTestsFor(changed, readServerTests()) });
   const noCache = argv.includes('--no-cache');
   let cache = readCache();
   const revParse = (spec) => { const r = run('git', ['rev-parse', '--verify', '-q', spec]); return r.status === 0 ? r.stdout.trim() : null; };

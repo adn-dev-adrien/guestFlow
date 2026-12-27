@@ -14,7 +14,8 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const SCOPE = /^e2e\/.+\.[cm]?js$/;
+/** The suite and what it imports; `e2e/perf/` measures pages on purpose and is not a test. */
+const SCOPE = /^e2e\/(?:specs|fixtures|bare|prod)\/.+\.[cm]?js$/;
 
 const SIMPLE = [
   ['waitForTimeout', /\bwaitForTimeout\(/g],
@@ -22,7 +23,10 @@ const SIMPLE = [
   ['boundingBox', /\bboundingBox\(/g],
   ['getBoundingClientRect', /\bgetBoundingClientRect\b/g],
   ['toHaveCSS', /\btoHaveCSS\(/g],
+  ['sleep via setTimeout', /new Promise\([^)]*setTimeout/g],
 ];
+/** `screenshot({ path })` — the short form names a variable, never a literal under test-results/. */
+const SCREENSHOT_SHORT = /\bscreenshot\(\s*\{[^}]*\bpath\s*[,}]/g;
 const SCREENSHOT = /\bscreenshot\(\s*\{[^}]*?\bpath\s*:\s*([^,}\n]*)/g;
 const COUNT = /\btoHaveCount\(\s*(\d+)\s*\)/g;
 
@@ -33,7 +37,8 @@ export function findRefusedPatterns(source, file = '<source>') {
   const hits = [];
   for (const [pattern, re] of SIMPLE) for (const m of code.matchAll(re)) hits.push({ file, line: lineOf(m.index), pattern });
   for (const m of code.matchAll(COUNT)) if (Number(m[1]) >= 10) hits.push({ file, line: lineOf(m.index), pattern: `toHaveCount(${m[1]}) — a count of 10 or more comes from the API` });
-  for (const m of code.matchAll(SCREENSHOT)) if (!/^['"`]test-results\//.test(m[1].trim())) hits.push({ file, line: lineOf(m.index), pattern: 'screenshot path outside test-results/' });
+  for (const m of code.matchAll(SCREENSHOT)) if (!/^['"`]test-results\//.test(m[1].trim()) && !/\.outputPath\(/.test(m[1])) hits.push({ file, line: lineOf(m.index), pattern: 'screenshot path outside test-results/' });
+  for (const m of code.matchAll(SCREENSHOT_SHORT)) hits.push({ file, line: lineOf(m.index), pattern: 'screenshot path outside test-results/' });
   return hits.sort((a, b) => a.line - b.line);
 }
 

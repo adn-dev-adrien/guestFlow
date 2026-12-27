@@ -35,9 +35,19 @@ test('ci-lite-local-proof rule 1: the plan runs prepush\'s steps first, then eve
 });
 
 // specs/tech/ci-lite-local-proof.md rule 1
-test('ci-lite-local-proof rule 1: no meta-test or touched-plugin step, the full server suite runs those files', async () => {
-  const names = (await plan({ changed: ['scripts/verify.mjs', 'server/src/plugins/x/index.js'] })).map((s) => s.name);
-  assert.deepEqual(names.filter((n) => /^meta tests|^tests of the touched plugins/.test(n)), []);
+test('ci-lite-local-proof rule 1: no touched-plugin step (the full server suite runs those files); the meta tests run as prepush runs them, since the cache may skip that suite (test-suite-diet rule 11)', async () => {
+  const names = (await plan({ changed: ['scripts/verify.mjs', 'server/src/plugins/x/index.js'], metaTests: ['server/src/tests/verify-plan.unit.test.js'] })).map((s) => s.name);
+  assert.deepEqual(names.filter((n) => /^tests of the touched plugins/.test(n)), []);
+  assert.ok(names.some((n) => /^meta tests/.test(n)));
+  assert.ok(!(await plan({ changed: ['scripts/verify.mjs'] })).some((s) => /^meta tests/.test(s.name)));
+});
+
+test('test-suite-diet rule 2: a touched spec of a serialised project runs the touched smoke with one worker; chromium specs alone get four', async () => {
+  const smoke = async (changed) => (await plan({ changed })).find((s) => /^E2E smoke/.test(s.name));
+  assert.deepEqual((await smoke(['e2e/specs/a/one.spec.js'])).env, { CI: 'true', E2E_WORKERS: '4' });
+  const serial = await smoke(['e2e/specs/a/one.spec.js', 'e2e/specs/settings/vat-regime-switch.spec.js']);
+  assert.deepEqual(serial.env, { CI: 'true' });
+  assert.match(serial.name, /one worker/);
 });
 
 // specs/tech/ci-lite-local-proof.md rule 1

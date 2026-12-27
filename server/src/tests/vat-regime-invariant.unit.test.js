@@ -19,7 +19,7 @@ const SUMMARY_TOTALS = ['revenueTotal', 'revenueTotalHt', 'totalCollected', 'tot
 
 const pick = (source, names) => Object.fromEntries(names.map((name) => [name, source?.[name] ?? null]));
 // A journal row ends in its debit and credit: columns 7 and 8 (account, label, then the figures).
-const journalFigures = (rows) => rows.map((row) => [row[7], row[8]]);
+const journalFigures = (rows) => rows.map((row) => [row[6], row[7], row[8]]); // account, debit, credit
 
 /** The named totals of the artefacts the rule names, from one capture. */
 function totalsOf(captured) {
