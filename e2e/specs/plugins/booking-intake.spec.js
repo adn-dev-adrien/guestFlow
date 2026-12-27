@@ -83,7 +83,8 @@ test('booking intake: activation, mapping, dashboard line, fiche filled and reco
   // specs/plugins/plugins-list-detail.md rules 10 and 16 — the number is typed in the property sheet, then read on the plugin page.
   await page.goto(`/properties/${property.id}?tab=plateformes`);
   await page.getByLabel(NUMBER_LABEL).fill(ids.hotelId);
-  await page.getByRole('button', { name: 'Enregistrer' }).first().click();
+  // The identifier's own labelled button: the page bar's icon « Enregistrer » stays greyed while the sheet is clean.
+  await page.getByRole('button', { name: 'Enregistrer' }).filter({ hasText: 'Enregistrer' }).click();
   await expect(page.getByText('Identifiant enregistré.')).toBeVisible({ timeout: 10_000 });
   await page.goto(BOOKING_PAGE);
   const linked = page.getByRole('region', { name: /Booking/ }).locator('li', { hasText: PROPERTY_NAME });
