@@ -94,7 +94,7 @@
 <main>
   <div class="eyebrow">Spec · guest-app-ev-charging</div>
   <h1>Recharge de voiture électrique : facturée au séjour, suivie en direct par le client</h1>
-  <p class="lead">Spec de référence : <code>specs/guest-app/guest-app-ev-charging.md</code>. À gauche l'appli séjour de Jean Martin, à droite la page « Recharge VE » de GuestFlow. Tout est manipulable.</p>
+  <p class="lead">Spec de référence : <code>specs/guest-app/guest-app-ev-charging.md</code>. À gauche l'appli séjour de Jean Martin, à droite la page « Prise VE » de GuestFlow. Tout est manipulable.</p>
 
   <div class="grid">
     <div>
@@ -107,7 +107,7 @@
     <div>
       <div class="dlg" aria-live="polite">
         <div class="eyebrow">GuestFlow</div>
-        <h3>Recharge VE</h3>
+        <h3>Prise VE</h3>
         <div id="op"></div>
       </div>
 
@@ -133,15 +133,16 @@
 
       <h2>Ce qu'on propose</h2>
       <div class="panel"><ul>
-        <li><b>Une page « Recharge VE »</b> dans GuestFlow : vous choisissez qui la prise facture, « Votre véhicule » ou un client en séjour, affiché « Prénom Nom · Logement ». Un seul séjour en cours : un seul bouton, pas de choix.</li>
+        <li><b>Une page « Prise VE »</b> dans GuestFlow : vous choisissez qui la prise facture, « Votre véhicule » ou un client en séjour, affiché « Prénom Nom · Logement ». Un seul séjour en cours : un seul bouton, pas de choix.</li>
         <li><b>Le client reste facturé tant que vous n'avez pas rebasculé.</b> Aucun arrêt automatique.</li>
         <li><b>Notification sur les mobiles</b> à chaque recharge qui démarre pendant qu'un client est facturé. Elle ouvre la page, où « Ce n'est pas lui » reprend <b>cette recharge depuis son branchement</b> pour votre véhicule ou pour un autre client ; ce qu'il avait chargé avant lui reste.</li>
-        <li><b>Le calcul</b> : index de fin moins index de début, arrondi à 0,1 kWh, multiplié par le prix figé au début. Fait par le serveur.</li>
-        <li><b>Quand vous rebasculez</b>, une ligne « Recharge véhicule électrique · 23,4 kWh × 0,35 € » rejoint « Ma note », comme un achat boutique : le client la <b>règle tout de suite par carte</b> (« Régler maintenant », le bouton de la note, qui solde toute la note) ou la laisse pour le <b>SAS de départ</b> ; TVA 20 %, export comptable et facture comme un achat boutique.</li>
+        <li><b>Le calcul</b> : compteur cumulé de la prise en fin de recharge moins sa valeur au début, arrondi à 0,1 kWh, multiplié par le prix figé au début. Fait par le serveur.</li>
+        <li><b>Quand vous rebasculez</b>, une ligne « Recharge véhicule électrique · 23,4 kWh × 0,35 € » rejoint « Ma note », comme un achat boutique : le client la <b>règle tout de suite par carte</b> (« Régler maintenant », le bouton de la note, qui solde toute la note) ou la laisse pour le <b>SAS de départ</b> ; TVA au taux unique du domaine, export comptable et facture comme un achat boutique.</li>
         <li><b>Le client</b> voit une tuile « Recharge » : le prix, puis en direct les kWh, le montant et l'état de la prise. Fraîcheur : environ une minute.</li>
         <li><b>Réglages</b> dans le Studio : la prise, le prix unique, et un module « Recharge VE » par logement.</li>
         <li><b>Garde-fous</b> : un seul payeur à la fois ; pas de bascule si la maison ne répond pas ; le SAS de départ fait arrêter et facturer avant de valider.</li>
-        <li><b>Côté Sowel</b> : la recette <code>guest-home</code> accepte de partager une prise VE. Rien dans le cœur de Sowel.</li>
+        <li><b>Côté Sowel</b> : la recette <code>guest-home</code> (0.4.1) accepte de partager une prise VE, avec son compteur cumulé. Rien dans le cœur de Sowel.</li>
+        <li><b>Borne sans état « branché »</b> (celle du garage) : une recharge est détectée à la puissance, début à 500 W, fin après 30 minutes en dessous. Dans la maquette, « En charge » en tient lieu.</li>
       </ul></div>
 
       <h2>Ce qu'on ne fait pas</h2>
