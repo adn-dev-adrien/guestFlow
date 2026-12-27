@@ -233,6 +233,7 @@ CREATE TABLE IF NOT EXISTS ical_listings (
     icalToken TEXT NOT NULL UNIQUE,
     createdAt TEXT DEFAULT (datetime('now')),
     updatedAt TEXT DEFAULT (datetime('now')),
+    reportedPrices TEXT,
     FOREIGN KEY (leadPropertyId) REFERENCES properties(id) ON DELETE CASCADE
   );
 

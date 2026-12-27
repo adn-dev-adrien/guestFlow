@@ -1,6 +1,7 @@
 // Grouped platform listings (specs/platforms/grouped-platform-listings.md §4.3) — thin handlers over icalListingsModel and the listing side of propertyIcalModel.
 
 const listings = require('../models/icalListingsModel');
+const priceGrid = require('../models/icalListingPriceGridModel');
 const propertyIcal = require('../models/propertyIcalModel');
 const { exportUrl } = require('./icalController');
 
@@ -52,7 +53,20 @@ async function syncSource(req, res) {
   return respond(res, await propertyIcal.syncOne(listing.leadPropertyId, source.id, listing.id));
 }
 
+// Prices to type on the platforms (specs/platforms/grouped-listing-price-grid.md §4.3).
+const NOT_FOUND = { error: 'Annonce groupée introuvable.', code: 'LISTING_NOT_FOUND' };
+const getPriceGrid = (req, res) => {
+  const grid = priceGrid.get(req.params.id);
+  return grid ? res.json(grid) : res.status(404).json(NOT_FOUND);
+};
+const markPricesReported = (req, res) => {
+  const grid = priceGrid.markReported(req.params.id);
+  return grid ? res.json(grid) : res.status(404).json(NOT_FOUND);
+};
+
 // The « Plateformes & iCal » tab of a property: the listings it belongs to (rule 3).
 const ofProperty = (req, res) => res.json(listings.forProperty(Number(req.params.id)));
 
-module.exports = { list, create, update, remove, regenerateToken, saveSource, removeSource, syncSource, ofProperty };
+module.exports = {
+  list, create, update, remove, regenerateToken, saveSource, removeSource, syncSource, ofProperty, getPriceGrid, markPricesReported,
+};

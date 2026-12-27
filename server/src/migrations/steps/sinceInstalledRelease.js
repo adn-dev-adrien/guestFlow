@@ -16,6 +16,7 @@
  * - specs/payments/cancellation-insurance.md rule 36: `reservation_options.insurancePremiumCents` / `insuranceMarginVatRate` are added, NULL on every existing line (nothing is re-split).
  * - specs/sas/offer-whole-complement.md §5: `reservations.complementOfferedGaps` is added.
  * - specs/platforms/grouped-platform-listings.md §4.1: `ical_sources.listingId` is added and the unique index of the sources takes it.
+ * - specs/platforms/grouped-listing-price-grid.md §5: `ical_listings.reportedPrices` is added, NULL on every listing.
  */
 
 function run(db) {
@@ -27,6 +28,7 @@ function run(db) {
   // specs/sas/offer-whole-complement.md §5 — the offered gap keys of the arrival complement; NULL = none.
   if (!db.prepare('PRAGMA table_info(reservations)').all().some((c) => c.name === 'complementOfferedGaps')) db.exec('ALTER TABLE reservations ADD COLUMN complementOfferedGaps TEXT');
   require('../icalListingsMigration').run(db);
+  require('../icalListingReportedPricesMigration').run(db);
   require('../guestEarlyLateBookingMigration').run(db);
   require('../babyBedFreePlatformMigration').run(db);
   require('../chequePlannedBankDateMigration').run(db);

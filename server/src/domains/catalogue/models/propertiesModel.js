@@ -22,7 +22,7 @@ const { normalizeExtraGuestTiers } = require('../utils/extraGuestTiers');
 const { rangesWindowMessage } = require('../../../shared/stayDates');
 
 const { formatDateNumeric } = require('../../../shared/dateFr');
-const { isDirectChannel, formatPlatformName } = require('../utils/platformNameFormat');
+const { platformGridChannels, cleaningFeesByPlatform, seasonNetPivots } = require('../utils/platformGridChannels');
 const { positiveId } = require('../../../shared/bodyText');
 const { normalizePlatformKey } = require('../../../shared/icalParser');
 const { KNOWN_PLATFORM_COLORS, isBuiltinColor } = require('../../../shared/platformColors');
@@ -760,28 +760,13 @@ function createPropertiesModel(database) {
         'SELECT welcomePackCost, extraGuestPrice, extraGuestPriceUnit, platformCleaningFees FROM properties WHERE id = ?'
       ).get(Number(propertyId)) || {};
       const welcomePackCost = Math.max(0, Number(property.welcomePackCost || 0));
-      let storedCleaningFees = [];
-      try { storedCleaningFees = JSON.parse(property.platformCleaningFees || '[]'); } catch { storedCleaningFees = []; }
-      const cleaningFeeByName = new Map((Array.isArray(storedCleaningFees) ? storedCleaningFees : [])
-        .map((f) => [String(f.platform || '').trim().toLowerCase(), f]));
+      const cleaningFeeByName = cleaningFeesByPlatform(property.platformCleaningFees);
 
       const provider = pricingPort.settingsProvider(database);
-      const rows = platformsPort.listPlatformIdsAndNames(database).map((p) => ({
-        id: p.id,
-        name: p.name,
-        commissionPercent: Number(provider.for('platformPrice', { platform: p.name }).commissionRate) || 0,
-        isDirect: String(p.name || '').toLowerCase() === 'direct',
-      }));
-      // Direct row first (synthesized at 0 % when no `Direct` platform row exists yet).
-      const directRow = rows.find((p) => p.isDirect)
-        || { id: 'direct', name: 'Direct', commissionPercent: 0, isDirect: true };
-      // The other OWN channels — the platforms counted as a direct sale — are the Direct row: its
-      // caption names them (specs/plugins/plugins-phase-p-productisation.md rule 19), and its commission IS
-      // their engine fee. Listing them again underneath would ask the operator to configure the same
-      // channel twice, with two rates that must never disagree. Hidden from this grid only: the
-      // platform row itself still carries reservations and their commissions.
-      const directVia = rows.filter((p) => !p.isDirect && isDirectChannel(p.name)).map((p) => formatPlatformName(p.name) || p.name);
-      const platforms = [{ ...directRow, directVia }, ...rows.filter((p) => !p.isDirect && !isDirectChannel(p.name))].map((p) => {
+      const platforms = platformGridChannels(
+        platformsPort.listPlatformIdsAndNames(database),
+        (name) => provider.for('platformPrice', { platform: name }).commissionRate,
+      ).map((p) => {
         // specs/pricing/tariff-recipe-platform-cleaning-fee.md rules 8–9 — grossed up with the commission read
         // NOW, so editing a platform's commission moves the fee without re-applying the recipe. The
         // direct ménage is a GuestFlow option, never a channel fee.
@@ -796,10 +781,7 @@ function createPropertiesModel(database) {
       const seasons = database.prepare(
         'SELECT id, label, pricePerNight, netTargetPerNight, extraGuestPrice, extraGuestNetTarget, extraGuestTiers FROM pricing_rules WHERE propertyId = ? ORDER BY startDate, id',
       ).all(Number(propertyId)).map((s) => {
-        const netPerNight = s.netTargetPerNight != null ? Number(s.netTargetPerNight) : (Number(s.pricePerNight) || 0);
-        const extraGuestNet = s.extraGuestNetTarget != null
-          ? Number(s.extraGuestNetTarget)
-          : (s.extraGuestPrice != null ? Number(s.extraGuestPrice) : Number(property.extraGuestPrice || 0));
+        const { netPerNight, extraGuestNet } = seasonNetPivots(s, property.extraGuestPrice);
         // A tiered supplement grosses up tier by tier: each band is its own net pivot, so a channel
         // sees « 17 € puis 9 € » rather than one price no night actually costs. The pivot is the
         // band's NET (`netPrice`, merged in by the recipe apply); a band without one uses its
