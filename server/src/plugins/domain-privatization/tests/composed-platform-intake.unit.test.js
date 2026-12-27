@@ -127,6 +127,7 @@ if (requirePlugins(['domain-privatization', 'airbnb-intake', 'gites-de-france-in
   const airbnbRun = async (composed) => {
     const { bookingMail, WITH_CLEANING } = airbnbFixtures;
     const updates = [];
+    // date-literal-ok: the mail's own dates and the service's pinned clock, never compared with today
     const { service } = airbnb.setup([airbnb.mail({ authenticated: true, subject: 'Réservation confirmée : Camille Martin arrive le 9 oct.', text: bookingMail(WITH_CLEANING), sentAt: '2026-09-10T08:00:00.000Z', receivedAt: '2026-09-10T08:00:00.000Z' })], {
       propertyOptions: () => [{ id: 7, title: 'Ménage', autoOptionType: 'cleaning', price: 80, autoEnabled: 0 }],
       core: {
@@ -153,6 +154,7 @@ if (requirePlugins(['domain-privatization', 'airbnb-intake', 'gites-de-france-in
   });
 
   test('rule 22 — the Gîtes de France cleaning supplement adds no stay-level line on a composed fiche', async () => {
+    // date-literal-ok: the mail's own dates and the service's pinned clock, never compared with today
     const mail = { messageId: '<m1>', receivedAt: '2026-10-14T16:32:00.000Z', text: gdfFixtures.withTotals(gdfFixtures.BOOKING_MAIL, { net: '455.00', options: '80.00', total: '535.00' }) };
     const single = gdf.setup({ mails: [mail] });
     await single.service.runPass();
