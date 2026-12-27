@@ -107,10 +107,11 @@ test('rule 4 — the listing carries one calendar line per platform, in the prop
 
 test('migration — a database that predates the listings gets the column and the new unique index, its sources untouched', () => {
   const db = new Database(':memory:');
-  // legacy schema: the ical_sources of a database that predates the listings, to prove the boot migration upgrades it
-  db.exec(`CREATE TABLE ical_listings (id INTEGER PRIMARY KEY);
-    INSERT INTO ical_listings (id) VALUES (7);
-    CREATE TABLE ical_sources (id INTEGER PRIMARY KEY, propertyId INTEGER NOT NULL, platformKey TEXT NOT NULL);
+  // legacy schema: a database that predates the listings, to prove the boot migration upgrades it
+  db.exec('CREATE TABLE ical_listings (id INTEGER PRIMARY KEY)');
+  db.exec('INSERT INTO ical_listings (id) VALUES (7)');
+  // legacy schema: the ical_sources of a database that predates the listings
+  db.exec(`CREATE TABLE ical_sources (id INTEGER PRIMARY KEY, propertyId INTEGER NOT NULL, platformKey TEXT NOT NULL);
     CREATE UNIQUE INDEX uniq_ical_sources_property_platform ON ical_sources(propertyId, platformKey);
     INSERT INTO ical_sources (propertyId, platformKey) VALUES (1, 'airbnb');`);
   migrate(db);
