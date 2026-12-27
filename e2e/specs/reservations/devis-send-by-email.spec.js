@@ -31,7 +31,7 @@ async function openSendDialog(page, { mobile = false } = {}) {
   await expect(page.getByRole(mobile ? 'menuitem' : 'button', { name: 'Envoyer la demande de paiement' })).toHaveCount(0);
   await entry.click();
   const dialog = page.getByRole('dialog');
-  await expect(dialog.getByText('Aperçu de l\'email')).toBeVisible();
+  await expect(dialog.getByText('Aperçu de l\'e-mail')).toBeVisible();
   return dialog;
 }
 

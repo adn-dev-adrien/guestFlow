@@ -189,7 +189,7 @@ Nothing else: the guest app merges the socket's pairs into its own home selectio
 **Core:**
 
 - `server/src/domains/reservations/utils/sasCommitHooks.js` — the hook contract gains an optional `validateDeparture(reservation)` and `departureRefusal`
-  (the existing hook was arrival-only). SDK addition: `versions.d/sdk--added--guest-ev-charging.md`, `departureRefusal` recorded in `server/src/plugins/sdk/coreModules.json` and `server/src/plugins/sdk/coreModuleHistory.json`.
+  (the existing hook was arrival-only). SDK addition (a `versions.d/` fragment, folded at the release): `departureRefusal` recorded in `server/src/plugins/sdk/coreModules.json` and `server/src/plugins/sdk/coreModuleHistory.json`.
 - The `custom` line kind already exists in `server/src/domains/reservations/utils/extraSale.js`: no change to `server/src/domains/reservations/utils/stayOrderLines.js`. The line is sold with
   source `shop` and `fulfilmentRef` `ev-charge:<id>` (the sale's sources are a closed list), found again through `read_reservation_custom_options`.
   Its VAT is not stored per line (the engine derives it from the stay's options rate): see Open questions.

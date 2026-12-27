@@ -263,8 +263,8 @@ test.describe('Studio — a lodging: Domotique', () => {
     const lodging = await createStudioLodging(uniqueName('domo'));
     await page.goto(lodgingHome(lodging.id));
     await waitForScreen(page, 'Domotique');
-    // No Sowel in the E2E: the channel says so, the screen still works.
-    await expect(page.getByText('Sowel n’a encore rien envoyé.')).toBeVisible();
+    // The channel says its state (never polled, or just polled by another spec of the run); the screen works either way.
+    await expect(page.getByText(/Sowel n’a encore rien envoyé\.|Reçu de Sowel/)).toBeVisible();
     await expect(page.getByText('Ce que voient les clients de ' + lodging.name)).toBeVisible();
     const rooms = toggle(page, `Pièces pour ${lodging.name}`);
     await expect(rooms).not.toBeChecked();

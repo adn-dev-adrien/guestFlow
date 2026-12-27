@@ -41,8 +41,9 @@ test('the Paramètres submenu lists the new pages; Clients and Mon compte sit ou
   }
 });
 
-test('the Linge page opens from the submenu and has no dead back arrow', async ({ page }) => {
+test('the Linge page opens from the submenu and its back arrow leads to Paramètres', async ({ page }) => {
   await page.goto('/parametres/stock-blanchisserie');
   await expect(page.getByRole('heading', { name: 'Linge' }).first()).toBeVisible({ timeout: 10_000 });
-  await expect(page.getByRole('button', { name: 'Retour' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Retour' }).click();
+  await expect(page).toHaveURL(/\/settings$/);
 });

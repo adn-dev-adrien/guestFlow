@@ -15,7 +15,7 @@ test('GET /api/planning/today answers the events of the day in one payload', asy
   const res = await request.get('/api/planning/today');
   expect(res.ok()).toBe(true);
   const body = await res.json();
-  expect(Object.keys(body).sort()).toEqual(['events', 'nextArrival', 'today']);
+  expect(Object.keys(body).sort()).toEqual(['daySummary', 'events', 'nextArrival', 'today']);
   expect(Array.isArray(body.events)).toBe(true);
 });
 
