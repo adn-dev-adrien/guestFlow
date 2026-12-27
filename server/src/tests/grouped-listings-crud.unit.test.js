@@ -107,6 +107,7 @@ test('rule 4 — the listing carries one calendar line per platform, in the prop
 
 test('migration — a database that predates the listings gets the column and the new unique index, its sources untouched', () => {
   const db = new Database(':memory:');
+  // legacy schema: the ical_sources of a database that predates the listings, to prove the boot migration upgrades it
   db.exec(`CREATE TABLE ical_listings (id INTEGER PRIMARY KEY);
     INSERT INTO ical_listings (id) VALUES (7);
     CREATE TABLE ical_sources (id INTEGER PRIMARY KEY, propertyId INTEGER NOT NULL, platformKey TEXT NOT NULL);
