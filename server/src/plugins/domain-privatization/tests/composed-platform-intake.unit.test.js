@@ -5,7 +5,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { requirePlugins } = require('../../sdk/testing');
 
-if (requirePlugins(['domain-privatization'])) {
+if (requirePlugins(['domain-privatization', 'airbnb-intake', 'gites-de-france-intake'])) {
   const fx = require('./saveFixture');
   const placementRules = require('../placement');
   const reservationsController = require('../../../domains/reservations/controllers/reservationsController');
