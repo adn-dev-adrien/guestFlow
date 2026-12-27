@@ -20,7 +20,7 @@ function createPlanningDaysModel(database) {
     SELECT r.id AS id, r.endDate AS date ${from} AND r.endDate BETWEEN ? AND ?
     ORDER BY r.endDate, COALESCE(NULLIF(r.checkOutTime, ''), '23:59'), r.id`);
   const inHouseStmt = database.prepare(`
-    SELECT COUNT(*) AS stays, COALESCE(SUM(COALESCE(r.adults, 0) + COALESCE(r.children, 0) + COALESCE(r.babies, 0)), 0) AS guests
+    SELECT COUNT(*) AS stays, COALESCE(SUM(COALESCE(r.adults, 0) + COALESCE(r.children, 0) + COALESCE(r.teens, 0) + COALESCE(r.babies, 0)), 0) AS guests
     ${from} AND r.startDate <= ? AND r.endDate > ?`);
   const nextArrivalDayStmt = database.prepare(`SELECT MIN(r.startDate) AS day ${from} AND r.startDate > ?`);
 

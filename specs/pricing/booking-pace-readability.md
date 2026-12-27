@@ -62,7 +62,7 @@ date, sees it on one curve, and sees which months make the difference.
    tall), twelve side by side under the curve: a sand track = last year's final, a fir fill rising from the bottom = booked
    today, a 2 px ink tick = last year at the same date (only when comparable); above the bar the écart (« ▲ +1 », « ▼ −1 »,
    « = », nothing when not comparable or for a month over), coloured by tone; under it the month and « 9 / 62 ». The bars
-   share one scale. From `sm` the twelve fit the card's width; on `xs` each column is 52 px wide in a horizontally
+   share one scale. From `lg` the twelve fit the card's width; below (the pickup chips and the sidebar leave under 44 px a column) each column is 52 px wide in a horizontally
    scrollable row (scroll-snap) opened on the current month — the page itself never scrolls sideways.
 7. **Tap a month** (whole column, ≥ 44 px wide, keyboard Enter/Space, `aria-pressed`) → the curve and the answer switch to that month
    (the former « montée en charge » of rule 13, now drawn by the same curve); tap again → back to the horizon. The row's
@@ -114,7 +114,7 @@ As in the mock-up. xs: switches wrap under the title, the curve keeps 230 px hei
 rows stack, pickup under the rows. md/lg: rows and pickup side by side.
 
 ## 7. Test plan
-- `server/src/tests/booking-pace-readability.unit.test.js` (14 tests) — exercise horizon; curve points and the
+- `server/src/tests/booking-pace-readability.unit.test.js` (15 tests) — exercise horizon; curve points and the
   comparable cut (no import step); answer tones and sentences; rows' écart « = »; month scope; `horizon` 400.
 - `client/src/components/__tests__/BookingPaceCard.readability.test.jsx` (10 tests; shared payloads in `bookingPaceFixtures.js`) — answer, switches, rows (tick only when comparable),
   month tap toggles, aria.

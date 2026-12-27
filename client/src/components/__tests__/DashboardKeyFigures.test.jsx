@@ -36,10 +36,10 @@ test('skeleton tiles while loading, then the figures formatted from the server v
   expect(screen.getByText(/N-1/)).toBeInTheDocument();
 });
 
-test('a tile opens the Suivi financier on its href', async () => {
+test('a tile is a link, named by its figure, to the Suivi financier on its href', async () => {
   dashboardApi.getKeyFigures.mockResolvedValue(PAYLOAD);
   renderIt();
-  fireEvent.click(await screen.findByRole('button', { name: /Occupation du mois/ }));
+  fireEvent.click(await screen.findByRole('link', { name: 'Occupation du mois : 62,5 %' }));
   expect(screen.getByTestId('where')).toHaveTextContent(HREF);
 });
 

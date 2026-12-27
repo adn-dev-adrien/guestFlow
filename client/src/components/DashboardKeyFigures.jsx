@@ -7,7 +7,7 @@
  * No props. The caller draws it only for a user who may open the Suivi financier (never reception: no request is made).
  */
 import React, { useCallback, useEffect, useState } from 'react';
-import { useNavigate } from 'react-router';
+import { Link as RouterLink } from 'react-router';
 import { Box, Skeleton } from '@mui/material';
 import ErrorAlert from './ErrorAlert';
 import SelectableTile from './SelectableTile';
@@ -18,7 +18,6 @@ const FORMATS = { amount: formatCurrencyRounded, percent: formatPercent };
 const GRID_SX = { display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: { xs: 1, sm: 1.5 }, mb: 2 };
 
 export default function DashboardKeyFigures() {
-  const navigate = useNavigate();
   const [figures, setFigures] = useState(null);
   const [failed, setFailed] = useState(false);
 
@@ -43,15 +42,21 @@ export default function DashboardKeyFigures() {
         const format = FORMATS[figure.format] || String;
         const { comparison } = figure;
         return (
-          <SelectableTile
+          <Box
             key={figure.key}
-            label={figure.label}
-            value={format(figure.value)}
-            caption={figure.caption || undefined}
-            selected={false}
-            onClick={() => navigate(figure.href)}
-            comparison={comparison ? { change: comparison.change, previous: comparison.previous == null ? undefined : format(comparison.previous), unit: comparison.unit } : undefined}
-          />
+            component={RouterLink}
+            to={figure.href}
+            aria-label={`${figure.label} : ${format(figure.value)}`}
+            sx={{ display: 'block', color: 'inherit', textDecoration: 'none', borderRadius: 1, '&:focus-visible': { outline: '2px solid', outlineColor: 'primary.main', outlineOffset: 2 } }}
+          >
+            <SelectableTile
+              label={figure.label}
+              value={format(figure.value)}
+              caption={figure.caption || undefined}
+              selected={false}
+              comparison={comparison ? { change: comparison.change, previous: comparison.previous == null ? undefined : format(comparison.previous), unit: comparison.unit } : undefined}
+            />
+          </Box>
         );
       })}
     </Box>

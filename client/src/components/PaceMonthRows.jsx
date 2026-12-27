@@ -37,8 +37,8 @@ export default function PaceMonthRows({ months, selected, onSelectMonth }) {
         display: 'flex',
         gap: 0.5,
         minWidth: 0,
-        overflowX: { xs: 'auto', sm: 'visible' },
-        scrollSnapType: { xs: 'x proximity', sm: 'none' },
+        overflowX: { xs: 'auto', lg: 'visible' },
+        scrollSnapType: { xs: 'x proximity', lg: 'none' },
         pb: 0.5,
       }}
     >
@@ -52,7 +52,7 @@ export default function PaceMonthRows({ months, selected, onSelectMonth }) {
           aria-label={m.ariaLabel}
           onClick={() => onSelectMonth(m.month)}
           sx={{
-            flex: { xs: '0 0 52px', sm: '1 1 0' },
+            flex: { xs: '0 0 52px', lg: '1 1 0' },
             minWidth: 0,
             scrollSnapAlign: 'start',
             display: 'flex',

@@ -52,7 +52,7 @@ and « Occupation du mois » · figures at the top.
    - `departures` « Départs » — same recipe on today's stay departures (« N fait(s) · N à venir », « tous faits », « aucun »).
    - `inHouse` « Séjours en cours » — live stays occupying tonight (`startDate <= today < endDate`); caption
      « sur N logement(s) » (the active properties).
-   - `guests` « Sur place » — the people of those stays (adults + children + babies); caption « personne(s) ce soir ».
+   - `guests` « Sur place » — the people of those stays (adults + children + teens + babies); caption « personne(s) ce soir ».
 7. The counts read stays only (`kind = 'reservation'`, not cancelled, not superseded); a plugin's events (the bath) are
    not counted. An arrival or departure counted is one drawn in « Événements à venir » for today — the two never disagree.
 8. The strip carries no amount: reception sees it. It is drawn right under the page bar, above the pinned subjects; four
@@ -67,12 +67,12 @@ and « Occupation du mois » · figures at the top.
     - `collectedMonth` « Encaissé ce mois » — `format: 'amount'`; the Suivi financier's « Encaissé » tile on the month window.
     - `occupancyMonth` « Occupation du mois » — `format: 'percent'`; the Suivi financier's occupancy on the month window;
       caption « N nuits sur M ».
-    `comparison` is the Suivi financier's year-over-year for that figure (`{ change, previous, unit, better }`, or null
+    `comparison` is the Suivi financier's year-over-year for that figure (`{ change, previous, unit }`, or null
     when not comparable). `href` opens `/finance` on that month.
 11. **One source:** each value equals, to the cent, what `GET /api/finance/dashboard` answers for the same month; the
     endpoint calls the finance dashboard model, it recomputes nothing.
 12. The row is drawn under the strip, two tiles side by side on every width, only for a user who may open the Suivi
-    financier and never for reception. A tile opens its `href`.
+    financier and never for reception. A tile is a link to its `href`, named « <label> : <value> ».
 13. Loading → two skeleton tiles; a load error → an `ErrorAlert` with « Réessayer » in the row's place; the day's lists do
     not wait for it.
 
@@ -116,7 +116,7 @@ and « Occupation du mois » · figures at the top.
 
 `GET /api/dashboard/key-figures` →
 `{ "month": "2026-12", "figures": [{ "key": "collectedMonth", "label": "Encaissé ce mois", "value": 3420.5, "format": "amount",
-"caption": "", "comparison": { "change": 18, "previous": 2898.2, "unit": "percent", "better": "higher" }, "href": "/finance?…" }, …] }`.
+"caption": "", "comparison": { "change": 18, "previous": 2898.2, "unit": "percent" }, "href": "/finance?…" }, …] }`.
 
 ## 5. Data model
 
@@ -135,7 +135,7 @@ note wraps, never scrolls sideways.
 - Client: `StayEventBody.folded-detail.test.jsx` (folded by default, chevron opens, line click still opens the fiche,
   caution and collection visible closed); `DaySummaryStrip.test.jsx`; `DashboardKeyFigures.test.jsx` (skeleton, error +
   retry, href); `Dashboard` reception test: strip shown, no key figures call.
-- E2E: the home specs that read a tile's detail open the fold first.
+- E2E: none reads a home tile's detail; no spec changed.
 - Manual at 390 / 900 / 1280: a 800-character note folded then open; reception account; month with no last year.
 
 ## 8. Out of scope

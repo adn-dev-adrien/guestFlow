@@ -195,7 +195,7 @@ export default function PlanningLine({
           </Box>
         )}
       </Box>
-      {status && <Box sx={{ ...detailInset, pb: 1 }}>{status}</Box>}
+      {status && <Box sx={{ ...detailInset, pb: 1, '&:empty': { display: 'none' } }}>{status}</Box>}
       {rowFolds && (
         <ButtonBase
           onClick={toggle}

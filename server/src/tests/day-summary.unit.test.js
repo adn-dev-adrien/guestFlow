@@ -47,7 +47,7 @@ test('a plugin event is never counted', () => {
   assert.equal(c.arrivals.count, 1);
 });
 
-test('tonight: a stay leaving today is out, one arriving today is in, a cancelled one is ignored; the party is adults + children + babies', () => {
+test('tonight: a stay leaving today is out, one arriving today is in, a cancelled one is ignored; the party is adults + children + teens + babies', () => {
   const db = testDb();
   settings(db, { vatRate: 10 });
   property(db, { id: 1, name: 'Gite' });
@@ -60,8 +60,9 @@ test('tonight: a stay leaving today is out, one arriving today is in, a cancelle
   add(2, '2030-06-03', '2030-06-04', 2, 0, 0);
   add(3, '2030-06-05', '2030-06-08', 3, 0, 0);
   add(4, '2030-06-01', '2030-06-09', 9, 0, 0, 'cancelled');
+  db.prepare('UPDATE reservations SET teens = 2 WHERE id = 3').run();
   const model = planningDaysModel.create(db);
   assert.deepEqual({ ...model.inHouseOn('2030-06-03') }, { stays: 2, guests: 6 });
-  assert.deepEqual({ ...model.inHouseOn('2030-06-05') }, { stays: 1, guests: 3 });
+  assert.deepEqual({ ...model.inHouseOn('2030-06-05') }, { stays: 1, guests: 5 });
   assert.equal(model.propertyCount(), 2);
 });
