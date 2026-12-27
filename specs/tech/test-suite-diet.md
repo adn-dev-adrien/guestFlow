@@ -27,7 +27,7 @@ The hours of a release are not the unit suites: they are the whole E2E that runs
 ## 2. Goal
 
 - A release proves itself in **one** `verify` of ≤ 15 min; a red E2E at release costs **one E2E run** of ≤ 5 min, not a 45-minute cycle.
-- The whole smoke suite runs in **≤ 5 min** (4 workers, ≤ 150 tests).
+- The whole smoke suite runs in **≤ 5 min** (4 workers, ≤ 150 tests). Measured on 2026-12-28: 211 tests in 3 min 35 s, the whole `verify -- --full-e2e` in 9 min with the step cache; the count stays the pruning target of rule 3.
 - E2E tests prove **user paths**; geometry, API round-trips and dated review snapshots leave the suite. Coverage goes down knowingly (Adrien, 2026-12-27: « même si la couverture est moins bonne »).
 - The two byte-for-byte golden suites become invariants on totals.
 
@@ -38,7 +38,7 @@ The hours of a release are not the unit suites: they are the whole E2E that runs
 1. **Scope unchanged, speed changed.** The smoke suite keeps `ci-lite-local-proof` rule 2: the specs the branch touches on a feature or fix branch, whole with `--full-e2e` at the release (Adrien, 2026-12-27: a whole run on every PR is not worth its minutes; the release absorbs the stale assertions, and rules 11–12 make each absorption cost one short E2E run). The burn-in of added specs (rule 1 there) is unchanged.
    > **Sans test** — policy of scope: the selection itself is pinned by `prepush-selection` and `verify-plan` (ci-lite-local-proof rules 1–2).
 2. **Workers.** Wherever the smoke suite runs on the Mac (`verify`, touched or whole; the burn-in), the `chromium` project runs with **4 workers** (`E2E_WORKERS=4`, read by `playwright.config.js`; `CI=true` alone still means one worker, so the Monday `e2e.yml` run on Linux is unchanged). The serialised projects of `e2e/projects.js` keep `workers: 1`. A spec that fails only in parallel runs is a spec that depends on shared state: it moves to a serialised project or is deleted; the suite is never put back to one worker.
-3. **Budget.** The smoke suite stays under **150 tests and 5 min** on the Mac. `verify` prints its wall time and test count in the `local/verify` description (`e2e 4 min 12 s · 148 tests`). Over budget is not a red: it is the signal to prune before the next spec adds a test.
+3. **Budget.** The smoke suite stays under **150 tests and 5 min** on the Mac. `verify` prints its wall time and test count in the `local/verify` description (`e2e full 3 min 35 s · 211 tests`). Over budget is not a red: it is the signal to prune before the next spec adds a test.
 
 ### 3.2 What an E2E test is
 
@@ -133,7 +133,7 @@ None.
 
 ### Manual verification
 
-- `npm run verify` on this branch, through `verify-lock.sh`: smoke whole, wall time ≤ 5 min, description carries it; the suite run three times (`--repeat-each 3` on the `chromium` project with 4 workers) without a red.
+- `npm run verify -- --full-e2e` on this branch, through `verify-lock.sh`: smoke whole, wall time ≤ 5 min, description carries it; then the whole `chromium` project run three times **in a row** with 4 workers without a red. Not `--repeat-each`: it runs the copies of one spec at the same time on one server, and the specs that own a global state (email texts, linen stock, options catalogue, iCal alert cards) collide with their own copies.
 - A second `verify` on the same tree: every unit step reported « proved on … », E2E rerun.
 
 ## 8. Out of scope
