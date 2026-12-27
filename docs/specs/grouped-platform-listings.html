@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Annonces groupées — résumé de spec</title>
+<style>
+:root{--fir:#2F5D46;--fir-d:#214131;--honey:#C99038;--paper:#F8F5EF;--white:#fff;--ink:#27251F;--muted:#6E6A5E;--div:rgba(60,54,36,.1);
+--ok:#3E7D54;--ok-s:#E3EFE6;--warn:#8F6A1D;--warn-s:#F5ECD8;--err:#A8433A;--err-s:#F6E2DF;--info:#31556E;--info-s:#E1EAF0;--r:14px;
+--shadow:0 3px 16px rgba(60,54,36,.09)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Inter","Segoe UI",sans-serif}
+main{max-width:900px;margin:0 auto;padding:24px 16px 80px}
+h1,h2{font-family:"Source Serif 4",Georgia,serif;font-weight:600;line-height:1.25}
+h1{font-size:1.35rem;margin:0 0 4px}
+h2{font-size:1.3rem;margin:0 0 12px}
+h3{font-size:1rem;font-weight:600;margin:16px 0 8px}
+.sub{color:var(--muted);margin:0 0 20px}
+.card{background:var(--white);border-radius:var(--r);box-shadow:var(--shadow);padding:20px;margin:0 0 20px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tile{border:1px solid var(--div);border-radius:var(--r);padding:12px 14px}
+.lbl{font-size:.74rem;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+.tile p{margin:0;font-size:.92rem}
+ul{padding-left:20px;margin:6px 0}
+li{margin:3px 0}
+.num{font-variant-numeric:tabular-nums}
+button{font:inherit;cursor:pointer;min-height:44px;border-radius:var(--r);padding:8px 16px;border:1px solid var(--div);background:var(--white);color:var(--ink)}
+button.pri{background:var(--fir);color:#fff;border-color:var(--fir);font-weight:600}
+button.out{border-color:var(--fir);color:var(--fir);font-weight:500}
+button.txt{border:none;background:none;color:var(--fir);padding:8px 10px}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid rgba(47,93,70,.35);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.chip{display:inline-flex;align-items:center;border-radius:999px;padding:2px 10px;font-size:.82rem;background:#EFEBE2;color:var(--ink)}
+.chip.ok{background:var(--ok-s);color:var(--ok)}.chip.err{background:var(--err-s);color:var(--err)}.chip.info{background:var(--info-s);color:var(--info)}.chip.warn{background:var(--warn-s);color:var(--warn)}
+/* simulator */
+.cal{overflow-x:auto;margin:8px 0 4px}
+.cal table{border-collapse:separate;border-spacing:2px;min-width:620px;width:100%}
+.cal th{font-size:.72rem;color:var(--muted);font-weight:600;text-align:center}
+.cal th.name{text-align:left;min-width:150px;font-size:.85rem;color:var(--ink)}
+.cal td{height:34px;border-radius:6px;background:#F1EDE4;text-align:center;font-size:.7rem}
+.cal td.own{background:var(--fir);color:#fff}
+.cal td.held{background:repeating-linear-gradient(135deg,#B9CBBE 0 6px,#D6E1D9 6px 12px);color:var(--fir-d)}
+.cal td.closed{background:#D8D2C4}
+.cal td.conf{box-shadow:inset 0 0 0 3px var(--err)}
+.cal tr.export th.name{color:var(--honey)}
+.cal tr.export td.busy{background:var(--honey);color:#fff}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:.82rem;color:var(--muted);margin-top:6px}
+.sw{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:5px}
+form.add{display:grid;grid-template-columns:2fr 1fr 1fr auto;gap:8px;align-items:end;margin-top:12px}
+label{font-size:.85rem;color:var(--muted);display:block}
+input,select{font:inherit;width:100%;min-height:44px;border:1px solid rgba(60,54,36,.25);border-radius:10px;padding:8px 10px;background:#fff;color:var(--ink)}
+.log{margin-top:10px;font-size:.9rem}
+.log div{padding:6px 10px;border-radius:10px;margin:4px 0}
+.log .ok{background:var(--ok-s);color:var(--ok)}.log .err{background:var(--err-s);color:var(--err)}.log .info{background:var(--info-s);color:var(--info)}
+/* mock */
+.mock{border:1px solid var(--div);border-radius:var(--r);padding:16px;background:var(--white)}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--div);margin-bottom:14px;flex-wrap:wrap}
+.tabs span{padding:8px 12px;color:var(--muted);font-size:.92rem}
+.tabs span.on{color:var(--fir);font-weight:600;border-bottom:2px solid var(--fir)}
+.listing{border:1px solid var(--div);border-radius:var(--r);padding:14px;margin:10px 0}
+.listing .head{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center}
+.srcline{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center;border-top:1px solid var(--div);padding:10px 0 0;margin-top:10px;font-size:.9rem}
+.url{font-family:ui-monospace,Menlo,monospace;font-size:.78rem;color:var(--muted);word-break:break-all}
+.dlg-back{position:fixed;inset:0;background:rgba(39,37,31,.35);display:none;align-items:center;justify-content:center;padding:16px;z-index:10}
+.dlg-back.open{display:flex}
+.dlg{background:#fff;border-radius:var(--r);max-width:520px;width:100%;padding:20px;max-height:90vh;overflow:auto;box-shadow:var(--shadow)}
+.field{margin:12px 0}
+.check{display:flex;align-items:center;gap:10px;min-height:44px;border-bottom:1px solid var(--div)}
+.check input{width:20px;min-height:20px}
+.check .cap{margin-left:auto;color:var(--muted)}
+.errtxt{color:var(--err);font-size:.82rem;margin-top:4px}
+.actions{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+.ficheline{background:var(--info-s);color:var(--info);border-radius:10px;padding:8px 12px;font-size:.9rem;margin-top:8px}
+/* questions styles */
+.q{border-top:1px solid var(--div);padding:14px 0}
+.q:first-of-type{border-top:none}
+.opt{display:flex;gap:10px;align-items:flex-start;padding:8px 0;min-height:44px}
+.opt input{width:20px;min-height:20px;margin-top:3px}
+.opt small{display:block;color:var(--muted)}
+textarea{width:100%;min-height:110px;font:inherit;font-size:.85rem;border:1px solid rgba(60,54,36,.25);border-radius:10px;padding:10px}
+.hint{font-size:.82rem;color:var(--muted)}
+@media (max-width:700px){
+  .grid{grid-template-columns:1fr}
+  form.add{grid-template-columns:1fr 1fr}
+  form.add .wide{grid-column:1/-1}
+  form.add button{grid-column:1/-1;width:100%}
+  .actions{flex-direction:column-reverse}
+  .actions button{width:100%}
+  .dlg-back{padding:0}
+  .dlg{max-width:none;height:100%;max-height:none;border-radius:0}
+}
+@media (prefers-reduced-motion:no-preference){button{transition:background-color .15s}}
+</style>
+</head>
+<body>
+<main>
+<h1>Annonces groupées sur les plateformes</h1>
+<p class="sub">Résumé de la spec <code>specs/platforms/grouped-platform-listings.md</code> · 27/12/2026 · <a href="#questions">Aller aux choix ↓</a></p>
+
+<section class="card">
+  <h2>En bref</h2>
+  <div class="grid">
+    <div class="tile"><div class="lbl">Constat</div><p>Dans GuestFlow, un calendrier iCal appartient à un seul logement. L'iCal Airbnb de l'annonce « Granja + annexe + billard » n'a pas de place (il entrerait en conflit avec celui de La Granja), et aucun flux ne ferme l'annonce groupée quand l'annexe seule est louée.</p></div>
+    <div class="tile"><div class="lbl">Proposition</div><p>On crée un objet « annonce groupée » (nom, logements, logement principal), géré dans Paramètres › Plateformes, avec son lien d'export et un iCal par plateforme. Une résa de l'annonce devient une <b>fiche composée</b> des trois logements, qui les <b>bloque</b> tous. L'export de l'annonce est occupé dès qu'<b>un</b> de ses logements l'est.</p></div>
+    <div class="tile"><div class="lbl">Ce que ça implique</div><p>La fiche composée s'ouvre aux plateformes. Le montant du relevé se répartit entre les logements. La taxe de séjour au pourcentage se calcule sur la part de chaque logement. Les voyageurs ajoutés sont facturés logement par logement. L'acompte suit la plateforme, et les modules de saisie Airbnb et Booking peuvent changer les voyageurs. Ni channel manager, ni création des annonces, ni vente sur le site.</p></div>
+    <div class="tile"><div class="lbl">Risque</div><p>On touche à la fois le cœur anti-surréservation (ses deux suites de tests doivent passer telles quelles) et le calcul de l'argent d'une fiche composée : c'est le plus gros des deux, en tests comme en relecture. Reste le délai de l'iCal : deux ventes faites pendant qu'une plateforme n'a pas encore relu le flux sont <b>signalées</b> en conflit, pas empêchées.</p></div>
+  </div>
+  <h3>Réutilisé tel quel</h3>
+  <ul>
+    <li>La fiche composée « Plusieurs logements » et son blocage des autres logements : il est déjà lu par l'export iCal de chaque logement, le contrôle de conflit à l'import, l'écho Booking, la disponibilité de la fiche et du site, le planning et les liens de paiement.</li>
+    <li>Le moteur de synchronisation, sans aucune modification de sa correspondance UID, de l'approbation des annulations ni du verrou des fiches modifiées.</li>
+  </ul>
+</section>
+
+<section class="card">
+  <h2>Essayer : qui bloque quoi</h2>
+  <p class="hint">Ajoute des réservations sur un logement ou sur l'annonce groupée. Hachuré = bloqué par une résa d'un autre calendrier. Ligne miel = ce que l'export de l'annonce groupée publie aux plateformes. Contour rouge = conflit signalé.</p>
+  <div class="cal" id="cal"></div>
+  <div class="legend">
+    <span><span class="sw" style="background:var(--fir)"></span>Réservé ici</span>
+    <span><span class="sw" style="background:repeating-linear-gradient(135deg,#B9CBBE 0 4px,#D6E1D9 4px 8px)"></span>Bloqué par l'annonce groupée</span>
+    <span><span class="sw" style="background:var(--honey)"></span>Annonce groupée fermée sur les plateformes</span>
+    <span><span class="sw" style="box-shadow:inset 0 0 0 3px var(--err);background:#F1EDE4"></span>Conflit signalé</span>
+  </div>
+  <form class="add" id="addForm">
+    <div class="wide"><label for="fCal">Calendrier qui reçoit la résa</label>
+      <select id="fCal"><option value="group">Airbnb · Annonce groupée</option><option value="granja">Booking · La Granja</option><option value="annexe">Booking · L'annexe</option><option value="billard">Saisie à la main · Le billard</option></select></div>
+    <div><label for="fFrom">Arrivée (jour)</label><input id="fFrom" type="number" min="1" max="13" value="4" inputmode="numeric"></div>
+    <div><label for="fTo">Départ (jour)</label><input id="fTo" type="number" min="2" max="14" value="7" inputmode="numeric"></div>
+    <button class="pri" type="submit">Ajouter</button>
+  </form>
+  <div class="row" style="margin-top:8px"><button class="txt" type="button" id="demo">Scénario d'exemple</button><button class="txt" type="button" id="reset">Tout effacer</button></div>
+  <div class="log" id="log"></div>
+</section>
+
+<section class="card">
+  <h2>Maquette : Paramètres › Plateformes</h2>
+  <div class="row" style="margin-bottom:12px"><button class="out" type="button" id="viewLead" aria-pressed="true">Paramètres › Plateformes</button><button type="button" id="viewMember" aria-pressed="false">Onglet iCal de L'annexe</button>
+  <label class="row" style="gap:6px;color:var(--ink)"><input type="checkbox" id="hasUpcoming" style="width:20px;min-height:20px"> Un séjour à venir vient de l'annonce</label></div>
+  <div class="mock">
+    <p class="hint" style="margin-top:0" id="mockCtx">… tableaux des plateformes (commission, acompte, taxe, versement) et e-mails, inchangés …</p>
+    <h2 style="margin-top:18px">Annonces groupées</h2>
+    <div id="mockBody"></div>
+  </div>
+  <h3>La fiche d'une résa importée : composée, chiffrée depuis le relevé</h3>
+  <div class="mock">
+    <div class="ficheline" id="ficheLine">Annonce groupée « Granja &amp; dépendances »</div>
+    <div class="row" style="margin:10px 0"><span class="chip info">Airbnb</span><span class="hint">3 nuits · La Granja (principal), L'annexe, Le billard</span></div>
+    <label for="pin">Montant hôte du relevé Airbnb (hébergement)</label>
+    <input id="pin" type="number" min="0" step="0.01" value="2400" inputmode="decimal">
+    <div class="errtxt" id="pinErr"></div>
+    <table style="width:100%;border-collapse:collapse;margin-top:10px;font-size:.92rem" id="split"></table>
+    <p class="hint" id="splitNote"></p>
+  </div>
+  <p class="hint">Capacités et tarifs d'exemple (La Granja 10 pers. · 450 €/nuit, L'annexe 4 · 180 €, Le billard 2 · 90 €), taxe au pourcentage d'exemple 5 % : les vrais viennent des fiches logement.</p>
+</section>
+
+<section class="card" id="questions">
+  <h2>Choix à valider</h2>
+  <p class="hint">Tes trois choix sont repris dans la spec : fiche composée, logements figés tant qu'un séjour à venir vient de l'annonce, gestion dans Paramètres › Plateformes. Il reste un arbitrage, apparu avec la fiche composée.</p>
+  <div class="q"><b>4. Comment répartir le montant de la plateforme entre les logements</b>
+    <label class="opt"><input type="radio" name="q4" value="Au prorata des tarifs des logements" checked><span>Au prorata des tarifs des logements (recommandé)<small>Même calcul qu'un prix négocié aujourd'hui. La part de chaque logement ne bouge pas quand les voyageurs changent de logement.</small></span></label>
+    <label class="opt"><input type="radio" name="q4" value="Au prorata des personnes placées"><span>Au prorata des personnes placées<small>La part suit le plan de couchage. Un logement où personne n'est placé ne reçoit rien, et la répartition bouge à chaque changement de couchage.</small></span></label>
+  </div>
+  <div class="q"><b>Validation</b>
+    <label class="opt"><input type="radio" name="q5" value="Spec validée, lancer l'implémentation" checked><span>Spec validée : lancer l'implémentation</span></label>
+    <label class="opt"><input type="radio" name="q5" value="Spec à revoir (je précise dans le dialogue)"><span>Spec à revoir (je précise dans le dialogue)</span></label>
+  </div>
+  <h3>Résumé à coller dans le dialogue</h3>
+  <textarea id="summary" readonly></textarea>
+  <div class="row" style="justify-content:flex-end;margin-top:8px"><button class="pri" type="button" id="copy">Copier</button></div>
+</section>
+</main>
+
+<div class="dlg-back" id="dlgBack" role="dialog" aria-modal="true" aria-labelledby="dlgTitle">
+  <div class="dlg">
+    <h2 id="dlgTitle">Nouvelle annonce groupée</h2>
+    <div class="field"><label for="dName">Nom</label><input id="dName" maxlength="90"><div class="errtxt" id="eName"></div></div>
+    <div class="field"><label>Logements</label><div id="dProps"></div><div class="errtxt" id="eProps"></div></div>
+    <div class="field"><label for="dLead">Logement principal (porte les fiches)</label><select id="dLead"></select><div class="errtxt" id="eLead"></div></div>
+    <div class="hint" id="dCap"></div>
+    <div class="errtxt" id="eLock"></div>
+    <div class="actions"><button type="button" id="dCancel">Annuler</button><button class="pri" type="button" id="dSave">Enregistrer</button></div>
+  </div>
+</div>
+
+<script>
+const PROPS=[{id:'granja',name:'La Granja',cap:10},{id:'annexe',name:"L'annexe",cap:4},{id:'billard',name:'Le billard',cap:2},{id:'aventura',name:'Aventura lodge',cap:5}];
+const DAYS=14;
+let group={name:'Granja & dépendances',members:['granja','annexe','billard'],lead:'granja'};
+let stays=[];
+const nameOf=id=>id==='group'?'Annonce groupée':PROPS.find(p=>p.id===id).name;
+const nightsOf=s=>{const a=[];for(let d=s.from;d<s.to;d++)a.push(d);return a};
+function takenOn(prop,night,except){ // what holds `prop` on `night`
+  return stays.filter(s=>s!==except&&nightsOf(s).includes(night)&&(s.cal===prop||(s.cal==='group'&&group.members.includes(prop))));
+}
+function addStay(cal,from,to){
+  const log=document.getElementById('log');
+  if(!(from>=1&&to<=DAYS&&to>from)){log.insertAdjacentHTML('afterbegin',`<div class="err">Dates refusées : le départ doit suivre l'arrivée, jours 1 à ${DAYS}.</div>`);return}
+  const s={cal,from,to,conflict:false};
+  const props=cal==='group'?group.members:[cal];
+  const clash=props.some(p=>nightsOf(s).some(n=>takenOn(p,n,null).length));
+  if(clash&&cal==='billard'){log.insertAdjacentHTML('afterbegin',`<div class="err">Saisie à la main refusée : Le billard est bloqué ces nuits-là par l'annonce groupée (comme un chevauchement ordinaire).</div>`);return}
+  s.conflict=clash;
+  stays.push(s);
+  const propsOf=x=>x.cal==='group'?group.members:[x.cal];
+  if(clash)stays.forEach(o=>{if(o!==s&&nightsOf(o).some(n=>nightsOf(s).includes(n))&&propsOf(o).some(p=>props.includes(p)))o.conflict=true});
+  const what=cal==='group'?`Résa Airbnb de l'annonce groupée → fiche composée des trois logements ; L'annexe et Le billard bloqués et publiés « occupé » à leurs plateformes.`:`Résa sur ${nameOf(cal)} → l'export de l'annonce groupée se ferme ces nuits-là.`;
+  log.insertAdjacentHTML('afterbegin',clash?`<div class="err">Importée et signalée en conflit (déjà vendue ailleurs pendant le délai de l'iCal) : ${what}</div>`:`<div class="ok">${what}</div>`);
+  render();
+}
+function render(){
+  let h='<table><thead><tr><th class="name"></th>';for(let d=1;d<DAYS;d++)h+=`<th class="num">${d}</th>`;h+='</tr></thead><tbody>';
+  ['granja','annexe','billard'].forEach(p=>{
+    h+=`<tr><th class="name">${nameOf(p)}</th>`;
+    for(let n=1;n<DAYS;n++){const t=takenOn(p,n,null);const own=t.find(s=>s.cal===p||(s.cal==='group'&&p===group.lead));const held=t.find(s=>s.cal==='group'&&p!==group.lead);
+      const conf=t.some(s=>s.conflict);h+=`<td class="${own?'own':held?'held':''}${conf?' conf':''}" title="${own?'Réservé':held?'Bloqué par l’annonce groupée':'Libre'}">${t.length>1?'×'+t.length:''}</td>`}
+    h+='</tr>'});
+  h+=`<tr class="export"><th class="name">Export annonce groupée</th>`;
+  for(let n=1;n<DAYS;n++){const busy=group.members.some(p=>takenOn(p,n,null).length);h+=`<td class="${busy?'busy':''}">${busy?'occ.':''}</td>`}
+  h+='</tr></tbody></table>';document.getElementById('cal').innerHTML=h;
+}
+document.getElementById('addForm').addEventListener('submit',e=>{e.preventDefault();addStay(document.getElementById('fCal').value,+document.getElementById('fFrom').value,+document.getElementById('fTo').value)});
+document.getElementById('reset').onclick=()=>{stays=[];document.getElementById('log').innerHTML='';render()};
+document.getElementById('demo').onclick=()=>{stays=[];document.getElementById('log').innerHTML='';addStay('annexe',2,4);addStay('group',6,9);addStay('billard',7,8);addStay('annexe',8,10)};
+render();
+
+/* mock */
+let view='lead';
+function capOf(ids){return ids.reduce((t,id)=>t+PROPS.find(p=>p.id===id).cap,0)}
+function renderMock(){
+  const b=document.getElementById('mockBody');
+  if(view==='member'){document.getElementById('mockCtx').textContent='… calendriers propres à L\u2019annexe, inchangés …';b.innerHTML=`<div class="listing"><div class="head"><span>Fait partie de l'annonce groupée « ${group.name} »</span><button class="txt" type="button">Paramètres › Plateformes</button></div></div>`;return}
+  document.getElementById('mockCtx').textContent='… tableaux des plateformes (commission, acompte, taxe, versement) et e-mails, inchangés …';
+  b.innerHTML=`<div class="listing"><div class="head"><div><b>${group.name}</b> <span class="chip num">${capOf(group.members)} personnes</span></div>
+  <div class="row"><button class="txt" type="button" id="edit">Modifier</button><button class="txt" type="button" id="del" style="color:var(--err)">Supprimer</button></div></div>
+  <div class="row" style="margin-top:8px">${group.members.map(id=>`<span class="chip${id===group.lead?' ok':''}">${nameOf(id)}${id===group.lead?' · principal':''}</span>`).join('')}</div>
+  <div class="srcline"><span><span class="chip info">Airbnb</span> <span class="url">https://www.airbnb.fr/calendar/ical/…</span></span><span class="chip ok">Synchronisé il y a 12 min · 1 nouvelle résa</span><button class="txt" type="button">Synchroniser</button></div>
+  <div class="srcline"><span><span class="chip info">Booking</span> <span class="hint">Aucune URL</span></span><button class="txt" type="button">Ajouter l'URL</button></div>
+  <div class="srcline"><span><b>Lien d'export</b> <span class="url">https://…/api/ical/export/7f3a…</span></span><button class="txt" type="button">Copier</button></div>
+  <div class="errtxt" id="mockMsg"></div></div>
+  <button class="out" type="button" id="newG" style="margin-top:6px">Nouvelle annonce groupée</button>`;
+  document.getElementById('edit').onclick=()=>openDlg(true);
+  document.getElementById('newG').onclick=()=>openDlg(false);
+  document.getElementById('del').onclick=()=>{document.getElementById('mockMsg').textContent=document.getElementById('hasUpcoming').checked?"Des séjours à venir viennent de cette annonce : ses logements ne peuvent plus changer.":"(Maquette) Confirmation de suppression, puis l'annonce et ses calendriers disparaissent."};
+}
+function setView(v){view=v;document.getElementById('viewLead').setAttribute('aria-pressed',v==='lead');document.getElementById('viewMember').setAttribute('aria-pressed',v==='member');
+  document.getElementById('viewLead').className=v==='lead'?'out':'';document.getElementById('viewMember').className=v==='member'?'out':'';renderMock()}
+document.getElementById('viewLead').onclick=()=>setView('lead');document.getElementById('viewMember').onclick=()=>setView('member');
+let editing=false;
+function openDlg(edit){editing=edit;document.getElementById('dlgTitle').textContent=edit?'Modifier l’annonce groupée':'Nouvelle annonce groupée';
+  const init=edit?group:{name:'',members:[],lead:''};
+  document.getElementById('dName').value=init.name;
+  document.getElementById('dProps').innerHTML=PROPS.map(p=>`<label class="check"><input type="checkbox" value="${p.id}" ${init.members.includes(p.id)?'checked':''}>${p.name}<span class="cap num">${p.cap} pers.</span></label>`).join('');
+  document.querySelectorAll('#dProps input').forEach(i=>i.onchange=syncLead);
+  syncLead(init.lead);['eName','eProps','eLead','eLock'].forEach(id=>document.getElementById(id).textContent='');
+  document.getElementById('dlgBack').classList.add('open');document.getElementById('dName').focus()}
+function chosen(){return [...document.querySelectorAll('#dProps input:checked')].map(i=>i.value)}
+function syncLead(keep){const sel=document.getElementById('dLead');const prev=typeof keep==='string'?keep:sel.value;const ids=chosen();
+  sel.innerHTML='<option value="">—</option>'+ids.map(id=>`<option value="${id}">${nameOf(id)}</option>`).join('');
+  if(ids.includes(prev))sel.value=prev;else if(ids.length){sel.value=ids.reduce((a,b)=>PROPS.find(p=>p.id===b).cap>PROPS.find(p=>p.id===a).cap?b:a)}
+  document.getElementById('dCap').textContent=ids.length?`Capacité de l'annonce : ${capOf(ids)} personnes (pour information).`:''}
+document.getElementById('dCancel').onclick=()=>document.getElementById('dlgBack').classList.remove('open');
+document.getElementById('dSave').onclick=()=>{
+  const name=document.getElementById('dName').value.trim(),ids=chosen(),lead=document.getElementById('dLead').value;let ok=true;
+  const set=(id,t)=>{document.getElementById(id).textContent=t;if(t)ok=false};
+  set('eName',!name||name.length>80?'Nom requis, 80 caractères au plus.':(!editing&&name.toLowerCase()===group.name.toLowerCase()?'Ce nom est déjà pris par une autre annonce groupée.':''));
+  set('eProps',ids.length<2?'Une annonce groupée réunit au moins deux logements.':'');
+  set('eLead',ids.length>=2&&!ids.includes(lead)?'Le logement principal doit faire partie de l’annonce.':'');
+  const changed=editing&&(ids.slice().sort().join()!==group.members.slice().sort().join()||lead!==group.lead);
+  set('eLock',changed&&document.getElementById('hasUpcoming').checked?'Des séjours à venir viennent de cette annonce : ses logements ne peuvent plus changer.':'');
+  if(!ok)return;
+  if(editing)group={name,members:ids,lead};
+  document.getElementById('dlgBack').classList.remove('open');renderMock();render();
+  document.getElementById('ficheLine').textContent=`Annonce groupée « ${group.name} »`;
+};
+document.addEventListener('keydown',e=>{if(e.key==='Escape')document.getElementById('dlgBack').classList.remove('open')});
+renderMock();
+
+/* split */
+const TARIFF={granja:450,annexe:180,billard:90},PEOPLE={granja:8,annexe:3,billard:0},NIGHTS=3,TAX=0.05;
+const eur=c=>(c/100).toLocaleString('fr-FR',{style:'currency',currency:'EUR'});
+function renderSplit(){
+  const q=document.querySelector('input[name=q4]:checked');const byPeople=q&&q.value.includes('personnes');
+  const raw=document.getElementById('pin').value,err=document.getElementById('pinErr'),t=document.getElementById('split');
+  const pin=Math.round(Number(raw)*100);
+  if(raw===''||!Number.isFinite(pin)||pin<0){err.textContent='Montant refusé : un nombre positif, en euros.';t.innerHTML='';return}
+  err.textContent='';
+  const ids=['granja','annexe','billard'];const w=ids.map(id=>byPeople?PEOPLE[id]:TARIFF[id]*NIGHTS);const W=w.reduce((a,b)=>a+b,0);
+  let left=pin;const parts=ids.map((id,i)=>{const c=i===ids.length-1?left:Math.round(pin*w[i]/W);left-=c;return c});
+  const th='style="text-align:right;color:var(--muted);font-weight:600"';
+  t.innerHTML=`<tr><th style="text-align:left;color:var(--muted);font-weight:600">Logement</th><th ${th}>Pers.</th><th ${th}>Part du relevé</th><th ${th}>Taxe 5 %</th></tr>`+
+    ids.map((id,i)=>`<tr style="border-top:1px solid var(--div)"><td style="padding:6px 0">${nameOf(id)}</td><td class="num" style="text-align:right">${PEOPLE[id]}</td><td class="num" style="text-align:right">${eur(parts[i])}</td><td class="num" style="text-align:right">${PEOPLE[id]?eur(Math.round(parts[i]*TAX)):'—'}</td></tr>`).join('')+
+    `<tr style="border-top:2px solid var(--div);font-weight:600"><td style="padding:6px 0">Total</td><td class="num" style="text-align:right">${ids.reduce((a,id)=>a+PEOPLE[id],0)}</td><td class="num" style="text-align:right">${eur(parts.reduce((a,b)=>a+b,0))}</td><td></td></tr>`;
+  document.getElementById('splitNote').textContent=byPeople?'Le billard n\u2019a personne de placé : il ne reçoit aucune part (il reste bloqué et nettoyé).':'Le billard n\u2019a personne de placé : il garde sa part du loyer, mais sans taxe (personne n\u2019y dort). Le centime d\u2019arrondi va au dernier logement.';
+}
+document.getElementById('pin').addEventListener('input',renderSplit);
+/* questions */
+function summary(){const v=n=>document.querySelector(`input[name=${n}]:checked`).value;
+  document.getElementById('summary').value=`Annonces groupées (v2) — mes choix :\n4. Répartition du montant plateforme : ${v('q4')}\n${v('q5')}`;renderSplit()}
+document.querySelectorAll('#questions input').forEach(i=>i.onchange=summary);summary();
+document.getElementById('copy').onclick=async()=>{const t=document.getElementById('summary');try{await navigator.clipboard.writeText(t.value)}catch{t.select();document.execCommand('copy')}const b=document.getElementById('copy');b.textContent='Copié';setTimeout(()=>b.textContent='Copier',1500)};
+</script>
+</body>
+</html>

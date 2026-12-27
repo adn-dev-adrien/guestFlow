@@ -250,7 +250,7 @@ function createModel(database) {
 
   function create(rawPayload) {
     // specs/reservations/domain-privatization.md rules 3, 5-8 — a body that composes a stay is normalized and judged by its plugin before anything reads it.
-    const judged = staySeams.judge(rawPayload, null);
+    const judged = staySeams.judge(rawPayload, null, { kind: 'devis' });
     if (judged.refusal) return judged.refusal;
     const payload = judged.body;
     const channelRefusal = devisChannelRefusal(payload);
@@ -395,7 +395,7 @@ function createModel(database) {
     const numId = Number(id);
     const existing = database.prepare("SELECT * FROM read_reservations WHERE id = ? AND kind = 'devis'").get(numId);
     if (!existing) return { error: 'Devis non trouvé', status: 404 };
-    const judged = staySeams.judge(rawPayload, existing);
+    const judged = staySeams.judge(rawPayload, existing, { kind: 'devis' });
     if (judged.refusal) return judged.refusal;
     const payload = judged.body;
     const channelRefusal = devisChannelRefusal(payload);

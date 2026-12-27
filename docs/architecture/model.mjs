@@ -215,7 +215,7 @@ const clientGroups = {
   settings: [
     `${C}/pages/settings/**`,
     `${C}/pages/{PluginsPage,UserManagementPage}.jsx`,
-    `${C}/components/{Settings*,Plugin*,Update*,AppVersionBadge,SupportAccess*,SupportSessionBar,PublicSiteOriginCard,Subscription*,Maintenance*,TermsAcceptance*,SelfProfileSection,LogoUpload,SocialLinksField,ImageDropField}.jsx`,
+    `${C}/components/{Settings*,GroupedListing*,Plugin*,Update*,AppVersionBadge,SupportAccess*,SupportSessionBar,PublicSiteOriginCard,Subscription*,Maintenance*,TermsAcceptance*,SelfProfileSection,LogoUpload,SocialLinksField,ImageDropField}.jsx`,
     `${C}/utils/settingsSearch.js`,
     `${C}/hooks/{useAppUpdate,usePlugins,useSettingsForm,useCheckOnReturn}.js`,
     `${C}/constants/{plugins,roles,settingsKeywords,settingsMenu}.js`,
@@ -410,7 +410,7 @@ export const tableOwners = Object.fromEntries([
   ...owners('payments', ['payment_links', 'payment_settlements', 'payment_tenders', 'reservation_installments']),
   ...owners('finance', ['reservation_refunds', 'reservation_refund_lines']),
   ...owners('emails', ['email_log', 'email_manual_queue', 'email_templates', 'translation_entries', 'translation_values', 'push_subscriptions', 'user_push_prefs']),
-  ...owners('calendar', ['calendar_notes', 'establishment_closures', 'operator_absences', 'platforms', 'dates_taken_notices', 'ical_cancellation_alerts', 'ical_date_drift_alerts', 'ical_import_events', 'ical_export_ranges', 'ical_export_tombstones', 'ical_superseded_events', 'ical_sources', 'ical_tokens']),
+  ...owners('calendar', ['calendar_notes', 'establishment_closures', 'operator_absences', 'platforms', 'dates_taken_notices', 'ical_cancellation_alerts', 'ical_date_drift_alerts', 'ical_import_events', 'ical_export_ranges', 'ical_export_tombstones', 'ical_superseded_events', 'ical_sources', 'ical_tokens', 'ical_listings', 'ical_listing_properties']),
   ...owners('persistence', ['migrations']),
   // The tables that the boot migrations used to create, now part of schema.sql (specs/tech/migrations-baseline.md).
   ...owners('settings', ['password_reset_tokens', 'user_backup_codes', 'user_security_events', 'user_two_factor', 'support_access', 'support_access_links', 'support_access_log']),

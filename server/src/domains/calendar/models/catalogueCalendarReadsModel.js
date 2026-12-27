@@ -61,7 +61,7 @@ function listIcalSourcesOfProperty(database, id) {
           collectsTouristTax, touristTaxRemittedByPlatform,
           lastSyncAt, lastSyncStatus, lastSyncMessage, lastImportedCount, createdAt, updatedAt
         FROM ical_sources
-        WHERE propertyId = ?
+        WHERE propertyId = ? AND listingId IS NULL
         ORDER BY name COLLATE NOCASE, id DESC
       `).all(id);
 }

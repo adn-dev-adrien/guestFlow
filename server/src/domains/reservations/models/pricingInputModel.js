@@ -23,7 +23,7 @@ const { getApplicableOptions, getApplicableResources, soldArticles } = require('
 const { create: createPaymentLedger } = require('../ports/paymentLedger');
 const settingsProvider = require('../ports/settingsProvider');
 const articles = require('../../pricing/utils/pricing/articles');
-const { isNamedChannel } = require('../../catalogue/utils/saleChannel');
+const { isNamedChannel, saleChannel } = require('../../catalogue/utils/saleChannel');
 const { resolveGlobalPlatformTaxRow } = require('../../catalogue/utils/platformTaxMode');
 const { composeStay, composes: composesStay } = require('../../catalogue/utils/stayComposers');
 const { findBabyBedOption, resolveBillableBabyBeds } = require('../../catalogue/utils/babyBedSupplement');
@@ -328,7 +328,8 @@ function load(input) {
   // specs/reservations/domain-privatization.md — a plugin composes a stay that spans several properties (null for every other stay); its schedule
   // settings replace the lead property's (rule 20).
   const composedStay = composeStay(db, input);
-  if (composedStay && composedStay.schedule) settings.schedule = { ...settings.schedule, ...composedStay.schedule };
+  // Grouped-platform-listings rule 18 — a composed stay on a platform takes the platform's deposit and payout rules, not the plugin's own schedule.
+  if (composedStay && composedStay.schedule && !saleChannel(platform).platformSale) settings.schedule = { ...settings.schedule, ...composedStay.schedule };
   if (composedStay && composedStay.stayClock) settings.stayClock = { ...settings.stayClock, ...composedStay.stayClock };
   // specs/reservations/multi-property-stays.md rules 13, 15-17 — a composed stay sells its options property by property: each property's own catalogue, its own
   // defaults, and the stay-level articles (the mandatory « Forfait privatisation ») that no property offers.

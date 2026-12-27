@@ -1,0 +1,1 @@
+- `ctx.core.reservations.composesStay(reservationId)`: whether a stored fiche is a stay a plugin composes from several properties.

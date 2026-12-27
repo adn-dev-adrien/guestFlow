@@ -43,14 +43,14 @@ function createController({
     };
   }
 
-  // Composed-stay-solo-parity rule 4, devis-discount-line rule 2 — a stay discount the body carries is judged by the core's own engine (the composed stay priced as the save prices it):
-  // the accommodation the card totals and the percentage tourist tax follow what the save stores. Null without a discount, or when the engine refuses it (the save then refuses too).
-  function stayDiscountedDetail(body, detail, rows, kind, lockedNights) {
-    const raw = body.stayDiscountValue;
-    if (raw === undefined || raw === null || String(raw).trim() === '' || Number(raw) === 0) return null;
+  // The composed stay priced by the core's own engine, as the save prices it: with the fiche's channel and the statement of the platform the body carries (grouped-platform-listings
+  // rules 15, 23), so the card shows the properties' shares of the pinned rent and the tax computed on them. A devis is always direct.
+  function pricedByEngine(body, rows, kind, lockedNights, extra = {}) {
     const lead = rows.find((row) => row.occupied) || rows[0];
     if (!lead) return null;
-    const priced = sdk.coreModule('pricing').calculateReservationQuote({
+    const platform = kind === 'reservation' && body.platform ? body.platform : 'direct';
+    const stored = body.bookingId ? db.prepare('SELECT platformPaidGuests FROM read_reservations WHERE id = ?').get(Number(body.bookingId)) : null;
+    return sdk.coreModule('pricing').calculateReservationQuote({
       db,
       propertyId: lead.propertyId,
       startDate: body.startDate,
@@ -61,7 +61,8 @@ function createController({
       children: body.children,
       teens: 0,
       babies: body.babies,
-      platform: 'direct',
+      platform,
+      ...(platform === 'direct' ? {} : { platformGrossAmount: body.platformGrossAmount, platformPaidGuests: stored ? stored.platformPaidGuests : null }),
       kind,
       customPrice: body.customPrice,
       discountPercent: body.discountPercent,
@@ -70,8 +71,26 @@ function createController({
       bookingId: body.bookingId || null,
       lockedNightlyBreakdown: lockedNights,
       stayComposition: compositionOf(body.stayComposition || {}),
-      stayDiscount: { mode: body.stayDiscountMode, value: Number(raw) },
+      ...extra,
     });
+  }
+
+  // Grouped-platform-listings rules 15-16, 23 — a platform fiche whose statement is typed: the card's lines, accommodation and tax are the engine's, not the tariff's.
+  function platformDetail(body, rows, kind, lockedNights) {
+    const named = String(body.platform || 'direct').trim().toLowerCase() !== 'direct';
+    if (!named || kind !== 'reservation' || body.platformGrossAmount === undefined || body.platformGrossAmount === null || body.platformGrossAmount === '') return null;
+    const priced = pricedByEngine(body, rows, kind, lockedNights);
+    if (!priced || priced.error || !priced.composition) return null;
+    const { lines, subtotal, accommodationTotal, touristTax, customPrice } = priced.composition;
+    return { lines, subtotal, accommodationTotal, touristTax, customPrice };
+  }
+
+  // Composed-stay-solo-parity rule 4, devis-discount-line rule 2 — a stay discount the body carries is judged by the core's own engine (the composed stay priced as the save prices it):
+  // the accommodation the card totals and the percentage tourist tax follow what the save stores. Null without a discount, or when the engine refuses it (the save then refuses too).
+  function stayDiscountedDetail(body, detail, rows, kind, lockedNights) {
+    const raw = body.stayDiscountValue;
+    if (raw === undefined || raw === null || String(raw).trim() === '' || Number(raw) === 0) return null;
+    const priced = pricedByEngine(body, rows, kind, lockedNights, { stayDiscount: { mode: body.stayDiscountMode, value: Number(raw) } });
     if (!priced || priced.error || priced.stayDiscountError || !priced.stayDiscount || !priced.composition) return null;
     const { roundMoney } = sdk.coreModule('money');
     return {
@@ -96,7 +115,9 @@ function createController({
     const { stored, lockedNights } = storedFiche(body);
     const refusal = stayDatesRefusal(body.startDate, body.endDate, { stored });
     if (refusal) return res.status(400).json(stayDatesRefusalBody(refusal));
-    const kind = body.kind === 'reservation' ? 'reservation' : 'devis';
+    // A fiche on a platform is a reservation (rule 14): the preview prices it as one.
+    const named = String(body.platform || 'direct').trim().toLowerCase() !== 'direct';
+    const kind = body.kind === 'reservation' || (named && body.kind !== 'devis') ? 'reservation' : 'devis';
     // Rule 16ter — a devis keeps its discount's target and fixed amount like a reservation (devis-extras-parity-and-price-lock rule 19): its quote reads them all.
     const composed = composer.compose({
       input: {
@@ -123,7 +144,7 @@ function createController({
     // Multi rule 7 — a multi fiche with nothing ticked yet still answers its tiles (and « Choisir au moins un logement »), with no price.
     const nothingChosen = mode === 'multi' && rows.length === 0;
     if (!nothingChosen && (!composed || !composed.composition)) return invalid(res, 'Aucune nuit à tarifer sur ces dates.', 'NO_NIGHTS');
-    const composedDetail = nothingChosen ? emptyDetail(mode, all, body) : composed.composition;
+    const composedDetail = nothingChosen ? emptyDetail(mode, all, body) : { ...composed.composition, ...(platformDetail(body, rows, kind, lockedNights) || {}) };
     const discounted = nothingChosen ? null : stayDiscountedDetail(body, composedDetail, rows, kind, lockedNights);
     const detail = discounted ? { ...composedDetail, ...discounted } : composedDetail;
     const extraBeds = composer.extraBedsOf(composition, all);

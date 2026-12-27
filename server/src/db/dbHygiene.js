@@ -61,12 +61,6 @@ const UNIQUE_INDEXES = [
     columns: ['resourceId', 'date', 'startTime', 'endTime'],
     friendly: 'resource_bookings (créneaux)',
   },
-  {
-    name: 'uniq_ical_sources_property_platform',
-    table: 'ical_sources',
-    columns: ['propertyId', 'platformKey'],
-    friendly: 'ical_sources (plateformes par logement)',
-  },
 ];
 
 function tableExists(db, table) {

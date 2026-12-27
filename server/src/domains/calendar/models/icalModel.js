@@ -115,8 +115,48 @@ function closureEventLines(closure) {
   ];
 }
 
+// The feed of one calendar: its stays (one event each), then its closures.
+function calendarLines(name, reservations, closureList) {
+  const lines = [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//GuestFlow//EN',
+    'CALSCALE:GREGORIAN',
+    `X-WR-CALNAME:${escapeIcalText(name)}`,
+    'X-WR-TIMEZONE:Europe/Paris',
+  ];
+  reservations.forEach((r) => lines.push(...reservationEventLines(r)));
+  closureList.forEach((closure) => lines.push(...closureEventLines(closure)));
+  lines.push('END:VCALENDAR');
+  return lines;
+}
+
 function createIcalModel(database) {
   const closures = establishmentClosuresModel.create(database);
+
+  // Never allowed to break a feed.
+  function refreshSnapshots(propertyIds) {
+    propertyIds.forEach((propertyId) => {
+      try {
+        icalExportRangesModel.create(database).refresh(propertyId);
+      } catch (err) {
+        console.warn(`[ical-export] export snapshot not refreshed for property ${propertyId}: ${err.message}`);
+      }
+    });
+  }
+
+  // The nights a property publishes as taken: its stays and what other stays hold on it (specs/platforms/ical-export-guest-privacy.md rule 2: dates only).
+  function takenRanges(propertyId) {
+    const stays = database.prepare(`
+      SELECT ${['id', 'startDate', 'endDate', ...timeColumnsOf()].join(', ')}
+      FROM read_reservations
+      WHERE propertyId = ? AND kind = 'reservation'
+      ORDER BY startDate
+    `).all(propertyId).map((r) => ({ id: r.id, ...effectiveRange(r) }));
+    // specs/reservations/domain-privatization.md rule 9 — what a stay of another property holds here is published as busy too.
+    heldStays({ propertyId, ...EVER }).forEach((r) => stays.push({ id: r.id, ...effectiveRange(r) }));
+    return stays;
+  }
 
   const model = {
     propertyExists(propertyId) {
@@ -161,41 +201,39 @@ function createIcalModel(database) {
       // Only what the event needs: the guest's columns never leave the database (privacy rule 2).
       // The nights published are the ones GuestFlow itself refuses: an early check-in takes the night
       // before, a late check-out the night after (the times are read, never exported).
-      const reservations = database.prepare(`
-        SELECT ${['id', 'startDate', 'endDate', ...timeColumnsOf()].join(', ')}
-        FROM read_reservations
-        WHERE propertyId = ? AND kind = 'reservation'
-        ORDER BY startDate
-      `).all(propertyId).map((r) => ({ id: r.id, ...effectiveRange(r) }));
-      // specs/reservations/domain-privatization.md rule 9 — what a stay of another property holds here is published as busy too.
-      heldStays({ propertyId, ...EVER }).forEach((r) => reservations.push({ id: r.id, ...effectiveRange(r) }));
+      const reservations = takenRanges(propertyId);
       reservations.sort((a, b) => String(a.startDate).localeCompare(String(b.startDate)));
-
-      const lines = [
-        'BEGIN:VCALENDAR',
-        'VERSION:2.0',
-        'PRODID:-//GuestFlow//EN',
-        'CALSCALE:GREGORIAN',
-        `X-WR-CALNAME:${escapeIcalText(property.name)}`,
-        'X-WR-TIMEZONE:Europe/Paris',
-      ];
-
-      reservations.forEach((r) => lines.push(...reservationEventLines(r)));
-
       // `list` already scopes to this property's own closures ∪ the global ones, drops those that are
       // over (endDate > from — an ongoing closure stays, which is the one that matters most) and
       // orders by startDate. Nothing to re-derive here.
-      closures.list({ propertyId, from: localTodayIso() })
-        .forEach((closure) => lines.push(...closureEventLines(closure)));
-
-      lines.push('END:VCALENDAR');
+      const lines = calendarLines(property.name, reservations, closures.list({ propertyId, from: localTodayIso() }));
       // specs/platforms/lodgify-decommission.md §3 rule 7 — remember what was just served, so a stay that later
-      // leaves the feed leaves a tombstone for the Booking echo filter. Never allowed to break the feed.
-      try {
-        icalExportRangesModel.create(database).refresh(propertyId);
-      } catch (err) {
-        console.warn(`[ical-export] export snapshot not refreshed for property ${propertyId}: ${err.message}`);
-      }
+      // leaves the feed leaves a tombstone for the Booking echo filter.
+      refreshSnapshots([propertyId]);
+      return `${lines.map(foldLine).join('\r\n')}\r\n`;
+    },
+
+    findListingIdByToken(token) {
+      const row = database.prepare('SELECT id FROM ical_listings WHERE icalToken = ?').get(token);
+      return row ? row.id : null;
+    },
+
+    // specs/platforms/grouped-platform-listings.md rules 24-25 — the grouped listing is taken whenever ANY of its properties is: their stays, the holds on them
+    // (the listing's own fiches included) and their closures, one event per range, the same privacy as a property's feed.
+    exportListing(listingId) {
+      const listing = database.prepare('SELECT id, name FROM ical_listings WHERE id = ?').get(Number(listingId));
+      if (!listing) return null;
+      const memberIds = database.prepare('SELECT propertyId FROM ical_listing_properties WHERE listingId = ? ORDER BY propertyId').all(listing.id).map((r) => r.propertyId);
+      const perRange = new Map();
+      memberIds.flatMap(takenRanges).sort((a, b) => a.id - b.id).forEach((r) => {
+        const key = `${r.startDate}|${r.endDate}`;
+        if (!perRange.has(key)) perRange.set(key, r);
+      });
+      const reservations = [...perRange.values()].sort((a, b) => String(a.startDate).localeCompare(String(b.startDate)) || a.id - b.id);
+      const closureList = new Map();
+      memberIds.flatMap((propertyId) => closures.list({ propertyId, from: localTodayIso() })).forEach((c) => closureList.set(c.id, c));
+      const lines = calendarLines(listing.name, reservations, [...closureList.values()].sort((a, b) => String(a.startDate).localeCompare(String(b.startDate))));
+      refreshSnapshots(memberIds);
       return `${lines.map(foldLine).join('\r\n')}\r\n`;
     },
   };

@@ -121,7 +121,7 @@ test('rule 16bis: a release the helper may still roll back keeps the columns; th
   assert.equal(readSchemaFloor(db) === getAppVersion(), false, 'the floor is not raised before the drop');
 
   // The columns this release's boot adds before the views are rebuilt (migrations/steps/sinceInstalledRelease.js).
-  db.exec('ALTER TABLE reservation_options ADD COLUMN insurancePremiumCents INTEGER; ALTER TABLE reservation_options ADD COLUMN insuranceMarginVatRate REAL');
+  db.exec('ALTER TABLE reservation_options ADD COLUMN insurancePremiumCents INTEGER; ALTER TABLE reservation_options ADD COLUMN insuranceMarginVatRate REAL; ALTER TABLE ical_sources ADD COLUMN listingId INTEGER');
   // The read views of this release, as its boot leaves them.
   require('../db/readViews').refreshReadViews(db);
   assert.ok(db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'view' AND name = 'read_app_settings'").get());

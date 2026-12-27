@@ -28,6 +28,29 @@ const step = {
       persons, platform, platformGrossAmountInput, platformPaidGuests, rules, settings,
     } = ctx;
     // specs/reservations/domain-privatization.md rule 13 — each property's own extra-guest surcharge is already inside the composed nights.
+    // Grouped-platform-listings rule 17 — on a platform's pinned brut the party it billed is inside the rent: the guests added since owe the surcharge of the live party less the paid
+    // one, property by property (the composer's), collected in the complement like a one-property stay's.
+    const paidGuests = isBrutPinned(platform, platformGrossAmountInput) && platformPaidGuests != null && Number.isFinite(Number(platformPaidGuests)) && typeof composedStay?.addedGuests === 'function'
+      ? Math.max(0, Number(platformPaidGuests)) : null;
+    if (composedStay && paidGuests !== null) {
+      const added = composedStay.addedGuests(paidGuests);
+      return {
+        ...ctx,
+        extraGuestCalc: { total: added.original, ratioTotal: null, unit: 'per_stay', tiers: [] },
+        extraGuestComplementCount: added.complementCount,
+        extraGuestComplementOriginal: added.original,
+        extraGuestComplementSurcharge: added.surcharge,
+        extraGuestCount: added.count,
+        extraGuestInBrutSurcharge: 0,
+        extraGuestPriceUnit: 'per_stay',
+        extraGuestSurcharge: added.surcharge,
+        extraGuestSurchargeOriginal: added.original,
+        extraGuestUnitPrice: 0,
+        includedGuests: 0,
+        isExtraGuestSurchargeOffered: false,
+        resolvedPlatformPaidGuests: paidGuests,
+      };
+    }
     if (composedStay) {
       return {
         ...ctx,

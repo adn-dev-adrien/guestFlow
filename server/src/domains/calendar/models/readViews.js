@@ -12,7 +12,7 @@ const views = [
   {
     name: 'read_ical_sources',
     sql: `SELECT
-      id, propertyId, url, platformKey, isActive, disabled
+      id, propertyId, url, platformKey, isActive, disabled, listingId
       FROM ical_sources`,
   },
   {

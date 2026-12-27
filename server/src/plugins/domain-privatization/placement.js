@@ -22,8 +22,9 @@ const BANDS = Object.freeze([
 const count = (value) => Math.max(0, Math.floor(Number(value) || 0));
 const plural = (n, one, many) => `${n} ${n > 1 ? many : one}`;
 
+// Grouped-platform-listings rule 22 — a composed fiche has no teen band: the teens a platform feed carries are placed (and priced) as children.
 function partyOf(source) {
-  return { adults: count(source && source.adults), children: count(source && source.children), babies: count(source && source.babies) };
+  return { adults: count(source && source.adults), children: count(source && source.children) + count(source && source.teens), babies: count(source && source.babies) };
 }
 
 // The people the operator already put on extra beds, per band (babies are never placed there).
@@ -296,8 +297,9 @@ function reconcileCots(rows, { reset = false } = {}) {
  * `refusals` are `{ field, code, message }`, with `code ∈ NONE_OCCUPIED | NONE_CHOSEN | EMPTY_PROPERTY | OVER_CAPACITY | UNPLACED | OVER_PLACED`; `field` is `properties`
  * (none occupied), `properties.<propertyId>[.adults|.babies]`, `extraBeds.<index>` or a band (`adults`, `children`, `babies`) — what the client matches its rows with.
  */
+// `allowEmpty` (grouped-platform-listings rule 21): on a platform stay a chosen property may have nobody placed — the feed often says one adult — it is still held and cleaned.
 function check({
-  party, properties, extraBeds = [], mode = 'privatization',
+  party, properties, extraBeds = [], mode = 'privatization', allowEmpty = false,
 }) {
   const multi = mode === 'multi';
   const refusals = [];
@@ -310,7 +312,7 @@ function check({
       if (people + count(p.babies) > 0) refusals.push(refusal(`properties.${p.propertyId}`, 'OVER_CAPACITY', `${p.name} : personne ne peut dormir dans un logement ${multi ? 'non choisi' : 'bloqué seulement'}`));
       return;
     }
-    if (multi && people + count(p.babies) === 0) refusals.push(refusal(`properties.${p.propertyId}`, 'EMPTY_PROPERTY', `${p.name} : personne n’y dort`));
+    if (multi && !allowEmpty && people + count(p.babies) === 0) refusals.push(refusal(`properties.${p.propertyId}`, 'EMPTY_PROPERTY', `${p.name} : personne n’y dort`));
     if (people > placesOf(p)) refusals.push(refusal(`properties.${p.propertyId}.adults`, 'OVER_CAPACITY', `${p.name} : ${placesOf(p)} ${placesOf(p) > 1 ? 'personnes' : 'personne'} au plus${bedsTyped(p) ? ' (lits tapés)' : ''}`));
     if (cotsTyped(p) && count(p.babyBeds) > cotBound(p)) refusals.push(refusal(`properties.${p.propertyId}.babyBeds`, 'OVER_CAPACITY', `${cotBound(p)} au plus : ${cotLimitText(p)}.`));
     if (count(p.babies) > babyPlacesOf(p)) refusals.push(refusal(`properties.${p.propertyId}.babies`, 'OVER_CAPACITY', `${p.name} : ${babyPlacesOf(p)} ${babyPlacesOf(p) > 1 ? 'lits' : 'lit'} bébé au plus`));

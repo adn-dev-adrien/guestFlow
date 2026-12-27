@@ -19,7 +19,7 @@ const CATALOGUE = [
 function setup({
   reservations = [PLACEHOLDER],
   mails = [{ messageId: '<m1@gdf07>', receivedAt: '2026-10-14T16:32:00.000Z', text: BOOKING_MAIL }],
-  rate = 10, autoApply = true, updateStatus = 200, today = '2026-10-15', findReservations = null, parserVersion = null, existingDb = null, slowRead = false, capped = null,
+  rate = 10, autoApply = true, updateStatus = 200, today = '2026-10-15', findReservations = null, parserVersion = null, existingDb = null, slowRead = false, capped = null, composed = false,
 } = {}) {
   const db = existingDb || new Database(':memory:');
   db.exec(TABLE_SQL);
@@ -55,6 +55,7 @@ function setup({
         return { status: updateStatus, clientId: own && updateStatus === 200 ? own.id : undefined, body: updateStatus === 200 ? { ok: true } : { error: 'Refusé' } };
       },
       suggestBeds: () => ({ singleBeds: 2, doubleBeds: 4 }),
+      composesStay: () => composed,
     },
   }));
   return { service, intakes, calls, db };

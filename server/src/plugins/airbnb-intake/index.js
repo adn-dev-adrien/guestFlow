@@ -85,6 +85,7 @@ function register(ctx) {
     core: {
       updateReservation: ctx.core.reservations.update,
       updateBody: ctx.core.reservations.updateBody,
+      composesStay: ctx.core.reservations.composesStay,
       suggestBeds: ctx.core.reservations.suggestBeds,
       platformCommission: ctx.core.reservations.platformCommission,
       // Rules 5 and 20 — the mode of the fiche's own platform row (« Airbnb », or a renamed / second Airbnb channel): what its tax box means.

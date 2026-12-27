@@ -34,9 +34,11 @@ function token(req, res) {
 
 function exportIcal(req, res) {
   const propertyId = model.findPropertyIdByToken(req.params.token);
-  if (!propertyId) return res.status(404).json({ error: 'Token introuvable' });
+  // specs/platforms/grouped-platform-listings.md rule 24 — the same link shape serves a grouped listing's calendar.
+  const listingId = propertyId ? null : model.findListingIdByToken(req.params.token);
+  if (!propertyId && !listingId) return res.status(404).json({ error: 'Token introuvable' });
   try {
-    const icalData = model.exportProperty(propertyId);
+    const icalData = propertyId ? model.exportProperty(propertyId) : model.exportListing(listingId);
     if (!icalData) return res.status(404).json({ error: 'Propriété introuvable' });
     res.setHeader('Content-Type', 'text/calendar; charset=utf-8');
     res.setHeader('Content-Disposition', 'attachment; filename="calendar.ics"');
@@ -63,4 +65,4 @@ function regenerate(req, res) {
   }
 }
 
-module.exports = { token, exportIcal, regenerate };
+module.exports = { token, exportIcal, regenerate, exportUrl };

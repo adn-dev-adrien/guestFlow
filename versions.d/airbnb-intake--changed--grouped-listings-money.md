@@ -1,0 +1,1 @@
+- Sur une fiche de plusieurs logements, les frais de ménage d’Airbnb n’ajoutent plus de ligne de ménage au séjour : ils restent dans le montant des options du relevé.

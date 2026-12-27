@@ -222,6 +222,25 @@ CREATE TABLE IF NOT EXISTS ical_sources (
     disabled INTEGER NOT NULL DEFAULT 0,
     lastSyncCounts TEXT,
     touristTaxRemittedByPlatform INTEGER NOT NULL DEFAULT 1, emptyFeedStreak INTEGER NOT NULL DEFAULT 0, feedMarksStaysClosed INTEGER,
+    listingId INTEGER REFERENCES ical_listings(id) ON DELETE CASCADE,
+    FOREIGN KEY (propertyId) REFERENCES properties(id) ON DELETE CASCADE
+  );
+
+CREATE TABLE IF NOT EXISTS ical_listings (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL,
+    leadPropertyId INTEGER NOT NULL,
+    icalToken TEXT NOT NULL UNIQUE,
+    createdAt TEXT DEFAULT (datetime('now')),
+    updatedAt TEXT DEFAULT (datetime('now')),
+    FOREIGN KEY (leadPropertyId) REFERENCES properties(id) ON DELETE CASCADE
+  );
+
+CREATE TABLE IF NOT EXISTS ical_listing_properties (
+    listingId INTEGER NOT NULL,
+    propertyId INTEGER NOT NULL,
+    PRIMARY KEY (listingId, propertyId),
+    FOREIGN KEY (listingId) REFERENCES ical_listings(id) ON DELETE CASCADE,
     FOREIGN KEY (propertyId) REFERENCES properties(id) ON DELETE CASCADE
   );
 
@@ -787,7 +806,8 @@ CREATE INDEX IF NOT EXISTS idx_resource_properties_resourceId ON resource_proper
 
 
 
-CREATE UNIQUE INDEX IF NOT EXISTS uniq_ical_sources_property_platform ON ical_sources(propertyId, platformKey);
+-- uniq_ical_sources_property_platform (propertyId, platformKey, ifnull(listingId, 0)) is created by server/src/migrations/icalListingsMigration.js, after the
+-- listingId column exists: replayed here, before the migrations, it would fail on a database that has no such index yet.
 
 
 CREATE UNIQUE INDEX IF NOT EXISTS uniq_users_email ON users(email);

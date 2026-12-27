@@ -246,7 +246,10 @@ export default function CompositionCard({
     properties: draft.properties,
     extraBeds: draft.extraBeds,
     bookingId: bookingId || null,
-  } : null), [draft, bookingId, form.startDate, form.endDate, form.adults, form.children, form.babies]);
+    // Grouped-platform-listings rules 15, 23 — the fiche's channel and statement: the server prices the shares of the pinned rent, never the tariff of a platform stay.
+    platform: form.platform || 'direct',
+    platformGrossAmount: form.platformGrossAmount ?? '',
+  } : null), [draft, bookingId, form.startDate, form.endDate, form.adults, form.children, form.babies, form.platform, form.platformGrossAmount]);
 
   // Rule 33 — the preview waits for the placement: a draft whose beds moved but whose people have not been re-placed yet is never asked,
   // so a refusal that only belongs to that instant (« 4 personnes au plus ») never appears above the counters and moves the page.

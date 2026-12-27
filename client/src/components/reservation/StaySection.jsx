@@ -47,7 +47,7 @@ export default function StaySection() {
   useEffect(() => { if (hasMessage) setOpen(true); }, [hasMessage]);
   const canEdit = !isReservationLocked && !formReadOnly;
   const reading = stored && !open && !hasMessage;
-  const showPlatform = !stayComposed && !isDevisMode && platformOptions.length > 0;
+  const showPlatform = !isDevisMode && platformOptions.length > 0;
   // A locked stay keeps its platform editable (specs/sas/mid-stay-extras-on-locked-fiche.md): the select then stands apart from the locked facts.
   const platformLive = showPlatform && Boolean(reservationId) && isReservationLocked && !formReadOnly;
   const platformSelect = showPlatform && (

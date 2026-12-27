@@ -158,22 +158,31 @@ function buildModel(database) {
      WHERE id = ?
   `);
   const getReservationCore = database.prepare(`
-    SELECT id, startDate, endDate, kind, propertyId, platform, bookingConflictAt, cancelledAt, babyBeds
+    SELECT id, startDate, endDate, kind, propertyId, platform, bookingConflictAt, cancelledAt, babyBeds, sourceIcalSourceId
       FROM read_reservations
      WHERE id = ?
   `);
 
   // What the approved dates would sit on: the property's other stays and its closures, as the sync
   // judges a moved stay (specs/platforms/ical-import-hardening.md rule 3).
+  // Grouped-platform-listings rule 13 — a stay imported from a grouped listing's calendar is judged on every property of the listing.
+  function propertiesJudged(reservation) {
+    const source = reservation.sourceIcalSourceId ? database.prepare('SELECT listingId FROM ical_sources WHERE id = ?').get(reservation.sourceIcalSourceId) : null;
+    return source && source.listingId
+      ? database.prepare('SELECT propertyId FROM ical_listing_properties WHERE listingId = ?').all(source.listingId).map((r) => r.propertyId)
+      : [reservation.propertyId];
+  }
+
   function overlapsTakenNights(reservation, startDate, endDate) {
     const stay = { startDate, endDate };
-    const others = database.prepare(`SELECT ${['startDate', 'endDate', ...timeColumnsOf()].join(', ')} FROM read_reservations WHERE propertyId = ? AND kind = 'reservation' AND id != ?`)
-      .all(reservation.propertyId, reservation.id).map((r) => effectiveRange(r));
+    const members = propertiesJudged(reservation);
+    const others = members.flatMap((propertyId) => database.prepare(`SELECT ${['startDate', 'endDate', ...timeColumnsOf()].join(', ')} FROM read_reservations WHERE propertyId = ? AND kind = 'reservation' AND id != ?`)
+      .all(propertyId, reservation.id).map((r) => effectiveRange(r)));
     // A privatization's non-lead properties are held for its nights: they are stays of the property too (domain-privatization rule 12).
-    others.push(...heldStays({ propertyId: reservation.propertyId, ...EVER, excludeIds: [reservation.id] }).map((h) => effectiveRange(h)));
+    members.forEach((propertyId) => others.push(...heldStays({ propertyId, ...EVER, excludeIds: [reservation.id] }).map((h) => effectiveRange(h))));
     let closures = [];
     try {
-      closures = database.prepare('SELECT startDate, endDate FROM establishment_closures WHERE propertyId IS NULL OR propertyId = ?').all(reservation.propertyId);
+      closures = members.flatMap((propertyId) => database.prepare('SELECT startDate, endDate FROM establishment_closures WHERE propertyId IS NULL OR propertyId = ?').all(propertyId));
     } catch { closures = []; }
     return classifyBookingEvent(stay, others) !== 'free' || classifyBookingEvent(stay, closures) !== 'free';
   }

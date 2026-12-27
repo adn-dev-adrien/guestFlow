@@ -23,15 +23,16 @@ function refusesComposition(body) {
 }
 
 // → the body to save (the plugin's own columns set), or `{ refusals }` when the plugin refuses it.
-function judgedBy(hooks, body, existing) {
+// `context.kind` = 'devis' when a quote is being saved: the plugin judges a devis on the own channel only (grouped-platform-listings rule 14).
+function judgedBy(hooks, body, existing, context = {}) {
   const normalized = hooks.normalize(body, existing) || body;
-  const refusals = hooks.validate(normalized, existing) || [];
+  const refusals = hooks.validate(normalized, existing, context) || [];
   return refusals.length ? { refusals } : { body: normalized };
 }
 
-function normalizeAndValidate(body, existing) {
+function normalizeAndValidate(body, existing, context = {}) {
   const hooks = saveHooksFor(body);
-  return hooks ? judgedBy(hooks, body, existing) : { body };
+  return hooks ? judgedBy(hooks, body, existing, context) : { body };
 }
 
 const NOT_AVAILABLE = 'Ce type de séjour n’est pas disponible : le plugin qui le gère est désactivé.';
@@ -40,13 +41,13 @@ const NOT_AVAILABLE = 'Ce type de séjour n’est pas disponible : le plugin qui
  * What a fiche save does first with a body that carries a `stayComposition`: → `{ body }` (the plugin's columns set), or `{ refusal }` shaped as the saves
  * answer a refusal — `{ error, status: 400, code, field, refusals }`, the first refusal named and all of them listed.
  */
-function judge(body, existing) {
+function judge(body, existing, context = {}) {
   if (!body) return { body };
   const off = existing && existing.id ? unavailableMessageOf(require('../../../database'), existing.id) : null;
   if (off) return { refusal: { error: off, status: 400, code: 'STAY_COMPOSITION_UNAVAILABLE' } };
-  if (!body.stayComposition) return judgeAgainstStored(body, existing);
+  if (!body.stayComposition) return judgeAgainstStored(body, existing, context);
   if (refusesComposition(body)) return { refusal: { error: NOT_AVAILABLE, status: 400, code: 'STAY_COMPOSITION_UNAVAILABLE' } };
-  return refusalOf(normalizeAndValidate(body, existing));
+  return refusalOf(normalizeAndValidate(body, existing, context));
 }
 
 /**
@@ -70,14 +71,14 @@ function refusalOf(judged) {
 
 // A save of a stored composed fiche that carries no composition (a party edited alone, a property switched, a time) keeps the placement it stored: the party it
 // names is judged against that placement and the fiche stays filed under its lead property. What the body leaves out is the stored fiche's.
-function judgeAgainstStored(body, existing) {
+function judgeAgainstStored(body, existing, context = {}) {
   const hooks = composedHooksOf(existing);
   if (!hooks) return { body };
   const filled = { ...body };
   ['adults', 'children', 'babies', 'checkInTime', 'checkOutTime'].forEach((key) => {
     if (filled[key] == null || filled[key] === '') filled[key] = existing[key];
   });
-  return refusalOf(judgedBy(hooks, filled, existing));
+  return refusalOf(judgedBy(hooks, filled, existing, context));
 }
 
 // → the body with the plugin's own columns set, without judging it: what a live preview prices before the save refuses anything.

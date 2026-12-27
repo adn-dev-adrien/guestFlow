@@ -431,32 +431,36 @@ function createComposer({ db, model, schedule }) {
       : negotiatedShares([...priced.map((p) => p.baseCents), ...bedCents], fromCentsStrict(Math.max(0, toCents(negotiated) - surchargeCents)));
     // `stayShares` (cents per priced property, or null) is the nights' part of a stay discount each property carries: a percentage-mode part is re-quoted on its lowered
     // base, the way its own one-property fiche would be (composed-stay-solo-parity rule 4); a per-person part is the same figure.
-    const taxRowsOf = (stayShares = null) => {
+    // Grouped-platform-listings rule 16 — under a platform's pinned rent `pinnedShares` (cents per priced property) replaces the negotiated shares as each property's base.
+    const taxRowsOf = (stayShares = null, pinnedShares = null, partyOf = (p) => ({ adults: p.row.adults, children: p.row.children, babies: p.row.babies })) => {
       const rows = [];
+      const taxShares = pinnedShares || shares;
       priced.forEach((p, index) => {
         if (!p.row.occupied) return;
         // Composed-stay-solo-parity rule 4 — without a negotiated price the part is already quoted for the people placed there: its tax is the one its own fiche computes.
         // Under a negotiated price the base is the nights of the property's share of it, the tax re-quoted on that base.
         const lowered = stayShares && stayShares[index] > 0 && String(p.quote.touristTaxMode || '').startsWith('percentage');
+        const party = partyOf(p);
+        const asPlaced = party.adults === p.row.adults && party.children === p.row.children;
         let quote = p.quote;
-        if (shares || lowered) {
-          const base = shares ? shares[index] : toCents(p.quote.touristTaxBaseBeforeDeduction || 0);
+        if (taxShares || lowered || !asPlaced) {
+          const base = taxShares ? taxShares[index] : toCents(p.quote.touristTaxBaseBeforeDeduction || 0);
           const customPrice = fromCentsStrict(Math.max(0, base - (lowered ? stayShares[index] : 0)));
           quote = calculateReservationQuote(partInput(
             input,
             p.row,
-            { adults: p.row.adults, children: p.row.children, babies: p.row.babies },
-            { ...lockOf(input, composition, p.row.propertyId), customPrice },
+            party,
+            { ...lockOf(input, composition, p.row.propertyId), customPrice: taxShares || lowered ? customPrice : undefined },
           ));
         }
         const share = quote && !quote.error ? roundMoney(quote.touristTaxTotal || 0) : 0;
         rows.push({
           propertyId: p.row.propertyId,
           propertyName: p.row.name,
-          adults: p.row.adults,
-          children: p.row.children,
+          adults: party.adults,
+          children: party.children,
           teens: 0,
-          babies: p.row.babies,
+          babies: party.babies,
           share,
           label: `Taxe de séjour — ${p.row.name}`,
           detail: quote && !quote.error ? taxDetail(quote, share) : '',
@@ -464,6 +468,75 @@ function createComposer({ db, model, schedule }) {
         });
       });
       return rows;
+    };
+    // Rule 15 — a platform's pinned rent (euros) shared over the properties on their tariff prices, the extra beds (their own price) taken out first: cents per priced property.
+    const bedsTotalCents = bedCents.reduce((sum, cents) => sum + cents, 0);
+    const pinSharesOf = (euros) => negotiatedShares(priced.map((p) => p.baseCents), fromCentsStrict(Math.max(0, toCents(euros) - bedsTotalCents)));
+    // The property's nights follow its share: spread on their tariff prices, the remainder on the last night.
+    const pinnedNightsOf = (p, shareCents) => {
+      const nightsOf = p.quote.nightlyBreakdown;
+      if (shareCents === null || shareCents === undefined) {
+        return nightsOf.map((n) => ({ date: n.date, seasonLabel: n.seasonLabel, pricingMode: n.pricingMode, price: n.price }));
+      }
+      const spread = negotiatedShares(nightsOf.map((n) => toCents(n.price)), fromCentsStrict(shareCents));
+      return nightsOf.map((n, i) => ({ date: n.date, seasonLabel: n.seasonLabel, pricingMode: n.pricingMode, price: fromCentsStrict(spread[i]) }));
+    };
+    // The party of one property the platform billed: the first `paid` people placed, properties in the composer's order (the largest first) — the platform sold one party, the
+    // placement is ours. → [{ adults, persons }] per priced property.
+    const paidPartyOf = (paidGuests, paidAdults) => {
+      let left = Math.max(0, Math.floor(Number(paidGuests)) || 0);
+      let adultsLeft = paidAdults == null ? Infinity : Math.max(0, Math.floor(Number(paidAdults)) || 0);
+      return priced.map((p) => {
+        const persons = Math.min(p.row.adults + p.row.children, left);
+        left -= persons;
+        const adults = Math.min(p.row.adults, persons, adultsLeft);
+        adultsLeft -= adults;
+        return { adults, persons };
+      });
+    };
+    // Rule 17 — what the guests added since the statement owe, property by property: the surcharge of the live party less the surcharge of the party paid on the platform.
+    const addedGuests = (paidGuests) => {
+      const paid = paidPartyOf(paidGuests, null);
+      const perProperty = priced.map((p, index) => {
+        const live = p.quote;
+        let paidQuote = null;
+        if (paid[index].persons > 0 && paid[index].persons < p.row.adults + p.row.children) {
+          paidQuote = calculateReservationQuote(partInput(input, p.row, { adults: paid[index].persons, children: 0, babies: p.row.babies }, {
+            ...lockOf(input, composition, p.row.propertyId), extraGuestSurchargeOffered: false,
+          }));
+        }
+        const none = paid[index].persons >= p.row.adults + p.row.children;
+        const inBrut = none ? Number(live.extraGuestSurchargeOriginal || 0) : (paidQuote ? Number(paidQuote.extraGuestSurchargeOriginal || 0) : 0);
+        const inBrutCount = none ? Number(live.extraGuestCount || 0) : (paidQuote ? Number(paidQuote.extraGuestCount || 0) : 0);
+        const original = Math.max(0, roundMoney(Number(live.extraGuestSurchargeOriginal || 0) - inBrut));
+        return {
+          propertyId: p.row.propertyId,
+          propertyName: p.row.name,
+          count: Math.max(0, Number(live.extraGuestCount || 0) - inBrutCount),
+          original,
+          offered: Boolean(p.row.surchargeOffered),
+        };
+      });
+      const sum = (pick) => roundMoney(perProperty.reduce((total, row) => total + pick(row), 0));
+      return {
+        perProperty,
+        count: priced.reduce((total, p) => total + Number(p.quote.extraGuestCount || 0), 0),
+        complementCount: perProperty.reduce((total, row) => total + row.count, 0),
+        original: sum((row) => row.original),
+        surcharge: sum((row) => (row.offered ? 0 : row.original)),
+      };
+    };
+    // Rule 17 — the tax of the party the platform billed, on the same bases as the live party's, and the tax the added guests owe on top.
+    const paidPartyTax = ({ paidGuests, paidAdults, taxBase = null }) => {
+      const pinnedShares = taxBase == null ? null : pinSharesOf(taxBase);
+      const paid = paidPartyOf(paidGuests, paidAdults);
+      const live = taxRowsOf(null, pinnedShares);
+      const asPaid = taxRowsOf(null, pinnedShares, (p) => {
+        const mine = paid[priced.indexOf(p)];
+        return { adults: mine.adults, children: Math.max(0, mine.persons - mine.adults), babies: p.row.babies };
+      });
+      const paidTotal = totalOf(asPaid);
+      return { paidTotal, added: Math.max(0, roundMoney(totalOf(live) - paidTotal)) };
     };
     const totalOf = (rows) => fromCentsStrict(rows.reduce((sum, row) => sum + toCents(row.share), 0));
     const perProperty = taxRowsOf();
@@ -521,40 +594,41 @@ function createComposer({ db, model, schedule }) {
       cautionAmount,
       minNights,
     };
-    const partsOf = (rows) => priced.map((p) => ({
+    // `pinned` (cents per priced property, or null) is the platform's pinned rent shared over the properties: the part's price and its nights follow it (rule 15).
+    const partsOf = (rows, pinned = null) => priced.map((p, index) => ({
       propertyId: p.row.propertyId,
       occupied: p.row.occupied,
       adults: p.row.adults,
       children: p.row.children,
       babies: p.row.babies,
       babyBeds: p.row.babyBeds,
-      price: fromCentsStrict(p.amount),
+      price: fromCentsStrict(pinned ? pinned[index] : p.amount),
       touristTax: (rows.find((r) => r.propertyId === p.row.propertyId) || { share: 0 }).share,
       // Rule 14 — what the operator typed (null = the suggestion), kept lowered to the inventory.
       doubleBeds: p.row.occupied && Number.isFinite(p.row.typedDoubleBeds) ? bedsOf(p.row).doubleBeds : null,
       singleBeds: p.row.occupied && Number.isFinite(p.row.typedSingleBeds) ? bedsOf(p.row).singleBeds : null,
       extraGuestSurchargeOffered: Boolean(p.row.surchargeOffered),
       tariffSnapshot: p.quote.tariffSnapshot,
-      nights: p.quote.nightlyBreakdown.map((n) => ({
-        date: n.date, seasonLabel: n.seasonLabel, pricingMode: n.pricingMode, price: n.price,
-      })),
+      nights: pinnedNightsOf(p, pinned && pinned[index]),
     }));
-    const savedOf = (rows) => ({
-      parts: partsOf(rows), extraBeds, mode, byHand: Boolean(composition.body ? composition.body.byHand : composition.stored && composition.stored.byHand),
+    const savedOf = (rows, pinned = null) => ({
+      parts: partsOf(rows, pinned), extraBeds, mode, byHand: Boolean(composition.body ? composition.body.byHand : composition.stored && composition.stored.byHand),
     });
     savedDetail.set(detail, savedOf(perProperty));
     // Composed-stay-solo-parity rule 4 — what the core's TOURIST TAX step asks once it knows the nights' part of the stay discount (`nightsShareCents`, of the composed nights
     // without the surcharge of the properties): spread over EVERY priced property pro rata of its nights (a blocked property's and an extra bed's share owes no tax and is dropped; under a negotiated price each weighs its share of it), each percentage-mode one re-quoted on its lowered base. A fresh composition
     // answers, registered like the first, so the saved parts and the card carry the lowered figures; null when the discount takes nothing off a property's base.
     // Pricing-r3-2 — a frozen tax keeps its total (`frozenTotal`, euros): the rows and the saved parts are scaled to it, largest remainder to the cent, so rows = parts = total.
-    const taxAfterStayDiscount = (nightsShareCents, frozenTotal = null) => {
+    // Rule 16 — `pin.taxBase` (euros) is the accommodation the platform paid: each property's tax is computed on its share of it, in proportion to its tariff price.
+    const taxAfterStayDiscount = (nightsShareCents, frozenTotal = null, pin = null) => {
       const share = Math.round(Number(nightsShareCents) || 0);
       const frozen = frozenTotal !== null && frozenTotal !== undefined && Number.isFinite(Number(frozenTotal));
-      if (!(priced.length > 0) || (!(share > 0) && !frozen)) return null;
+      const pinnedShares = pin && pin.taxBase != null ? pinSharesOf(pin.taxBase) : null;
+      if (!(priced.length > 0) || (!(share > 0) && !frozen && !pinnedShares)) return null;
       // Pricing-r3-1 — every priced part weighs in; under a negotiated price each one weighs its share of it (what its own fiche takes the discount on).
-      const weights = shares || [...priced.map((p) => p.baseCents), ...bedCents];
+      const weights = pinnedShares ? [...pinnedShares, ...bedCents] : (shares || [...priced.map((p) => p.baseCents), ...bedCents]);
       const allocated = share > 0 ? negotiatedShares(weights, fromCentsStrict(share)) : null;
-      let rows = taxRowsOf(allocated ? allocated.slice(0, priced.length) : null);
+      let rows = taxRowsOf(allocated ? allocated.slice(0, priced.length) : null, pinnedShares);
       if (frozen) {
         // The plugin's own proration (the one the negotiated price uses): the SDK contract exposes no core allocator.
         const scaled = negotiatedShares(rows.map((row) => toCents(row.share)), frozenTotal);
@@ -564,6 +638,38 @@ function createComposer({ db, model, schedule }) {
       const next = { ...detail, touristTax: lowered };
       savedDetail.set(next, savedOf(rows));
       return { ...lowered, composition: next };
+    };
+    // Rule 15 — the composition once the platform's pinned rent (euros) is known: each property line is its share of it, the extra-guest rows are the guests added since the
+    // statement (`paidGuests`), the stored parts and their nights follow, and Σ of the shares is the rent to the cent. `taxed` is the tax answer already computed (rows kept).
+    const withPinnedRent = (rent, taxed = null, paidGuests = null) => {
+      const rentShares = pinSharesOf(rent);
+      const added = paidGuests == null ? null : addedGuests(paidGuests);
+      const base = taxed ? taxed.composition : detail;
+      const lines = [
+        ...propertyLines.filter((line) => line.kind === 'property').map((line) => ({ ...line, amount: fromCentsStrict(rentShares[priced.findIndex((p) => p.row.propertyId === line.propertyId)]) })),
+        ...bedLines,
+        ...(added ? added.perProperty.filter((row) => row.original > 0).map((row) => ({
+          kind: 'extraGuests',
+          key: `extra-guests-${row.propertyId}`,
+          propertyId: row.propertyId,
+          propertyName: row.propertyName,
+          label: `Voyageurs ajoutés — ${row.propertyName}`,
+          detail: `${peopleWord(row.count, 'personne ajoutée', 'personnes ajoutées')} depuis la réservation`,
+          count: row.count,
+          nights: nightCount,
+          amount: row.original,
+          offered: row.offered,
+        })) : []),
+      ];
+      const billed = fromCentsStrict(lines.reduce((sum, line) => sum + (line.offered ? 0 : toCents(line.amount)), 0));
+      const next = {
+        ...base, lines, subtotal: billed, customPrice: null, accommodationTotal: billed,
+      };
+      const rows = taxed ? taxed.perProperty : perProperty;
+      savedDetail.set(next, savedOf(rows, rentShares));
+      return {
+        total: taxed ? taxed.total : taxTotal, perProperty: rows, composition: next,
+      };
     };
     // Rules 8, 8bis (amended by composed-stay-solo-parity rules 10-12) — the event's clock: its default times are the latest default check-in and the earliest default
     // check-out of the included properties, so the defaults bill nothing; the early arrival and the late departure are read property by property by the core (`parts`).
@@ -575,6 +681,9 @@ function createComposer({ db, model, schedule }) {
       stayClock: { defaultCheckIn: times.checkInTime, defaultCheckOut: times.checkOutTime },
       undiscountedNights: undiscounted,
       taxAfterStayDiscount,
+      withPinnedRent,
+      addedGuests,
+      paidPartyTax,
       leadNightlyBreakdown: lead.quote.nightlyBreakdown.map((n) => ({ date: n.date, price: Number(n.price || 0) })),
       nightly: nightly.map((night) => ({
         date: night.date, price: fromCentsStrict(night.cents), seasonLabel: night.seasonLabel, pricingMode: night.pricingMode,

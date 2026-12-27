@@ -1,0 +1,1 @@
+- Grouped platform listings: `ical_sources.listingId` and the tables `ical_listings` / `ical_listing_properties` are added, and the unique index of the calendars now covers `(propertyId, platformKey, listingId)`. No existing row changes: their listing is empty.

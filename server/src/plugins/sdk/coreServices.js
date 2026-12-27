@@ -292,6 +292,8 @@ module.exports = Object.freeze({
     babyBedFacts: (reservationId) => require('../../domains/reservations/utils/babyBedOffer').facts(reservationId),
     addBabyBeds: (reservationId, count, historyLabel) => require('../../domains/reservations/utils/babyBedOffer').add(reservationId, count, { label: historyLabel }),
     suggestBeds,
+    // specs/platforms/grouped-platform-listings.md rule 22 — whether the stored fiche is a stay a plugin composes from several properties (an intake leaves its per-property lines alone).
+    composesStay: (reservationId) => require('../../domains/catalogue/utils/stayComposers').composes(database(), reservationId),
     // specs/guest-app/guest-app-party-and-beds.md rules 1-8 — the travellers a guest adds: `travellersFacts(id, add?)` (the counts, the capacity left and, with `add` = `{ adults, teens, children, babies }`,
     // the server's quote of the whole stay or the capacity refusal; null without a live reservation) and `addTravellers(id, add, { label, paid, acceptedTotalCents })` through the fiche's own save
     // (`paid` = `{ amountCents, paidDate }` books a card payment as the arrival complement paid); a refusal is returned (`{ status, body }`), never thrown.

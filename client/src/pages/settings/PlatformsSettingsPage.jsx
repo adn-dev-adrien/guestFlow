@@ -26,6 +26,7 @@ import ErrorAlert from '../../components/ErrorAlert';
 import FieldNote from '../../components/FieldNote';
 import ConfirmDialog from '../../components/ConfirmDialog';
 import LoadingState from '../../components/LoadingState';
+import GroupedListingsCard from '../../components/GroupedListingsCard';
 import PlatformColorPicker from '../../components/PlatformColorPicker';
 import BoundedNumberField from '../../components/BoundedNumberField';
 import { useToast } from '../../components/DialogProvider';
@@ -456,6 +457,7 @@ export default function PlatformsSettingsPage() {
             </CardContent>
           </Card>
         ))}
+        <GroupedListingsCard />
       </Box>
       <ConfirmDialog
         open={guardDialogOpen}

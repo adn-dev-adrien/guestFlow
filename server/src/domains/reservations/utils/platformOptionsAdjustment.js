@@ -40,16 +40,29 @@ const customOfKeyFor = (platformLabel) => {
   return (line) => String(line.customKey || '') === CUSTOM_KEY || String(line.description || '').trim() === label;
 };
 
-/** The posted catalogue entry a quoted line comes from: its own `lineId`, else the first one of its article. */
+/**
+ * The posted catalogue entry a quoted line comes from: its own `lineId`, else the first one of its article — on a composed stay, the one of its article on the same property
+ * (grouped-platform-listings rule 20).
+ */
 function postedEntryOf(lines, quoted) {
   const byLine = quoted.lineId != null ? lines.options.find((entry) => entry.lineId != null && Number(entry.lineId) === Number(quoted.lineId)) : null;
-  return byLine || lines.options.find((entry) => Number(entry.optionId) === Number(quoted.optionId));
+  if (byLine) return byLine;
+  const ofArticle = lines.options.filter((entry) => Number(entry.optionId) === Number(quoted.optionId));
+  if (quoted.propertyId == null) return ofArticle[0];
+  return ofArticle.find((entry) => entry.propertyId != null && Number(entry.propertyId) === Number(quoted.propertyId));
 }
 
 function setCatalogueOffered(lines, quoted, offered) {
   const entry = postedEntryOf(lines, quoted);
   // A line that names itself is offered or paid alone: the article-wide list would flip its sisters too.
   if (entry && entry.lineId != null) { entry.offered = offered; return; }
+  // Rule 20 — on a composed stay « offered » belongs to the line (property, article): the other properties' lines of the article stay as they are, a line the server added
+  // (a mandatory cleaning) is posted so that it can carry its own flag.
+  if (quoted.propertyId != null) {
+    if (entry) entry.offered = offered;
+    else lines.options.push({ optionId: Number(quoted.optionId), propertyId: Number(quoted.propertyId), quantity: Number(quoted.quantity) || 1, offered, inComplement: 0 });
+    return;
+  }
   const id = Number(quoted.optionId);
   const siblings = lines.options.filter((other) => Number(other.optionId) === id && other !== entry);
   const stillOffered = siblings.some((other) => (other.lineId != null && other.offered !== undefined ? Boolean(Number(other.offered)) : lines.offeredOptionIds.includes(id)));
@@ -68,11 +81,12 @@ function setCatalogueOffered(lines, quoted, offered) {
  * @param {Array}  p.catalogue            the property's options (`id`, `title`, `price`, `priceType`, `autoEnabled`, `isCancellationInsurance`)
  * @param {string} p.platformLabel        « Airbnb », for the custom line
  * @param {Function} p.requote            (lines) → the quote of the adjusted lines
+ * @param {number|null} p.leadPropertyId  the lead property of a composed stay: an article the statement adds is sold there (null on a one-property stay)
  * @returns {{ ok: true, lines: object, changed: boolean, notes: string[] }
  *   | { ok: false, field: 'platformOptionsAmount', message: string }}
  */
 function adjustOptionLines({
-  optionsAmount, quote, lines, catalogue = [], platformLabel = '', requote,
+  optionsAmount, quote, lines, catalogue = [], platformLabel = '', requote, leadPropertyId = null,
 }) {
   const unchanged = { ok: true, lines, changed: false, notes: [] };
   if (optionsAmount === '' || optionsAmount == null || !Number.isFinite(Number(optionsAmount))) return unchanged;
@@ -121,13 +135,15 @@ function adjustOptionLines({
       const attempt = settled(next, [`${offered.title} passé en payant (${formatEuros(gap)}) pour suivre le relevé.`]);
       if (attempt.ok) return { ok: true, lines: attempt.next, changed: true, notes: attempt.notes };
     }
-    const onFiche = new Set((lines.options || []).map((line) => Number(line.optionId)));
+    const onFiche = new Set((lines.options || []).filter((line) => leadPropertyId == null || Number(line.propertyId) === Number(leadPropertyId)).map((line) => Number(line.optionId)));
     const absent = catalogue.find((option) => !onFiche.has(Number(option.id))
       && !Number(option.autoEnabled || 0) && !Number(option.isCancellationInsurance || 0)
       && String(option.priceType || 'per_stay') === 'per_stay' && toCents(option.price) === toCents(gap));
     if (absent) {
       const next = clone(lines);
-      next.options.push({ optionId: Number(absent.id), quantity: 1, inComplement: 0 });
+      next.options.push({
+        optionId: Number(absent.id), quantity: 1, inComplement: 0, ...(leadPropertyId != null ? { propertyId: Number(leadPropertyId) } : {}),
+      });
       const attempt = settled(next, [`${absent.title} ajouté (${formatEuros(gap)}) pour suivre le relevé.`]);
       if (attempt.ok) return { ok: true, lines: attempt.next, changed: true, notes: attempt.notes };
     }

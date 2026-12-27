@@ -13,6 +13,7 @@ const READ_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 // Paths are relative to `/api`.
 const ALLOWED_WRITES = [
   ['POST', /^\/properties\/\d+\/ical-sources\/(\d+\/sync|sync-all)$/],
+  ['POST', /^\/ical-listings\/\d+\/sources\/[^/]+\/sync$/],
   ['POST', /^\/google-calendar\/sync-now$/],
   ['POST', /^\/payments\/poll$/],
   ['POST', /^\/payments\/reservations\/\d+\/(payment-links|payment-emails)$/],

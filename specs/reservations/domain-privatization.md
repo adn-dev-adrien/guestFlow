@@ -231,7 +231,7 @@ event's dates; the resources stay bookable from the event's guest app.
 
 ### Money and documents
 
-20. One payment schedule for the fiche: deposit percent, deposit due days and balance days come from the
+20. One payment schedule for the fiche: deposit percent, deposit due days and balance days come from the _(Amended 2026-12-27 (grouped-platform-listings rule 18): on a platform channel the plugin's schedule is not applied — the platform's deposit toggle and payout rules decide.)_
     plugin's settings (defaults 30 %, 7 days, 30 days), not from one property.
 20bis. **Accepted (loop r5 R5-16, 2026-11-29):** a privatization's auto-cancel delay (`cancelAfterBalanceDueDays`) is its lead
     property's: rule 20 overlays only the deposit percent, the deposit due days and the balance days.
