@@ -179,6 +179,11 @@ function createGateKeysModel(db) {
       `).all();
     },
 
+    /** Every property of the catalogue, with or without a stay in sight (rule 4c, contract v4). */
+    properties() {
+      return db.prepare('SELECT id AS propertyId, name AS propertyName FROM read_properties ORDER BY id').all();
+    },
+
     /** What the label of a reservation is built from, when it still exists. */
     stayFor(reservationId) {
       if (!/^\d+$/.test(String(reservationId))) return null;
