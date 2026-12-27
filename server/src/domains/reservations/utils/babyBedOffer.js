@@ -16,23 +16,11 @@ const reservations = () => require('../models/reservationsModel');
 const controller = () => require('../controllers/reservationsController');
 const stayClock = () => require('../models/stayClockModel');
 const extraSale = () => require('./extraSale');
-const staySeams = () => require('./staySeams');
 const { storedBody } = require('./stayOrderLines');
-
-function storedStay(reservationId) {
-  const stay = reservations().getByIdWithDetails(Number(reservationId));
-  return stay && stay.kind === 'reservation' ? stay : null;
-}
-
-// A composed stay draws on the stock of several properties and its save re-derives its cots from the composition lines (domain-privatization rules 30, 71): no offer there.
-const isComposed = (stay) => Boolean(staySeams().stockPropertyIdsOf({ id: stay.id }));
+const { storedStay, isComposed, saleOptions } = require('./stayOfferSupport');
 
 // The cots still free for the nights, the ones the stay already holds counted as taken: what it may add.
 const cotsFreeOf = (stay) => (isComposed(stay) ? 0 : reservations().getBabyBedAvailability(stay.propertyId, stay.startDate, stay.endDate, null));
-
-// Only the cot line moves: the stay is re-stated at today's engine, the cot added on top, and the write carries the difference onto the stored figures (extraSale rule 30,
-// reservation-save-keeps-pricing rule 3) — never a reprice of the whole stay at today's tariff.
-const saleOptions = (base, now) => ({ sale: 'fiche', saleBase: base.row, now, keepAutoTypes: ['baby_bed'] });
 
 const bodyWith = (stay, babyBeds) => ({ ...storedBody(stay.id), babyBeds });
 

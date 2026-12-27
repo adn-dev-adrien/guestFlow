@@ -1,0 +1,2 @@
+- Stay app: the guest adds travellers to the whole stay from a « Voyageurs » page, within the lodging's capacity, priced by the fiche's own save (card or arrival complement, babies free); the fiche history records it and staff get a push.
+- Stay app: extra travellers are always paid online, by card, and are not refundable (a notice under the total and a box to tick before paying); there is no « À l'arrivée » or « sur votre solde » any more, and the card works whatever the stay's money state.

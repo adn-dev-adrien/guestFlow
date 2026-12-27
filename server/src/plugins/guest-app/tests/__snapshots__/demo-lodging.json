@@ -55,6 +55,7 @@
             "arrival": "2099-07-12T15:00:00+02:00",
             "departure": "2099-07-15T10:00:00+02:00",
             "partySize": 2,
+            "partyLabel": "2 voyageurs",
             "statusLine": "Arrivée dans 5 jours"
           },
           "arrivalTime": {
@@ -216,6 +217,7 @@
             "arrival": "2099-07-06T15:00:00+02:00",
             "departure": "2099-07-09T10:00:00+02:00",
             "partySize": 2,
+            "partyLabel": "2 voyageurs",
             "statusLine": "Jour 2 sur 4"
           }
         }

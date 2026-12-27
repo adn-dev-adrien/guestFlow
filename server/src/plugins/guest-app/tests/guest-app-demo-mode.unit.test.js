@@ -619,6 +619,10 @@ test('rule 15: every write route of the guest API is accounted for — a new one
       'POST /arrival-signal', // simulated in memory (guest-arrival-signal-routes.unit.test.js)
       'POST /arrival-time', // simulated (guest-arrival-time-demo.unit.test.js)
       'POST /arrival-time/quote', // read-only: priced inside a rolled-back transaction
+      'POST /beds/suggest', // read-only: completes the draft it is sent, reads the plan (guest-app-bed-plan-amendment.controller.test.js)
+      'PUT /beds', // simulated: judged like a real validation, nothing written (guest-app-bed-plan-demo.unit.test.js)
+      'PUT /beds/overflow', // a demo stay has no linked reservation: not offered, nothing written
+      'POST /beds/overflow/suggest', // read-only, and a demo stay has no linked reservation: not offered
       'POST /baby-bed', // a demo stay counts no baby: OFFER_CLOSED, nothing written (guest-app-baby-bed-book.unit.test.js)
       'POST /home/heating/:roomId', // simulated for a demo stay session (rule 23)
       'POST /home/lights/:lightId', // simulated for a demo session (rule 13)
@@ -626,6 +630,8 @@ test('rule 15: every write route of the guest API is accounted for — a new one
       'POST /orders/:id/abandon', // served from the store (rule 11)
       'POST /note/pay', // a demo stay owes nothing: refused NOTHING_DUE before any link (arrival-sas-rework rule 33)
       'POST /orders/quote', // read-only: priced inside a rolled-back transaction
+      'POST /party', // demo stay: validated and answered `demo: true`, nothing written (guest-app-party-demo.unit.test.js)
+      'POST /party/quote', // read-only: priced inside a rolled-back transaction
       'POST /sessions', // opens a session
       'POST /sessions/demo', // opens a demo session
       'POST /sessions/demo/switch', // demo only (rule 7)

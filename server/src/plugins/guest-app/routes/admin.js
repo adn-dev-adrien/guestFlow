@@ -3,7 +3,7 @@
 const express = require('express');
 
 function buildAdminRouter({
-  lodgings, items, serviceHours, studio, studioSettings, stayLinks, orders, home, places, arrivalTime, arrivalSignal, bathAdmin, subjects, evCharge,
+  lodgings, items, serviceHours, studio, studioSettings, stayLinks, orders, home, places, arrivalTime, arrivalSignal, bedPlan, bathAdmin, subjects, evCharge,
 }) {
   const router = express.Router();
   router.get('/lodgings/:propertyId', lodgings.read);
@@ -22,6 +22,10 @@ function buildAdminRouter({
   router.post('/reservations/:id/bath/move', arrivalTime.adminMove);
   // specs/guest-app/guest-app-arrival-signal.md rule 15 — « Arrivé à 16 h 42 » on the fiches, the chips of the planning cards.
   router.get('/reservations/:id/arrival-signal', arrivalSignal.reservationRead);
+  // specs/guest-app/guest-app-party-and-beds.md rule 30 — the fiche's « Couchages (appli séjour) » block.
+  router.get('/reservations/:id/beds', bedPlan.staffRead);
+  // Section D rule 38 — « Fiche liée » on both fiches.
+  router.get('/reservations/:id/overflow-link', bedPlan.overflowLink);
   router.get('/resource-bookings/:id/arrival-signal', arrivalSignal.bookingRead);
   router.get('/arrival-signals/pending', arrivalSignal.pending);
   // specs/guest-app/guest-app-ev-charging.md rules 4-13 — who the garage socket bills.

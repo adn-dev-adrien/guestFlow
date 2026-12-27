@@ -21,6 +21,7 @@ import BathPlanCard from '../components/BathPlanCard';
 import ArrivalTimeCard from '../components/ArrivalTimeCard';
 import ComeToEstateCard from '../components/ComeToEstateCard';
 import BabyBedOfferCard from '../components/BabyBedOfferCard';
+import BedsCard from '../components/BedsCard';
 import ArrivalTimeSheet from '../components/ArrivalTimeSheet';
 import ArrivalSignalSheet from '../components/ArrivalSignalSheet';
 import BathShiftSheet from '../components/BathShiftSheet';
@@ -128,6 +129,14 @@ export default function HomePage() {
     if (asked && !revealEstate) navigate('/', { replace: true, state: null });
   }, [asked, revealEstate, navigate]);
 
+  // The Voyageurs page lands here with the server's notice once travellers are written (rule 8); it is shown once, then forgotten.
+  const partyNotice = location.state && location.state.partyNotice;
+  useEffect(() => {
+    if (!partyNotice) return;
+    toast(partyNotice);
+    navigate('/', { replace: true, state: null });
+  }, [partyNotice, toast, navigate]);
+
   // The Portail tab of a demo session lands here and opens the same keypad sheet as the tile.
   const askedGate = Boolean(location.state && location.state.open === 'gate');
   useEffect(() => {
@@ -149,7 +158,9 @@ export default function HomePage() {
   const card = stay ? (
     <StayCard
       datesLabel={me.stay.datesLabel || stayDatesLabel(me.stay.arrival, me.stay.departure, lang)}
-      partyLabel={me.stay.partySize ? t('home.party', { n: me.stay.partySize }) : null}
+      partyLabel={me.stay.partyLabel || (me.stay.partySize ? t('home.party', { n: me.stay.partySize }) : null)}
+      onParty={me.stay.partyLabel ? () => navigate('/voyageurs') : undefined}
+      partyAria={t('party.open')}
       statusLine={me.stay.statusLine}
       nights={me.stay.nights || null}
       progressLabel={me.stay.nights ? t('home.nights', me.stay.nights) : undefined}
@@ -283,6 +294,8 @@ export default function HomePage() {
       onClosed={reload}
     />
   ) : null;
+  // specs/guest-app/guest-app-party-and-beds.md rule 15 — « Couchages »: the server's card, only when the lodging has a plan and the stay a bed linen option.
+  const bedsCard = stay && me.bedsCard ? <BedsCard card={me.bedsCard} onOpen={() => navigate('/couchages')} /> : null;
   const noticeList = stay ? <NoticeList notices={me.notices} onOpen={(n) => setSheet(`notice:${n.kind}`)} /> : null;
   const complementNotice = (me.notices || []).find((n) => n.kind === 'complement') || null;
   const noteLine = stay && me.noteBalance ? (
@@ -297,7 +310,7 @@ export default function HomePage() {
       <Icon name="chev" />
     </button>
   ) : null;
-  const left = <>{noticeList}{arrivalCard}{estateCard}{babyBedCard}{evLine}{bathFirst}{tilesBlock}{noteLine}{bathAfter}{highlight}<InstallPrompt /></>;
+  const left = <>{noticeList}{arrivalCard}{estateCard}{bedsCard}{babyBedCard}{evLine}{bathFirst}{tilesBlock}{noteLine}{bathAfter}{highlight}<InstallPrompt /></>;
   const right = <>{ongoing}{suggestion}{strip}</>;
 
   // Rules 9c-9d — the window has closed: the farewell card above a still copy of the home.

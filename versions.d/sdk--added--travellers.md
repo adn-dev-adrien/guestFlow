@@ -1,0 +1,1 @@
+- `sdk.core.reservations.travellersFacts(id, add)` and `addTravellers(id, add, options)` quote and write travellers added to a stay through the fiche save.

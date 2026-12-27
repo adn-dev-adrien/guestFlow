@@ -36,6 +36,7 @@ import HomeBlocksField from './fields/HomeBlocksField';
 import PlacesField from './fields/PlacesField';
 import DemoLinkField from './fields/DemoLinkField';
 import PostersField from './fields/PostersField';
+import BedPlanField from './fields/BedPlanField';
 
 /** Compact fields share a row on a wide screen; the others take the whole width. */
 const COMPACT = new Set(['switch', 'number', 'readOnly', 'media']);
@@ -63,6 +64,7 @@ export const RENDERERS = Object.freeze({
   places: { Component: PlacesField, bare: true },
   demoLink: { Component: DemoLinkField },
   posters: { Component: PostersField },
+  bedPlan: { Component: BedPlanField, bare: true },
 });
 
 export const isKnown = (field) => Object.prototype.hasOwnProperty.call(RENDERERS, field.type);

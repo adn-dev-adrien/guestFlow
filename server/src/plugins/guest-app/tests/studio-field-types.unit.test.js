@@ -20,7 +20,7 @@ const check = (type, def, value) => types.get(type).validate({ key: 'f', label: 
 
 test('rule 7: the catalogue is exactly the spec’s table, and an unknown type has no handler', () => {
   assert.deepEqual([...types.TYPES].sort(), [
-    'action', 'bilingualText', 'bookletPages', 'checkboxes', 'choice', 'dateExceptions', 'demoLink', 'homeBlocks', 'media', 'mediaLibrary', 'moduleList', 'number', 'places',
+    'action', 'bedPlan', 'bilingualText', 'bookletPages', 'checkboxes', 'choice', 'dateExceptions', 'demoLink', 'homeBlocks', 'media', 'mediaLibrary', 'moduleList', 'number', 'places',
     'position', 'posters', 'readOnly', 'rows', 'shopItems', 'switch', 'text', 'url', 'weeklyHours',
   ]);
   assert.equal(types.get('hologram'), null);

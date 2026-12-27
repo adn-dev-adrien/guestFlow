@@ -110,6 +110,7 @@ phone preview from the information GuestFlow returns. The Studio holds no subjec
    | `number` | TextField numeric + unit | `min`, `max`, `step`, `unit` |
    | `choice` | ToggleButtonGroup (≤ 3 options) or Select | value among `options` |
    | `checkboxes` | a row of checkboxes | values among `options` |
+   | `bedPlan` | `BedPlanField`: floors → rooms → beds editor (specs/guest-app/guest-app-party-and-beds.md) | ≤ 6 floors, 12 rooms, 10 beds, 3 cots per room; stable ids |
    | `media` | `MediaPicker` with `ratio` | media exists |
    | `position` | position text field | lat,lng parse |
    | `readOnly` | value + optional link to GuestFlow (`link: { label, to }`) | never written |

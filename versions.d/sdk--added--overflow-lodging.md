@@ -1,0 +1,1 @@
+- `sdk.core.reservations.overflowFacts(id, { overflowPropertyId, add?, persons? })` and `bookOverflow(id, { overflowPropertyId, add, persons, label, paid?, acceptedTotalCents? })`: availability and combined quote of an overflow lodging offered with added travellers, and the one-transaction booking of the main travellers and a linked reservation.

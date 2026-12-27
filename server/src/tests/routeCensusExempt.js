@@ -138,6 +138,14 @@ const EXEMPT = {
     'POST /api/reservations/:id/sas/departure/preview',
     'PUT /api/plugins/:id/settings',
   ],
+  '« Couchages » and « Voyageurs » of the guest app (specs/guest-app/guest-app-party-and-beds.md): judged by guest-app-bed-plan.controller, guest-app-bed-plan-amendment.controller, guest-app-party.controller, guest-app-overflow.controller and guest-app-overflow-beds.controller (body keys filtered, unknown beds and rooms refused, counts and the quoted total checked, each refusal with a code).': [
+    'POST /public/v1/guest/beds/overflow/suggest',
+    'POST /public/v1/guest/beds/suggest',
+    'POST /public/v1/guest/party',
+    'POST /public/v1/guest/party/quote',
+    'PUT /public/v1/guest/beds',
+    'PUT /public/v1/guest/beds/overflow',
+  ],
   'Judged by its own suites: guest-app-input-shape (public guest routes, generic 404 by design; service hours, delivery times; the studio\'s pages, blocks and photos), guest-app-lodging-config, guest-app-items, guest-app-service-hours, guest-app-booklet, guest-app-block-validation, guest-app-media, guest-app-qr, guest-app-stay-links, guest-app-shop-quote (the order and quote input shapes), guest-app-order-card, guest-app-orders-admin, guest-app-arrival-orders (the amend input shape), guest-app-studio-lodgings and guest-app-fulfilment (the studio settings, judged together; « Synchroniser », which reads no body), guest-app-local-amenities (the places of « Pratique »: one French message per refused field), guest-app-demo-mode (the demo link, the switch of a demo session: a lodging and a moment, refused with a code), arrival-sas-rework-bath (the arrival SAS bath move and its quote: the guest app\'s move refusals, with a code), guest-session-extend.api, guest-session-booklet, guest-session-link (« Mon bain »: the extension\'s payment, the space\'s body, the link\'s regeneration and the link mail\'s send, each refused with a code), studio-subject-save, studio-field-types and studio-preview-models (the Studio\'s generic routes: a draft judged field by field, 422 with the path of each refused field, the operations of the composite types).': [
     'DELETE /api/guest-app/places/:id',
     'DELETE /api/guest-app/studio/blocks/:id',

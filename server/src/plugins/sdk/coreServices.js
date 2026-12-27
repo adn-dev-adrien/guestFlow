@@ -292,6 +292,19 @@ module.exports = Object.freeze({
     babyBedFacts: (reservationId) => require('../../domains/reservations/utils/babyBedOffer').facts(reservationId),
     addBabyBeds: (reservationId, count, historyLabel) => require('../../domains/reservations/utils/babyBedOffer').add(reservationId, count, { label: historyLabel }),
     suggestBeds,
+    // specs/guest-app/guest-app-party-and-beds.md rules 1-8 — the travellers a guest adds: `travellersFacts(id, add?)` (the counts, the capacity left and, with `add` = `{ adults, teens, children, babies }`,
+    // the server's quote of the whole stay or the capacity refusal; null without a live reservation) and `addTravellers(id, add, { label, paid, acceptedTotalCents })` through the fiche's own save
+    // (`paid` = `{ amountCents, paidDate }` books a card payment as the arrival complement paid); a refusal is returned (`{ status, body }`), never thrown.
+    travellersFacts: (reservationId, add) => require('../../domains/reservations/utils/travellersOffer').facts(reservationId, add),
+    addTravellers: (reservationId, add, options) => require('../../domains/reservations/utils/travellersOffer').add(reservationId, add, options),
+    // specs/guest-app/guest-app-party-and-beds.md section D — the overflow lodging offered with the addition: `overflowFacts(id, { overflowPropertyId, add?, persons? })` (free on every night of the
+    // stay? and, with `add` and `persons`, the main supplement for the travellers left + the overflow lodging's price) and `bookOverflow(id, { overflowPropertyId, add, persons, label, paid, acceptedTotalCents })`
+    // (the main travellers and a linked reservation of the overflow lodging, in one transaction; `emit()` sends `reservation.created` once the caller's transaction committed). Refusals are returned.
+    overflowFacts: (reservationId, options) => require('../../domains/reservations/utils/overflowOffer').facts(reservationId, options),
+    bookOverflow: (reservationId, options) => require('../../domains/reservations/utils/overflowOffer').book(reservationId, options),
+    // specs/guest-app/guest-app-party-and-beds.md rule 24 — the bed counts of a bed plan the guest validated (`{ singleBeds, doubleBeds }`), through the fiche's own save; a refusal is
+    // returned (`{ status, body }`), never thrown. `changed: false` when the stay already holds those counts.
+    setBedsFromPlan: (reservationId, counts, historyLabel) => require('../../domains/reservations/utils/bedsFromPlan').set(reservationId, counts, { label: historyLabel }),
     // SDK 2.50.0 (specs/platforms/ical-date-change-auto-approval.md rule 12) — the platform page was read and the fiche already holds its amounts: the stay's « Montants à mettre à jour » closes.
     platformAmountsChecked: (reservationId) => require('../../domains/calendar/models/icalDateDriftModel').markAmountsUpdated(Number(reservationId)),
     platformCommission: (figures) => (figures && figures.basis === 'rentOnly' ? platformCommission().commissionOf(figures) : platformCommission().statementCommission(figures)),

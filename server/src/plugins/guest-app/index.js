@@ -18,6 +18,8 @@ const comeToEstate = require('./comeToEstate');
 const establishmentFacts = require('./establishmentFacts');
 const createArrivalTimesModel = require('./models/arrivalTimesModel');
 const createArrivalSignalsModel = require('./models/arrivalSignalsModel');
+const createBedAssignmentsModel = require('./models/bedAssignmentsModel');
+const createOverflowLinksModel = require('./models/overflowLinksModel');
 const createItemsModel = require('./models/itemsModel');
 const createStayLinesModel = require('./models/stayLinesModel');
 const createStayLinksModel = require('./models/stayLinksModel');
@@ -57,6 +59,10 @@ const { buildOrdersController, ORDER_SOURCE, ORDER_REFUND_LABELS } = require('./
 const { buildArrivalTimeController, PUSH_CHANNEL } = require('./controllers/arrivalTimeController');
 const { buildArrivalSignalController } = require('./controllers/arrivalSignalController');
 const { buildBabyBedController } = require('./controllers/babyBedController');
+const { buildBedPlanController } = require('./controllers/bedPlanController');
+const { buildOverflowBedsController } = require('./controllers/overflowBedsController');
+const { buildPartyController } = require('./controllers/partyController');
+const bedPlanWords = require('./bedPlanWords');
 const arrivalSignalWords = require('./arrivalSignal');
 const { buildOrdersAdminController } = require('./controllers/ordersAdminController');
 const { buildArrivalOrdersController } = require('./controllers/arrivalOrdersController');
@@ -178,6 +184,8 @@ function buildGuestApi({
   const orders = once(() => createOrdersModel(db()));
   const arrivals = once(() => createArrivalTimesModel(db()));
   const arrivalSignals = once(() => createArrivalSignalsModel(db()));
+  const bedAssignments = once(() => createBedAssignmentsModel(db()));
+  const overflowLinks = once(() => createOverflowLinksModel(db()));
   const items = once(() => createItemsModel(db()));
   const stayLines = once(() => createStayLinesModel(db()));
   const stayLinks = once(() => createStayLinksModel(db()));
@@ -365,6 +373,15 @@ function buildGuestApi({
 
   // specs/guest-app/guest-app-baby-bed-offer.md — « Un lit bébé peut être installé » on `/me`, and the guest's booking of it.
   const babyBed = buildBabyBedController();
+  // specs/guest-app/guest-app-party-and-beds.md — « Couchages »: the home card, the page and the fiche's block.
+  const bedPlanApi = buildBedPlanController({
+    db, stays, lodgings, assignments: bedAssignments, push, now,
+  });
+  // Section D (rule 37) — the overflow lodging's own bed plan, an extra tab of « Couchages », and the link shown on both fiches.
+  const overflowBeds = buildOverflowBedsController({
+    db, stays, lodgings, assignments: bedAssignments, links: overflowLinks, now,
+  });
+  const bedPlanRoutes = { ...bedPlanApi, ...overflowBeds };
   const home = buildHomeController({
     homeBlocks, lodgings, homeData, now, demoCommands,
   });
@@ -376,6 +393,7 @@ function buildGuestApi({
     arrivalSignalOf: arrivalSignal.viewOf,
     estateCard: (guest, at, lang) => estateCardOf(guest, at, lang),
     babyBedOf: babyBed.offerOf,
+    bedsCardOf: bedPlanApi.cardOf,
     homeReady: home.ready,
     evReady: () => Boolean(evConfig()),
     evCardOf: (stay, lang) => evCharging().homeCard(stay, lang),
@@ -417,7 +435,7 @@ function buildGuestApi({
   const stayCode = buildStayCodeController({ resolver: stayCodeResolver, links, log });
   const orderBook = buildOrdersController({
     db, orders, stays, lodgings, shop, scheduler, serviceHours, sale, payments, push, maxOrderTotal, guestHost, now, stock, alertStock, fulfilment, translator,
-    demoPricing, demoOrders, arrivalTime: () => arrivalTime,
+    demoPricing, demoOrders, arrivalTime: () => arrivalTime, party: () => party,
   });
   // specs/sas/arrival-sas-rework.md rules 14, 30-34 — « Ma note » and « Régler ma note »: the card link is the order book's own money path.
   const note = buildNoteController({
@@ -428,6 +446,10 @@ function buildGuestApi({
     db, arrivals, orders, stays, stayLines, lodgings, shop, scheduler, serviceHours, payments, push, maxOrderTotal, guestHost, now, translator,
     demoPricing, demoOrders, replay: (res, order) => orderBook.replay(res, order),
     deliveries: (stay, options) => orderBook.moveDeliveriesAfter(stay, options),
+  });
+  // specs/guest-app/guest-app-party-and-beds.md rules 1-10 — « Voyageurs »: built after the orders, whose card payment it shares.
+  const party = buildPartyController({
+    db, lodgings, orders, stays, payments, push, guestHost, now, bedsCardOf: bedPlanApi.cardOf, replay: (res, order) => orderBook.replay(res, order), links: overflowLinks,
   });
   const resolver = buildBookletResolver({
     booklet, media, soldKeysOf: shop.soldKeysOf, shownKeys: (lodging, mode, guest) => (lodging.kind === 'bath' ? [] : controller.shownKeys(lodging, mode, guest)),
@@ -476,7 +498,7 @@ function buildGuestApi({
     publicRouter: buildPublicRouter({
       controller, shop, orders: orderBook, arrivalTime, booklet: buildBookletController({ resolver, guestSession, lodgings }), guestSession, limiters, appName,
       manifestModules: () => lodgings().listEnabled().flatMap((l) => stayModules.readModules(l.modules).filter((m) => m.on).map((m) => m.key)),
-      home, places, note, bath, arrivalSignal, babyBed, stayCode, evCharge,
+      home, places, note, bath, arrivalSignal, babyBed, bedPlan: bedPlanRoutes, party, stayCode, evCharge,
     }),
     adminRouter: buildAdminRouter({
       lodgings: lodgingsController,
@@ -487,7 +509,7 @@ function buildGuestApi({
       bathAdmin,
       stayLinks: links,
       orders: { ...buildOrdersAdminController({ orders, stays, lodgings, now, settleGoneSessions: cancelOrdersOfGoneSessions, bookingOf: (bookingId) => { const offer = bookingAccess(); return offer ? offer.sessionOf(bookingId) : null; } }), amend: arrivalOrders.amend, cancel: arrivalOrders.cancel },
-      home, places, arrivalTime, arrivalSignal, evCharge,
+      home, places, arrivalTime, arrivalSignal, bedPlan: bedPlanRoutes, evCharge,
       subjects: buildStudioSubjectsController({ engine: studioEngine }),
     }),
     // specs/guest-app/guest-app-home-automation.md rule 4 — what the house is asked to send.
@@ -553,6 +575,8 @@ function register(ctx) {
   ctx.pushChannel({ key: PUSH_CHANNEL, label: 'Heures d’arrivée, de départ et séances' });
   // specs/guest-app/guest-app-arrival-signal.md rule 11 — « Signaler mon arrivée » rings the staff on its own switch, on by default.
   ctx.pushChannel({ key: arrivalSignalWords.PUSH_CHANNEL, label: 'Client arrivé' });
+  // specs/guest-app/guest-app-party-and-beds.md rule 26 — the guest's message on the bed plan (and, later, the travellers added) on its own switch.
+  ctx.pushChannel({ key: bedPlanWords.PUSH_CHANNEL, label: 'Voyageurs et couchages' });
   // specs/guest-app/guest-app-ev-charging.md rule 13b — a charge starting while a guest is the payer.
   ctx.pushChannel({ key: EV_PUSH_CHANNEL, label: 'Recharge VE' });
 

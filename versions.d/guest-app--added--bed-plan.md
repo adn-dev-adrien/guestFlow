@@ -1,0 +1,1 @@
+- Plan des couchages du logement dans le Studio (annotations de chambre et de lit comprises) ; le voyageur répartit les personnes dans les lits depuis « Couchages » (lit double = 2 personnes, répartition précédente conservée) et la répartition validée apparaît sur la fiche.

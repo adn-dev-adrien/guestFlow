@@ -20,6 +20,7 @@ const { noticesOf, noteBalanceOf } = require('../notices');
 const { DEFAULT_MOMENT, isMoment } = require('../demoStay');
 const { isNight } = require('../sun');
 const { stayLodgingName } = require('../stayNaming');
+const partyWords = require('../partyWords');
 const { variantPaths } = require('../models/mediaModel');
 
 const { languageOf } = require('../language');
@@ -57,7 +58,7 @@ async function wifiView(wifi) {
 function buildSessionController({
   lodgings, sessions, stays, stayLinks, orders, guestSession, soliomapUrl, soliomapFeed, now, readGateUrl = gate.keyUrlOf, readGateStart = gate.keyStartOf,
   demoLinks = () => ({ findLiveByToken: () => null }),
-  appName = () => null, soliomapEmbed = () => false, bathCards = () => [], arrivalCard = () => null, arrivalSignalOf = () => null, estateCard = () => null, babyBedOf = () => null, homeReady = () => false, evReady = () => false, evCardOf = () => null, destinationSet = () => false, publishedPlaces = () => 0,
+  appName = () => null, soliomapEmbed = () => false, bathCards = () => [], arrivalCard = () => null, arrivalSignalOf = () => null, estateCard = () => null, babyBedOf = () => null, bedsCardOf = () => null, homeReady = () => false, evReady = () => false, evCardOf = () => null, destinationSet = () => false, publishedPlaces = () => 0,
   pending = () => null, shareUrl = () => null, visitKeys = () => [], visitMe = () => null, demoBlock = () => ({}), bathSpaces = () => ({ findEnabled: () => null }),
 }) {
   function factsOf(lodging) {
@@ -300,6 +301,7 @@ function buildSessionController({
     const noteBalance = hasNote ? noteBalanceOf(owed, lang) : null;
     const toEstate = estateCard(req.guest, at, lang);
     const babyBed = babyBedOf(req.guest, lang);
+    const bedsCard = bedsCardOf(req.guest, lang);
     const evCharge = shown.some((m) => m.key === 'evCharging') ? evCardOf(stay, lang) : null;
     const suggestion = await suggestionFor({ mode, stay, shown, at, lang });
     return publicHttp.ok(res, {
@@ -310,6 +312,8 @@ function buildSessionController({
         arrival: toParisIso(window.checkIn),
         departure: toParisIso(window.checkOut),
         partySize: ['adults', 'teens', 'children', 'babies'].reduce((sum, key) => sum + Number(stay[key] || 0), 0),
+        // specs/guest-app/guest-app-party-and-beds.md rule 1 — the party line, said by the server; it opens « Voyageurs ».
+        partyLabel: partyWords.partyLabel(stay, lang),
         statusLine: statusLine(stay, window, at, lang),
         // specs/sas/arrival-sas-rework.md rule 16 — the stay's own link, which the header's share icon passes on.
         ...(!req.guest.demo && stay.kind === 'reservation' && shareUrl(stay.id) ? { shareUrl: shareUrl(stay.id) } : {}),
@@ -324,6 +328,7 @@ function buildSessionController({
       ...(signal ? { arrivalSignal: signal } : {}),
       ...(toEstate ? { comeToEstate: toEstate } : {}),
       ...(babyBed ? { babyBedOffer: babyBed } : {}),
+      ...(bedsCard ? { bedsCard } : {}),
       ...(evCharge ? { evCharge } : {}),
     });
   }

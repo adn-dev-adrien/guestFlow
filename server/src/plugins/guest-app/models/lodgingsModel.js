@@ -82,6 +82,24 @@ function createLodgingsModel(db) {
 
   const valuesOf = (propertyId) => subjectValues.read(TYPE, propertyId);
 
+  /** specs/guest-app/guest-app-party-and-beds.md rule 11 — the lodging's bed plan (`{ floors }`), or null while none is declared. */
+  const bedPlanOf = (propertyId) => valuesOf(propertyId).bedPlan || null;
+
+  /** The Studio's two fields of rule 32, as stored. */
+  const overflowValuesOf = (propertyId) => {
+    const values = valuesOf(propertyId);
+    return { overflowLodgingId: values.overflowLodgingId ? String(values.overflowLodgingId) : '', overflowDescription: values.overflowDescription || { fr: '', en: '' } };
+  };
+
+  /** Rule 32 — the overflow lodging the Studio names for this lodging: `{ propertyId, description: { fr, en } }`, or null. */
+  function overflowOf(propertyId) {
+    const values = valuesOf(propertyId);
+    const target = Number(values.overflowLodgingId);
+    if (!Number.isInteger(target) || target <= 0 || target === Number(propertyId) || !propertyOf(target)) return null;
+    const description = values.overflowDescription || {};
+    return { propertyId: target, description: { fr: description.fr || '', en: description.en || '' } };
+  }
+
   function get(propertyId) {
     const property = propertyOf(propertyId);
     return property ? toLodging(property, rowOf(propertyId), valuesOf(propertyId), guestContactsOf(db)) : null;
@@ -128,6 +146,9 @@ function createLodgingsModel(db) {
         enabled,
         heroMediaId: has('heroMediaId') ? patch.heroMediaId : (stored.heroMediaId ?? null),
         modules: has('modules') ? patch.modules : (stored.modules ?? null),
+        ...(has('bedPlan') ? { bedPlan: patch.bedPlan } : {}),
+        ...(has('overflowLodgingId') ? { overflowLodgingId: patch.overflowLodgingId === '' ? null : Number(patch.overflowLodgingId) } : {}),
+        ...(has('overflowDescription') ? { overflowDescription: patch.overflowDescription } : {}),
         wifi: patch.wifi ? {
           available: wifi.available !== undefined ? Boolean(wifi.available) : Boolean(was.available),
           network: wifi.network !== undefined ? wifi.network : (was.network ?? ''),
@@ -197,7 +218,7 @@ function createLodgingsModel(db) {
   }
 
   return {
-    checkTimes, codeOf, findEnabled, findEnabledByCode, get, listAll, listEnabled, mediaPath, regenerateCode, save, soldCounts,
+    bedPlanOf, overflowOf, overflowValuesOf, checkTimes, codeOf, findEnabled, findEnabledByCode, get, listAll, listEnabled, mediaPath, regenerateCode, save, soldCounts,
   };
 }
 

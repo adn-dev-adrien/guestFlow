@@ -1,0 +1,3 @@
+- Stay app: a lodging's bed plan (floors, rooms, beds, cots) is drawn in the Studio; the guest spreads the travellers over the beds on a « Couchages » page, and the validated plan sets the single and double bed counts of the fiche and shows on it.
+- Stay app: a double bed always counts two people and bunk beds one or two; the plan opens with a counter of the travellers and cots left to place, keeps what was already placed, « Proposer une répartition pour les voyageurs restants » fills only the free beds, and « Plus de voyageurs que prévu ? » leads to the Voyageurs page.
+- Studio: a room and each bed of a bed plan can carry an annotation (« Lit bébé non adapté au grenier »), shown in the room's box on the guest's plan.

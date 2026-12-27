@@ -15,6 +15,10 @@ const guestAppApi = {
   getBathLink: (bookingId) => api.pluginRequest(`/resource-bookings/${bookingId}/guest-link`),
   regenerateBathLink: (bookingId) => api.pluginRequest(`/resource-bookings/${bookingId}/guest-link`, { method: 'POST', body: { regenerate: true } }),
   sendBathLink: (bookingId) => api.pluginRequest(`/resource-bookings/${bookingId}/guest-link/send`, { method: 'POST' }),
+  // specs/guest-app/guest-app-party-and-beds.md rule 30 — the stay's validated bed plan, read-only: `{ beds: { lines, message, validatedAt, stale } | null }`.
+  getBeds: (id) => call(`/reservations/${id}/beds`),
+  // Section D rule 38 — the link between a stay and the reservation of its overflow lodging: `{ link: { kind: 'overflow' | 'main', reservationId, reservationNumber, name } | null }`.
+  getOverflowLink: (id) => call(`/reservations/${id}/overflow-link`),
   // Rules 22, 37bis — the sell switch, the article's presentation and its stock, saved apart from the core's row.
   getItem: (kind, id) => call(`/items/${kind}/${id}`),
   saveItem: (kind, id, patch) => call(`/items/${kind}/${id}`, { method: 'PUT', body: patch }),

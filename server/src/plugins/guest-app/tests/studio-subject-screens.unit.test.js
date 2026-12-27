@@ -24,7 +24,7 @@ test('rule 15: the sidebar lists the places — lodgings, then baths — then th
   assert.deepEqual(body.groups.map((g) => [g.key, g.title, g.subjects.map((s) => s.type)]), [['places', 'Lieux', ['lodging', 'bath']], ['settings', 'Réglages', ['establishment']]]);
   const [lodging, bath] = body.groups[0].subjects;
   assert.deepEqual(lodging.instances.map((i) => [i.id, i.name, i.enabled, i.stateLabel]), [['2', 'L\'Estiva', false, 'Hors application'], ['1', 'La Granja', false, 'Hors application']]);
-  assert.deepEqual(lodging.screens.map((s) => s.key), ['modules', 'infos', 'livret', 'boutique', 'domotique']);
+  assert.deepEqual(lodging.screens.map((s) => s.key), ['modules', 'infos', 'livret', 'boutique', 'domotique', 'couchages']);
   assert.deepEqual(bath.screens.map((s) => [s.key, s.title]), [['modules', 'Modules'], ['infos', 'Infos du bain'], ['livret', 'Livret']]);
   assert.equal(lodging.slug, 'logement');
   assert.equal(bath.slug, 'bain');
