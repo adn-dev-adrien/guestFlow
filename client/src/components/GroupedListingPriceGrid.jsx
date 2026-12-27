@@ -13,7 +13,7 @@ import { useToast } from './DialogProvider';
 import ErrorAlert from './ErrorAlert';
 import LoadingState from './LoadingState';
 import TableCard from './TableCard';
-import { formatCurrency, formatCurrencyRounded, formatPercent } from '../utils/formatters';
+import { formatCurrencyRounded, formatPercent } from '../utils/formatters';
 import { formatPlatformLabel } from '../constants/platforms';
 import { visuallyHidden } from '../utils/visuallyHidden';
 
@@ -28,12 +28,13 @@ const Spoken = ({ children }) => <Box component="span" sx={visuallyHidden}>{chil
 function Changed({ before, children }) {
   if (before == null) return children;
   return (
-    <>
+    // Positioned, so the hidden words stay inside the grid's sideways scroll instead of widening the page.
+    <Box component="span" sx={{ position: 'relative' }}>
       <Spoken>avant </Spoken>
       <Typography component="s" variant="caption" color="text.secondary" sx={{ mr: 0.75 }}>{before}</Typography>
       <Spoken>maintenant </Spoken>
       {children}
-    </>
+    </Box>
   );
 }
 
@@ -115,13 +116,14 @@ export default function GroupedListingPriceGrid({ listingId, canManage = true })
               {grid.discounts.map((d, i) => (
                 <React.Fragment key={d.nights}>
                   {i > 0 && ' · '}
-                  <Changed before={d.reportedPercent != null ? `−${d.reportedPercent} %` : null}>{`${d.nights} nuits −${d.percent} %`}</Changed>
+                  {`${d.nights} nuits `}
+                  <Changed before={d.reportedPercent != null ? `−${d.reportedPercent} %` : null}>{`−${d.percent} %`}</Changed>
                 </React.Fragment>
               ))}
             </Typography>
           )}
           <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5 }}>
-            Pour {grid.guests} personnes, ménage compris ({formatCurrency(grid.cleaningTotal)}).
+            Pour {grid.guests} personnes, ménage compris ({euro(grid.cleaningTotal)}).
           </Typography>
 
           <Button

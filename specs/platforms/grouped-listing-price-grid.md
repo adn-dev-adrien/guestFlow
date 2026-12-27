@@ -140,7 +140,7 @@ Mobile: the grid scrolls sideways inside its card with the channel column sticky
 
 ### Server unit tests
 
-`server/src/tests/listing-price-grid.unit.test.js` (8 tests) — the La Granja XXL control case with the annexe's recipe applied (Très basse: net 1 045 € for 2 nights; Direct 566 € a
+`server/src/tests/listing-price-grid.unit.test.js` (9 tests) — the La Granja XXL control case with the annexe's recipe applied (Très basse: net 1 045 € for 2 nights; Direct 566 € a
 night; Airbnb 640 € a night with the chores of both properties, 35,42 € net; Booking 626 €; discounts 18 / 27 / 33 / 37 / 39 %), a fixed-mode season, a tiered supplement, a per-stay supplement, a second multi-season member refused, chores on
 one channel only, the report and its comparison.
 
