@@ -173,7 +173,7 @@ export default function GroupedListingsCard({ canManage = true }) {
               )}
             </Box>
 
-            <GroupedListingPriceGrid listingId={l.id} canManage={canManage} />
+            <GroupedListingPriceGrid key={`${l.leadPropertyId}-${(l.properties || []).map((p) => p.id).join('-')}`} listingId={l.id} canManage={canManage} />
 
             <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ mt: 1.5, justifyContent: 'flex-end', '& .MuiButton-root': { minHeight: { xs: 44, sm: 'auto' } } }}>
               <Button variant="outlined" onClick={() => setDialog({ listing: l })} disabled={!canManage}>Modifier</Button>

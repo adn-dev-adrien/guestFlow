@@ -20,7 +20,7 @@ const granja = (over = {}) => ({
   cleaningPrice: 80,
   cleaningFees: JSON.stringify([{ platform: 'Airbnb', cleaningNet: 80, choresNet: 22.92, net: 102.92 }]),
   seasons: [{
-    label: 'Très basse', pricePerNight: 319, netTargetPerNight: 288, pricingMode: 'progressive', minNights: 2,
+    id: 1, label: 'Très basse', pricePerNight: 319, netTargetPerNight: 288, pricingMode: 'progressive', minNights: 2,
     progressiveTiers: JSON.stringify(TIERS_GRANJA),
   }],
   ...over,
@@ -35,7 +35,7 @@ const annexe = (over = {}) => ({
   cleaningPrice: 30,
   cleaningFees: JSON.stringify([{ platform: 'Airbnb', cleaningNet: 30, choresNet: 12.5, net: 42.5 }]),
   seasons: [{
-    label: 'Tarif annuel', pricePerNight: 130, netTargetPerNight: 123.5, pricingMode: 'progressive', minNights: 1,
+    id: 2, label: 'Tarif annuel', pricePerNight: 130, netTargetPerNight: 123.5, pricingMode: 'progressive', minNights: 1,
     progressiveTiers: JSON.stringify([{ nightNumber: 2, extraNightPrice: 90 }]),
   }],
   ...over,
@@ -53,10 +53,23 @@ test('the control case: Très basse prices 566 / 640 / 626 and the discounts 18 
   assert.equal(out.guests, 15);
   assert.equal(out.cleaningTotal, 110);
   assert.equal(out.baseNights, 2);
-  assert.deepEqual(out.seasons, [{ label: 'Très basse', minNights: 2, byChannel: { direct: 566, 2: 640, 3: 626 } }]);
+  assert.deepEqual(out.seasons, [{ id: 1, label: 'Très basse', minNights: 2, byChannel: { direct: 566, 2: 640, 3: 626 } }]);
   assert.deepEqual(out.discounts, [
     { nights: 3, percent: 18 }, { nights: 4, percent: 27 }, { nights: 5, percent: 33 }, { nights: 6, percent: 37 }, { nights: 7, percent: 39 },
   ]);
+});
+
+test('the discount of a length is the smallest saving among the degressive seasons, so the dearest one keeps its net', () => {
+  const season = (id, price) => ({ id, label: `S${id}`, pricePerNight: price, pricingMode: 'progressive', minNights: 2, progressiveTiers: JSON.stringify([{ nightNumber: 2, extraNightPrice: price }, { nightNumber: 3, extraNightPrice: price * 0.9 }]) });
+  const flat = { id: 9, label: 'Tarif annuel', pricePerNight: 50, pricingMode: 'fixed', minNights: 1, progressiveTiers: '[]' };
+  const out = grid(
+    [granja({ maxGuests: 10, welcomePackCost: 0, seasons: [season(1, 100), season(2, 400)] }), annexe({ seasons: [flat] })],
+    [{ id: 'x', name: 'X', commissionPercent: 0, isDirect: false }],
+  );
+  // Haute, 7 nights: 400 × 2 + 360 × 5 + 50 × 7 + 110 = 3 060 € of net, against 505 € a night typed: at most 13 % may go.
+  assert.equal(out.seasons[1].byChannel.x, 505);
+  assert.equal(out.discounts.at(-1).percent, 13);
+  assert.ok(7 * 505 * (1 - out.discounts.at(-1).percent / 100) >= 3060);
 });
 
 test('chores enter only the channels that store a cleaning fee', () => {
@@ -124,7 +137,8 @@ test('the model reads the live tariffs, and a later difference shows the reporte
   assert.equal(before.reportedAt, null);
   assert.equal(before.channels[0].isDirect, true);
 
-  const reported = model.markReported(1);
+  assert.equal(model.markReported(1, 'stale').code, 'LISTING_PRICES_MOVED');
+  const reported = model.markReported(1, before.stamp);
   assert.equal(reported.changed, false);
   assert.match(reported.reportedAt, /^\d{4}-\d{2}-\d{2}$/);
 
@@ -134,9 +148,8 @@ test('the model reads the live tariffs, and a later difference shows the reporte
   assert.equal(after.seasons[0].reportedByChannel[direct], 566);
   assert.ok(after.seasons[0].byChannel[direct] > 566);
   assert.match(after.notice, /^Prix modifiés depuis le report du \d{2}\/\d{2}\/\d{4} : à saisir sur les plateformes\.$/);
-  assert.equal(after.discounts[0].reportedPercent, before.discounts[0].percent === after.discounts[0].percent ? null : before.discounts[0].percent);
 
-  assert.equal(model.markReported(1).changed, false);
+  assert.equal(model.markReported(1, after.stamp).changed, false);
   assert.equal(model.get(99), null);
   db.close();
 });

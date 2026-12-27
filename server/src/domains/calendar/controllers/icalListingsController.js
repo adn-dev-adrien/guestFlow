@@ -60,8 +60,9 @@ const getPriceGrid = (req, res) => {
   return grid ? res.json(grid) : res.status(404).json(NOT_FOUND);
 };
 const markPricesReported = (req, res) => {
-  const grid = priceGrid.markReported(req.params.id);
-  return grid ? res.json(grid) : res.status(404).json(NOT_FOUND);
+  const grid = priceGrid.markReported(req.params.id, req.body && req.body.stamp);
+  if (!grid) return res.status(404).json(NOT_FOUND);
+  return grid.error ? res.status(grid.status).json({ error: grid.error, code: grid.code }) : res.json(grid);
 };
 
 // The « Plateformes & iCal » tab of a property: the listings it belongs to (rule 3).

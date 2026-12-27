@@ -74,21 +74,21 @@ function computeListingPriceGrid({ members, channels }) {
 
   const baseNights = Math.min(...lead.seasons.map((s) => Math.max(1, Number(s.minNights) || 1)));
   const seasons = lead.seasons.map((season) => {
-    const nightlyNet = netOf(season, baseNights) / baseNights;
     const byChannel = {};
     for (const channel of channels) {
       const net = (netOf(season, baseNights) + choresOf(channel)) / baseNights;
       byChannel[channel.id] = grossFromNet(net, channel.commissionPercent, { fixedCost: channel.isDirect ? welcomePack : 0 });
     }
-    return { label: season.label, minNights: Math.max(1, Number(season.minNights) || 1), nightlyNet, byChannel };
+    return { id: season.id, label: season.label, minNights: Math.max(1, Number(season.minNights) || 1), byChannel };
   });
 
-  // Rule 6 — computed on the season with the lowest nightly net, rounded down: no stay falls under its net, the other seasons land above.
-  const lowest = lead.seasons[seasons.indexOf(seasons.reduce((a, b) => (b.nightlyNet < a.nightlyNet ? b : a)))];
-  const reference = netOf(lowest, baseNights) / baseNights;
+  // Rule 6 — per length, the smallest saving among the degressive seasons, rounded down: none of them falls under its net. A fixed-mode
+  // season saves next to nothing and would flatten the table, so it only counts when the lead has no other.
+  const degressive = lead.seasons.filter((s) => s.pricingMode === 'progressive');
+  const references = degressive.length ? degressive : lead.seasons;
   const discounts = [];
   for (let nights = baseNights + 1; nights <= MAX_DISCOUNT_NIGHTS; nights += 1) {
-    const saving = 1 - netOf(lowest, nights) / (nights * reference);
+    const saving = Math.min(...references.map((s) => 1 - netOf(s, nights) / (nights * (netOf(s, baseNights) / baseNights))));
     discounts.push({ nights, percent: Math.max(0, Math.floor(Number((saving * 100).toFixed(9)))) });
   }
 
@@ -98,7 +98,7 @@ function computeListingPriceGrid({ members, channels }) {
     guests: members.reduce((sum, m) => sum + (Number(m.maxGuests) || 0), 0),
     cleaningTotal,
     baseNights,
-    seasons: seasons.map(({ label, minNights, byChannel }) => ({ label, minNights, byChannel })),
+    seasons,
     discounts,
   };
 }

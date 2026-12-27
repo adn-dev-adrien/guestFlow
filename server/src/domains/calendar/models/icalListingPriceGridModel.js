@@ -1,6 +1,7 @@
 // Price grid of a grouped listing (specs/platforms/grouped-listing-price-grid.md): the members' live tariffs composed by `listingPriceGrid`,
 // compared with the grid last typed on the platforms (`ical_listings.reportedPrices`).
 
+const crypto = require('crypto');
 const db = require('../../../database');
 const settingsProvider = require('../../reservations/ports/settingsProvider');
 const { computeListingPriceGrid } = require('../../pricing/utils/listingPriceGrid');
@@ -35,7 +36,7 @@ function createIcalListingPriceGridModel(database) {
       cleaningFees: p.platformCleaningFees,
       cleaningPrice: cleaningPriceOf(p.id),
       seasons: database.prepare(`
-        SELECT label, pricePerNight, pricingMode, progressiveTiers, minNights, netTargetPerNight, extraGuestPrice, extraGuestNetTarget, extraGuestTiers
+        SELECT id, label, pricePerNight, pricingMode, progressiveTiers, minNights, netTargetPerNight, extraGuestPrice, extraGuestNetTarget, extraGuestTiers
         FROM read_pricing_rules WHERE propertyId = ? ORDER BY startDate, id
       `).all(p.id),
     }));
@@ -50,10 +51,10 @@ function createIcalListingPriceGridModel(database) {
     try { return json ? JSON.parse(json) : null; } catch { return null; }
   };
 
-  // What is stored: the grid as shown (prices by season label and channel, discounts by nights), with its date.
+  // What is stored: the grid as shown (prices by season id and channel, discounts by nights), with its date.
   const reportOf = (grid, date) => ({
     date,
-    seasons: Object.fromEntries(grid.seasons.map((s) => [s.label, s.byChannel])),
+    seasons: Object.fromEntries(grid.seasons.map((s) => [s.id, s.byChannel])),
     discounts: Object.fromEntries(grid.discounts.map((d) => [d.nights, d.percent])),
   });
 
@@ -62,7 +63,7 @@ function createIcalListingPriceGridModel(database) {
     if (!report) return { ...grid, reportedAt: null, changed: false, notice: null };
     let changed = false;
     const seasons = grid.seasons.map((season) => {
-      const stored = report.seasons?.[season.label] || {};
+      const stored = report.seasons?.[season.id] || {};
       const reportedByChannel = {};
       for (const [id, price] of Object.entries(season.byChannel)) {
         if (stored[id] === price) continue;
@@ -89,12 +90,16 @@ function createIcalListingPriceGridModel(database) {
 
   const listingRow = (id) => database.prepare('SELECT id, leadPropertyId, reportedPrices FROM ical_listings WHERE id = ?').get(Number(id));
 
+  // `stamp` names the figures shown, so a report can be refused when they moved since (rule 9: the grid AS SHOWN).
   function currentGrid(row) {
     const rows = channels();
     const grid = computeListingPriceGrid({ members: membersOf(row), channels: rows });
-    return grid.computable
-      ? { ...grid, channels: rows.map(({ id, name, commissionPercent, isDirect, directVia }) => ({ id, name, commissionPercent, isDirect, directVia })) }
-      : grid;
+    if (!grid.computable) return grid;
+    return {
+      ...grid,
+      channels: rows.map(({ id, name, commissionPercent, isDirect, directVia }) => ({ id, name, commissionPercent, isDirect, directVia })),
+      stamp: crypto.createHash('sha1').update(JSON.stringify(reportOf(grid, null))).digest('hex'),
+    };
   }
 
   return {
@@ -106,12 +111,16 @@ function createIcalListingPriceGridModel(database) {
       return grid.computable ? compare(grid, parseReport(row.reportedPrices)) : grid;
     },
 
-    // Rule 9 — stores the grid as it is now; → the grid compared with it (nothing changed), or null for an unknown listing.
-    markReported(id) {
+    // Rule 9 — stores the grid the operator saw (`stamp`); → the grid compared with it (nothing changed), null for an unknown listing,
+    // `{ error }` when the figures moved since they were shown.
+    markReported(id, stamp) {
       const row = listingRow(id);
       if (!row) return null;
       const grid = currentGrid(row);
       if (!grid.computable) return grid;
+      if (stamp !== grid.stamp) {
+        return { error: 'Les prix ont changé depuis leur affichage : grille rechargée.', code: 'LISTING_PRICES_MOVED', status: 409 };
+      }
       const report = reportOf(grid, todayIso());
       database.prepare("UPDATE ical_listings SET reportedPrices = ?, updatedAt = datetime('now') WHERE id = ?").run(JSON.stringify(report), row.id);
       return compare(grid, report);

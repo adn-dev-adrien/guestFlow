@@ -57,7 +57,7 @@ test('before any report the button is enabled and stores the grid', async () => 
   const button = await screen.findByRole('button', { name: 'Marquer comme reporté' });
   expect(button).toBeEnabled();
   fireEvent.click(button);
-  await waitFor(() => expect(calendarApi.markListingPricesReported).toHaveBeenCalledWith(7));
+  await waitFor(() => expect(calendarApi.markListingPricesReported).toHaveBeenCalledWith(7, undefined));
   await waitFor(() => expect(screen.getByRole('button', { name: 'Marquer comme reporté' })).toBeDisabled());
   expect(toast.showSuccess).toHaveBeenCalled();
 });

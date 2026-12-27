@@ -52,8 +52,10 @@ operator when they have changed since the prices were last typed.
 
 5. The base length `B` is the smallest `minNights` of the lead's seasons (at least 1). The **nightly price** of a channel in a season is the stay's net for `B`
    nights, divided by `B`, grossed up with the channel's commission read now, rounded up to the euro (`grossFromNet`, as the property grid).
-6. One **discount table** serves every channel and season, for `B + 1` to 7 nights: `1 − net(n) ÷ (n × net(B) ÷ B)`, computed on the season with the lowest
-   nightly net and **rounded down to the whole percent**, so no stay falls under its net (the other seasons land slightly above it).
+6. One **discount table** serves every channel and season, for `B + 1` to 7 nights. For each length it is the **smallest** saving `1 − net(n) ÷ (n × net(B) ÷ B)`
+   among the lead's degressive seasons (all its seasons when none is degressive), **rounded down to the whole percent**: no stay in a degressive season falls under
+   its net, the others land slightly above it. (Review of 2026-12-27: the cheapest season alone does not guarantee it — the saving depends on the weight of the flat
+   parts, not on the price.)
 7. Rows: exactly those of the property grid (`tariff-recipes` rules 31-34) — the « Direct » row first, grossed up from the same net with the direct channel's
    commission and, as a fixed cost per night, the sum of the properties' `welcomePackCost`; its caption names the own channels; then one row per commissioned
    platform. The direct row is the price the recipe logic gives, not a devis: a composed devis bills the supplement and the cleaning at face value.
@@ -62,9 +64,11 @@ operator when they have changed since the prices were last typed.
 
 ### Keeping the platforms in step
 
-9. « Marquer comme reporté » stores the grid as shown (prices, discounts) with the date. From then on, a cell whose value differs from the stored one shows the stored
-   value struck through beside the new one, and the listing carries the notice « Prix modifiés depuis le report du <date> : à saisir sur les plateformes. ». Before the
-   first report there is no notice.
+9. « Marquer comme reporté » stores the grid as shown (prices by season and channel, discounts) with the date. The grid carries a `stamp` of its figures, sent back
+   with the report: when they moved since they were shown, the report is refused (409 `LISTING_PRICES_MOVED` « Les prix ont changé depuis leur affichage : grille
+   rechargée. ») and the grid reloads. From then on, a cell whose value differs from the stored one shows the stored value struck through beside the new one (read
+   « avant … maintenant … » by a screen reader), and the listing carries the notice « Prix modifiés depuis le report du <date> : à saisir sur les plateformes. ».
+   Before the first report there is no notice. Seasons are matched by their id, so two seasons of the same label stay apart.
 10. The comparison is on the displayed values, so any cause is caught: a recipe applied on a property, a season edited by hand, a commission, a cleaning price, the
     capacity.
 11. The « Prix plateformes » card of a member property says « Ces prix entrent dans l'annonce groupée « <nom> ». » (one line per listing) with a link to the listing.
@@ -118,7 +122,7 @@ Consumes `TableCard`, `LoadingState`, `ErrorAlert`, `IconAction`; creates `Group
   reportedAt, changed, notice }` — `reportedByChannel` and `reportedPercent` carry the stored value only where it differs from the current one (null otherwise);
   `notice` is the sentence of rule 9 (null when nothing changed or before the first report); `channels[]` also carries `directVia`. A grid that is not computable is
   `{ computable: false, reason }`.
-- `POST /api/ical-listings/:id/price-grid/reported` → the same payload, `changed: false`.
+- `POST /api/ical-listings/:id/price-grid/reported` `{ stamp }` → the same payload, `changed: false`.
 
 ## 5. Data model
 

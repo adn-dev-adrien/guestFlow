@@ -15,18 +15,23 @@ import LoadingState from './LoadingState';
 import TableCard from './TableCard';
 import { formatCurrency, formatCurrencyRounded, formatPercent } from '../utils/formatters';
 import { formatPlatformLabel } from '../constants/platforms';
+import { visuallyHidden } from '../utils/visuallyHidden';
 
 const NOWRAP = { whiteSpace: 'nowrap' };
 const STICKY_FIRST = { position: 'sticky', left: 0, zIndex: 1, bgcolor: 'background.paper' };
 
 const euro = (value) => (value == null ? '—' : formatCurrencyRounded(value));
 
-// A changed value: the stored one struck through, then the new one.
+// A changed value: the stored one struck through, then the new one; a screen reader hears « avant … maintenant … ».
+const Spoken = ({ children }) => <Box component="span" sx={visuallyHidden}>{children}</Box>;
+
 function Changed({ before, children }) {
   if (before == null) return children;
   return (
     <>
+      <Spoken>avant </Spoken>
       <Typography component="s" variant="caption" color="text.secondary" sx={{ mr: 0.75 }}>{before}</Typography>
+      <Spoken>maintenant </Spoken>
       {children}
     </>
   );
@@ -51,10 +56,11 @@ export default function GroupedListingPriceGrid({ listingId, canManage = true })
   const markReported = async () => {
     setBusy(true);
     try {
-      setGrid(await calendarApi.markListingPricesReported(listingId));
+      setGrid(await calendarApi.markListingPricesReported(listingId, grid.stamp));
       showSuccess('Prix marqués comme reportés.');
     } catch (err) {
       showError((err && err.message) || 'Action impossible.');
+      if (err && err.status === 409) load();
     } finally {
       setBusy(false);
     }
@@ -75,7 +81,7 @@ export default function GroupedListingPriceGrid({ listingId, canManage = true })
                 <TableCell sx={STICKY_FIRST}>Canal</TableCell>
                 <TableCell align="right">Commission</TableCell>
                 {grid.seasons.map((s) => (
-                  <TableCell key={s.label} align="right">
+                  <TableCell key={s.id} align="right">
                     <Typography variant="body2" sx={{ fontWeight: 700 }}>{s.label}</Typography>
                     <Typography variant="caption" color="text.secondary" sx={{ ...NOWRAP, display: 'block' }}>
                       {s.minNights} {s.minNights > 1 ? 'nuits min.' : 'nuit min.'}
@@ -95,7 +101,7 @@ export default function GroupedListingPriceGrid({ listingId, canManage = true })
                   </TableCell>
                   <TableCell align="right" sx={NOWRAP}>{formatPercent(c.commissionPercent ?? 0)}</TableCell>
                   {grid.seasons.map((s) => (
-                    <TableCell key={s.label} align="right" sx={{ fontWeight: 600, ...NOWRAP }} data-testid={`price-${c.id}-${s.label}`}>
+                    <TableCell key={s.id} align="right" sx={{ fontWeight: 600, ...NOWRAP }} data-testid={`price-${c.id}-${s.label}`}>
                       <Changed before={s.reportedByChannel?.[c.id] != null ? euro(s.reportedByChannel[c.id]) : null}>{euro(s.byChannel[c.id])}</Changed>
                     </TableCell>
                   ))}

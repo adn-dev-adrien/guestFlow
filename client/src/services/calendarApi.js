@@ -40,7 +40,7 @@ export const calendarApi = {
   regenerateIcalListingToken: (id) => request(`/ical-listings/${id}/regenerate-token`, { method: 'POST' }),
   // Prices to type on the platforms (specs/platforms/grouped-listing-price-grid.md §4.3).
   getListingPriceGrid: (id) => request(`/ical-listings/${id}/price-grid`),
-  markListingPricesReported: (id) => request(`/ical-listings/${id}/price-grid/reported`, { method: 'POST' }),
+  markListingPricesReported: (id, stamp) => request(`/ical-listings/${id}/price-grid/reported`, { method: 'POST', body: { stamp } }),
   saveIcalListingSource: (id, platformKey, data) =>
     request(`/ical-listings/${id}/sources/${encodeURIComponent(platformKey)}`, { method: 'PUT', body: data }),
   deleteIcalListingSource: (id, platformKey) =>
