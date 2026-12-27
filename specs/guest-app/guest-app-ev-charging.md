@@ -226,7 +226,7 @@ Nothing else: the guest app merges the socket's pairs into its own home selectio
 (`null` | `stale-index` | `meter-reset` | `no-index` | `sale-refused`). A partial unique index on `endedAt IS NULL` enforces rule 6.
 
 `guest_ev_session` (plugin table, one row): `chargerId`, `startedAt`, `startIndex`, `pushedAt`, `idleSince` (metered socket: since when
-it is under its charging power; migration `guest_ev_session_idle_v1`) — the plug-in session in progress (rule 13a), deleted when the
+it is under its charging power; part of `guest_ev_charging_v1`, which no installed instance had run when the column was added) — the plug-in session in progress (rule 13a), deleted when the
 vehicle is disconnected or, metered, after 30 minutes idle.
 
 No change to the core schema: the line is a `reservation_custom_options` row with the existing columns

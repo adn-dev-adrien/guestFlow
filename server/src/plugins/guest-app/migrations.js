@@ -366,13 +366,6 @@ const MIGRATIONS = Object.freeze([
     },
   },
   { name: 'guest_ev_charging_v1', up: (db) => db.exec(EV_TABLES_SQL) },
-  {
-    // specs/guest-app/guest-app-ev-charging.md rule 13a — a metered socket's session ends after 30 minutes under its charging power.
-    name: 'guest_ev_session_idle_v1',
-    up: (db) => {
-      if (!db.prepare('PRAGMA table_info(guest_ev_session)').all().some((c) => c.name === 'idleSince')) db.exec('ALTER TABLE guest_ev_session ADD COLUMN idleSince TEXT');
-    },
-  },
 ]);
 
 module.exports = { MIGRATIONS, TABLES, EV_TABLES_SQL };
