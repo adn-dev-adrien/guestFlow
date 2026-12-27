@@ -18,6 +18,7 @@
 
 const plan = require('../../pricing/utils/installmentPlan');
 const { isDirectChannel } = require('../../catalogue/utils/platformNameFormat');
+const { plannedBankDateError } = require('../../pricing/utils/paymentTenders');
 const { syncAfterTotalChange } = require('../utils/installmentSync');
 const { recordInstallmentPayment } = require('../utils/installmentPayment');
 const { validateCollectionDate } = require('../../reservations/utils/arrivalPaymentDate');
@@ -396,18 +397,6 @@ function buildController({
     // specs/payments/mixed-method-payments.md rules 1, 12 — the installment paid with several methods: validated first,
     // recorded as 'mixed', its lines in the settlement.
     const split = req.body && req.body.tenders !== undefined;
-    let prepared = null;
-    if (split) {
-      prepared = require('../utils/paymentSettlementService').prepareSettlement({
-        tenders: req.body.tenders, dueCents: installment.amountCents, shortfall: req.body.shortfall,
-        reservationId: id, target: { kind: 'installment', installmentNumber: installment.number },
-      });
-      if (!prepared.ok) {
-        return res.status(prepared.status || 400).json({ error: prepared.error, message: prepared.error, field: prepared.field, ...(prepared.code ? { code: prepared.code } : {}) });
-      }
-    }
-    const method = split ? 'mixed' : String((req.body && req.body.method) || 'transfer');
-    if (!split && !MANUAL_METHODS.includes(method)) return res.status(400).json({ error: 'INVALID_METHOD', message: 'Mode de paiement invalide.' });
     const today = todayOf();
     const rawDate = req.body && req.body.paidDate;
     let paidDate = today;
@@ -415,6 +404,25 @@ function buildController({
       const checked = validateCollectionDate(rawDate, { today, invalidReason: 'Date invalide.' });
       if (!checked.ok) return res.status(400).json({ error: checked.reason, code: 'INVALID_PAYMENT_DATE', field: 'paidDate' });
       paidDate = String(rawDate).slice(0, 10);
+    }
+    let prepared = null;
+    if (split) {
+      prepared = require('../utils/paymentSettlementService').prepareSettlement({
+        tenders: req.body.tenders, dueCents: installment.amountCents, shortfall: req.body.shortfall,
+        reservationId: id, target: { kind: 'installment', installmentNumber: installment.number }, date: paidDate,
+      });
+      if (!prepared.ok) {
+        return res.status(prepared.status || 400).json({ error: prepared.error, message: prepared.error, field: prepared.field, ...(prepared.code ? { code: prepared.code } : {}) });
+      }
+    }
+    // specs/payments/cheque-planned-bank-date.md rule 6 — one cheque stays a cheque, its planned date on the settlement's line.
+    const oneCheque = split && prepared.lines.length === 1 && prepared.lines[0].method === 'cheque';
+    const method = split ? (oneCheque ? 'cheque' : 'mixed') : String((req.body && req.body.method) || 'transfer');
+    if (!split && !MANUAL_METHODS.includes(method)) return res.status(400).json({ error: 'INVALID_METHOD', message: 'Mode de paiement invalide.' });
+    // Rule 4 — a cheque always carries its planned date: it comes as a line.
+    if (!split && method === 'cheque') {
+      const error = plannedBankDateError('cheque', null, paidDate);
+      return res.status(400).json({ error, message: error, field: 'plannedBankDate' });
     }
     const outcome = recordInstallmentPayment({ db: database, emit }, { installmentId, paidDate, method });
     if (split) {

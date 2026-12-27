@@ -66,6 +66,10 @@ function emptyRecord(id) {
     // specs/guest-app/guest-app.md rules 28-31, 35 (SDK 2.26.0) — the hourly slots of a stay, and the slots a plugin holds.
     resourceScheduler: null,
     resourceHolds: null,
+    // specs/pricing/hourly-absences.md rule 16 — `({ startAt, endAt }) => { sessions, orders }`: what the plugin holds booked inside an absence.
+    absenceImpact: null,
+    // specs/pricing/closures-absences-split.md rule 19 — `{ order, closures, absences, groups }`: the plugin's own words of « Fermetures & absences ».
+    absenceWording: null,
     // specs/gift-vouchers/gift-voucher-campaigns.md rule 37 (SDK 2.33.0) — [{ key, label, seed? }]: the activities whose core terms (CGV) a plugin declares.
     termsActivities: [],
     // specs/pricing/pricing-components.md rules 48-49 (SDK 2.30.0) — the ids of the fulfilment adapters, and the slot availability provider.
@@ -119,6 +123,10 @@ function emptyRecord(id) {
     journalEntries: null,
     // specs/accounting/finance-internal-cash-and-plugin-activity.md rule 8 (SDK 2.60.0) — `({ from, to, today }) => [card]`: the activity cards a plugin adds beside the logements in the Suivi financier.
     financeActivity: null,
+    // specs/clients/client-purchases-and-merge.md rule 17 — `({ clientId, email, emails }) => [entry]`: the purchases of a client the plugin holds; `({ fromId, toId }) => { moved: { label: count } }`: its rows moved to the kept client of a merge.
+    clientPurchases: null,
+    clientPurchasesAfterOthers: false,
+    clientMerge: null,
     // specs/accounting/online-sale-invoices.md rules 12-17 (SDK 2.61.0) — the credits that carry a payment link's money, and the invoice of the sale a link paid.
     paymentCredits: null,
     saleInvoices: null,

@@ -384,6 +384,8 @@ function calculateBaseStayPrice(rules, startDate, endDate) {
   // specs/pricing/tariff-recipes.md §3 rule 59 — the nights no season covers. They keep the historical
   // 100 € fallback price, but the quote names them so no flow can sell one without knowing.
   const unpricedNights = [];
+  // What the degressive nights cost less than the same nights at their season's full nightly price (the public quote's « vous économisez »).
+  let degressiveSaving = 0;
   // Minimum-nights is resolved PER NIGHT: a night takes its covering range's own `minNights` when set,
   // otherwise the season-level `minNights` (specs/pricing/pricing-min-nights-per-range.md). We keep the max over
   // the nights the stay actually touches, plus a per-label view so the message can name the season(s).
@@ -423,6 +425,7 @@ function calculateBaseStayPrice(rules, startDate, endDate) {
         ? nightlyBase
         : getProgressiveExtraNightPrice(matchedRule, stayNightNumber, nightlyBase);
       totalPrice += nightPrice;
+      degressiveSaving += nightlyBase - nightPrice;
       nightlyBreakdown.push({
         date: dateStr,
         nightNumber: stayNightNumber,
@@ -465,6 +468,7 @@ function calculateBaseStayPrice(rules, startDate, endDate) {
     })),
     maxNightsBreached: requiredMaxNights !== null && nights > requiredMaxNights,
     unpricedNights,
+    degressiveSaving: Math.max(0, roundMoney(degressiveSaving)),
   };
 }
 

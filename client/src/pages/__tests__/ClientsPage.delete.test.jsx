@@ -30,6 +30,9 @@ vi.mock('../../services/clientsApi', () => ({
     getClientsDirectory: vi.fn(),
     getClient: vi.fn(),
     getClientDeleteImpact: vi.fn(),
+    getClientPurchases: vi.fn(),
+    previewClientMerge: vi.fn(),
+    mergeClient: vi.fn(),
     cleanupOrphanClients: vi.fn(),
     getOrphanClientsPreview: vi.fn(),
     cleanupOrphanClientsByIds: vi.fn(),
@@ -112,6 +115,8 @@ async function openDeleteDialogFromSheet(user) {
 
 beforeEach(() => {
   Object.values(api).forEach((fn) => fn?.mockReset?.());
+  // specs/clients/client-purchases-and-merge.md — the sheet's « Achats » reads the server's list; an empty one unless a test says otherwise.
+  api.getClientPurchases.mockResolvedValue({ count: 0, totalCents: 0, summaryLabel: '0 achat · 0,00 €', incomplete: false, entries: [] });
   api.getClientsDirectory.mockResolvedValue(directoryPayload({ groups: [oneGroup([directoryClient(SAMPLE_CLIENT)])] }));
   api.getClient.mockResolvedValue(SAMPLE_CLIENT);
   api.getClientDeleteImpact.mockResolvedValue({
@@ -225,19 +230,24 @@ describe('ClientsPage — protected history (clients.md rule 16)', () => {
     nights: 3, platform: 'Direct', finalPrice: 300, adults: 2, children: 0, teens: 0, babies: 0, kind: 'reservation', ...over,
   });
 
-  test('the sheet badges a cancelled and a set-aside stay, and not a live one', async () => {
-    api.getClientDeleteImpact.mockResolvedValue({
-      client: SAMPLE_CLIENT,
-      reservationsCount: 3,
-      reservations: [stay({ id: 1 }), stay({ id: 2, kind: 'cancelled' }), stay({ id: 3, kind: 'superseded' })],
-      devisCount: 0, devis: [], blocker: null,
+  // specs/clients/client-purchases-and-merge.md rules 1, 5, 7 — the sheet's « Achats » is folded, says what the server counted, and a cancelled stay is « Annulé » once opened.
+  test('the sheet\'s « Achats » is folded with the server\'s summary; opened, a cancelled stay says « Annulé » and a live one does not', async () => {
+    const user = userEvent.setup();
+    const line = (over) => ({
+      key: 'reservation:1', kind: 'stay', kindLabel: 'Séjour', title: 'Gîte', date: '2099-06-01', dateLabel: '01/06 → 04/06/2099 · 3 nuits', amountCents: 30000, status: null, statusLabel: null, href: '/reservations/1', children: [], countedInTotal: true, ...over,
+    });
+    api.getClientPurchases.mockResolvedValue({
+      count: 1, totalCents: 30000, summaryLabel: '1 achat · 300,00 €', incomplete: false,
+      entries: [line({ key: 'reservation:2', status: 'cancelled', statusLabel: 'Annulé', countedInTotal: false }), line({})],
     });
     renderAt('/clients?clientId=42');
     await screen.findByText('Modifier le client');
 
-    expect(await screen.findByText('Annulée')).toBeInTheDocument();
-    expect(screen.getByText('Écartée')).toBeInTheDocument();
-    expect(screen.getAllByText('Gîte')).toHaveLength(3);
+    expect(await screen.findByText('1 achat · 300,00 €')).toBeInTheDocument();
+    expect(screen.queryByText('Gîte')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Achats du client' }));
+    expect(await screen.findAllByText('Gîte')).toHaveLength(2);
+    expect(screen.getAllByText('Annulé')).toHaveLength(1);
   });
 
   test('a delete the server refuses shows a neutral « Suppression impossible » dialog with only the refusal and « Fermer »', async () => {

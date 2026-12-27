@@ -573,6 +573,10 @@ below are the recommended ones; each is reversible in a later spec.
    > **Tests** — `plugin-changelog-said-once.unit.test.js`.
 65. **The housekeeping never prunes while an update holds the lock** (added 2026-12-17, audit). `host.housekeeping` (boot and the six-hourly run) skips the package pruning while `state.updating` is set (the lock `underLock` takes for an install, an update or a bulk « update all »): a freshly unpacked version the row does not record yet was deleted otherwise.
    > **Tests** — `plugin-housekeeping-update-lock.unit.test.js` (2).
+66. **The content comparison names the previous published release** (loop dec3 release-5, 2026-12-25; completes rule 27). The previous packages are those of the
+    newest published release below the version (`scripts/previous-release.mjs`), not the newest tag; a download that fails fails the `package` job, and only
+    the absence of any earlier release skips it. Before, `release not found` was a `::notice::` and a changed package under a kept version could ship.
+    > **Tests** — `release-preflight.unit.test.js`.
 
 
 ---

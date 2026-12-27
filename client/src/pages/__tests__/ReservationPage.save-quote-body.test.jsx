@@ -46,7 +46,7 @@ vi.mock('../../hooks/useAuth', () => ({
 vi.mock('../../hooks/usePlugins', () => ({ usePlugin: () => false, usePlugins: () => ({ plugins: [], isActive: () => false }) }));
 
 import { settingsApi as api } from '../../services/settingsApi';
-import { STAY, arrivalField, dayIn, openPage, seedFiche } from './reservationPageHarness';
+import { STAY, dayIn, lockedFiche, openPage, seedFiche } from './reservationPageHarness';
 
 const FREE_LINE = { isCustom: 1, customOptionId: 41, lineId: 3, title: 'Bois', description: 'Bois', quantity: 1, unitPrice: 15, totalPrice: 15, originalTotalPrice: 15, offered: 0, inComplement: 0 };
 const STARTED = { ...STAY, startDate: dayIn(-1), endDate: dayIn(2), editLock: { locked: true }, options: [FREE_LINE] };
@@ -74,7 +74,7 @@ async function editAndSave() {
 
 test('S16-2 — on an unlocked fiche the save-time quote carries unlockPast and is the live preview\'s very body', async () => {
   openPage();
-  await arrivalField(STARTED.startDate);
+  await lockedFiche();
   await waitFor(() => expect(api.calculatePrice).toHaveBeenCalled());
   const since = api.calculatePrice.mock.calls.length;
   fireEvent.click(await screen.findByRole('button', { name: 'Déverrouiller cette fiche' }));
@@ -89,7 +89,7 @@ test('S16-2 — on an unlocked fiche the save-time quote carries unlockPast and 
 
 test('S16-2 — a locked fiche\'s save-time quote sends no unlock, like its preview', async () => {
   openPage();
-  await arrivalField(STARTED.startDate);
+  await lockedFiche();
   await waitFor(() => expect(api.calculatePrice).toHaveBeenCalled());
   await editAndSave().catch(() => {});
   expect(quoteBodies().some((body) => body.unlockPast)).toBe(false);
@@ -97,14 +97,14 @@ test('S16-2 — a locked fiche\'s save-time quote sends no unlock, like its prev
 
 test('S16-1 — no quote of a fiche holding a free line names a unit under « undefined »', async () => {
   openPage();
-  await arrivalField(STARTED.startDate);
+  await lockedFiche();
   await waitFor(() => expect(api.calculatePrice).toHaveBeenCalled());
   expect(quoteBodies().every((body) => !Object.prototype.hasOwnProperty.call(body.lockedOptionUnits || {}, 'undefined'))).toBe(true);
 });
 
 test('rule 94 (S15-1) — the live quote of a locked fiche sends no unlock; after « Déverrouiller cette fiche » it sends unlockPast', async () => {
   openPage();
-  await arrivalField(STARTED.startDate);
+  await lockedFiche();
   await waitFor(() => expect(api.calculatePrice).toHaveBeenCalled());
   expect(quoteBodies().some((body) => body.unlockPast)).toBe(false);
 

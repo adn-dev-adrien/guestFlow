@@ -115,6 +115,11 @@ function createRefundsModel(database) {
   }
 
   const model = {
+    // The `lineRef` each line of a refund names (cancellation-insurance rule 37), apart from `lines` so the register's payload keeps its shape.
+    lineRefsOf(refundId) {
+      return new Map(prep('SELECT id, lineRef FROM reservation_refund_lines WHERE refundId = ?').all(refundId).map((row) => [row.id, row.lineRef]));
+    },
+
     // Full register of one reservation, newest refund first, lines attached.
     listByReservation(reservationId) {
       return selectHeaders().all(reservationId).map((header) => ({

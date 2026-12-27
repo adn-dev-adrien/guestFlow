@@ -297,6 +297,18 @@ function createContext(id, {
       if (provider == null || typeof provider.momentOf !== 'function') throw new Error(`${prefix} moment clock lacks "momentOf"`);
       momentClock.setMomentClock(provider, { isLive: () => registry.isLive(id) });
     },
+    // specs/pricing/hourly-absences.md rule 16 — what this plugin holds booked inside an absence:
+    // `({ startAt, endAt }) → { sessions?, orders? }`, each `[{ key, label, detail, url }]`, read-only.
+    absenceImpact(provider) {
+      if (typeof provider !== 'function') throw new Error(`${prefix} absence impact must be a function`);
+      record.absenceImpact = provider;
+    },
+    // specs/pricing/closures-absences-split.md rule 19 — the plugin's own words of « Fermetures & absences »:
+    // `{ order, closures: { stops, goes }, absences: { stops, goes, purposes }, groups: { sessions, orders } }`, every part optional.
+    absenceWording(wording) {
+      if (wording == null || typeof wording !== 'object') throw new Error(`${prefix} absence wording must be an object`);
+      record.absenceWording = wording;
+    },
     // SDK 2.30.0 (specs/pricing/pricing-components.md rule 48) — the SlotAvailabilityProvider: `slots(resourceId, range)` and
     // `validate(sessions)`, one per instance, handed out as `ctx.core.slotAvailability()`.
     slotAvailability(provider) {
@@ -600,6 +612,22 @@ function createContext(id, {
       if (typeof provider !== 'function') throw new Error(`${prefix} financeActivity needs a function`);
       if (record.financeActivity) throw new Error(`${prefix} financeActivity is already declared`);
       record.financeActivity = provider;
+    },
+    // specs/clients/client-purchases-and-merge.md rule 17 — ({ clientId, email, emails, keys }) → [entry]: what the client bought from the plugin, for the « Achats » list of the client sheet
+    // (`key`, `kind`, `kindLabel`, `title`, `date`, `dateLabel`, `amountCents`, `status`, `href`, `parentRef`, `parentIncludes`, `includedLabel`, `note`). Synchronous, reads the plugin's own tables; a provider that throws costs its lines.
+    // `keys` = the keys (`reservation:<id>`, `resource-booking:<id>`, …) of the lines the core and the providers declared without `afterOthers` collected: an entry hangs under one of them through `parentRef`,
+    // and a provider that needs them passes `{ afterOthers: true }` so it runs once the others have answered, instead of reading another plugin's tables.
+    clientPurchases(provider, { afterOthers = false } = {}) {
+      if (typeof provider !== 'function') throw new Error(`${prefix} clientPurchases needs a function`);
+      if (record.clientPurchases) throw new Error(`${prefix} clientPurchases is already declared`);
+      record.clientPurchases = provider;
+      record.clientPurchasesAfterOthers = afterOthers === true;
+    },
+    // Same spec, rule 17 — ({ fromId, toId }) → { moved: { label: count } }: moves the plugin's rows of the merged client to the kept one, inside the core's transaction (a throw aborts the merge). Synchronous.
+    clientMerge(provider) {
+      if (typeof provider !== 'function') throw new Error(`${prefix} clientMerge needs a function`);
+      if (record.clientMerge) throw new Error(`${prefix} clientMerge is already declared`);
+      record.clientMerge = provider;
     },
     // SDK 2.61.0 (specs/accounting/online-sale-invoices.md rule 15) — the payment provider's answer to « which bank credits carry this payment link's money, and where is
     // the invoice of the sale joined to them »: `{ creditsOf(paymentLinkId) → [{ part: 'immediate' | 'release' | 'whole', transactionId, settledOn }], attachmentView({ invoiceId, paymentLinkId, paidOn,

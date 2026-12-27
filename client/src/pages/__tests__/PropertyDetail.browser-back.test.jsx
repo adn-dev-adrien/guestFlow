@@ -39,7 +39,7 @@ test('rule 40: Back on a dirty logement asks, keeps the edit, the URL and the en
   expect(await screen.findByText('Modifications non enregistrées')).toBeInTheDocument();
   expect(window.location.pathname).toBe('/properties/5');
   expect(window.location.search).toBe('?tab=sejour');
-  expect(screen.getByLabelText('Réseau Wi-Fi')).toHaveValue('Autre');
+  expect(screen.getByLabelText('Adresse')).toHaveValue('Autre');
   expect(window.history.state.idx).toBe(idx);
 });
 
@@ -50,7 +50,7 @@ test('rule 40: « Rester » keeps editing, a second Back asks again', async () =
   await waitFor(() => expect(screen.queryByText('Modifications non enregistrées')).toBeNull());
   window.history.back();
   expect(await screen.findByText('Modifications non enregistrées')).toBeInTheDocument();
-  expect(screen.getByLabelText('Réseau Wi-Fi')).toHaveValue('Autre');
+  expect(screen.getByLabelText('Adresse')).toHaveValue('Autre');
 });
 
 test('rule 40: « Quitter sans enregistrer » performs the back', async () => {

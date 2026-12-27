@@ -1,0 +1,1 @@
+- The website's session offer (`GET /public/v1/sessions/resources`) now says how many people the bath price covers and what each extra person pays, so the site stops claiming the price is the same whatever the number of people.

@@ -4,6 +4,7 @@ const assert = require('node:assert/strict');
 const { calculateReservationQuote } = require('../domains/pricing/utils/pricing');
 const { todayIso } = require('../shared/localDate');
 const { addDaysToIsoDate } = require('../domains/pricing/utils/devisHelpers');
+const { setBabyBedFreeChannels } = require('../domains/catalogue/utils/platformNameFormat');
 const { testDb, settings, property, option, reservation, insertRow } = require('./testDb');
 
 const STAY_START = addDaysToIsoDate(todayIso(), 60);
@@ -12,6 +13,9 @@ const STAY_END = addDaysToIsoDate(STAY_START, 3);
 // specs/options/baby-bed-supplement.md §3.7 rules 20-21 — a Booking.com reservation bills no cot (same
 // effect as a 0 € unit price: no line), unless the stored reservation already holds a cot line, which
 // then stays and follows the cot count. Every other channel, direct included, is unchanged at 5 € per cot.
+
+// The channel is the platform setting « Lit bébé gratuit », ticked for Booking by the boot step (genericity-7): the table here holds no platform, so the set is given.
+setBabyBedFreeChannels(['Booking']);
 
 const BABY_BED_OPTION_ID = 30;
 

@@ -1,0 +1,1 @@
+- Back from a fiche opened in « Occupation · Tous les logements » returns to « Tous », no longer to the stay's property.

@@ -6,12 +6,11 @@ import { vi } from 'vitest';
 import { render, screen, within, waitFor, fireEvent, act } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
-import dayjs from 'dayjs';
 import DialogProvider from '../../components/DialogProvider';
 
 vi.mock('../../services/calendarApi', () => ({
   __esModule: true, calendarApi: {
-    getEstablishmentClosures: vi.fn(),
+    getAbsences: vi.fn(), getEstablishmentClosures: vi.fn(),
     getClosureConflicts: vi.fn(),
     updateEstablishmentClosure: vi.fn(),
     createEstablishmentClosure: vi.fn(),
@@ -21,8 +20,7 @@ vi.mock('../../services/catalogueApi', () => ({ __esModule: true, catalogueApi: 
 
 import { calendarApi } from '../../services/calendarApi';
 import { catalogueApi } from '../../services/catalogueApi';
-import EstablishmentClosuresPage from '../EstablishmentClosuresPage';
-import { CLOSURE, NONE, media } from './establishmentClosuresFixtures';
+import { CLOSURE, NONE, media, ClosuresSection } from './establishmentClosuresFixtures';
 
 const RESA = { id: 7, label: '22341 · Cy Test', detail: 'Gîte', url: '/reservations/7' };
 const REQUEST = { reservationId: 12, linkId: 41, kind: 'devis', label: 'Devis D-2026-118 · Ana Test', detail: '840,00 €', url: '/reservations/new?mode=devis&devisId=12' };
@@ -48,7 +46,7 @@ afterEach(() => { window.matchMedia = orig; });
 async function openClosurePending() {
   const late = deferred();
   calendarApi.getClosureConflicts.mockReturnValueOnce(late.promise).mockResolvedValue(NONE);
-  render(<MemoryRouter><DialogProvider><EstablishmentClosuresPage /></DialogProvider></MemoryRouter>);
+  render(<MemoryRouter><DialogProvider><ClosuresSection /></DialogProvider></MemoryRouter>);
   fireEvent.click(await screen.findByText('Travaux'));
   const dialog = await screen.findByRole('dialog');
   await waitFor(() => expect(calendarApi.getClosureConflicts).toHaveBeenCalledTimes(1));
@@ -70,11 +68,7 @@ test('rule 62: closed then reopened as « Ajouter une fermeture », the late ans
 
 test('rule 62: the range made invalid while the look is in flight, the late answer is dropped', async () => {
   const { dialog, late } = await openClosurePending();
-  const end = within(dialog).getByRole('group', { name: 'Réouverture' });
-  const year = within(end).getByRole('spinbutton', { name: 'Année' });
-  act(() => year.focus());
-  fireEvent.keyDown(year, { key: 'ArrowDown' });
-  expect(year).toHaveTextContent(String(dayjs(CLOSURE.endDate).year() - 1));
+  fireEvent.change(within(dialog).getByLabelText('Réouverture'), { target: { value: CLOSURE.startDate } });
   await waitFor(() => expect(within(dialog).getByRole('button', { name: 'Enregistrer' })).toBeDisabled());
   await act(async () => { late.resolve(LATE); await late.promise; });
   expect(within(dialog).queryByRole('alert')).toBeNull();

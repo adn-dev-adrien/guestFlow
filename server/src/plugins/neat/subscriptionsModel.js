@@ -22,8 +22,16 @@ function retryDelayMs(attempts) {
   return RETRY_DELAYS_MS[attempts - 1] || RETRY_STEADY_MS;
 }
 
-// The stay money is engaged: an acompte collected, or no acompte to collect (switched off on the stay, or a 0 € acompte) and the solde paid.
-const MONEY_ENGAGED = '(r.depositPaid = 1 OR (r.balancePaid = 1 AND (r.depositDisabled = 1 OR COALESCE(r.depositAmount, 0) <= 0)))';
+// The stay money is engaged: an installment of a plan paid, an acompte collected, or no acompte to collect (switched off on the stay, or a 0 € acompte) and the solde paid.
+const MONEY_ENGAGED = '(COALESCE(r.installmentsPaidAmount, 0) > 0 OR r.depositPaid = 1 OR (r.balancePaid = 1 AND (r.depositDisabled = 1 OR COALESCE(r.depositAmount, 0) <= 0)))';
+
+// A line priced 0 is sold only when flagged « offert »: a 0 left by a pricing fallback is not a sale (meetch rule 14).
+const HAS_INSURANCE_LINE = `EXISTS (
+  SELECT 1 FROM read_reservation_options ro
+  JOIN read_options o ON o.id = ro.optionId
+  WHERE ro.reservationId = r.id AND o.isCancellationInsurance = 1
+    AND (ro.offered = 1 OR ro.totalPrice > 0)
+)`;
 
 function buildModel(database) {
   const findByReservation = database.prepare(
@@ -45,11 +53,7 @@ function buildModel(database) {
         WHERE r.kind = 'reservation'
           AND r.startDate > ?
           AND ${MONEY_ENGAGED}
-          AND EXISTS (
-            SELECT 1 FROM read_reservation_options ro
-            JOIN read_options o ON o.id = ro.optionId
-            WHERE ro.reservationId = r.id AND o.isCancellationInsurance = 1
-          )
+          AND ${HAS_INSURANCE_LINE}
           AND NOT EXISTS (
             SELECT 1 FROM neat_subscriptions ns
             WHERE ns.reservationId = r.id AND ns.environment = ?
@@ -71,11 +75,7 @@ function buildModel(database) {
             r.kind != 'reservation'
             OR r.startDate <= ?
             OR NOT ${MONEY_ENGAGED}
-            OR NOT EXISTS (
-              SELECT 1 FROM read_reservation_options ro
-              JOIN read_options o ON o.id = ro.optionId
-              WHERE ro.reservationId = r.id AND o.isCancellationInsurance = 1
-            )
+            OR NOT ${HAS_INSURANCE_LINE}
           )
       `).all(String(environment), String(today));
     },

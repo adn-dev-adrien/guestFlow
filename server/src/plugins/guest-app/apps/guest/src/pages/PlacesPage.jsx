@@ -49,7 +49,7 @@ function PlaceRow({ place, stale, onOpen }) {
           <b>{place.name}</b>
           <span>{place.commune} · {place.driveLabel}</span>
         </span>
-        {stale ? null : <span className={`pl-row-state ${place.open.state}`}>{place.open.label}</span>}
+        {stale || !place.open.label ? null : <span className={`pl-row-state ${place.open.state}`}>{place.open.label}</span>}
       </button>
     </li>
   );

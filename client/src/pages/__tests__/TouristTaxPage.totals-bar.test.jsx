@@ -19,7 +19,7 @@ const FULL = {
 
 beforeEach(() => {
   setPhone(false);
-  financeApi.getTouristTaxReport.mockReset().mockResolvedValue(reportOf([ROW], { totals: FULL }));
+  financeApi.getTouristTaxReport.mockReset().mockResolvedValue(reportOf([ROW], { totals: FULL, two: true }));
   // date-literal-ok: display-only fixture dates, the page compares none of them with today
   financeApi.setTouristTaxDeclared.mockReset().mockResolvedValue({ declaredAt: '2026-07-01 10:00:00' });
 });
@@ -43,7 +43,7 @@ test('rule 59: every figure of the banner is the server figure, the platforms to
 });
 
 test('rule 59: everything declared says so', async () => {
-  financeApi.getTouristTaxReport.mockResolvedValue(reportOf([ROW], { totals: { ...FULL, allDeclared: true, remainingAmount: 0 } }));
+  financeApi.getTouristTaxReport.mockResolvedValue(reportOf([ROW], { totals: { ...FULL, allDeclared: true, remainingAmount: 0 }, two: true }));
   renderTaxPage();
   await screen.findByText('Jean Dupont');
   expect(figure('amount').getByText('tout est déclaré')).toBeInTheDocument();
@@ -55,7 +55,7 @@ test('rule 21: a tick reads the report again and the banner takes the new totals
   financeApi.getTouristTaxReport.mockResolvedValue(reportOf(
     // date-literal-ok: display-only fixture dates, the page compares none of them with today
     [{ ...ROW, touristTaxDeclaredAt: '2026-07-01 10:00:00' }],
-    { totals: { ...FULL, declaredAmount: 24.8, remainingAmount: 27.64 } },
+    { totals: { ...FULL, declaredAmount: 24.8, remainingAmount: 27.64 }, two: true },
   ));
   fireEvent.click(box);
   await waitFor(() => expect(financeApi.setTouristTaxDeclared).toHaveBeenCalledWith(7, true, { addedGuests: false }));
@@ -63,4 +63,17 @@ test('rule 21: a tick reads the report again and the banner takes the new totals
   await waitFor(() => expect(figure('declared').getByText('24,80 €')).toBeInTheDocument());
   expect(figure('amount').getByText('27,64 €')).toBeInTheDocument();
   expect(financeApi.getTouristTaxReport.mock.calls[1][0]).toEqual(financeApi.getTouristTaxReport.mock.calls[0][0]);
+});
+
+// tourist-tax-report-v2 rule 63 (2026-12-26, owner decision tourist-tax-8) — with a single logement card the bottom banner repeats it: it is drawn from two cards on.
+test('rule 63: one logement card, no bottom banner; two cards, the banner', async () => {
+  financeApi.getTouristTaxReport.mockResolvedValue(reportOf([ROW], { totals: FULL }));
+  const { unmount } = renderTaxPage();
+  await screen.findByText('Jean Dupont');
+  expect(screen.queryByTestId('total-amount')).not.toBeInTheDocument();
+  unmount();
+  financeApi.getTouristTaxReport.mockResolvedValue(reportOf([ROW], { totals: FULL, two: true }));
+  renderTaxPage();
+  await screen.findByText('Jean Dupont');
+  expect(screen.getByTestId('total-amount')).toBeInTheDocument();
 });

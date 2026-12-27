@@ -61,7 +61,8 @@ test('a search typed on the list survives opening a plugin, « Ajouter un plugin
   await user.click(screen.getByRole('link', { name: /Linge et blanchisserie/ }));
   expect(window.location.pathname).toBe('/parametres/plugins/linen');
   expect(screen.getAllByLabelText('Chercher un plugin', { selector: 'input', hidden: true }).at(-1)).toHaveValue('linge');
-  await user.click(screen.getByRole('button', { name: 'Ajouter un plugin' }));
+  // jsdom's 1024 px window is under the 1200 px of the side-by-side layout (b9ca61570): the list is hidden behind an open plugin, as on a tablet.
+  await user.click(screen.getByRole('button', { name: 'Ajouter un plugin', hidden: true }));
   expect(window.location.pathname).toBe('/parametres/plugins/ajouter');
   expect(screen.getAllByLabelText('Chercher un plugin', { selector: 'input', hidden: true }).at(-1)).toHaveValue('linge');
   window.history.back();

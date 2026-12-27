@@ -1,0 +1,3 @@
+- WordPress proxy: the session-order request relay reads its reference from the URL only.
+- « Canaux et séjours »: the month in progress reads « en cours » instead of « à venir ».
+- Airbnb scheduled messages: no more `<div>` inside `<p>` console error.

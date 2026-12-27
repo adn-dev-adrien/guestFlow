@@ -4,7 +4,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { ThemeProvider } from '@mui/material/styles';
 import { vi } from 'vitest';
-import theme from '../../theme';
+import theme from './jsdomDesktopTheme';
 import DialogProvider from '../../components/DialogProvider';
 
 vi.mock('../../hooks/useAuth', () => ({ __esModule: true, useAuth: () => ({ user: { roles: ['admin'], pluginsManageable: true }, refresh: vi.fn() }) }));

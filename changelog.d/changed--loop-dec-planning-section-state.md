@@ -1,0 +1,1 @@
+- The lists of « Fermetures & absences » are headed « En cours et à venir » and show each row's state as the first badge at every width.

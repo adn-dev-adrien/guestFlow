@@ -148,7 +148,7 @@ online in full or with a gift voucher code — with the operator told, by push a
     activity name:
     - voucher: « Bon cadeau vendu · 70 € » / « <campaign title>, offert par <sender> à <recipient>. N° <number>, valable jusqu'au
       <date>. »
-    - session: « Séance réservée en ligne · <resource name> » / « <day> · <start> – <end> · <first name> <initial>., <n> pers. ·
+    - session: « Séance réservée en ligne · <resource name> », or « Réservation via bon cadeau · <resource name> » once a voucher pays all or part of it (2026-12-25) / « <day> · <start> – <end> · <first name> <initial>., <n> pers. ·
       <settlement> » where settlement is « 90 € payés », « bon n° 0042 » or « bon n° 0042 + 40 € payés ».
     - The push opens the outside-booking fiche (`/passages/<booking id>`) or the voucher (`/bons-cadeaux?bon=<voucher id>`); the e-mail
       carries the same link built on `publicUrl`.
@@ -422,7 +422,7 @@ Reused: `ExternalSaleFields`, existing fiche components. No new generic componen
 
 All POST except where noted; refusals `{ code, message }`, the message French by default and English when the request states `lang=en` (rule 41). A `TERMS_OUTDATED` refusal names the version in force in `details` (rule 39).
 
-- `GET /resources` → `[{ id, name, blurb, fromCents, minMinutes, stepMinutes, maxMinutes, maxPeople, horizonUntil, termsVersionId, addOns: [{ articleRef, label, maxQty, unitLabel, linear, prices: [{ qty, cents }] }] }]`
+- `GET /resources` → `[{ id, name, blurb, fromCents, minMinutes, stepMinutes, maxMinutes, maxPeople, includedPeople?, extraPersonCents?, horizonUntil, termsVersionId, addOns: [{ articleRef, label, maxQty, unitLabel, linear, prices: [{ qty, cents }] }] }]`
 - `POST /slots { resourceId, from, to, minutes }` → `{ horizonUntil, days: [{ date, slots: [{ start, end, dueCents, evening } | { start, end, taken: true }] }] }` (≤ 62 days; only the days with a free start)
 - `POST /quote { resourceId, start: 'YYYY-MM-DDTHH:MM', minutes, addOns: [{ articleRef, qty }] }` → `{ date, start, end, parts: [{ label, band, cents }], extras[], dueCents, vat[] }`
 - `POST /confirm { resourceId, start, minutes, addOns, people, firstName, lastName, email, phone, termsVersionId, returnPath }` + proof → `{ payUrl, heldUntil, dueCents }`

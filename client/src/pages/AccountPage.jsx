@@ -105,8 +105,8 @@ export default function AccountPage() {
 
   return (
     <Box>
-      <PageActionBar title="Mon compte" subtitle={subtitle} />
-      <Box sx={{ maxWidth: 880, mx: 'auto', p: { xs: 1.5, sm: 3 } }}>
+      <PageActionBar title="Mon compte" backTo="/settings" subtitle={subtitle} />
+      <Box sx={{ maxWidth: 900, mx: 'auto', p: { xs: 1.5, sm: 3 } }}>
         <SelfProfileSection
           initialValues={me}
           emailStatus={emailStatus}
@@ -117,7 +117,7 @@ export default function AccountPage() {
         <ReauthDialog
           open={Boolean(emailChange)}
           onClose={() => setEmailChange(null)}
-          title="Changer l’adresse email"
+          title="Changer l’adresse e-mail"
           text="Mot de passe demandé : cette adresse sert à la connexion."
           submitLabel="Confirmer"
           needsCode={Boolean(emailChange && emailChange.needsCode)}

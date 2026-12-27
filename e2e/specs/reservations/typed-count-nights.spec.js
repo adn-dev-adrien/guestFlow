@@ -5,6 +5,7 @@
 import { test, expect } from '@playwright/test';
 import { createClient, createProperty, createReservation } from '../../fixtures/apiSeed.js';
 import { seedPerPersonOption } from '../../fixtures/dbSeed.js';
+import { openOptions, openParty, openStay } from '../../fixtures/ficheFolds.js';
 
 const STAY_YEAR = new Date().getFullYear() + 1;
 
@@ -29,7 +30,10 @@ async function openWithOption(page, { option, priceType, price, month }) {
     propertyId: property.id, clientId: client.id, startDate: `${STAY_YEAR}-${month}-04`, endDate: `${STAY_YEAR}-${month}-06`, adults: 4,
   });
   await page.goto(`/reservations/${reservation.id}`);
+  await openParty(page);
+  await openStay(page);
   await expect(page.getByLabel('Adultes')).toHaveValue('4', { timeout: 15_000 });
+  await openOptions(page);
   await optionCard(page, option).locator('input[role="switch"]:not([aria-label="Forcer en complément"])').check();
   return reservation;
 }
@@ -51,6 +55,7 @@ test('per night: a typed number of nights survives a longer stay, turns red, and
   }).toPass({ timeout: 30_000 });
   await expect(qty(page, option)).toHaveAttribute('aria-invalid', 'false');
 
+  await openStay(page);
   await type(page.getByLabel('Date de départ'), `${STAY_YEAR}-09-08`);
   await expect(qty(page, option)).toHaveAttribute('aria-invalid', 'true');
   await expect(qty(page, option)).toHaveValue('3');

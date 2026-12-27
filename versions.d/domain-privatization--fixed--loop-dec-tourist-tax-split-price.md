@@ -1,0 +1,1 @@
+- Séjour composé : « Hébergement HT » de chaque logement suit son propre prix dans la taxe de séjour.

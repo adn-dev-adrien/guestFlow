@@ -16,7 +16,7 @@ test('rule 26: four groups, in the order of the four families', () => {
 });
 
 test('rule 26: every entry, the plugins’ included, lands in a group, by the family it sits in', () => {
-  const groups = visibleSettingsGroups(all, all);
+  const groups = visibleSettingsGroups(all);
   const byGroup = Object.fromEntries(groups.map((g) => [g.id, g.entries.map((e) => e.path)]));
   expect(byGroup.etablissement).toEqual(['/settings/etablissement', '/properties', '/settings/plateformes', '/parametres/conditions-generales']);
   expect(byGroup.sejours).toEqual(['/parametres/options-ressources', '/parametres/recettes', '/parametres/vacances-fermetures', '/parametres/stock-blanchisserie']);
@@ -27,18 +27,18 @@ test('rule 26: every entry, the plugins’ included, lands in a group, by the fa
 });
 
 test('rule 26: a group with no visible page is left out; the summary adds its own rows', () => {
-  const groups = visibleSettingsGroups((p) => p === '/settings/systeme' || p === '/settings/emails', () => false, { withExtras: true });
+  const groups = visibleSettingsGroups((p) => p === '/settings/systeme' || p === '/settings/emails', { withExtras: true });
   expect(groups.map((g) => g.id)).toEqual(['paiements-emails', 'compte-systeme']);
   expect(groups[0].entries.map((e) => e.label)).toEqual(['E-mails & notifications', 'Textes des e-mails']);
   expect(groups[1].entries.map((e) => e.label)).toEqual(['Système']);
-  const withAccount = visibleSettingsGroups(all, all, { withExtras: true });
+  const withAccount = visibleSettingsGroups(all, { withExtras: true });
   expect(withAccount.at(-1).entries.at(-1).label).toBe('Mon compte');
 });
 
 test('rule 26: the group the sidebar unfolds — the open page’s, or the summary’s #group', () => {
   expect(settingsGroupOf('/settings/emails/textes')).toBe('paiements-emails');
   expect(settingsGroupOf('/properties/3')).toBe('etablissement');
-  expect(settingsGroupOf('/school-holidays')).toBe('sejours');
+  expect(settingsGroupOf('/parametres/vacances-fermetures/absences')).toBe('sejours');
   expect(settingsGroupOf('/settings', '#sejours')).toBe('sejours');
   expect(settingsGroupOf('/settings', '')).toBeNull();
   expect(settingsGroupOf('/settings', '#nimporte')).toBeNull();
@@ -48,7 +48,7 @@ test('rule 26: the group the sidebar unfolds — the open page’s, or the summa
 
 // Intégrations takes its words from its plugins' contributions (specs/plugins/plugins-list-detail.md rule 19).
 test('every page of the summary has its words', () => {
-  visibleSettingsGroups(all, all, { withExtras: true }).flatMap((g) => g.entries)
+  visibleSettingsGroups(all, { withExtras: true }).flatMap((g) => g.entries)
     .filter((e) => e.path !== INTEGRATIONS_PATH)
     .forEach((e) => {
       expect(settingsKeywordsOf(e).length, e.path).toBeGreaterThan(0);

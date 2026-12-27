@@ -77,3 +77,52 @@ describe('the header — the share icon', () => {
     expect(screen.queryByRole('button', { name: 'Partager l’application' })).toBeNull();
   });
 });
+
+describe('the home — what is left to pay at the departure (rules 42-45)', () => {
+  const DEFERRED = {
+    kind: 'complement',
+    text: 'Il vous reste 60,40 € à régler avant votre départ',
+    amount: 60.4,
+    detail: {
+      lines: [{
+        label: 'Voyageur supplémentaire', detail: '1 × 25 € × 2 nuits', quantity: 1, amount: 50, amountLabel: '50 €',
+      }],
+      total: 60.4,
+      totalLabel: '60,40 €',
+      payLabel: '84,40 €',
+    },
+  };
+
+  it('rules 43-44: the sheet writes the arithmetic without a repeated quantity, and the button states what it will charge', async () => {
+    stubApi(baseRoutes({ 'GET /me': meWith({ notices: [DEFERRED] }) }));
+    renderApp('/');
+    await userEvent.setup().click(await screen.findByRole('button', { name: /60,40 € à régler avant votre départ/ }));
+    const sheet = await screen.findByRole('dialog');
+    expect(within(sheet).getByText('Voyageur supplémentaire')).toBeInTheDocument();
+    expect(within(sheet).getByText('1 × 25 € × 2 nuits')).toBeInTheDocument();
+    expect(within(sheet).getByRole('button', { name: 'Régler ma note · 84,40 €' })).toBeInTheDocument();
+  });
+
+  it('rules 42, 44: the server titles the sheet, and a lodging without « Ma note » offers no payment', async () => {
+    const notice = { ...DEFERRED, detail: { ...DEFERRED.detail, title: 'À régler avant votre départ', atDesk: true } };
+    stubApi(baseRoutes({ 'GET /me': meWith({ notices: [notice] }) }));
+    renderApp('/');
+    await userEvent.setup().click(await screen.findByRole('button', { name: /60,40 € à régler avant votre départ/ }));
+    const sheet = await screen.findByRole('dialog', { name: 'À régler avant votre départ' });
+    expect(within(sheet).queryByRole('button', { name: /Régler|Payer/ })).not.toBeInTheDocument();
+  });
+
+  it('rule 45: the purchases are one quiet line under the tiles that opens « Ma note »', async () => {
+    stubApi(baseRoutes({ 'GET /me': meWith({ noteBalance: { amount: 24, text: 'Votre note : 24 €' } }), 'GET /note': { due: { lines: [], total: 0, totalLabel: '0 €' }, paid: { lines: [], total: 0, totalLabel: '0 €' }, payable: null }, 'GET /orders': { orders: [] } }));
+    renderApp('/');
+    await userEvent.setup().click(await screen.findByRole('button', { name: 'Votre note : 24 €' }));
+    expect(await screen.findByRole('heading', { name: 'Ma note' })).toBeInTheDocument();
+  });
+
+  it('rule 45: no balance, no line', async () => {
+    stubApi(baseRoutes({ 'GET /me': meWith() }));
+    renderApp('/');
+    await screen.findByRole('heading', { name: /Bonjour Marie/ });
+    expect(document.querySelector('.noteline')).toBeNull();
+  });
+});

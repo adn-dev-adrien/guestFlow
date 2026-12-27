@@ -1,0 +1,1 @@
+- Ajoute `core.payments.ledgerInvoiceDays` : le jour d'émission des factures d'un séjour.

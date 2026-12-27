@@ -110,7 +110,7 @@ test('a card carries everything its table row did', async () => {
   const label = await screen.findByText('Haute saison');
   const card = label.closest('.MuiCard-root');
 
-  expect(within(card).getByText('recette · high')).toBeInTheDocument();
+  expect(within(card).getByText('Recette')).toBeInTheDocument();
   expect(within(card).getByText('07/06/2027 → 12/06/2027')).toBeInTheDocument();
   expect(within(card).getByText("L'Ardéchoise")).toBeInTheDocument();
   expect(within(card).getByText('Dégressif')).toBeInTheDocument();
@@ -133,9 +133,10 @@ test('the page-bar actions collapse — no labelled-button staircase squeezing t
   renderPage();
   await screen.findByText('Basse saison');
 
-  // The three labelled buttons are gone; the title keeps its room (and drops the property name).
-  expect(screen.queryByRole('button', { name: 'Appliquer à un autre logement' })).not.toBeInTheDocument();
-  expect(screen.queryByRole('button', { name: 'Nouvelle saison' })).not.toBeInTheDocument();
+  // No labelled button is left (icons only); the title keeps its room (and drops the property name).
+  expect(screen.getByRole('button', { name: 'Appliquer à un autre logement' })).not.toHaveTextContent('Appliquer');
+  // The create action is the kit's « + » icon (ui-uniformity-2): named, with no text.
+  expect(screen.getByRole('button', { name: 'Nouvelle saison' })).not.toHaveTextContent('Nouvelle saison');
   expect(screen.getByText('Gestion tarifaire')).toBeInTheDocument();
   expect(screen.queryByText(/Gestion tarifaire - Aventura Lodge/)).not.toBeInTheDocument();
 });

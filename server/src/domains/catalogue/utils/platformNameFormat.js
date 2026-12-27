@@ -125,6 +125,42 @@ function refreshChoreFreeChannels(database) {
 }
 
 /**
+ * Channels that cannot bill a baby bed — `isBabyBedFreeChannel(platform)`.
+ *
+ * Booking.com does not let the host charge for a cot. The operator ticks « Lit bébé gratuit » on such a platform
+ * (`platforms.babyBedFree`) and the supplement rule reads this set instead of a platform name
+ * (specs/options/baby-bed-supplement.md rules 20-21, amended 2026-12-26).
+ */
+let babyBedFreeChannels = new Set();
+
+// Spelling-proof like `platformsModel.canonicalName`: « Booking », « Booking.com » and « BookingCom » are one channel — a stay
+// stored under any of them was free before the setting and must stay so.
+const slugKey = (platform) => {
+  const slug = channelKey(platform).replace(/[^a-z0-9]/g, '');
+  return slug.length > 3 && slug.endsWith('com') ? slug.slice(0, -3) : slug;
+};
+
+function isBabyBedFreeChannel(platform) {
+  return babyBedFreeChannels.has(slugKey(platform));
+}
+
+function setBabyBedFreeChannels(names = []) {
+  babyBedFreeChannels = new Set(names.map(slugKey));
+}
+
+/** Re-reads `platforms.babyBedFree`: at boot and after every platform save. An own channel never counts. */
+function refreshBabyBedFreeChannels(database) {
+  let names = [];
+  try {
+    names = platformLookupModel.babyBedFreeChannelRows(database)
+      .map((r) => r.name).filter((name) => !isDirectChannel(name));
+  } catch {
+    names = [];
+  }
+  setBabyBedFreeChannels(names);
+}
+
+/**
  * Channels that relay the guest's e-mail — `isRelayChannel(platform)`.
  *
  * Some platforms hand out a relay address instead of the guest's own: nothing sent there after the
@@ -182,6 +218,7 @@ function refreshGuestContactChannels(database) {
 module.exports = {
   formatPlatformName, isDirectChannel, setDirectChannels, refreshDirectChannels, registerDirectChannelSql,
   isChoreFreeChannel, setChoreFreeChannels, refreshChoreFreeChannels,
+  isBabyBedFreeChannel, setBabyBedFreeChannels, refreshBabyBedFreeChannels,
   isRelayChannel, setRelayChannels, platformReviewWhere, setPlatformReviewWhere, refreshGuestContactChannels,
 };
 

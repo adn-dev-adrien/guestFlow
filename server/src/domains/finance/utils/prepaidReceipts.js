@@ -267,7 +267,7 @@ function undoOnStay({ database, stayId, source, ref }) {
         refusal = { ok: false, status: 409, error: 'Un reste a déjà été encaissé sur ce poste : le défaire d’abord.' };
         return;
       }
-      if (reads.isReconciled(database, stayId, `settlement-${r.settlementId}`)) {
+      if ([`settlement-${r.settlementId}`, `settlement-${r.settlementId}-cheque`].some((key) => reads.isReconciled(database, stayId, key))) {
         refusal = { ok: false, status: 409, error: 'Déjà rapproché avec la banque : défaire le rapprochement d’abord.' };
         return;
       }

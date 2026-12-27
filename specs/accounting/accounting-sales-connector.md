@@ -134,7 +134,7 @@ same cents — with a stable piece reference, the client's auxiliary account and
     outside a stay. A paid link of the Mollie journal takes the key of the receipt it paid (any of the above). It lets
     the tool letter the credits that carry no payment id (platform payouts, transfers, cheques, card terminals).
     `null` for an entry no bank credit carries (refund, compensation, discount, tip, penalty, tax fall, Mollie credit
-    and fees, a note settled at the desk) and for a gift voucher (`/receipts` has no allocation for a voucher).
+    and fees, a note settled at the desk) and for a gift voucher (its credit is explained in `/receipts` through the plugin's sale, receipts rule 29, but no ledger key ties it).
 18b. **`invoice`** — `{ number, hasPdf: false }` when the entry belongs to a document with a live invoice (sales
     outside a stay: bath sessions, gift vouchers, standalone documents — the CSV's `Pièce` for them); `null`
     otherwise. A stay payment with a live stay invoice has one too (`stay-invoices` rule 16, 2026-12-18). `hasPdf` is always `false`: see §3.F.
@@ -303,7 +303,7 @@ Implementation notes (2026-12-15):
 - The key of a stay entry follows the receipt the stay expects, not the entry's kind: the single arrival payment is `group`, a split payment's entries
   `settlement-<id>` (or `-card` when a Mollie split exists for the card tranche: an entry cannot be told card from cheque, the tranche wins), the complement
   is read from the stay's expected receipts (`complement` / `checkoutComplement`) and from the guest-note link that carried it (`basket-<linkId>`).
-- A gift voucher has no credit allocation in `/receipts`: `ledgerKey` `null`, `paymentIds` `[]`; its entries are told apart by the ordinal of rule 22.
+- A gift voucher has no ledger key in this connector (its credit allocation in `/receipts` reads the plugin's sale): `ledgerKey` `null`, `paymentIds` `[]`; its entries are told apart by the ordinal of rule 22.
 - An entry with no customer row (a Mollie credit or its fees) still carries `client`: its `account` is the plan's `buildClientAccount` of the entry's
   last name (`CXXXXX` when unknown) and its `label` the entry's own, so the object is never missing.
 - A sale outside a stay with no invoice reads `VHS<id>` (a session sold on the plugin's own bookings, `VRB<id>`); its avoir `VHS<id>-AV-<YYMMDD>`,

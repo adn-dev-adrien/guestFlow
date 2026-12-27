@@ -4,6 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { seed, book, card, clientOf } = require('./standaloneBookingFixture');
 const { createInvoicing } = require('../invoicing');
+const { todayIso: todayInParis } = require('../../../shared/localDate');
 const { FAR_YEAR: Y } = require('../../../tests/farYearFixture');
 
 function fakeIssuer(over = {}) {
@@ -127,7 +128,7 @@ test('rules 17-19 — a card payment waits for the day\'s batch, then joins it o
 test('rule 17 — a payment without a card line is never joined to a card batch', async () => {
   const { model, resourceId, invoicing, issuer } = setup();
   const id = book(model, resourceId);
-  model.recordPayment(id, { tenders: [{ method: 'cheque', amountCents: 12000 }] });
+  model.recordPayment(id, { tenders: [{ method: 'cheque', amountCents: 12000, plannedBankDate: todayInParis() }] });
   await invoicing.issue(id);
   assert.equal(model.findById(id).invoice.attachment.state, null);
   assert.equal(issuer.calls.some((c) => c[0] === 'find'), false);
@@ -137,7 +138,7 @@ test('A2 (rule 15) — an invoice cancelled by hand in Qonto frees the booking, 
   let status = 'paid';
   const { model, resourceId, invoicing, issuer } = setup({ async invoiceStatus() { return status; } });
   const id = book(model, resourceId);
-  model.recordPayment(id, { tenders: [{ method: 'cheque', amountCents: 12000 }] });
+  model.recordPayment(id, { tenders: [{ method: 'cheque', amountCents: 12000, plannedBankDate: todayInParis() }] });
   await invoicing.issue(id);
   status = 'canceled';
   await invoicing.watch();

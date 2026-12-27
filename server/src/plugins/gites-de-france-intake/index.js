@@ -38,6 +38,7 @@ function register(ctx) {
     { key: 'senderDomains', supportLocked: true, default: '' },
     { key: 'trustedAuthservId', supportLocked: true, default: '' },
     { key: 'lastRunAt', internal: true, default: '' },
+    { key: 'lastOutcome', internal: true, default: '' },
     { key: 'unreadMails', internal: true, default: '0' },
     { key: 'unreadStreak', internal: true, default: '0' },
   ]);

@@ -24,6 +24,12 @@ export const clientsApi = {
     if (phone) params.set('phone', phone);
     return request(`/clients/duplicate?${params.toString()}`);
   },
+  // specs/clients/client-purchases-and-merge.md rules 1-8 — `{ count, totalCents, summaryLabel, incomplete, entries }`, everything the client bought, built by the server.
+  getClientPurchases: (id) => request(`/clients/${id}/purchases`),
+  // Rules 10, 16 — `{ from, moves, fieldsTaken, fieldsDropped, version }`, or a 409 whose message the dialog shows.
+  previewClientMerge: (id, fromId) => request(`/clients/${id}/merge-preview?from=${encodeURIComponent(fromId)}`),
+  // Rules 9-16 — merges `fromId` into the record `id` (the one kept); answers the kept client.
+  mergeClient: (id, { fromId, version }) => request(`/clients/${id}/merge`, { method: 'POST', body: { fromId, version } }),
   getClientDeleteImpact: (id) => request(`/clients/${id}/delete-impact`),
   cleanupOrphanClients: () => request('/clients/cleanup-orphans', { method: 'POST' }),
   getOrphanClientsPreview: () => request('/clients/cleanup-orphans/preview'),

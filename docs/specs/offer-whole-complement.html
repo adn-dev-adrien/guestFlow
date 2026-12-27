@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Offrir le complément</title>
+<meta name="claude:search" content="Rendu interactif pour offrir un complément de séjour, ligne par ligne ou en entier, au récapitulatif du SAS et dans la fiche de réservation. La personne ajoutée offerte est retirée de la réservation avec sa taxe de séjour. Quatre arbitrages à cocher et un résumé à copier.">
+<style>
+  :root { --fir:#2F5D46; --ink:#27251F; --muted:#6E6A5E; --paper:#F8F5EF; --line:#ddd8cc; --err:#A8433A; --err-soft:#F7E8E5; --ok:#2E7D32; --ok-soft:#E7F2E8; --neutral-soft:#EEEBE4; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--paper); color:var(--ink); font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; }
+  main { max-width:1000px; margin:0 auto; padding:24px 16px 64px; }
+  h1 { font:600 26px/1.2 Georgia,serif; margin:0 0 8px; }
+  h2 { font:600 20px/1.3 Georgia,serif; margin:32px 0 8px; }
+  h3 { font-size:16px; margin:0 0 10px; }
+  p, li { max-width:70ch; }
+  button { font:inherit; color:inherit; cursor:pointer; }
+  :focus-visible { outline:2px solid var(--fir); outline-offset:2px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:14px; padding:16px; }
+  .two { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:20px; align-items:start; margin-top:12px; }
+  @media (max-width:760px) { .two { grid-template-columns:minmax(0,1fr); } }
+  .cap { font-size:14px; color:var(--muted); margin:0 0 8px; }
+  .opts { display:flex; flex-wrap:wrap; gap:8px; }
+  .opts label { display:flex; align-items:center; gap:8px; min-height:44px; padding:6px 14px; border:1px solid var(--line); border-radius:10px; cursor:pointer; background:#fff; }
+  .row { display:flex; align-items:center; gap:8px; flex-wrap:wrap; padding:8px 0; border-bottom:1px solid var(--line); }
+  .row .lbl { flex:1; min-width:150px; }
+  .row .lbl small { display:block; color:var(--muted); font-size:13px; }
+  .row .amt { white-space:nowrap; font-variant-numeric:tabular-nums; }
+  .row.off .lbl, .row.off .real { text-decoration:line-through; color:#9a958a; }
+  .zero { color:var(--ok); font-weight:700; }
+  .tg { min-height:44px; min-width:92px; border-radius:8px; border:1px solid var(--ok); background:#fff; color:var(--ok); font-weight:600; padding:0 12px; }
+  .tg.on { background:var(--ok); color:#fff; }
+  .lockinfo { min-height:44px; min-width:92px; border:1px dashed var(--line); border-radius:8px; background:var(--neutral-soft); color:var(--muted); font-size:13px; padding:0 10px; }
+  .total { display:flex; align-items:center; gap:8px; flex-wrap:wrap; padding:12px 0 4px; font-weight:700; }
+  .total .lbl { flex:1; }
+  .note { font-size:14px; padding:8px 10px; border-radius:8px; margin-top:8px; }
+  .note.ok { background:var(--ok-soft); color:#1f5a23; }
+  .note.err { background:var(--err-soft); color:var(--err); }
+  .pay { display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }
+  .pay span { min-height:44px; display:inline-flex; align-items:center; padding:0 14px; border:1px solid var(--line); border-radius:8px; background:#fff; font-size:14px; }
+  .party { display:inline-block; padding:2px 10px; border-radius:99px; background:var(--neutral-soft); font-size:14px; margin-bottom:8px; }
+  .party.chg { background:#FFF3D6; color:#7a5200; }
+  .sas { max-width:420px; }
+  .sas .head { font:600 18px Georgia,serif; margin-bottom:4px; }
+  .paid { font-size:14px; color:var(--muted); padding:6px 0; border-bottom:1px solid var(--line); }
+  .adj { margin-top:10px; font-size:14px; color:var(--muted); }
+  .adj input { min-height:40px; width:140px; padding:6px 8px; border:1px solid var(--line); border-radius:8px; font:inherit; }
+  fieldset { border:0; padding:0; margin:0 0 20px; } legend { font-weight:600; padding:0; margin-bottom:8px; }
+  fieldset label { display:flex; gap:8px; align-items:flex-start; min-height:44px; padding:8px 12px; border:1px solid var(--line); border-radius:10px; background:#fff; margin-bottom:6px; cursor:pointer; }
+  fieldset label small { display:block; color:var(--muted); }
+  textarea { width:100%; min-height:110px; font:inherit; padding:10px; border:1px solid var(--line); border-radius:10px; background:#fff; color:var(--ink); }
+  .copy { min-height:44px; padding:0 18px; border:0; border-radius:10px; background:var(--fir); color:#fff; font-weight:600; margin-top:8px; }
+  ul.tight li { margin-bottom:4px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Offrir le complément, au SAS comme dans la fiche</h1>
+  <p><b>Constat.</b> Quand le complément est fait d'écarts calculés (une personne ajoutée après le solde, des unités d'option en plus, la taxe correspondante, le « Complément d'arrivée »), le SAS et la fiche le montrent sans bouton « Offrir ». Et offrir la personne laisse sa taxe de séjour à déclarer : il faut aujourd'hui la retirer de la résa à la main.</p>
+  <p><b>Ce que je propose.</b></p>
+  <ul class="tight">
+    <li>« Offrir » sur <b>chaque ligne</b> du complément non encaissé, plus <b>« Tout offrir »</b> à côté du total : au SAS d'arrivée, au SAS de départ (complément reporté) et dans la carte du complément de la fiche.</li>
+    <li>Offrir la personne ajoutée la <b>retire de la réservation</b> à l'enregistrement : sa ligne et sa taxe partent ensemble, la déclaration compte les personnes payées.</li>
+    <li>Une taxe qui ne vient pas d'une personne ajoutée (hausse du taux, taxe au pourcentage) reste due : jamais offrable.</li>
+    <li>Les autres écarts offerts baissent le complément sur leur propre poste en compta (hébergement, option), jamais sur la taxe.</li>
+  </ul>
+  <p><b>Ce qu'on ne fait pas.</b> Offrir un complément déjà encaissé (c'est un remboursement) ; offrir la taxe d'une personne qui reste sur la résa.</p>
+  <p><b>Risque.</b> Retirer la personne change aussi ce qui dépend du nombre de voyageurs (lits, petit-déjeuner par personne). Si une option par personne est vendue pour plus de monde, l'enregistrement est refusé avec le message habituel plutôt que corrigé en silence.</p>
+
+  <h2>Essayer</h2>
+  <p class="cap">Séjour de 3 nuits, solde payé pour 2 adultes, un 3<sup>e</sup> adulte ajouté ensuite. Les deux écrans partagent le même brouillon : touche « Offrir » d'un côté, l'autre suit.</p>
+  <div class="opts">
+    <label><input type="checkbox" id="rateTax"> Le taux de taxe a aussi augmenté (taxe non liée à une personne)</label>
+    <label><input type="checkbox" id="collected"> Complément déjà encaissé</label>
+  </div>
+
+  <div class="two">
+    <div class="card sas">
+      <div class="head">SAS · Récapitulatif</div>
+      <div class="paid">Déjà réglé : acompte 180 € · solde 420 €</div>
+      <div id="sasLines"></div>
+      <div class="total"><span class="lbl">Total à encaisser</span><span class="amt" id="sasTotal"></span><span id="sasAll"></span></div>
+      <div id="sasNote"></div>
+      <div id="sasPay"></div>
+    </div>
+    <div class="card">
+      <h3>Fiche · carte « Complément d'arrivée »</h3>
+      <span class="party" id="party"></span>
+      <div id="ficheLines"></div>
+      <div class="total"><span class="lbl">Complément</span><span class="amt" id="ficheTotal"></span><span id="ficheAll"></span></div>
+      <div class="adj">Montant ajusté (€) <input id="typed" inputmode="decimal" placeholder="vide = calcul"> <div id="adjHelp"></div></div>
+      <div id="ficheNote"></div>
+    </div>
+  </div>
+
+  <h2>Arbitrages</h2>
+  <form id="q">
+    <fieldset><legend>1. La ligne plateforme « Voyageurs ajoutés » (Booking…) : offrir la personne la retire aussi ?</legend>
+      <label><input type="radio" name="q1" value="Oui, même règle : la personne est retirée, sa taxe part avec" checked><span>Oui, même règle partout (recommandé)<small>Aujourd'hui elle passe à 0 € mais sa taxe reste à déclarer : le problème que tu décris.</small></span></label>
+      <label><input type="radio" name="q1" value="Non, garder le comportement actuel (0 €, taxe due)"><span>Non, garder l'actuel<small>0 €, la personne reste, sa taxe est due.</small></span></label>
+    </fieldset>
+    <fieldset><legend>2. Où placer « Tout offrir » ?</legend>
+      <label><input type="radio" name="q2" value="À côté du total, au SAS et dans la fiche" checked><span>À côté du total (recommandé)<small>Comme dans la maquette ; le bloc Règlement disparaît à 0 €.</small></span></label>
+      <label><input type="radio" name="q2" value="Comme une réponse du bloc Règlement (« Offert »)"><span>Dans le bloc Règlement<small>Un bouton « Offert » à côté de CB / Chèque / Liquide.</small></span></label>
+    </fieldset>
+    <fieldset><legend>3. Retirer la personne au SAS : demander confirmation ?</legend>
+      <label><input type="radio" name="q3" value="Pas de dialogue : une note sous la ligne dit « 1 adulte sera retiré de la réservation »" checked><span>Note sous la ligne, pas de dialogue (recommandé)<small>Le geste reste annulable jusqu'à la validation du SAS.</small></span></label>
+      <label><input type="radio" name="q3" value="Dialogue de confirmation avant de retirer la personne"><span>Dialogue de confirmation<small>Un clic de plus à chaque fois.</small></span></label>
+    </fieldset>
+    <fieldset><legend>4. Ligne offerte + montant ajusté tapé dans la fiche</legend>
+      <label><input type="radio" name="q4" value="Le dernier geste l'emporte et efface l'autre" checked><span>Le dernier geste l'emporte (recommandé)<small>Taper un montant efface les lignes offertes, et inversement ; l'aide dit lequel s'applique.</small></span></label>
+      <label><input type="radio" name="q4" value="Les deux se cumulent"><span>Les deux se cumulent<small>Plus souple, mais plus difficile à relire en compta.</small></span></label>
+    </fieldset>
+  </form>
+  <p class="cap">Résumé à coller dans la conversation :</p>
+  <textarea id="sum" readonly></textarea>
+  <button class="copy" id="copy" type="button">Copier</button>
+</main>
+<script>
+const fmt = (n) => n.toFixed(2).replace('.', ',').replace(',00', '') + ' €';
+const BASE = [
+  { key: 'guest', label: 'Voyageur supplémentaire', detail: '1 × 25 € × 3 nuits', amount: 75, guest: true },
+  { key: 'opt', label: 'Linge de toilette', detail: '2 × 8 €', amount: 16 },
+  { key: 'tax', label: 'Complément de taxe de séjour', detail: '1,20 € × 1 adulte × 3 nuits', amount: 3.6, guest: true },
+  { key: 'rem', label: "Complément d'arrivée", detail: 'reste non détaillé', amount: 4.4 },
+];
+const RATE = { key: 'rate', label: 'Taxe de séjour (hausse du taux)', detail: '0,10 € × 2 adultes × 3 nuits', amount: 0.6, locked: true };
+const offered = new Set();
+let typed = '';
+let flash = { side: null, text: '' };
+
+function lines() { return document.getElementById('rateTax').checked ? [...BASE, RATE] : BASE; }
+function collected() { return document.getElementById('collected').checked; }
+function isOff(l) { return l.guest ? offered.has('guest') : offered.has(l.key); }
+function offerable(l) { return !l.locked && !collected(); }
+function auto() { return lines().reduce((s, l) => s + (isOff(l) ? 0 : l.amount), 0); }
+function floor() { return lines().filter((l) => l.locked || (l.key === 'tax' && !isOff(l))).reduce((s, l) => s + l.amount, 0); }
+function total() {
+  if (typed !== '' && !Number.isNaN(Number(typed.replace(',', '.')))) return Math.max(floor(), Number(typed.replace(',', '.')));
+  return auto();
+}
+function allOff() { return lines().filter(offerable).every(isOff); }
+
+function toggle(l, side) {
+  if (!offerable(l)) {
+    flash = { side, text: collected() ? 'Complément encaissé : passer par un remboursement.' : 'Taxe de séjour due : non offrable.' };
+    render(); return;
+  }
+  const k = l.guest ? 'guest' : l.key;
+  offered.has(k) ? offered.delete(k) : offered.add(k);
+  typed = ''; flash = { side: null, text: '' };
+  render();
+}
+function toggleAll(side) {
+  if (collected()) { flash = { side, text: 'Complément encaissé : passer par un remboursement.' }; render(); return; }
+  const off = allOff();
+  lines().filter(offerable).forEach((l) => { const k = l.guest ? 'guest' : l.key; off ? offered.delete(k) : offered.add(k); });
+  typed = ''; flash = { side: null, text: '' };
+  render();
+}
+
+function rowsHtml(side) {
+  return lines().map((l, i) => {
+    const off = isOff(l);
+    const btn = offerable(l)
+      ? `<button type="button" class="tg ${off ? 'on' : ''}" data-i="${i}" data-side="${side}" aria-pressed="${off}">${off ? '✓ Offert' : 'Offrir'}</button>`
+      : `<button type="button" class="lockinfo" data-i="${i}" data-side="${side}" title="${collected() ? 'Complément encaissé' : 'Taxe de séjour due : non offrable'}">${collected() ? 'Encaissé' : 'Due'}</button>`;
+    return `<div class="row ${off ? 'off' : ''}"><span class="lbl">${l.label}<small>${l.detail}</small></span>`
+      + `<span class="amt real">${fmt(l.amount)}</span>${off ? '<span class="zero">0 €</span>' : ''}${btn}</div>`;
+  }).join('');
+}
+function allBtn(side) {
+  if (collected()) return '';
+  const on = allOff();
+  return `<button type="button" class="tg ${on ? 'on' : ''}" data-all="${side}" aria-pressed="${on}">${on ? '✓ Tout offert' : 'Tout offrir'}</button>`;
+}
+function notes(side) {
+  let h = '';
+  if (offered.has('guest')) h += `<div class="note ok">1 adulte sera retiré de la réservation ${side === 'sas' ? 'à la validation du SAS' : "à l'enregistrement"} : sa taxe ne sera ni facturée ni déclarée.</div>`;
+  if (flash.side === side && flash.text) h += `<div class="note err">${flash.text}</div>`;
+  return h;
+}
+
+function render() {
+  const t = total();
+  document.getElementById('sasLines').innerHTML = rowsHtml('sas');
+  document.getElementById('ficheLines').innerHTML = rowsHtml('fiche');
+  document.getElementById('sasTotal').textContent = fmt(t);
+  document.getElementById('ficheTotal').textContent = fmt(t);
+  document.getElementById('sasAll').innerHTML = allBtn('sas');
+  document.getElementById('ficheAll').innerHTML = allBtn('fiche');
+  document.getElementById('sasNote').innerHTML = notes('sas');
+  document.getElementById('ficheNote').innerHTML = notes('fiche');
+  document.getElementById('sasPay').innerHTML = t > 0.004 && !collected()
+    ? '<div class="pay"><span>CB / Chèque</span><span>Payé en liquide</span><span>En fin de séjour</span></div>'
+    : (collected() ? '' : '<div class="note ok">Rien à encaisser : pas de bloc Règlement.</div>');
+  const p = document.getElementById('party');
+  p.textContent = offered.has('guest') ? 'Voyageurs : 2 adultes (3 → 2 à l’enregistrement)' : 'Voyageurs : 3 adultes';
+  p.className = 'party' + (offered.has('guest') ? ' chg' : '');
+  const input = document.getElementById('typed');
+  if (document.activeElement !== input) input.value = typed;
+  input.disabled = collected();
+  const anyOff = lines().some(isOff);
+  document.getElementById('adjHelp').textContent = typed !== ''
+    ? (Number(typed.replace(',', '.')) < floor() ? `Minimum ${fmt(floor())} : la taxe de séjour n'est pas ajustable.` : 'Montant tapé : les lignes offertes sont effacées.')
+    : (anyOff ? 'Lignes offertes : taper un montant les efface.' : `Calcul auto (${fmt(auto())})`);
+}
+
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-i]');
+  if (b) toggle(lines()[Number(b.dataset.i)], b.dataset.side);
+  const a = e.target.closest('[data-all]');
+  if (a) toggleAll(a.dataset.all);
+});
+document.getElementById('typed').addEventListener('change', (e) => {
+  typed = e.target.value.trim();
+  if (typed !== '') offered.clear();
+  render();
+});
+['rateTax', 'collected'].forEach((id) => document.getElementById(id).addEventListener('change', () => { flash = { side: null, text: '' }; render(); }));
+
+function summary() {
+  const f = new FormData(document.getElementById('q'));
+  document.getElementById('sum').value = 'Spec « Offrir le complément » — mes choix :\n'
+    + `1. Voyageurs ajoutés plateforme : ${f.get('q1')}\n`
+    + `2. Tout offrir : ${f.get('q2')}\n`
+    + `3. Retrait de la personne au SAS : ${f.get('q3')}\n`
+    + `4. Ligne offerte + montant tapé : ${f.get('q4')}`;
+}
+document.getElementById('q').addEventListener('change', summary);
+document.getElementById('copy').addEventListener('click', async () => {
+  const s = document.getElementById('sum');
+  try { await navigator.clipboard.writeText(s.value); } catch { s.select(); document.execCommand('copy'); }
+  document.getElementById('copy').textContent = 'Copié ✓';
+  setTimeout(() => { document.getElementById('copy').textContent = 'Copier'; }, 1500);
+});
+render(); summary();
+</script>
+</body>
+</html>

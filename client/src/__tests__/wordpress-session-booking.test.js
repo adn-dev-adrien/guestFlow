@@ -99,14 +99,14 @@ test('rules 9, 11 — the recap names each part with its band, every amount is t
   const summary = flat(document.querySelector('.gf-summary').textContent);
   expect(summary).toContain('19:00 – 20:00 · journée');
   expect(summary).toContain('20:00 – 21:00 · soirée');
-  expect(summary).toContain('113,00 €');
+  expect(summary).toContain('113 €');
   expect(summary).toContain('2 pers.');
   expect(summary).not.toContain('Le créneau vous est réservé');
-  expect(flat(bar().textContent)).toContain('113,00 €');
-  expect(flat(barButton().textContent)).toBe('Payer 113,00 €');
+  expect(flat(bar().textContent)).toContain('113 €');
+  expect(flat(barButton().textContent)).toBe('Payer 113 €');
   fireEvent.click(screen.getByLabelText('Ajouter : Planche apéro'));
   await waitFor(() => expect(callsTo(calls, '/sessions/quote').at(-1).body.addOns).toEqual([{ articleRef: 'option:7', qty: 1 }]));
-  await waitFor(() => expect(flat(document.querySelector('.gf-summary').textContent)).toContain('127,00 €'));
+  await waitFor(() => expect(flat(document.querySelector('.gf-summary').textContent)).toContain('127 €'));
   expect(callsTo(calls, '/sessions/quote').at(-1).body).toMatchObject({ resourceId: 3, minutes: 60 });
 });
 

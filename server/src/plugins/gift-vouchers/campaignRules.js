@@ -188,7 +188,7 @@ function validateExtraTime(extra, composition, { catalogue, periods = ['week'] }
 
 function slugProblem(slug, { campaigns, existing }) {
   if (slug === undefined || slug === null || slug === '') return null;
-  if (typeof slug !== 'string' || slug.length > MAX_SLUG || !SLUG.test(slug)) return `Lien permanent : minuscules, chiffres et tirets (${MAX_SLUG} caractères au plus), par exemple « bain-nordique ».`;
+  if (typeof slug !== 'string' || slug.length > MAX_SLUG || !SLUG.test(slug)) return `Lien permanent : minuscules, chiffres et tirets (${MAX_SLUG} caractères au plus), par exemple « ma-campagne ».`;
   if (existing && existing.slugLockedAt && existing.slug !== slug) return 'Lien permanent : verrouillé, une carte du commerçant a été imprimée avec ce lien.';
   const taken = campaigns.findBySlug(slug);
   if (taken && (!existing || taken.id !== existing.id)) return `Lien permanent : « ${slug} » est déjà pris par la campagne « ${taken.name} ».`;

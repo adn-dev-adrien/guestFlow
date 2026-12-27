@@ -48,7 +48,7 @@ export default function EmailLogViewDialog({ open, row, onClose }) {
   const status = statusLabel(row.status);
   return (
     <Dialog open={open} onClose={onClose} maxWidth="md" fullWidth fullScreen={fullScreen}>
-      <DialogTitle>Aperçu de l'email</DialogTitle>
+      <DialogTitle>Aperçu de l'e-mail</DialogTitle>
       <DialogContent dividers>
         <Stack spacing={2}>
           <Stack direction="row" spacing={2} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>

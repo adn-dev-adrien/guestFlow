@@ -74,6 +74,9 @@ function coreReadings(db) {
       if (!installments) installments = sdk.coreModule('installmentsModel').buildModel(db);
       return installments.listFor(id);
     },
+    ledgerInvoiceNumbers: (id) => sdk.core.payments.ledgerInvoiceNumbers(id),
+    ledgerInvoiceDays: (id) => sdk.core.payments.ledgerInvoiceDays(id),
+    listStandaloneSales: (range) => sdk.coreModule('standaloneSales').list(range),
     todayIso: () => sdk.coreModule('reservationHelpers').getTodayIsoDate(),
   };
 }

@@ -70,7 +70,7 @@ export default function AppShell({ children, layout, appName }) {
   )));
   const farewell = pathname === '/' && hasEnded(me);
   const showCartBar = !layout.wide && has('shop') && cart && cart.count > 0 && (pathname === '/' || pathname === '/boutique');
-  const mono = ((appName || 'S').trim().split(/\s+/).pop() || 'S')[0];
+  const mono = ((appName || '').trim().split(/\s+/).pop() || '•')[0];
   return (
     <>
       {me && me.demo ? <DemoBar demo={me.demo} lodging={me.lodging} /> : null}

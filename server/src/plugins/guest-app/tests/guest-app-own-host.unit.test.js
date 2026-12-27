@@ -10,7 +10,7 @@ const { freshDb, startApi } = require('./guestAppFixtures');
 const { memorySettings } = require('..');
 const settings = require('../settings');
 
-const OWN = 'C’est l’adresse de GuestFlow : en choisir une autre, par exemple sejour.domainesolio.com.';
+const OWN = 'C’est l’adresse de GuestFlow : en choisir une autre, par exemple sejour.exemple.fr.';
 
 async function withStudio(fn) {
   const store = memorySettings();

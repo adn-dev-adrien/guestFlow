@@ -164,7 +164,7 @@ test('rule 24 — a platform row replaces the solde: « Versement <plateforme> �
   assert.equal(payout.label, 'Versement Booking');
   assert.equal(payout.stateLabel, 'Attendu le 22/10');
   assert.equal(payout.detail.commission, `Commission ${eur(157.97)} · net ${eur(829.42)}`);
-  assert.equal(payout.action.label, 'Marquer reçu');
+  assert.equal(payout.action.label, 'Encaisser');
   assert.equal(payout.amountEdit.mode, 'statement', 'rule 25 — « Modifier » opens the statement fields');
 
   const late = buildLedger({ row, quote, live: { platform: 'Booking' }, today: '2026-10-25' });

@@ -24,11 +24,11 @@ const PLUGINS = [
   },
   {
     id: 'guest-app', migrations: () => require('../plugins/guest-app/migrations').MIGRATIONS,
-    kept: ['guest_app_tables_v1', 'guest_orders_counter_floor_v5'], since: ['guest_orders_preorder_checked_v1', 'guest_bed_assignments_v1', 'guest_overflow_links_v1', 'guest_arrival_times_departure_v1'], newest: { table: 'guest_arrival_signals' },
+    kept: ['guest_app_tables_v1', 'guest_orders_counter_floor_v5'], since: ['guest_orders_preorder_checked_v1', 'guest_bed_assignments_v1', 'guest_overflow_links_v1', 'guest_arrival_times_departure_v1', 'guest_ev_charging_v1'], newest: { table: 'guest_arrival_signals' },
   },
   {
     id: 'gift-vouchers', migrations: () => require('../plugins/gift-vouchers/migrations').MIGRATIONS,
-    kept: ['gift_vouchers_tables_v1'], since: ['gift_voucher_orders_payment_request_v1'], newest: { table: 'gift_voucher_uses', column: 'billing' },
+    kept: ['gift_vouchers_tables_v1'], since: ['gift_voucher_orders_payment_request_v1', 'gift_voucher_back_closing_line_v1'], newest: { table: 'gift_voucher_uses', column: 'billing' },
   },
   {
     id: 'domain-privatization', migrations: () => require('../plugins/domain-privatization/migrations').MIGRATIONS,

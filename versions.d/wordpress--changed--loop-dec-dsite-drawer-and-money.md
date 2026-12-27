@@ -1,0 +1,3 @@
+- Le tiroir de réservation replie les voyageurs sur une ligne (« 2 adultes · 0 enfant ») au-dessus du calendrier et affiche la phrase « Vous économisez … » du récapitulatif.
+- La page bain dit le nombre de personnes comprises et le prix par personne en plus.
+- Le bon cadeau libre annonce le vrai minimum accepté, les montants ronds s’écrivent sans décimales et le bouton « Payer » reprend celui du tiroir.

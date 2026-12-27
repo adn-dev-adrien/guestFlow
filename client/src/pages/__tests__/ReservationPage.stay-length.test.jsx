@@ -54,6 +54,7 @@ vi.mock('../../hooks/usePlugins', () => ({ usePlugin: () => false, usePlugins: (
 
 import { settingsApi as api } from '../../services/settingsApi';
 import ReservationPage from '../ReservationPage';
+import { findFolded } from './ficheFolds';
 
 const TOO_LONG = 'Séjour trop long.';
 // Inside the date horizon (rule 13): the arrival a month ahead, 366 nights then 367.
@@ -95,7 +96,7 @@ function openAt(entry, path) {
 }
 
 async function typeDeparture(value) {
-  const departure = await screen.findByLabelText('Date de départ');
+  const departure = await findFolded('Date de départ');
   await waitFor(() => expect(departure).toHaveValue(STORED_DEPARTURE));
   await waitFor(() => expect(api.calculatePrice).toHaveBeenCalled());
   fireEvent.change(departure, { target: { value } });

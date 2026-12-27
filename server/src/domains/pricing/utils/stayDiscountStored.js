@@ -61,6 +61,21 @@ function netStayDiscountLines(lines, shareCents) {
   return out;
 }
 
+/**
+ * `netCentsOfShare(lines, shareCents)` — the cents each line `{ totalCents, outside }` bills once the options' share of the stay discount is off: spread, in proportion and to the cent,
+ * over the lines it was granted on (`outside` — a processor-priced insurance line, cancellation-insurance rule 36 — takes none). The ONE weighing the journal's receipt cut and the
+ * invoices' insurance share both read, so they agree to the cent. A share nothing can carry leaves the lines as they are.
+ */
+function netCentsOfShare(lines, shareCents) {
+  const totals = lines.map((line) => Math.max(0, Math.round(Number(line.totalCents) || 0)));
+  const eligible = totals.map((cents, index) => (!lines[index].outside && cents > 0 ? index : -1)).filter((index) => index >= 0);
+  const pool = eligible.reduce((sum, index) => sum + totals[index], 0);
+  if (!(shareCents > 0) || !pool) return totals;
+  const taken = allocateCents(Math.min(shareCents, pool), eligible.map((index) => totals[index]));
+  eligible.forEach((index, position) => { totals[index] -= taken[position]; });
+  return totals;
+}
+
 // The quote with its option and resource lines net of the stay discount's shares (and their totals): the figures the contribs capture splits a payment over.
 function netOfStayDiscount(quote) {
   const discount = quote && quote.stayDiscount;
@@ -81,4 +96,4 @@ function netOfStayDiscount(quote) {
   };
 }
 
-module.exports = { stayDiscountColumnsOf, extrasShareCentsOf, storedStayDiscount, netStayDiscountLines, netOfStayDiscount };
+module.exports = { stayDiscountColumnsOf, extrasShareCentsOf, storedStayDiscount, netStayDiscountLines, netCentsOfShare, netOfStayDiscount };

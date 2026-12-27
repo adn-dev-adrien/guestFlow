@@ -61,12 +61,12 @@ test('les prestations à percevoir sont listées et cochables ; le total est cel
   }, expect.anything());
 });
 
-test('« CB / Chèque » envoie les clés cochées et le reste à l\'ouverture, aucun montant', async () => {
+test('« CB » envoie les clés cochées et le reste à l\'ouverture, aucun montant', async () => {
   const user = userEvent.setup();
   const { onSettle } = renderDialog();
   await user.click(screen.getAllByRole('checkbox')[1]); // Location vélo
-  await waitFor(() => expect(screen.getByRole('button', { name: 'CB / Chèque' })).toBeEnabled());
-  await user.click(screen.getByRole('button', { name: 'CB / Chèque' }));
+  await waitFor(() => expect(screen.getByRole('button', { name: 'CB' })).toBeEnabled());
+  await user.click(screen.getByRole('button', { name: 'CB' }));
 
   await waitFor(() => expect(onSettle).toHaveBeenCalled());
   const [instruction, cash] = onSettle.mock.calls[0];
@@ -96,7 +96,7 @@ test('une prestation ajoutée au catalogue : le reste vivant part au serveur, qu
 test('les boutons de règlement sont inertes tant que la note est vide', async () => {
   renderDialog();
   await waitFor(() => expect(reservationsApi.previewMidStayNote).toHaveBeenCalled());
-  expect(screen.getByRole('button', { name: 'CB / Chèque' })).toBeDisabled();
+  expect(screen.getByRole('button', { name: 'CB' })).toBeDisabled();
   expect(screen.getByRole('button', { name: 'Caisse interne' })).toBeDisabled();
 });
 

@@ -31,7 +31,8 @@ function listReservationResourcesByReservationId(db, id) {
 function listOptionLineMoneyByStay(db, id) {
   return db.prepare(`
     SELECT lineId, optionId, quantity, unitPrice, billedUnits, priceType, totalPrice, offered,
-      COALESCE(inComplement, 0) as inComplement, acompteContribTtc, soldeContribTtc, allowanceUsed
+      COALESCE(inComplement, 0) as inComplement, acompteContribTtc, soldeContribTtc, allowanceUsed,
+      insurancePremiumCents, insuranceMarginVatRate
     FROM reservation_options WHERE reservationId = ?
   `).all(id);
 }

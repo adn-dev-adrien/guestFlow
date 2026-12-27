@@ -43,6 +43,7 @@ vi.mock('../../hooks/usePlugins', () => ({ usePlugin: () => false, usePlugins: (
 
 import { settingsApi as api } from '../../services/settingsApi';
 import { FICHE, QUOTE, mockFiche, openFiche } from './refundedLineFixtures';
+import { openFolds } from './ficheFolds';
 
 const PLUGIN = 'domain-privatization';
 const FICHE_COMPOSED = {
@@ -72,6 +73,7 @@ test('rule 12 — a date change on a composed fiche writes the stay\'s default t
   api.calculatePrice.mockResolvedValue(composedQuote);
   api.updateReservation.mockResolvedValue({});
   openFiche();
+  await openFolds();
   expect(await screen.findByLabelText('Heure d\'arrivée (défaut 16:00)')).toBeInTheDocument();
   const arrival = await screen.findByLabelText('Date d\'arrivée');
   await waitFor(() => expect(arrival).toHaveValue(FICHE.startDate));
@@ -87,5 +89,6 @@ test('rule 12 — a one-property fiche still takes its own property\'s defaults'
   api.getReservation.mockResolvedValue({ ...FICHE, checkInTime: '14:00', checkOutTime: '12:00' });
   api.calculatePrice.mockResolvedValue({ ...QUOTE, optionLines: [], defaultCheckIn: '16:00', defaultCheckOut: '10:00' });
   openFiche();
+  await openFolds();
   expect(await screen.findByLabelText('Heure d\'arrivée (défaut 15:00)')).toBeInTheDocument();
 });

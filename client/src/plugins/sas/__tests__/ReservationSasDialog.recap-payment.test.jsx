@@ -46,9 +46,9 @@ async function openArrivalRecapWithComplement() {
   await screen.findByText('Récapitulatif — complément à percevoir');
 }
 
-test('arrival recap: « CB / Chèque » settles the complement, not caisse interne', async () => {
+test('arrival recap: « CB » settles the complement, not caisse interne', async () => {
   await openArrivalRecapWithComplement();
-  clickBtn('CB / Chèque');
+  clickBtn('CB');
   clickBtn('Valider et terminer');
   await waitFor(() => expect(api.commitArrivalSas).toHaveBeenCalledTimes(1));
   const arg = api.commitArrivalSas.mock.calls[0][1];
@@ -90,9 +90,9 @@ test('arrival recap: « En fin de séjour » is pre-selected — validating with
 
 test('arrival recap: unselecting a settled mode falls back to « En fin de séjour »', async () => {
   await openArrivalRecapWithComplement();
-  clickBtn('CB / Chèque');
+  clickBtn('CB');
   expect(screen.queryByText(/Reporté au check-out/)).toBeNull();
-  clickBtn('CB / Chèque'); // click the active mode again → back to the default
+  clickBtn('CB'); // click the active mode again → back to the default
   expect(screen.getByRole('button', { name: 'En fin de séjour' })).toHaveClass('MuiButton-contained');
   clickBtn('Valider et terminer');
   await waitFor(() => expect(api.commitArrivalSas).toHaveBeenCalledTimes(1));
@@ -161,9 +161,9 @@ test('arrival recap: both sides collectible → ONE settlement, not two', async 
 });
 
 // specs/payments/single-payment-at-check-in.md rule 2
-test('arrival recap: « CB / Chèque » once settles both sides in a single payment', async () => {
+test('arrival recap: « CB » once settles both sides in a single payment', async () => {
   await openUnifiedRecap();
-  clickBtn('CB / Chèque');
+  clickBtn('CB');
   clickBtn('Valider et terminer');
 
   await waitFor(() => expect(api.commitArrivalSas).toHaveBeenCalledTimes(1));

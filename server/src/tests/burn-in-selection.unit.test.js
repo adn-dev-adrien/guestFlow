@@ -77,6 +77,6 @@ test('rule 18: client, guest and studio replays are shuffled with the pass seed 
   assert.equal(guest.cwd, GUEST);
   assert.match(guest.cmd, /--sequence\.seed=43 "src\/__tests__\/H\.test\.jsx"$/);
   const e2e = passCommand('e2e', ['e2e/specs/a/b.spec.js'], { seed: 1 });
-  assert.equal(e2e.cmd, 'node e2e/wipe-db.js && npx playwright test "e2e/specs/a/b.spec.js" --repeat-each=2');
+  assert.equal(e2e.cmd, 'node e2e/wipe-db.js && npx playwright test --no-deps "e2e/specs/a/b.spec.js" --repeat-each=2');
   assert.equal(e2e.single, true);
 });

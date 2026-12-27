@@ -47,6 +47,7 @@ vi.mock('../../hooks/usePlugins', () => ({ usePlugin: () => false, usePlugins: (
 
 import { settingsApi as api } from '../../services/settingsApi';
 import ReservationPage from '../ReservationPage';
+import { findFolded } from './ficheFolds';
 
 const ARRIVAL = addIsoDays(localIsoToday(), 30);
 const STORED_DEPARTURE = addIsoDays(ARRIVAL, 3);
@@ -98,7 +99,7 @@ async function openAndMove() {
       </ThemeProvider>
     </MemoryRouter>,
   );
-  const departure = await screen.findByLabelText('Date de départ');
+  const departure = await findFolded('Date de départ');
   await waitFor(() => expect(departure).toHaveValue(STORED_DEPARTURE));
   await waitFor(() => expect(api.calculatePrice).toHaveBeenCalled());
   fireEvent.change(departure, { target: { value: MOVED_DEPARTURE } });

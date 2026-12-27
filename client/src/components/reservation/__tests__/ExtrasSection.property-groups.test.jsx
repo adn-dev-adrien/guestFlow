@@ -2,7 +2,7 @@
 // catalogue, its own defaults, the people placed there), every toggle naming its property, a last « Options du séjour » card (composed-stay-shared-options rule 9) with the locked « Obligatoire »
 // forfait, and none of the linen card's single/double bed inputs. A group's defaults are applied once, when the group appears.
 import React from 'react';
-import { render, screen, within, renderHook, act } from '@testing-library/react';
+import { render, fireEvent, screen, within, renderHook, act } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { vi } from 'vitest';
 import { ReservationFormProvider } from '../ReservationFormContext';
@@ -38,6 +38,8 @@ function renderExtras(overrides) {
     ...overrides,
   });
   render(<ReservationFormProvider value={ctx}><ExtrasSection /></ReservationFormProvider>);
+  // hourly-gift-9 — a card being created is one line, except the lead's: these tests read the rows, so they open the others.
+  screen.queryAllByRole('button', { name: 'Modifier' }).forEach((button) => fireEvent.click(button));
   return ctx;
 }
 const groupOf = (name) => screen.getAllByTestId('option-property-card').find((g) => within(g).queryByRole('heading', { name }));

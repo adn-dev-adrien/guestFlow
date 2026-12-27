@@ -1,0 +1,1 @@
+- Les titres de la page Linge suivent les autres écrans ; la corbeille du voyage exceptionnel passe en rouge.

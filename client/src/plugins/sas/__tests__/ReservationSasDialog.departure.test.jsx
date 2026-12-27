@@ -125,8 +125,8 @@ test('departure SAS: an UNSETTLED arrival complement is recalled — detail + co
   // Combined total = 80 (ménage) + 12,50 (recalled arrival) — still includes the arrival amount.
   expect(await screen.findByText(/Total à percevoir : 92,50 €/)).toBeInTheDocument();
 
-  // Settle « CB / Chèque » (specs/sas/sas-recap-payment-buttons.md) then validate.
-  clickBtn('CB / Chèque');
+  // Settle « CB » (specs/sas/sas-recap-payment-buttons.md) then validate.
+  clickBtn('CB');
   clickBtn('Valider et terminer');
 
   await waitFor(() => expect(api.commitDepartureSas).toHaveBeenCalledTimes(1));

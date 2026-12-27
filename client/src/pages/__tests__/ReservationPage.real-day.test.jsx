@@ -50,6 +50,7 @@ vi.mock('../../hooks/usePlugins', () => ({ usePlugin: () => false, usePlugins: (
 
 import { settingsApi as api } from '../../services/settingsApi';
 import ReservationPage from '../ReservationPage';
+import { findFolded } from './ficheFolds';
 
 const INVALID = 'Date de séjour invalide.';
 const T = localIsoToday();
@@ -82,7 +83,7 @@ test.each([
       </ThemeProvider>
     </MemoryRouter>,
   );
-  const departure = await screen.findByLabelText('Date de départ');
+  const departure = await findFolded('Date de départ');
   await waitFor(() => expect(departure).toHaveValue(DEPARTURE));
   await waitFor(() => expect(api.calculatePrice).toHaveBeenCalled());
   fireEvent.change(departure, { target: { value: typed } });

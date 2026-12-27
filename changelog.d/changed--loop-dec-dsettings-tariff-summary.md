@@ -1,0 +1,4 @@
+- Lodging › Tarifs shows one summary line per season (price, minimum nights, next range) instead of the full table of ranges.
+- The pricing calendar opens on the 12 coming months instead of the current calendar year.
+- Logements cards no longer carry « Supprimer »: deleting a lodging stays in its sheet.
+- A plugin in « Erreur » shows the reason the plugin gave, under « Échec du démarrage. ».

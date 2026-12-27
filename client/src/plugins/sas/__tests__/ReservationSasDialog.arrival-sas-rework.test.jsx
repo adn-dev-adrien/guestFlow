@@ -35,9 +35,9 @@ async function openRecap(reservation = {}, extra = {}) {
   await screen.findByText('Récapitulatif — complément à percevoir');
 }
 
-test('rule 6 — the complement offers « CB / Chèque », « Payé en liquide », « En attente », « En fin de séjour »', async () => {
+test('rule 6 — the complement offers « CB », « Payé en liquide », « En attente », « En fin de séjour »', async () => {
   await openRecap();
-  ['CB / Chèque', 'Payé en liquide', 'En attente', 'En fin de séjour'].forEach((name) => expect(screen.getByRole('button', { name })).toBeInTheDocument());
+  ['CB', 'Chèque', 'Payé en liquide', 'En attente', 'En fin de séjour'].forEach((name) => expect(screen.getByRole('button', { name })).toBeInTheDocument());
 });
 
 test('rule 6 — « En attente » sends the complement unsettled and pending, « En fin de séjour » sends it unsettled and not pending', async () => {

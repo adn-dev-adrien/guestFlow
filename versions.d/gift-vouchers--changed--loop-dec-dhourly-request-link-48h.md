@@ -1,0 +1,1 @@
+- Le lien de paiement envoyé en réponse à une demande de règlement reste valable 48 heures (une heure pour un lien envoyé depuis « Nouveau bon ») ; le mail l’annonce, et « Écarter » attend autant.

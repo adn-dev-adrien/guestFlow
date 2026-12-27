@@ -76,6 +76,18 @@ function build({ properties, render, link, copies }) {
 }
 
 /**
+ * The messages whose text changed since the operator copied it (state `stale`), per property — what the home's « À traiter » counts
+ * (specs/platforms/airbnb-scheduled-messages.md rule 13). A message never copied is not counted: it asks nothing until the operator starts.
+ * → `{ count, properties: [{ propertyId, name, titles }] }`.
+ */
+function staleMessages(deps) {
+  const properties = build(deps).properties
+    .map((p) => ({ propertyId: p.propertyId, name: p.name, titles: p.messages.filter((m) => m.state === 'stale').map((m) => m.title) }))
+    .filter((p) => p.titles.length);
+  return { count: properties.reduce((sum, p) => sum + p.titles.length, 0), properties };
+}
+
+/**
  * « Copier » — `textHash` is the hash of the text the operator copied; it is stored only when it is still the text as it is now, so a
  * template changed after the page loaded never reads « Copié ». → `{ ok: true, copiedAt }` | `{ ok: false, status, reason? }`.
  */
@@ -106,5 +118,5 @@ const copyMigrations = [{
 }];
 
 module.exports = {
-  build, markCopied, copiesTable, copyMigrations, MESSAGES, MARKERS,
+  build, staleMessages, markCopied, copiesTable, copyMigrations, MESSAGES, MARKERS,
 };

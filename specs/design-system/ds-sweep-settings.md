@@ -28,7 +28,7 @@ Block audit (2026-07-15, file:line evidence) — the gaps this sweep closes:
   bottom « Enregistrer » rows inside the content (`SettingsBillableAmountsSection.js:116,:138`).
   `EmailTemplatesPage` has a **hand-rolled h4 header** (`:317-328`) with page actions in it + a
   card-corner « Nouveau modèle » (`:352`). `UserManagementPage` has a card-corner « Ajouter un
-  compte » (`:332`). `PlatformAccountsPage` has « Rafraîchir la liste » in a card header (`:251`).
+  compte » (`:332`). `PlatformAccountsPage` has « Actualiser » in a card header (`:251`).
 - **Double header on the tab wrappers:** both wrappers render only `<Tabs>`, and each child page
   renders its own sticky `PageActionBar` below → two stacked headers.
 - **States:** `EmailTemplatesPage.reload()` has **no catch** (silent load failure) and uses
@@ -74,8 +74,8 @@ flows — and the `/settings` console error and double-header tab pages are gone
    tooltip), « Nouveau modèle » moves from the card corner into the bar as a second labeled node
    CTA. Title switches to the bar's `pageTitle`.
 3. **UserManagementPage** — « Ajouter un compte » moves into the bar (labeled node CTA).
-4. **PlatformAccountsPage** — « Rafraîchir la liste » becomes a bar `actionsBefore` icon action
-   (`SyncIcon`, tooltip « Rafraîchir la liste », color info — canonical Sync role).
+4. **PlatformAccountsPage** — « Actualiser » becomes a bar `actionsBefore` icon action
+   (`SyncIcon`, tooltip « Actualiser », color info — canonical Sync role).
 5. **PaymentsSettingsPage** — documented §3.4 exemption: « Connecter Qonto » / « Enregistrer le
    webhook » / « Connecter le provider » are OAuth/flow buttons INSIDE their status cards
    (form-local steps, not page-level actions) — they stay in place.

@@ -66,7 +66,7 @@ test('the address field is typed as a URL: no capitals, no correction, no spell 
 });
 
 test('rule 58: GuestFlow’s own address, refused by the server, is said on the field', async () => {
-  const own = 'C’est l’adresse de GuestFlow : en choisir une autre, par exemple sejour.domainesolio.com.';
+  const own = 'C’est l’adresse de GuestFlow : en choisir une autre, par exemple sejour.exemple.fr.';
   api.saveSettings.mockRejectedValue(Object.assign(new Error(own), { error: own, field: 'guestHost' }));
   const ref = createRef();
   render(<SettingsGuestAppSection ref={ref} />);

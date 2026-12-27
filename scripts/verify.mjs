@@ -12,7 +12,7 @@
  *
  * In order, fast first; every step runs even after a red one so the summary is complete:
  *   1. everything `npm run prepush` runs (gates, lockfile, meta tests, burn-in), minus its touched-E2E step
- *   2. the full server (one run, 8 files at a time), then the isolated pass of the touched server tests (another day's zone), then client (3 shards + bundle budget), guest app, studio and control-plane suites
+ *   2. the full server (one run, 8 files at a time) with, beside it, a second lane (one step at a time, at most 4 test workers) of the small suites and builds: guest app, studio, control-plane suites and the four builds; then the isolated pass of the touched server tests (another day's zone), then the client suite (3 shards)
  *   3. E2E the branch touches (rule 2: whole only with --full-e2e, at the release); the burn-in of the E2E specs the branch adds
  * Then, green and HEAD different from the remote branch → push; the proof is published on the tested SHA, and a red
  * `ci lite` run is re-run once the proof is green (rule 6).
@@ -33,6 +33,10 @@ export const CONTEXT = 'local/verify';
 export const DESCRIPTION_MAX = 140;
 /** Rule 1.2: test files the server suite runs at a time (server-test-isolation rule 24); `npm test` itself stays at 4. */
 export const SERVER_CONCURRENCY = '8';
+/** Rule 24 (amended 2026-12-26, tests-ci-5): the small suites and the builds run in a second lane beside the server suite, one step at a time, at most this many test workers. */
+export const LANE_PROCESSES = 4;
+const SMALL = { lane: 'small' };
+const cappedVitest = `npm test -- --maxWorkers=${LANE_PROCESSES}`;
 
 /** Rule 1.2: the full suites, as the `unit-tests.yml` jobs ran them. */
 export function fullSuiteSteps() {
@@ -41,15 +45,25 @@ export function fullSuiteSteps() {
     // One run, not two shards (the shards are for GitHub's 15-minute cap, rule 19), at 8 files at a time (rule 24): never more than 8 cores at once.
     { name: 'server suite', cmd: 'node ../scripts/test-runner/run-test-shard.mjs 1/1', cwd: 'server', counts: true, env: { GUESTFLOW_TEST_CONCURRENCY: SERVER_CONCURRENCY } },
     ...shards(3, (n) => ({ name: `client suite, shard ${n}/3`, cmd: `npm test -- --shard=${n}/3`, cwd: 'client', counts: true })),
-    { name: 'client build + initial JavaScript budget', cmd: 'npm run build && cd .. && node scripts/check-bundle-budget.mjs', cwd: 'client' },
-    { name: 'guest app suite', cmd: 'npm test', cwd: GUEST, counts: true },
-    { name: 'guest app build + 200 kB first-load budget', cmd: `npm run build && cd ${path.posix.relative(GUEST, '.')} && node scripts/check-bundle-budget.mjs --dist ${GUEST}/dist --budget 200000`, cwd: GUEST },
-    { name: 'studio app suite', cmd: 'npm test', cwd: STUDIO, counts: true },
-    { name: 'studio app build', cmd: 'npm run build', cwd: STUDIO },
-    { name: 'control-plane server suite', cmd: 'npm test', cwd: 'control-plane/server', counts: true },
-    { name: 'control-plane client suite', cmd: 'npm test', cwd: 'control-plane/client', counts: true },
-    { name: 'control-plane client build', cmd: 'npm run build', cwd: 'control-plane/client' },
+    { name: 'client build + initial JavaScript budget', cmd: 'npm run build && cd .. && node scripts/check-bundle-budget.mjs', cwd: 'client', ...SMALL },
+    { name: 'guest app suite', cmd: cappedVitest, cwd: GUEST, counts: true, ...SMALL },
+    { name: 'guest app build + 200 kB first-load budget', cmd: `npm run build && cd ${path.posix.relative(GUEST, '.')} && node scripts/check-bundle-budget.mjs --dist ${GUEST}/dist --budget 200000`, cwd: GUEST, ...SMALL },
+    { name: 'studio app suite', cmd: cappedVitest, cwd: STUDIO, counts: true, ...SMALL },
+    { name: 'studio app build', cmd: 'npm run build', cwd: STUDIO, ...SMALL },
+    { name: 'control-plane server suite', cmd: 'npm test', cwd: 'control-plane/server', counts: true, ...SMALL },
+    { name: 'control-plane client suite', cmd: cappedVitest, cwd: 'control-plane/client', counts: true, ...SMALL },
+    { name: 'control-plane client build', cmd: 'npm run build', cwd: 'control-plane/client', ...SMALL },
   ];
+}
+
+/**
+ * Rule 24 (amended 2026-12-26): the plan cut in two lanes. `main` is every step that is not `lane: 'small'`, in order; `lane` the small
+ * suites and builds, run one at a time (their test workers capped at LANE_PROCESSES) from the moment `main[anchor]` — the server suite — starts,
+ * and joined before the step after it.
+ */
+export function splitLanes(plan) {
+  const main = plan.filter((s) => s.lane !== 'small');
+  return { main, lane: plan.filter((s) => s.lane === 'small'), anchor: main.findIndex((s) => s.name === 'server suite') };
 }
 
 const E2E_ENV = { CI: 'true' };
@@ -72,7 +86,7 @@ export function e2eSteps({ fullE2e, changed, added = [] }) {
   let smoke;
   if (full) smoke = { name: 'E2E smoke, the whole suite', cmd: 'npm run test:e2e', e2e: true, scope: 'full', env: E2E_ENV };
   else if (!specs.length) smoke = { name: 'E2E smoke, no spec touched by the branch (an added spec runs in its burn-in)', noop: true, e2e: true, scope: 'touched' };
-  else smoke = { name: `E2E smoke, specs the branch touches (${specs.length})`, cmd: `node e2e/wipe-db.js && npx playwright test ${specs.join(' ')}`, e2e: true, scope: 'touched', env: E2E_ENV };
+  else smoke = { name: `E2E smoke, specs the branch touches (${specs.length})`, cmd: `node e2e/wipe-db.js && npx playwright test --no-deps ${specs.join(' ')}`, e2e: true, scope: 'touched', env: E2E_ENV };
   const scope = full ? 'full' : 'touched';
   const bare = { name: 'E2E bare install (no plugin)', cmd: 'npm run test:e2e:bare', e2e: true, scope, env: E2E_ENV };
   const prod = { name: 'E2E production build (plugin packages)', cmd: '(cd client && npm run build) && node scripts/build-plugin-packages.mjs && npm run test:e2e:prod', e2e: true, scope, env: E2E_ENV };
@@ -217,15 +231,18 @@ export const formatDuration = (ms = 0) => (ms < 60000 ? `${Math.round(ms / 1000)
 const run = (cmd, args, opts = {}) => spawnSync(cmd, args, { cwd: ROOT, encoding: 'utf8', ...opts });
 
 /** Runs one step, mirroring its output and keeping the tail to read the test total from. */
-function runStep(step) {
+function runStep(step, { buffered = false } = {}) {
   return new Promise((resolve) => {
     const started = Date.now();
     let tail = '';
+    let held = '';
     const keep = (chunk) => { tail = (tail + chunk).slice(-200_000); };
+    // The second lane's output is held and printed in one block when the step ends, so it does not interleave with the server suite's.
+    const show = (stream, c) => { if (buffered) held = (held + c).slice(-200_000); else stream.write(c); };
     const child = spawn(step.cmd, { shell: true, cwd: path.join(ROOT, step.cwd || '.'), stdio: ['inherit', 'pipe', 'pipe'], env: { ...process.env, ...step.env } });
-    child.stdout.on('data', (c) => { process.stdout.write(c); keep(c); });
-    child.stderr.on('data', (c) => { process.stderr.write(c); keep(c); });
-    child.on('close', (code) => resolve({ name: step.name, status: code === 0 ? 'ok' : 'red', ms: Date.now() - started, tests: step.counts ? parseTestCount(tail) : null, slow: step.counts ? parseSlowFiles(tail, step.cwd) : [] }));
+    child.stdout.on('data', (c) => { show(process.stdout, c); keep(c); });
+    child.stderr.on('data', (c) => { show(process.stderr, c); keep(c); });
+    child.on('close', (code) => { if (buffered) process.stdout.write(`\n── (second lane) ${step.name}\n   $ ${step.cmd}\n${held}`); resolve({ name: step.name, status: code === 0 ? 'ok' : 'red', ms: Date.now() - started, tests: step.counts ? parseTestCount(tail) : null, slow: step.counts ? parseSlowFiles(tail, step.cwd) : [] }); });
   });
 }
 
@@ -258,18 +275,28 @@ async function main() {
   console.log(`verify ${sha.slice(0, 9)} against ${base}: ${changed.length} file(s) touched, ${plan.length} step(s), e2e ${e2e.scope}, Node ${process.version}.\n`);
 
   if (dryRun) {
-    plan.forEach((s) => console.log(`── ${s.name}\n   ${s.noop ? '(nothing to run)' : `$ ${Object.entries(s.env || {}).map(([k, v]) => `${k}=${v} `).join('')}${s.cmd}${s.cwd ? `   [${s.cwd}]` : ''}`}`));
+    plan.forEach((s) => console.log(`── ${s.name}\n   ${s.noop ? '(nothing to run)' : `$ ${Object.entries(s.env || {}).map(([k, v]) => `${k}=${v} `).join('')}${s.cmd}${s.cwd ? `   [${s.cwd}]` : ''}${s.lane ? '   (second lane)' : ''}`}`));
     console.log('\ndry run: nothing was run, nothing was published.');
     return 0;
   }
 
   const started = Date.now();
-  const results = [];
-  for (const step of plan) {
-    if (step.noop) { results.push({ name: step.name, status: 'ok', ms: 0, tests: null, slow: [] }); continue; }
+  const { main: mainPlan, lane, anchor } = splitLanes(plan);
+  const done = new Map();
+  let laneRun = Promise.resolve();
+  const startLane = () => {
+    console.log(`\n── second lane, beside the server suite: ${lane.length} small suite(s) and build(s), one at a time, at most ${LANE_PROCESSES} test workers`);
+    laneRun = lane.reduce((chain, step) => chain.then(async () => { done.set(step.name, await runStep(step, { buffered: true })); }), Promise.resolve());
+  };
+  for (const [i, step] of mainPlan.entries()) {
+    if (step.noop) { done.set(step.name, { name: step.name, status: 'ok', ms: 0, tests: null, slow: [] }); continue; }
     console.log(`\n── ${step.name}\n   $ ${step.cmd}`);
-    results.push(await runStep(step));
+    if (i === anchor) startLane();
+    done.set(step.name, await runStep(step));
+    if (i === anchor) await laneRun;
   }
+  await laneRun;
+  const results = plan.map((s) => done.get(s.name));
   const slow = results.flatMap((r) => r.slow || []);
   const slowTouched = slowFilesTouched(slow, changed);
   if (slowTouched.length) results.push({ name: `a test file the branch touches runs over half the per-file cap: ${slowTouched.map((s) => s.file).join(', ')} (split it)`, status: 'red', ms: 0, tests: null });

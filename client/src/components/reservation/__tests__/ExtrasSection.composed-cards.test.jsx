@@ -1,7 +1,7 @@
 // specs/reservations/composed-stay-shared-options.md rules 3, 9, 10 + the mandatory lines of a composed fiche — one card per included property, then « Options du séjour »:
 // the articles bought for the whole stay appear once, in the last card, and in no property card; the cleaning and the bed linen of a property are locked ON, « Obligatoire ».
 import React from 'react';
-import { render, screen, within } from '@testing-library/react';
+import { render, fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { vi } from 'vitest';
 import { ReservationFormProvider } from '../ReservationFormContext';
@@ -44,6 +44,8 @@ function renderExtras(overrides) {
     ...overrides,
   });
   render(<ReservationFormProvider value={ctx}><ExtrasSection /></ReservationFormProvider>);
+  // hourly-gift-9 — a card being created is one line, except the lead's: these tests read the rows, so they open the others.
+  screen.queryAllByRole('button', { name: 'Modifier' }).forEach((button) => fireEvent.click(button));
   return ctx;
 }
 const cardOf = (name) => screen.getAllByTestId('option-property-card').find((card) => within(card).queryByRole('heading', { name }));

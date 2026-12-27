@@ -10,13 +10,19 @@ const { END_OF_STAY_CLEANING_LABEL } = require('../utils/checkoutComplement');
 const { priceOptionSale, priceCatalogueUpsell, billablePersons, buildSasSaleOffers, offeredSaleOptionIds } = require('../utils/sasOptionSale');
 const { CATERING_CATEGORY } = require('../../catalogue/models/optionCategoriesMigration');
 const { notDepartureCharge } = require('../utils/departureChargeLines');
-const { realOfStoredLine, classifyStoredLines, isRecalled } = require('../utils/departureSasPlan');
+const { realOfStoredLine, classifyStoredLines, isRecalled, paidLinesOf } = require('../utils/departureSasPlan');
 const { buildModel: createOptionsModel } = require('../../catalogue/models/optionsModel');
 const { dropBathLinenGhost } = require('../../catalogue/utils/bathLinenGhostLine');
 const { hasLineId } = require('../utils/lineRowTarget');
 const { roundMoneyOrZero: round2 } = require('../../../shared/money');
 const { roundMoneyStrict } = require('../../../shared/money');
-const { BATHROBE_LABEL, BATH_LINEN_LABEL, parseDetailLines, upsellIdsOf } = require('./reservationsModelShared');
+const { BATHROBE_LABEL, BATH_LINEN_LABEL, endOfStayCollectedElsewhere, parseDetailLines, upsellIdsOf } = require('./reservationsModelShared');
+
+const { platformCleaningPriceOf } = require('./platformCleaningPriceModel');
+const { removalKeysOf } = require('../utils/addedGuestsOffer');
+const storedGapKeys = (row) => {
+  try { const keys = JSON.parse(row.complementOfferedGaps); return Array.isArray(keys) ? keys : []; } catch { return []; }
+};
 
 function build(ctx) {
   const { catalogue, database, detailRefKeyOf, model, sasFreeUnitsGrant, writeEndOfStayDetail } = ctx;
@@ -32,7 +38,7 @@ function build(ctx) {
     // `counts` is what the SAS typed (`{ bathLinen: people served, bathrobe: units }`): absent, the count a line this SAS wrote holds, else the default (specs/linen/bathrobe-stay-option.md rules 4, 6).
     getSasUpsellOptions(reservationId, counts = {}) {
       const res = database.prepare(`
-        SELECT id, propertyId, adults, teens, children,
+        SELECT id, propertyId, platform, adults, teens, children,
                (SELECT COALESCE(p.maxGuests, 0) FROM read_properties p WHERE p.id = reservations.propertyId) AS maxGuests,
                (SELECT COUNT(*) FROM reservation_nights rn WHERE rn.reservationId = reservations.id) AS nights
           FROM reservations WHERE id = ?
@@ -56,7 +62,8 @@ function build(ctx) {
         const opt = database.prepare('SELECT id, title, price, priceType FROM read_options WHERE autoOptionType = ? LIMIT 1').get(autoOptionType);
         if (!opt) return { ...empty, persons };
         const override = catalogue.optionPriceOverride(opt.id, res.propertyId);
-        const unitPrice = roundMoneyStrict(override ? Number(override.price) : Number(opt.price || 0));
+        const platformPrice = autoOptionType === 'cleaning' ? platformCleaningPriceOf(database, res.propertyId, res.platform) : null;
+        const unitPrice = roundMoneyStrict(platformPrice !== null ? platformPrice : override ? Number(override.price) : Number(opt.price || 0));
         const priceType = opt.priceType || 'per_stay';
         const rows = linked.filter((l) => Number(l.optionId) === Number(opt.id) && !soldForSessions(l));
         const own = rows.find((row) => Number(row.sasArrivalOrigin) === 1);
@@ -153,12 +160,20 @@ function build(ctx) {
         `).get(Number(row.propertyId)));
       } catch { return false; }
     },
+    // specs/sas/sas-cleaning-platform-price.md rules 1, 3 — the cleaning price the stay's platform bills, null when it bills none (catalogue price).
+    getStayCleaningPrice(reservationId) {
+      const row = database.prepare('SELECT propertyId, platform FROM reservations WHERE id = ?').get(reservationId);
+      return row ? platformCleaningPriceOf(database, row.propertyId, row.platform) : null;
+    },
     // Effective price of the cleaning option (autoOptionType='cleaning') for a property:
     // per-property override (property_option_prices) wins over the option's base price.
     // null when there is no cleaning option configured.
-    getCleaningPriceForProperty(propertyId) {
+    // specs/sas/sas-cleaning-platform-price.md rule 1 — a platform that bills a cleaning fee prices it first.
+    getCleaningPriceForProperty(propertyId, platform = null) {
       const opt = database.prepare("SELECT id, price FROM read_options WHERE autoOptionType = 'cleaning' LIMIT 1").get();
       if (!opt) return null;
+      const platformPrice = platformCleaningPriceOf(database, propertyId, platform);
+      if (platformPrice !== null) return roundMoneyStrict(platformPrice);
       const override = catalogue.optionPriceOverride(opt.id, propertyId);
       return roundMoneyStrict(override ? Number(override.price) : Number(opt.price || 0));
     },
@@ -352,11 +367,11 @@ function build(ctx) {
     resolveSasDepartureItems(reservationId, {
       missingItems, cleaningCharged, cleaningOffered, storedLines,
     } = {}) {
-      const row = database.prepare('SELECT propertyId, endOfStayComplementDetail FROM reservations WHERE id = ?').get(reservationId);
+      const row = database.prepare('SELECT * FROM reservations WHERE id = ?').get(reservationId);
       if (!row) return [];
       const out = [];
       if (cleaningCharged && !model.isCleaningSoldForReservation(reservationId)) {
-        const price = model.getCleaningPriceForProperty(row.propertyId);
+        const price = model.getCleaningPriceForProperty(row.propertyId, row.platform);
         if (price > 0) {
           out.push({
             lineKey: 'depCleaning', label: END_OF_STAY_CLEANING_LABEL, qty: 1, unitPrice: price, amount: price, offered: Boolean(cleaningOffered),
@@ -401,7 +416,9 @@ function build(ctx) {
           offered,
         });
       }
-      return out;
+      // Rule 4 — a line a collected end-of-stay complement already holds keeps the state it was paid in, whatever the draft says.
+      const paid = paidLinesOf(endOfStayCollectedElsewhere(row), parseDetailLines(row.endOfStayComplementDetail));
+      return out.map((line) => (paid.has(String(line.label).trim()) ? { ...line, offered: paid.get(String(line.label).trim()) } : line));
     },
     // The re-edit seed of the departure SAS (rule 12): what the stored detail says the operator decided,
     // read by the same classification as the planner. Served whatever `departureSasDoneAt` says: a row
@@ -444,6 +461,8 @@ function build(ctx) {
         for (const l of model.buildArrivalComplementDetail(reservationId, { includeOffered: true, withLineIds: true }).detail) {
           if (Number(l.offered || 0) === 1 && l.ref) seed.offeredKeys.push(keyOf(l.ref));
         }
+        seed.offeredKeys = removalKeysOf(seed.offeredKeys, row);
+        seed.offeredKeys.push(...storedGapKeys(row));
       }
       return seed;
     },
@@ -464,7 +483,9 @@ function build(ctx) {
         ...database.prepare('SELECT id FROM reservation_custom_options WHERE reservationId = ? AND COALESCE(sasArrivalOrigin, 0) = 1')
           .all(reservationId).map((x) => `custom:${Number(x.id)}`),
       ]);
-      return { offeredKeys: offeredKeys.filter((key) => !ownRows.has(key)) };
+      // specs/sas/offer-whole-complement.md rule 11 — the gap lines offered by a previous run read « ✓ Offert » again.
+      const gapKeys = storedGapKeys(database.prepare('SELECT complementOfferedGaps FROM reservations WHERE id = ?').get(reservationId) || {});
+      return { offeredKeys: [...removalKeysOf(offeredKeys.filter((key) => !ownRows.has(key)), model.getRow(reservationId)), ...gapKeys] };
     },
   };}
 

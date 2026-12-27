@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Boucle de relecture de décembre — décisions</title>
+<style>
+:root{
+  --bg:#F8F5EF;--paper:#FFF;--ink:#27251F;--muted:#6E6A5E;--line:rgba(60,54,36,.1);
+  --fir:#2F5D46;--fir-text:#2F5D46;--fir-soft:rgba(47,93,70,.08);--honey:#C99038;
+  --warn:#8F6A1D;--warn-soft:rgba(143,106,29,.12);--err:#A8433A;--grey:#ECE8DF;
+  --shadow:0 3px 16px rgba(60,54,36,.09);--oc:#B87B2A;--ocd:#9A6318;
+  --serif:ui-serif,"Source Serif 4","Iowan Old Style",Georgia,serif;
+  --sans:-apple-system,BlinkMacSystemFont,"Inter","Segoe UI",system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#1A1915;--paper:#25231E;--ink:#EFEBE2;--muted:#A9A394;--line:rgba(255,255,255,.13);
+  --fir:#3B7558;--fir-text:#8CC6A4;--fir-soft:rgba(140,198,164,.13);
+  --warn:#D9B463;--warn-soft:rgba(217,180,99,.15);--err:#E08A80;--grey:#35322B;
+  --shadow:0 3px 16px rgba(0,0,0,.35);
+}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 var(--sans);overflow-x:hidden}
+main{max-width:900px;margin:0 auto;padding:16px 12px 24px}
+h1{font:600 1.35rem/1.25 var(--serif);margin:0 0 6px}
+h2{font:600 1.3rem/1.25 var(--serif);margin:28px 0 4px}
+.lead,.sub{color:var(--muted);margin:0 0 10px;font-size:.92rem}
+#count{font-weight:600;font-variant-numeric:tabular-nums;margin:0}
+.card{background:var(--paper);border-radius:14px;box-shadow:var(--shadow);padding:14px;margin:12px 0;border-left:4px solid transparent}
+.card.mod{border-left-color:var(--honey)}
+.meta{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px}
+.chip{background:var(--fir-soft);color:var(--fir-text);border-radius:99px;padding:2px 10px;font-size:.78rem;font-weight:600}
+.qid{color:var(--muted);font-size:.74rem;font-variant-numeric:tabular-nums}
+.q{margin:0 0 10px}
+.lot{margin:0 0 10px;padding-left:18px;font-size:.9rem}
+.lot li{margin:2px 0}
+fieldset{border:0;margin:0;padding:0;min-width:0}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.opt{display:flex;gap:10px;align-items:flex-start;min-height:44px;padding:9px 10px;border:1px solid var(--line);border-radius:14px;margin-top:8px;cursor:pointer}
+.opt:has(input:checked){border-color:var(--fir-text);background:var(--fir-soft)}
+.opt input{accent-color:var(--fir);width:20px;height:20px;margin:2px 0 0;flex:none}
+.opt b{font-weight:600;display:block}
+.opt small{color:var(--muted);font-size:.85rem;display:block}
+details{background:var(--paper);border-radius:14px;box-shadow:var(--shadow);margin:12px 0}
+summary{min-height:48px;padding:12px 14px;cursor:pointer;font-weight:600;display:flex;justify-content:space-between;align-items:center;gap:8px}
+summary span{color:var(--muted);font-weight:400;font-size:.85rem}
+details .card{box-shadow:none;border-top:1px solid var(--line);border-radius:0;margin:0}
+details .card:last-child{border-radius:0 0 14px 14px}
+textarea{width:100%;min-height:88px;border:1px solid var(--line);border-radius:14px;padding:10px;font:inherit;background:var(--paper);color:var(--ink)}
+footer{position:sticky;bottom:0;background:var(--paper);border-top:1px solid var(--line);padding:10px 12px calc(10px + env(safe-area-inset-bottom));display:flex;gap:12px;align-items:center;justify-content:flex-end}
+#copy{min-height:44px;padding:0 22px;border:0;border-radius:14px;background:var(--fir);color:#fff;font:600 1rem var(--sans);cursor:pointer}
+#fb{color:var(--muted);font-size:.9rem}
+:focus-visible{outline:2px solid var(--fir-text);outline-offset:2px}
+
+/* mock-ups */
+.mock{border:1px dashed var(--line);border-radius:14px;padding:10px;margin:0 0 4px;background:var(--bg);font-size:.82rem;overflow:hidden}
+.mock button{font:inherit;color:inherit;cursor:pointer}
+.ph{max-width:300px;margin:0 auto;background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:8px;overflow:auto;position:relative}
+.mt{font:600 1rem var(--serif);margin:2px 0 6px}
+.pl{font-size:.68rem;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);margin:0 0 4px}
+.pn{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:8px;margin:0 0 6px;min-width:0}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.r{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+.r:last-child{border-bottom:0}
+.r small,.cap{color:var(--muted);font-size:.76rem;display:block}
+.cap{margin:6px 0 0}
+.gone{text-decoration:line-through;opacity:.45}
+.b{display:inline-flex;align-items:center;justify-content:center;min-height:30px;padding:2px 10px;border:1px solid var(--line);border-radius:10px;background:var(--paper);margin:2px 4px 2px 0;font-weight:500}
+button.b{min-height:44px;border-color:var(--fir-text);color:var(--fir-text)}
+.b.f{background:var(--fir);color:#fff;border-color:var(--fir)}
+.b.w{display:flex;width:100%;margin-right:0}
+.b.err{color:var(--err);border-color:var(--err)}
+.b.dis{opacity:.4}
+.b.on{background:var(--fir-soft)}
+.b.oc{background:var(--oc);color:#fff;border-color:var(--oc)}
+.b.ocd{background:var(--ocd);color:#fff;border-color:var(--ocd)}
+.b.sm{font-size:.68rem;min-height:22px}
+.stick{position:sticky;bottom:-8px;box-shadow:0 -6px 10px var(--paper)}
+button.b.red{color:var(--err);border-color:var(--err)}
+.ban{background:var(--warn-soft);color:var(--warn);border-radius:10px;padding:8px;margin-bottom:6px}
+.empty{color:var(--muted);text-align:center;padding:26px 0}
+.seg{display:flex;gap:4px;margin-bottom:6px}
+.seg .b{flex:1;margin:0}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:6px 10px;margin-bottom:6px;min-height:44px}
+.bar .t{font:600 1rem var(--serif)}
+.days{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin-top:6px}
+.dc{height:38px;padding:2px 4px;font-size:.7rem;border:1px solid var(--line);background:var(--paper);position:relative;font-variant-numeric:tabular-nums}
+.dc.rd{border-radius:8px;text-align:right}
+.dc.fl{background:var(--grey);border-color:transparent}
+.dc.past{opacity:.55}
+.dc.now{outline:2px solid var(--fir-text);outline-offset:-2px}
+.dc.hol::after{content:"";position:absolute;left:4px;bottom:4px;width:6px;height:6px;border-radius:50%;background:var(--honey)}
+.clo{display:block;width:60%;margin:6px 0 0 20%;min-height:44px;border:0;border-radius:8px;background:var(--grey);color:var(--muted)}
+.pc{border:1px solid var(--line);border-radius:10px;margin-bottom:6px;padding:8px;font-weight:600}
+.pc i{display:block;height:38px;border-radius:6px;background:var(--grey);margin-bottom:6px}
+.pc.np{padding:22px 8px}
+.inp{display:block;height:20px;border-radius:6px;background:var(--grey);margin:4px 0}
+.hero{border-radius:10px;padding:26px 12px;text-align:center;color:#fff;background:linear-gradient(160deg,#4d5a45,#232a20)}
+.hero b{display:block;font:600 1.2rem var(--serif);margin-bottom:8px}
+.stp{display:flex;align-items:center;gap:10px}
+.stp button{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--paper);font-size:1.1rem}
+.stp i{font-style:normal;min-width:1.5em;text-align:center;font-weight:600}
+.dot{display:inline-block;width:26px;height:26px;line-height:24px;text-align:center;border:1px solid var(--line);border-radius:50%}
+@media (min-width:600px){main{padding:24px 24px 32px}.card{padding:18px}}
+@media (prefers-reduced-motion:no-preference){.opt,.card{transition:background-color .15s,border-color .15s}}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Boucle de relecture de décembre — décisions</h1>
+    <p class="lead">La relecture a laissé des questions ouvertes ; chaque carte arrive avec le choix recommandé déjà coché, à modifier si besoin.</p>
+    <p id="count" aria-live="polite"></p>
+  </header>
+  <h2>À trancher</h2>
+  <p class="sub">Effet sur l'argent, la comptabilité, le client ou la façon de livrer.</p>
+  <div id="A"></div>
+  <h2>Recommandations appliquées sauf avis contraire</h2>
+  <p class="sub">Ouvrir un secteur pour voir ou changer un choix.</p>
+  <div id="B"></div>
+  <h2><label for="notes">Remarques</label></h2>
+  <textarea id="notes" placeholder="Texte libre, joint au résumé copié"></textarea>
+  <textarea id="out" readonly hidden aria-label="Résumé à copier"></textarea>
+</main>
+<footer><span id="fb" role="status"></span><button id="copy" type="button">Copier</button></footer>
+<script>
+const NO='Ne rien changer';
+const A=[
+{id:'insurance-8',s:'Assurance',q:`Assurance annulation : toute la ligne, prime de l'assureur comprise, part aujourd'hui en chiffre d'affaires (706) avec TVA. D'après le BOFiP (BOI-TVA-CHAMP-60-40 §20, art. 261 C 2° CGI), la prime d'une assurance facultative, tarifée à part et refacturée à l'euro, est exonérée ; la marge affichée à part n'est exonérée que pour un intermédiaire d'assurance, sinon elle est taxable.`,
+ o:[[`Je pose la question à la comptable, rien n'est codé avant`,`La comptabilité de l'assurance reste telle quelle jusqu'à sa réponse.`],[`Coder dès maintenant : prime hors TVA, marge à part`,`La ligne est scindée sans attendre l'avis de la comptable.`]]},
+{id:'money-remboursement',s:'Finances',q:`Cas rare : complément déjà encaissé, puis baisse remboursée, puis remontée du prix : le montant remboursé n'est pas redemandé.`,
+ o:[[`Laisser en limite connue`,`Trois manipulations sur un même séjour, jamais vu en production.`],[`Corriger au tour 2`,`Le cas est traité au prochain tour de la boucle.`]]},
+{id:'accounting-export-1',s:'Comptabilité',q:`La facture F-2026-024 (2,40 €) a été émise dans Qonto sur un paiement du séjour #22331 gardé en caisse interne : aucune écriture du journal ne lui correspond.`,
+ o:[[`L'annuler dans Qonto à la main`,`Les factures Qonto retombent sur le journal ; un geste manuel dans Qonto.`],[`Garder la facture émise`,`Rien à faire ; Qonto compte une facture de plus que le journal.`]]},
+{id:'accounting-export-3',s:'Comptabilité',q:`Synthèse comptable : la tuile « Encaissé » ne compte que les séjours. En décembre elle affiche 628,20 €, alors que 206,50 € de bains, bons cadeaux et ventes au comptoir ont aussi été encaissés et figurent dans la TVA.`,
+ o:[[`Oui, les compter, avec une ligne « Ventes hors séjour » dans la répartition`,`« Encaissé » égale ce que la TVA déclare.`],[`Non, mais la tuile dit « Séjours » et une seconde ligne donne les ventes hors séjour`,`Deux chiffres séparés, chacun nommé.`],[NO,`La tuile reste limitée aux séjours sans le dire.`]]},
+{id:'tourist-tax-3',s:'Taxe de séjour',q:`Quatre séjours saisis après coup sur des mois de plus de six mois (#22356, #22354, #22355, #22358 : 69,60 € de taxe) n'apparaissent dans aucun rappel de déclaration.`,
+ o:[[`Une ligne de plus dans la carte d'accueil : « Mois plus anciens · n séjours · X € »`,`Elle ouvre la page de la taxe sur l'année concernée.`],[`Les proposer « déjà déclarés » à la saisie après coup`,`Une case sur la fiche déverrouillée ; chantier plus long.`],[NO,`Ils se cochent à la main en ouvrant l'année.`]]},
+{id:'tourist-tax-5',s:'Taxe de séjour',q:`Logement au pourcentage : ajouter un adulte après paiement peut faire baisser la taxe d'un centime. La fiche #22382 affiche alors « Trop-perçu 0,01 € · À rembourser » pour de bon.`,
+ o:[[`Sous 1 € de baisse sans voyageur taxé en moins, la taxe encaissée est conservée`,`Ni trop-perçu, ni écriture.`],[`Garder le calcul exact, ne pas afficher de trop-perçu sous 1 €`,`La fiche est propre ; le centime reste dans les comptes.`],[NO,`La ligne « Trop-perçu 0,01 € » reste sur la fiche.`]]},
+{id:'hourly-gift-8',s:'Bons cadeaux',q:`Demande de règlement d'un bon cadeau : l'acheteur lit « nous revenons vers vous sous 24 h par e-mail », mais le lien de paiement envoyé ne vit qu'une heure. Envoyé le soir, il est mort au matin et il faut le renvoyer.`,
+ o:[[`48 h`,`L'e-mail annonce la durée ; le lien direct « Nouveau bon » garde son heure.`],[`24 h`,`Aligné sur le délai annoncé à l'acheteur.`],[`1 h comme aujourd'hui`,`« Renvoyer » reste nécessaire le lendemain.`]]},
+{id:'platforms-5',s:'Plateformes',q:`Modifier un modèle d'e-mail périme sans bruit le message programmé Airbnb correspondant. La pastille « À recopier dans Airbnb » ne se voit qu'au fond de Paramètres › Plugins › Saisie Airbnb.`,
+ o:[[`Oui, une ligne dans « À traiter » sur l'accueil`,`« Messages Airbnb à recopier : 2 », tant qu'un message est à recopier.`],[`Non, la pastille dans la page du plugin suffit`,`Il faut penser à y aller après chaque modification de modèle.`]]},
+{id:'settings-3',s:'Réglages',q:`Le Wi-Fi saisi dans la fiche logement (onglet Séjour) et dans l'assistant n'est plus lu nulle part depuis qu'il a quitté les e-mails. La carte dit encore « Repris dans l'e-mail J-2 » ; l'appli séjour affiche celui saisi dans le Studio.`,
+ o:[[`Retirer les deux champs de la fiche et de l'assistant`,`Le Wi-Fi se saisit à un seul endroit : le livret de l'appli séjour (Studio).`],[`Les garder et les faire lire par l'appli séjour quand le Studio n'en a pas`,`Deux endroits de saisie ; chantier plus long.`],[`Ne rien changer, corriger seulement la phrase « Repris dans l'e-mail J-2 »`,`Les champs restent, sans effet.`]]},
+{id:'guest-shop-4',s:'Boutique séjour',q:`Appli séjour : le client revient de la page de la banque sans avoir payé. Sa commande attend 30 minutes sous Ma note › Commandes, mais l'écran lui laisse croire qu'elle est perdue.`,
+ o:[[`Un bandeau « Paiement en attente — Reprendre le paiement / Revenir au panier »`,`Sur le panier et la boutique tant que la commande attend.`],[`Le panier est rendu tout de suite, la commande en attente abandonnée d'office`,`Un paiement tardif arriverait sur une commande abandonnée.`],[NO,`Le client reconstruit son panier.`]]},
+{id:'guest-shop-6',s:'Boutique séjour',q:`Deux pages différentes réservent le même bain : l'une propose les peignoirs, l'autre le compteur d'heures (à la suite ou réparties). Jamais les deux.`,
+ o:[[`Une seule page : « programmer » reçoit le choix des peignoirs, la tuile de la boutique l'ouvre`,`L'ancienne page disparaît.`],[`Garder les deux, ajouter seulement les peignoirs à « programmer »`,`Deux gestes à apprendre pour un même achat.`],[NO,`Les peignoirs ne s'obtiennent que par une des deux portes.`]]},
+{id:'reservations-8',s:'Réservations',q:`La page « Réservations à venir » n'est plus accessible depuis aucun écran ; « À faire » du Planning montre les mêmes cartes.`,
+ o:[[`La supprimer`,`Du code en moins ; le Planning couvre le besoin.`],[`La relier`,`Un lien « Toutes les arrivées à venir » depuis le tableau de bord.`],[`La laisser telle quelle`,`Une page entretenue que personne ne peut ouvrir.`]]},
+{id:'genericity-5',s:'Autres établissements',q:`Le mot « bain » est écrit en dur pour toute ressource louée à l'heure. Aucun prix ni comportement faux : seuls les mots gêneraient un établissement sans bain.`,
+ o:[[`Corriger seulement le cœur maintenant`,`Le nom de la ressource ou « séance » dans une vingtaine de textes ; la marque « Mon bain » reste.`],[`Tout rendre neutre, marque « Mon bain » comprise`,`Change l'appli des clients ; gros chantier.`],[NO,`Sans effet tant qu'il n'existe qu'un bain.`]]},
+{id:'genericity-7',s:'Autres établissements',q:`Lit bébé gratuit sur Booking : le nom de la plateforme est écrit en dur dans la règle de prix.`,
+ o:[[`En faire un réglage de plateforme, coché d'office pour Booking`,`Aucun prix ne bouge.`],[`Garder tel quel`,`La règle reste liée au nom « Booking ».`]]},
+{id:'site-lot',s:'Site',q:`Corriger le site (dépôt solio-site) :`,
+ list:[`site-2 — le tiroir anglais propose les « Activities » que le site français masque`,`site-4 — la FAQ du bain dit que le prix ne change pas avec le nombre de personnes ; il change`,`site-5 — en-tête sur deux lignes à 1280 et 1440 px ; « Réserver » ne s'ouvre qu'au survol`,`site-6 — menu mobile : « Réserver » en dernier et mal aligné`,`site-7 — La Granja « douze » au lieu de 13, L'Estiva appelée « le lodge », page 404 hors charte`,`site-8 — ancien module de recherche encore chargé sur chaque page`,`site-9 — petits textes gris du tiroir trop pâles`],
+ o:[[`Oui, tout le lot, PR + déploiement par Claude`,`Le lot est en ligne sans autre geste.`],[`Oui, mais je déploie moi-même`,`La PR est prête ; la mise en ligne reste à faire.`],[`Plus tard`,`Les sept défauts restent en ligne.`]]},
+{id:'ux-1',s:'Site',q:`Tiroir de réservation sur téléphone : quatre compteurs de voyageurs viennent d'abord ; le calendrier et le premier prix sont sous l'écran. Que voit-on en premier ?`,
+ o:[[`Le calendrier, voyageurs repliés sur une ligne`,`« Quand et combien » sans faire défiler.`],[`Le calendrier d'abord, les voyageurs en dessous`,`Les quatre compteurs restent ouverts, plus bas.`],[`Garder l'ordre actuel`,`Le calendrier reste sous l'écran.`]]},
+{id:'ux-2',s:'Site',q:`Accueil du site : aucune action de réservation dans la première image ; deux touchers avant « dès 319 € ». Un bouton dans cette image ?`,
+ o:[[`« Voir les disponibilités » vers le choix du logement`,`Un bouton, qui mène aux deux logements et au bain.`],[`Deux boutons, La Granja et L'Estiva`,`Un toucher de moins, le bain n'y est pas.`],[`Rien, l'image reste nue`,`Le chemin vers un prix reste aussi long.`]]},
+{id:'ux-3',s:'Site',q:`Réservation du bain : chaque personne au-delà de deux ajoute 15 €, mais le client ne l'apprend qu'au récapitulatif. Sous « Personnes », que dit-on ?`,
+ o:[[`Le nombre compris et le prix par personne en plus`,`Le prix s'explique là où le nombre se choisit.`],[`Seulement « 2 personnes comprises »`,`Le supplément se découvre au récapitulatif.`],[`Laisser « Pour préparer la séance »`,`Rien n'annonce le supplément.`]]},
+{id:'ux-4',s:'Site',q:`Devis de trois nuits sur le site : 319 / 319 / 127,60, puis « 3 nuits 765,60 € » sans explication. Faut-il montrer la remise des nuits suivantes ?`,
+ o:[[`Oui, une ligne « vous économisez … »`,`Ici : 191,40 €.`],[`Oui, le détail nuit par nuit`,`Chaque nuit avec sa remise.`],[`Non, le total suffit`,`Le meilleur argument commercial reste invisible.`]]},
+{id:'ux-8',s:'Site',q:`Boutons ocre du site : le texte blanc est peu lisible (contraste 3,56). Assombrir l'ocre ?`,
+ o:[[`Oui, l'ocre foncé déjà dans la palette`,`Contraste proche de 5 sur tous les boutons à texte.`],[`Seulement sur les petits textes`,`Les grands boutons gardent l'ocre actuel.`],[`Non, garder l'ocre actuel`,`La couleur de marque ne bouge pas.`]]},
+{id:'release-3',s:'Release',q:`Pendant une release, d'autres sessions fusionnent : les contrôles ont tourné sur une version plus ancienne, et un ajout tardif coûte une seconde vérification de 21 min.`,
+ o:[[`Branche de release coupée d'abord, PR ouverte tout de suite, contrôles une seule fois ; aucune fusion tant qu'une PR de release est ouverte`,`Une ligne de plus dans CLAUDE.md.`],[`Garder l'ordre actuel, relancer la matrice si un ajout tardif touche le code`,`+38 min quand cela arrive.`],[NO,`Le cas est accepté et écrit dans la règle.`]]},
+{id:'release-7',s:'Release',q:`Un correctif urgent (cliente bloquée au paiement) ne peut pas attendre 80 min. Rien n'est prévu : la v4.34.1 a été publiée en modifiant le contrôle à la main. Quel chemin officiel ?`,
+ o:[[`Chemin « correctif urgent » : départ de la dernière version publiée, vérification complète de 21 min, sans matrice`,`Le contrôle n'est plus modifié à la main.`],[`Preuve allégée d'environ 11 min, admise quand la version précédente porte une preuve complète`,`Plus rapide, moins vérifié.`],[`Laisser tel quel`,`Décision au cas par cas, improvisée à chaque urgence.`]]},
+{id:'release-8',s:'Release',q:`Une release publiée est proposée à l'installation 26 à 96 secondes avant d'être signée. Un clic dans l'intervalle est refusé proprement mais laisse une carte « Mise à jour échouée ».`,
+ o:[[`Publier seulement une fois signée`,`Une release non signée n'est jamais visible.`],[`Garder tel quel, la comparaison de l'empreinte passe de l'œil au script`,`L'intervalle sans signature demeure.`],[NO,`Comparaison à l'œil à chaque release.`]]},
+{id:'release-4',s:'Release',q:`Fusion d'une PR : la commande écrite dans CLAUDE.md (§5.1, étape 7) peut fusionner avant que le contrôle « ci lite » ne soit apparu. Quatre récidives, évitées depuis de mémoire.`,
+ o:[[`Modifier CLAUDE.md pour l'exiger`,`La commande attend les deux contrôles, présents et verts.`],[`Laisser tel quel`,`La précaution repose sur la mémoire des sessions.`]]},
+{id:'tests-ci-5',s:'Tests',q:`Pendant la suite de tests du serveur (8 cœurs sur 14), la vérification peut-elle lancer en parallèle les petites suites (appli séjour, studio, console) ?`,
+ o:[[`Oui, une seconde file limitée à 4 processus`,`Environ 50 s de moins ; 12 cœurs occupés au plus pendant 3 min.`],[`Non, garder une étape à la fois`,`Les autres sessions gardent 6 cœurs.`]]},
+{id:'tests-ci-7',s:'Tests',q:`À la release, la suite complète des parcours peut-elle tourner sur 4 processus au lieu d'un ?`,
+ o:[[`Garder un seul processus pour l'instant`,`9 min 30, aucun risque de course ; à revoir si la release devient trop longue.`],[`Passer à 4 processus`,`3 à 4 min estimées ; risque de rouges intermittents à corriger pendant la release.`]]},
+{id:'architecture-4',s:'Architecture',q:`Le plafond de 1 500 lignes par fichier et les garde-fous de formules ne couvrent ni le plugin WordPress (un fichier de 1 911 lignes) ni la partie de l'appli qui tourne dans le navigateur. On étend ?`,
+ o:[[`Étendre le plafond et les garde-fous, découper le gros fichier`,`Un arrondi ou un calcul de dates ne peut plus revenir côté navigateur.`],[`Seulement les garde-fous de formules côté navigateur`,`WordPress reste hors plafond, et la règle le dit.`],[NO,`Rien ne les couvre.`]]}
+];
+const B=[
+['Réservations',[
+{id:'reservations-9',q:`Fiche client sur téléphone : quatre boutons empilés et épinglés en bas (« Supprimer », « Fusionner », « Annuler », « Enregistrer »), un quart à un tiers de l'écran.`,
+ o:[[`Ne garder épinglés que « Annuler » et « Enregistrer »`,`« Fusionner » et « Supprimer » passent en fin de fiche ; ordinateur inchangé.`],[`Garder les quatre`,`Le formulaire reste amputé de 200 px.`]]},
+{id:'reservations-10',q:`Fiche réservation sur téléphone : « Reste à percevoir » figure trois fois, et la carte « Client » garde ses deux boutons en permanence, même sur un séjour payé depuis des mois.`,
+ o:[[`Les deux allègements`,`Le résumé finit sur « Total du séjour » ; les boutons client passent derrière « Modifier ».`],[`Seulement les boutons client`,`Le reste à percevoir garde ses trois places.`],[`Seulement le reste à percevoir`,`Les deux boutons client restent visibles.`],[`Rien`,`La fiche reste telle quelle.`]]},
+{id:'money-9',q:`Devis payable en plusieurs fois (devis 2026-12-003) : le bloc Paiements appelle « Solde » deux montants différents, affiche « Acompte 0,00 € » à côté de « Acompte 645,00 € » et montre sans légende la phrase destinée au client.`,
+ o:[[`Renommer la ligne « Paiement en une fois », masquer « Acompte 0,00 € », légender la mention`,`Un mot, un montant ; la phrase porte « Mention imprimée sur le devis ».`],[`Seulement masquer « Acompte 0,00 € »`,`Les deux « Solde » demeurent.`],[NO,`Le bloc reste tel quel.`]]},
+{id:'money-10',q:`« Ajouter une indemnité » demande la plateforme et le logement en texte libre : une faute de frappe coupe la même plateforme en deux dans la liste et les totaux.`,
+ o:[[`Listes des plateformes et logements configurés, saisie libre possible`,`Utile pour une plateforme qui n'est plus configurée.`],[`Listes strictes`,`Aucune saisie libre.`],[NO,`Saisie rare.`]]}
+]],
+['Planning',[
+{id:'planning-6',q:`« Occupation » change de dessin selon le filtre : cases, légende, jours fériés et repère du jour diffèrent entre « Tous les logements » et un seul logement.`,
+ o:[[`Alignement léger`,`Même case, même barre d'outils, jours fériés et zones dans les deux ; les barres de séjour ne bougent pas.`],[`Une seule grille pour les deux`,`Même résultat à l'écran, chantier lourd.`],[NO,`L'écran change d'allure à chaque filtre.`]]},
+{id:'planning-7',q:`Sur téléphone, un filtre de logement actif ne se voit qu'à la couleur de l'icône ; « À faire » masque alors les tâches des autres logements.`,
+ o:[[`Nom du logement affiché quand un filtre est actif`,`Icône seule le reste du temps.`],[`Une pastille sur l'icône`,`Le filtre se signale sans dire lequel.`],[NO,`Seule la couleur l'indique.`]]},
+{id:'planning-8',q:`Une fermeture vue dans « Occupation » ne s'ouvre pas : pour la raccourcir il faut quatre clics depuis les Paramètres.`,
+ o:[[`Un clic ouvre la fermeture`,`Réservé aux administrateurs.`],[NO,`La barre reste inerte.`]]}
+]],
+['Réglages',[
+{id:'settings-10',q:`Logement › Tarifs répète le tableau des saisons de « Gestion tarifaire », avec toute l'année passée (60 lignes).`,
+ o:[[`Résumé d'une ligne par saison`,`Nom, prix, nuits minimum, prochaine période ; le tableau vit sur la page tarifaire seule.`],[`Garder le tableau complet`,`Le même tableau à deux endroits.`]]},
+{id:'settings-11',q:`Le calendrier tarifaire s'ouvre sur une année finie : fin décembre il montre 2026 alors que les saisons à vérifier sont en 2027.`,
+ o:[[`Ouvrir sur les 12 mois à venir`,`Plus de clic sur « › » à chaque ouverture.`],[`Rester sur l'année civile`,`Un clic de plus dès l'automne.`]]},
+{id:'settings-12',q:`Un plugin en « Erreur » dit seulement « Échec du démarrage. » et ne propose que « Désinstaller… ».`,
+ o:[[`Afficher la raison donnée par le plugin`,`Sous la phrase, pour les administrateurs.`],[`Garder le message fixe`,`La raison reste dans le journal du serveur.`]]},
+{id:'settings-13',q:`Cartes Logements : « Supprimer » en rouge à côté de « Configurer », pour un geste qu'on fait une fois en plusieurs années.`,
+ o:[[`Retirer « Supprimer » de la carte`,`Il reste dans la fiche ; la carte devient un lien.`],[`Le garder`,`Protégé par une confirmation.`]]}
+]],
+['Appli séjour',[
+{id:'guest-stay-8',q:`Trois petites améliorations : un accès « Nous contacter » en bas de l'accueil, le livret en liste compacte pour les pages sans photo, et « Horaires non renseignés » masqué là où des horaires n'ont pas de sens.`,
+ o:[[`Les trois`,`Contact, livret compact, horaires masqués.`],[`Contact seul`,`Le livret et les horaires ne bougent pas.`],[`Contact + liste compacte du livret`,`« Horaires non renseignés » reste partout.`],[`Aucune`,`L'appli reste telle quelle.`]]}
+]],
+['Boutique séjour',[
+{id:'guest-shop-7',q:`Panier de l'appli séjour : le bouton « Payer 57,50 € » est deux écrans plus bas, et la mention des conditions est rouge avant tout essai.`,
+ o:[[`Bouton collé en bas de l'écran`,`La mention ne rougit qu'après un essai sans la case.`],[`Non`,`Le bouton reste en fin de page.`]]},
+{id:'guest-shop-8',q:`Sous une bouteille de bière, l'appli affiche « 7,50 € · au séjour ».`,
+ o:[[`Afficher seulement « 7,50 € »`,`« par personne » et « par nuit » restent.`],[`Non`,`L'unité « au séjour » reste affichée.`]]}
+]],
+['Bain et bons cadeaux',[
+{id:'hourly-gift-7',q:`La fiche d'une séance n'a pas reçu l'allègement de la fiche séjour (#1421) : « 50 € payés par carte le 30/11 » y est écrit cinq fois.`,
+ o:[[`Oui, les quatre points`,`Prix repliés, ventes sur une ligne, résumé sans redite, séance verrouillée en texte.`],[`Seulement les prix repliés et le résumé sans redite`,`Le plus visible, chantier court.`],[`Non, on la laisse`,`3 641 px de haut pour une séance d'une heure.`]]},
+{id:'hourly-gift-9',q:`Devis d'une privatisation sur téléphone (devis 22348, quatre logements) : 11 400 px de haut, chaque carte d'options grande ouverte.`,
+ o:[[`Replier par défaut les options de chaque logement`,`Une ligne et « Modifier » ; seul le logement principal reste ouvert.`],[`Non`,`Écran rare, laissé tel quel.`]]}
+]],
+['Taxe de séjour',[
+{id:'tourist-tax-8',q:`Page de la taxe avec un seul logement affiché : le bandeau du bas répète la carte (novembre 2026 : 26,40 € quatre fois).`,
+ o:[[`Masquer le bandeau quand un seul logement est affiché`,`Il revient dès deux logements, pour le total général.`],[`Le garder partout`,`Les mêmes chiffres en double.`]]}
+]],
+['Uniformité de l\'interface',[
+{id:'ui-uniformity-2',q:`Le bouton de création en haut de page porte un libellé sur sept pages et se réduit à « + » sur neuf autres.`,
+ o:[[`Libellé partout, réduit à « + » sur téléphone`,`Le bouton dit ce qu'il crée.`],[`« + » seul partout`,`Le nom n'apparaît qu'au survol.`],[`Laisser en l'état`,`Le même geste garde deux allures.`]]},
+{id:'ui-uniformity-4',q:`Pages de réglages : la flèche de retour vers « Paramètres » existe ou non, sans règle. Sur téléphone, onze pages n'offrent que le menu pour revenir.`,
+ o:[[`Flèche partout`,`Comme sur les cinq pages les plus utilisées.`],[`Nulle part`,`Le menu devient le seul retour.`],[`Seulement sur téléphone`,`Sur ordinateur, le menu latéral suffit.`]]},
+{id:'ui-uniformity-5',q:`Trois façons d'enregistrer sur des pages qui se ressemblent ; sur la fiche logement le bouton apparaît et disparaît.`,
+ o:[[`Corriger la fiche logement, écrire la règle et l'appliquer au fil des modifications`,`Bouton toujours visible, grisé tant que rien n'a changé.`],[`Une seule règle appliquée partout tout de suite`,`Une dizaine de pages touchées d'un coup.`],[`Laisser en l'état`,`Le bouton de la fiche logement continue d'apparaître et de disparaître.`]]},
+{id:'ui-uniformity-12',q:`Onze pages ont une largeur hors règle (de 760 à 1 400 px au lieu de 900 ou 1 240) : le bord du contenu se décale de 20 à 80 px d'une page à l'autre.`,
+ o:[[`Ramener les onze pages à 900 ou 1 240 px`,`Arrondis et densité des champs laissés tels quels.`],[`Reprendre aussi la densité des champs et les arrondis`,`Risque visuel sur 250 champs.`],[`Élargir la règle à ce qui existe`,`Aucune page ne bouge.`]]},
+{id:'ui-uniformity-13',q:`Créer quelque chose ouvre selon le cas une fenêtre, un panneau latéral ou une page ; la fenêtre de la blanchisserie a un bandeau coloré que nulle autre n'a.`,
+ o:[[`Garder la répartition et l'écrire comme règle`,`Court : fenêtre ; long : panneau ; plusieurs étapes : page. Bandeau de la blanchisserie et trois rangées de boutons sur téléphone corrigés.`],[`Tout passer en fenêtre`,`Options et Ressources quittent le panneau latéral.`],[`Laisser en l'état`,`Aucune règle écrite.`]]}
+]],
+['Site',[
+{id:'ux-5',q:`Bon cadeau sur le site : la carte « Montant libre » annonce « à partir de 184,94 € » alors que le champ accepte dès 20 €.`,
+ o:[[`Annoncer le vrai minimum, 20 €`,`« Montant libre · à partir de 20 € ».`],[`Aucun minimum affiché`,`Le minimum se découvre à la saisie.`],[`Garder la valeur actuelle`,`184,94 € reste annoncé.`]]},
+{id:'ux-6',q:`Site : trois styles de bouton principal selon l'achat (séjour, bain, bon cadeau), et « 50 € » à côté de « 50,00 € » sur le même écran.`,
+ o:[[`Bouton du tiroir partout et « 50 € » sans décimales`,`Un seul bouton, une seule écriture des montants.`],[`Seulement les montants`,`Les trois styles de bouton restent.`],[`Laisser`,`Rien ne change.`]]},
+{id:'ux-7',q:`Menu « Réserver » du site : La Granja et L'Estiva seulement ; le bain se vend sur sa propre page.`,
+ o:[[`Le bain en troisième entrée`,`« Bain nordique » sous les deux logements.`],[`Le bain et les bons cadeaux`,`Deux entrées de plus.`],[`Non`,`Le menu garde ses deux entrées.`]]}
+]],
+['Architecture',[
+{id:'architecture-9',q:`Un composant d'écran propre à une page, rangé dans le dossier commun sous un nom libre, devient partagé sans que rien ne le signale.`,
+ o:[[`Le contrôle liste en clair les fichiers ajoutés au commun par la PR`,`Une ligne d'avis, rien de bloquant.`],[`Ranger les composants par dossier de page, au fil des PR`,`Chantier long, étalé.`],[NO,`Rien ne le signale.`]]}
+]],
+['Tests et release',[
+{id:'release-9',q:`Matrice de contrôle avant release : un seul job rouge oblige à tout relancer (25 jobs, 38 min), même quand le correctif ne touche qu'un test.`,
+ o:[[`Relancer seulement les jobs rouges quand le correctif ne contient que des fichiers de test`,`30 min de moins dans ce cas ; sinon tout.`],[`Non, tout relancer`,`La règle reste entière.`]]}
+]]
+];
+
+/* ---- mock-ups: MOCK[id](selected option, state) -> html ---- */
+const btn=(t,c='')=>`<span class="b ${c}">${t}</span>`;
+const act=(t,k,c='',x='')=>`<button type="button" class="b ${c}" data-k="${k}" ${x}>${t}</button>`;
+const row=(a,b='')=>`<div class="r"><span>${a}</span><b>${b}</b></div>`;
+const ph=(h,x=210)=>`<div class="ph" style="max-height:${x}px">${h}</div>`;
+const seg=(st,k,a,b)=>`<div class="seg">${act(a,k,st[k]?'':'on','data-v="0"')}${act(b,k,st[k]?'on':'','data-v="1"')}</div>`;
+const bar=(t,r)=>`<div class="bar"><span class="t">${t}</span>${r}</div>`;
+const days=c=>`<div class="days">${[22,23,24,25,26,27,28].map(d=>`<span class="dc ${c(d)}">${d}</span>`).join('')}</div>`;
+const arts=row('Article').repeat(4);
+const MOCK={
+'guest-shop-4':(i,st)=>ph(i==2?`<p class="mt">Panier</p><p class="empty">Votre panier est vide</p>`
+  :i==1||st.back?`<p class="mt">Panier</p>${arts}<p class="cap">${i==1?`Commande en attente abandonnée d'office`:act('Revoir le bandeau','back')}</p>`
+  :`<div class="ban"><b>Paiement en attente</b><br>${btn('Reprendre le paiement','f')}${act('Revenir au panier','back')}</div><p class="mt">Boutique</p>${row('Article').repeat(2)}`),
+'guest-shop-7':(i,st)=>ph(`<p class="mt">Panier</p>${arts}${row('Livraison')}${row('Paiement')}
+  <button type="button" class="b w ${(i==1||st.t)&&!st.ok?'red':''}" data-k="ok" aria-pressed="${!!st.ok}">${st.ok?'☑':'☐'} J'accepte les conditions générales</button>
+  ${act('Payer 57,50 €','t','f w'+(i?'':' stick'),'data-v="1"')}`,200),
+'reservations-10':(i,st)=>{const fold=i<2,keep=i%2;return `<div class="g2">
+  <div class="pn"><p class="pl">Client</p>${fold?act('Modifier','o',st.o?'on':'')+(st.o?btn('Changer le client')+btn('Nouveau client'):''):btn('Changer le client','w')+btn('Nouveau client','w')}</div>
+  <div><div class="pn"><p class="pl">Finance</p>${row('Reste à percevoir','25,20 €')}</div>
+  <div class="pn"><p class="pl">Résumé tarifaire</p>${row('Total du séjour')}${keep?row('Reste à percevoir','25,20 €'):''}</div></div></div>
+  <div class="bar"><span>Reste à percevoir</span><b>25,20 €</b></div>`},
+'planning-6':(i,st)=>{const one=st.v,al=i<2;return seg(st,'v','Tous les logements','Un logement')
+  +(al||!one?bar(btn(`Aujourd'hui`),btn('Légende ▸')):`<p class="cap">Ménage · Zone A · Zone B · Zone C</p>`+bar(btn(`Aujourd'hui`),''))
+  +days(d=>al?`rd ${d==26?'now':''} ${d==25?'hol':''}`:one?`fl ${d<26?'past':''} ${d==25?'hol':''}`:`rd ${d==26?'now':''}`)
+  +`<p class="cap">Semaine du 22 décembre ; point doré = jour férié.</p>`},
+'planning-8':(i,st)=>days(d=>'rd')+`<button type="button" class="clo" data-k="c" ${i?'aria-disabled="true"':''}>Fermeture</button>`
+  +(st.c?`<p class="cap">${i?`Rien ne s'ouvre. Chemin : Paramètres → Séjours → Fermetures & absences → la ligne.`:`La fermeture s'ouvre dans « Fermetures & absences », prête à être modifiée.`}</p>`:`<p class="cap">Toucher la barre.</p>`),
+'settings-13':i=>['La Granja',`L'Estiva`].map(n=>`<div class="pn"><div class="r"><span class="mt">${n}</span>${i?`<span>${btn('Configurer')}${btn('Supprimer','err')}</span>`:'<span>›</span>'}</div></div>`).join(''),
+'guest-stay-8':(i,st)=>{const ct=i<3,cp=i==0||i==2,hr=i>0;return ph(`<p class="mt">Livret</p><div class="pc"><i></i>Page avec photo</div>
+  ${[`Votre départ`,`En cas de pépin`].map(t=>cp?row(t,'›'):`<div class="pc np">${t}</div>`).join('')}
+  <p class="mt">Pratique</p><div class="r"><span>Un lieu sans horaires${hr?'<small>Horaires non renseignés</small>':''}</span></div>
+  ${ct?act('Nous contacter','c','w')+(st.c?`<p class="cap">Ouvre la fiche des contacts existante.</p>`:''):''}`)},
+'hourly-gift-7':(i,st)=>{const ac=i<2,bd=i==0,t=row('Prix séance brut<small>Tarif calculé par le serveur</small>')+row('Prix séance ajusté');
+  return `<div class="g2"><div class="pn"><p class="pl">Prix</p>${ac?act('Ajuster le prix','p',st.p?'on':'')+(st.p?t:''):t}</div>
+  <div class="pn"><p class="pl">Ventes de la séance</p>${bd?row('Séance · Payée','50,00 €')+act('Détail','v',st.v?'on':'')+(st.v?row('Réglé par CB'):''):row('Séance','50,00 €')+row('Payée · Réglé par CB')}</div>
+  <div class="pn"><p class="pl">Résumé tarifaire</p><div class="${ac?'gone':''}">${row('Déjà payé','50,00 €')+row('Reste à payer','0,00 €')+row('Paiements CB · 30/11','50,00 €')}</div></div>
+  <div class="pn"><p class="pl">Séance verrouillée</p>${bd?row('Texte simple').repeat(2):'<span class="inp"></span>'.repeat(4)}</div></div>`},
+'hourly-gift-9':(i,st)=>{st.o0??=true;const o=['Linge de lit','Linge de toilette','Ménage','Peignoir'].map(x=>row(x)).join('');
+  return ph(['Granja · 13 personnes · Linge de lit, Ménage — 80,00 €','Logement 2 · …','Logement 3 · …','Logement 4 · …'].map((l,k)=>
+  `<div class="pn">${i?`<b>${l.split(' · ')[0]}</b>${o}`:`<div class="r"><span>${l}</span>${act('Modifier','o'+k,st['o'+k]?'on':'')}</div>${st['o'+k]?o:''}`}</div>`).join(''))},
+'ui-uniformity-2':(i,st)=>seg(st,'p','Ordinateur','Téléphone')+(i==2?bar('Clients',btn('+ Nouveau client','f'))+bar('Une autre liste',btn('+','f'))
+  :bar('Clients',btn(i==1||st.p?'+':'+ Nouveau client','f'))),
+'ui-uniformity-4':(i,st)=>{const a=i==0||(i==2&&st.p);return seg(st,'p','Ordinateur','Téléphone')+bar((a?'<span class="dot">←</span> ':'')+'Page de réglages','')
+  +(a?'':`<p class="cap">${st.p?'Retour par le menu, fermé sur téléphone.':'Retour par le menu latéral.'}</p>`)},
+'ui-uniformity-5':(i,st)=>bar('Logement',i<2||st.d?btn('Enregistrer','f '+(st.d?'':'dis')):'<span class="cap">aucun bouton</span>')+act(st.d?'Annuler la modification':'Modifier un champ','d'),
+'ux-1':(i,st)=>{const s=['Adultes','Enfants','Ados','Bébés'].map((n,k)=>`<div class="r" style="min-height:44px"><span>${n}</span><b>− ${k?0:2} +</b></div>`).join(''),
+  c=`<p class="pl" style="margin-top:6px">Calendrier</p><div class="days">${[...Array(14)].map((_,d)=>`<span class="dc rd">${d+1}</span>`).join('')}</div>`;
+  return ph(i==0?act(`2 adultes · 0 enfant ${st.t?'▴':'▾'}`,'t','w')+(st.t?s:'')+c:i==1?c+s:s+c)},
+'ux-2':(i,st)=>`<div class="hero"><b>Domaine Solio</b>${i==0?act('Voir les disponibilités','o','oc'):i==1?btn('La Granja','oc')+btn(`L'Estiva`,'oc'):''}</div>`
+  +(i==0&&st.o?`<p class="cap">Mène au choix : La Granja · L'Estiva · Bain nordique.</p>`:''),
+'ux-3':(i,st)=>{st.n??=2;return `<div class="pn"><p class="pl">Personnes</p><div class="stp"><button type="button" data-k="n" data-d="-1" aria-label="Moins">−</button><i>${st.n}</i><button type="button" data-k="n" data-d="1" aria-label="Plus">+</button></div>
+  <p class="cap">${[`2 personnes comprises, 15 € par personne en plus`,`2 personnes comprises`,`Pour préparer la séance · 8 au plus`][i]}</p></div>${bar('Récapitulatif',`<b>${50+15*Math.max(0,st.n-2)} €</b>`)}`},
+'ux-8':i=>`<div style="text-align:center">${btn('Réserver',i?'oc':'ocd')} ${btn('dès 319 € / nuit','sm '+(i==2?'oc':'ocd'))}</div>`
+};
+
+const card=(q,chip)=>`<article class="card" id="c-${q.id}"><div class="meta">${chip?`<span class="chip">${q.s}</span>`:''}<span class="qid">${q.id}</span></div>
+<p class="q">${q.q}</p>${q.list?`<ul class="lot">${q.list.map(l=>`<li>${l}</li>`).join('')}</ul>`:''}
+${MOCK[q.id]?`<div class="mock" data-m="${q.id}"></div>`:''}
+<fieldset><legend class="sr">Choix pour ${q.id}</legend>${q.o.map((o,i)=>`<label class="opt"><input type="radio" name="${q.id}" value="${i}"${i?'':' checked'}><span><b>${o[0]}${i?'':' (Recommandé)'}</b><small>${o[1]}</small></span></label>`).join('')}</fieldset></article>`;
+const ALL=[...A,...B.flatMap(g=>g[1])];
+const htmlA=()=>A.map(q=>card(q,1)).join('');
+const htmlB=()=>B.map(([s,l])=>`<details><summary>${s}<span>${l.length} décision${l.length>1?'s':''}</span></summary>${l.map(q=>card(q)).join('')}</details>`).join('');
+
+if(typeof document!=='undefined'){
+  const $=s=>document.querySelector(s),S={},M={};
+  $('#A').innerHTML=htmlA();$('#B').innerHTML=htmlB();
+  const draw=m=>{const id=m.dataset.m,st=M[id]||(M[id]={}),p=m.querySelector('.ph'),y=p?p.scrollTop:0;
+    m.innerHTML=MOCK[id](S[id]||0,st);const n=m.querySelector('.ph');if(n)n.scrollTop=y};
+  const count=()=>{const m=ALL.filter(q=>S[q.id]).length;$('#count').textContent=`${ALL.length} décisions, ${m} modifiée${m>1?'s':''}`};
+  document.querySelectorAll('.mock').forEach(draw);count();
+  document.addEventListener('change',e=>{const r=e.target;if(r.type!=='radio')return;S[r.name]=+r.value;
+    const c=$('#c-'+r.name);c.classList.toggle('mod',S[r.name]>0);const m=c.querySelector('.mock');if(m)draw(m);count();$('#fb').textContent=''});
+  document.addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;const m=b.closest('.mock'),st=M[m.dataset.m],k=b.dataset.k;
+    if(b.dataset.d)st[k]=Math.min(8,Math.max(1,st[k]+ +b.dataset.d));else if(b.dataset.v)st[k]=+b.dataset.v;else st[k]=!st[k];draw(m)});
+  const line=q=>`${q.id} — ${q.o[S[q.id]||0][0]}`;
+  $('#copy').addEventListener('click',async()=>{
+    const mod=ALL.filter(q=>S[q.id]),rest=ALL.filter(q=>!S[q.id]),n=$('#notes').value.trim();
+    const t=['Boucle de relecture de décembre — décisions','',`Modifiées (${mod.length})`,...(mod.length?mod.map(line):['aucune']),'',`Recommandations retenues (${rest.length})`,...rest.map(line),'','Remarques',n||'aucune'].join('\n');
+    const o=$('#out'),fb=$('#fb');let ok=false;
+    try{await navigator.clipboard.writeText(t);ok=true}catch(_){}
+    if(!ok){o.hidden=false;o.value=t;o.style.minHeight='160px';o.focus();o.select();o.setSelectionRange(0,t.length);
+      try{ok=document.execCommand('copy')}catch(_){}
+      if(!ok){fb.textContent='Texte sélectionné : le copier à la main';o.scrollIntoView({block:'center'});return}
+      o.hidden=true}
+    fb.textContent='Copié'});
+}
+</script>
+</body>
+</html>

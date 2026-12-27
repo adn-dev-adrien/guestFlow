@@ -74,7 +74,7 @@ export function passCommand(suite, files, { seed, testScript = '' } = {}) {
   const quoted = local.map((f) => JSON.stringify(f)).join(' ');
   if (suite === 'server') return { cmd: serverCommand(testScript, local), cwd: dir, env: {} };
   if (suite === 'e2e') {
-    return { cmd: `node e2e/wipe-db.js && npx playwright test ${quoted} --repeat-each=${REPLAYS}`, cwd: dir, env: {}, single: true };
+    return { cmd: `node e2e/wipe-db.js && npx playwright test --no-deps ${quoted} --repeat-each=${REPLAYS}`, cwd: dir, env: {}, single: true };
   }
   return { cmd: `npx vitest run --maxWorkers=1 --sequence.shuffle.tests --sequence.seed=${seed} ${quoted}`, cwd: dir, env: {} };
 }

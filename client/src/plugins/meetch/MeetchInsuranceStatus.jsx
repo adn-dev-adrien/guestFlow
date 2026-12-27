@@ -28,6 +28,7 @@ const WARNING = {
   line_removed_active: () => 'Ligne retirée, police Meetch toujours active.',
   dates_not_sent: () => 'Dates non transmises à Meetch.',
   zero_amount: () => 'Assurance à 0 € : non souscrite',
+  paid_not_subscribed: () => 'Assurance payée, non souscrite.',
   amount_changed: (b) => `Montant du séjour modifié depuis la souscription (${formatCurrency(b.insuredAmount)} → ${formatCurrency(b.currentInsuredAmount)}) : à ajuster chez Meetch.`,
 };
 

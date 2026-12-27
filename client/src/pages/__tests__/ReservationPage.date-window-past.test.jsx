@@ -53,6 +53,7 @@ vi.mock('../../hooks/usePlugins', () => ({ usePlugin: () => false, usePlugins: (
 import { settingsApi as api } from '../../services/settingsApi';
 import ReservationPage from '../ReservationPage';
 import { horizonStart } from '../../utils/dateHorizon';
+import { openFolds, findFolded } from './ficheFolds';
 
 const TOO_OLD = 'Date trop ancienne : 5 ans au plus.';
 const S = horizonStart();
@@ -86,7 +87,7 @@ function openFiche() {
 }
 
 async function typeArrival(value) {
-  const arrival = await screen.findByLabelText("Date d'arrivée");
+  const arrival = await findFolded("Date d'arrivée");
   await waitFor(() => expect(arrival).toHaveValue(STORED_ARRIVAL));
   await waitFor(() => expect(api.calculatePrice).toHaveBeenCalled());
   fireEvent.change(arrival, { target: { value } });
@@ -132,7 +133,8 @@ test('rule 13 (past reading) — a new fiche opened from URL dates before the wi
       </ThemeProvider>
     </MemoryRouter>,
   );
-  const arrival = await screen.findByLabelText("Date d'arrivée");
+  await openFolds();
+  const arrival = await findFolded("Date d'arrivée");
   await waitFor(() => expect(arrival).toHaveValue(tooOld));
   await waitFor(() => expect(api.getProperty).toHaveBeenCalled());
   const naming = (fn) => fn.mock.calls.filter((args) => JSON.stringify(args).includes(tooOld));

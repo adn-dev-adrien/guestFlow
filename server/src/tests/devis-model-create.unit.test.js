@@ -50,8 +50,8 @@ test('create honours a manual accommodation price (override 300 → final 350)',
 // if the booking day were unknown — an acompte on a stay too close to collect one, and a solde deadline
 // free to land in the past — while the fiche's live recompute, which does inject today, showed the
 // right thing. Found on the dev server: the screen said « Acompte 0,00 € », the stored row said 130,25 €.
-// The stay clock's day, never a UTC slice of a local time: across a DST change that slice drops a night at night (specs/tech/server-test-isolation.md rule 6).
-const daysFromToday = inDays;
+// Local calendar days: a local date read back in UTC lost a day between midnight and 2 h when the range crossed the change of hour.
+const daysFromToday = (days) => addDaysToIsoDate(todayIso(), days);
 
 test('a devis created for a stay inside the solde window persists NO acompte', () => {
   const { model, db } = freshModel();

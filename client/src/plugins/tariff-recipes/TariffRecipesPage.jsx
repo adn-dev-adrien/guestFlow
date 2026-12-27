@@ -1,5 +1,5 @@
 /**
- * TariffRecipesPage — read-only browser of the tariff recipes (specs/tariff-recipes/spec.md §3.5
+ * TariffRecipesPage — read-only browser of the tariff recipes (specs/pricing/tariff-recipes.md §3.5
  * rule 28). One card per recipe: label, id, version, source badge (« Livrée » / « Locale »), an
  * override chip, the properties using it, and an expandable pretty-printed view of the document.
  * Invalid recipes surface as error cards naming their file — a bad drop in `data/recipes/` is
@@ -12,7 +12,6 @@ import {
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import ExpandLessIcon from '@mui/icons-material/ExpandLess';
 import MenuBookIcon from '@mui/icons-material/MenuBook';
-import AddIcon from '@mui/icons-material/Add';
 import TariffChangeJournal from './TariffChangeJournal';
 import { api, PageActionBar, LoadingState, EmptyState, ErrorAlert } from '../sdk';
 
@@ -96,7 +95,7 @@ function RecipeCard({ recipe }) {
 export default function TariffRecipesPage() {
   const [data, setData] = useState(null);
   const [loadError, setLoadError] = useState(false);
-  // Journal des changements tarifaires (specs/tariff-change-journal.md §6)
+  // Journal des changements tarifaires (specs/pricing/tariff-change-journal.md §6)
   const [journal, setJournal] = useState(null);
   const [journalError, setJournalError] = useState(false);
   const [properties, setProperties] = useState([]);
@@ -131,12 +130,8 @@ export default function TariffRecipesPage() {
     <Box>
       <PageActionBar
         title="Recettes tarifaires"
-        actionsBefore={[{
-          icon: <AddIcon />,
-          tooltip: 'Déclarer un changement tarifaire',
-          onClick: () => setDeclareOpen(true),
-          color: 'primary',
-        }]}
+        backTo="/settings"
+        create={{ label: 'Déclarer un changement tarifaire', onClick: () => setDeclareOpen(true) }}
       />
 
       <Box sx={{ p: { xs: 1.5, sm: 3 }, maxWidth: 1240, mx: 'auto' }}>

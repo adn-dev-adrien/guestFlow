@@ -1,0 +1,27 @@
+{
+  "departureUnchanged": {
+    "cheques": { "stay": null, "arrival": { "amount": 30 }, "departure": { "amount": 30 } },
+    "recapCheque": { "amount": 30, "remaining": 0 },
+    "body": {}
+  },
+  "departureAddedByCard": {
+    "cheques": { "stay": null, "arrival": { "amount": 30 }, "departure": { "amount": 30 } },
+    "recapCheque": { "amount": 30, "remaining": 20 },
+    "body": { "complementsSettled": true, "complementsPaidCash": false }
+  },
+  "departureAddedNotAnswered": {
+    "cheques": { "stay": null, "arrival": { "amount": 30 }, "departure": { "amount": 30 } },
+    "recapCheque": { "amount": 30, "remaining": 20 },
+    "body": {}
+  },
+  "arrivalOneCheque": {
+    "cheques": { "stay": { "amount": 604.8 }, "arrival": { "amount": 30 }, "departure": null },
+    "recapCheque": { "amount": 30, "remaining": 0 },
+    "body": { "arrivalPaymentSplit": false }
+  },
+  "arrivalAddedByCard": {
+    "cheques": { "stay": { "amount": 604.8 }, "arrival": { "amount": 30 }, "departure": null },
+    "recapCheque": { "amount": 30, "remaining": 20 },
+    "body": { "arrivalPaymentSplit": false, "arrivalPaymentMode": "card", "complementSettled": true, "complementPaidCash": false, "complementPending": false }
+  }
+}

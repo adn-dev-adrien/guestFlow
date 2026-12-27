@@ -35,6 +35,7 @@ import OneTimeCodeField from './OneTimeCodeField';
 import BackupCodesPanel from './BackupCodesPanel';
 import { ENROLMENT_ENDED, SETUP_STEPS, TWO_FACTOR_EXPLAINER } from '../constants/twoFactor';
 import { visuallyHidden } from '../utils/visuallyHidden';
+import { STACKED_ACTIONS_SX } from './FormDialog';
 
 const ENDING_ERRORS = Object.keys(ENROLMENT_ENDED);
 const messageOf = (err, fallback) => (err && err.message && err.message !== err.error ? err.message : fallback);
@@ -355,7 +356,7 @@ export default function TwoFactorSetupDialog({
           </Stack>
         )}
       </DialogContent>
-      <DialogActions sx={{ px: 3, pb: 2 }}>
+      <DialogActions sx={{ px: 3, pb: 2, ...STACKED_ACTIONS_SX }}>
         {step === 1 && (
           <>
             <Button onClick={leave} sx={{ minHeight: 44 }}>Annuler</Button>

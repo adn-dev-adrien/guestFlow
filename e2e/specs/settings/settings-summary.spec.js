@@ -1,7 +1,7 @@
 // @ts-check
 // settings/settings-summary — specs/settings/settings-rationalization.md rules 24–27 (UI/UX review 2026-10-18,
 // proposal 20, decision 12). `/settings` is the summary: four groups with the server's state lines,
-// a search that understands wifi / iban / smtp / 2fa, and a sidebar whose groups unfold.
+// a search that understands caution / iban / smtp / 2fa, and a sidebar whose groups unfold.
 import { test, expect } from '@playwright/test';
 
 test('rule 24: « Paramètres » opens the summary, its four groups and their pages', async ({ page }) => {
@@ -19,9 +19,9 @@ test('rule 24: « Paramètres » opens the summary, its four groups and their pa
 test('rule 27: the search finds a page by the owner’s word and says which', async ({ page }) => {
   await page.goto('/settings');
   const search = page.getByRole('searchbox', { name: 'Chercher un réglage' });
-  await search.fill('wifi');
+  await search.fill('caution');
   const main = page.locator('main');
-  await expect(main.getByRole('link', { name: /Logements/ })).toContainText('Contient : Wi-Fi');
+  await expect(main.getByRole('link', { name: /Logements/ })).toContainText('Contient : Caution');
   await search.fill('smtp');
   await expect(main.getByRole('link', { name: /E-mails & notifications/ })).toBeVisible();
   await search.fill('zzz');

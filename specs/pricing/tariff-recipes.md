@@ -701,6 +701,28 @@ all-inclusive pricing as the first such recipe.
     is not possible in the app while the row holds free units; that is Adrien's call, not a fix (the first wording, « à
     retirer par la recette tarifaire », pointed to a screen that cannot do it). Test: `option-free-units`.
 
+### 3.15 Solio's recipes leave the product (loop dec3 r2, 2026-12-26, genericity-6)
+
+70. **The bundled recipes become local files of the instance — release 1 of 2.** A plugin boot step
+    (`bundled_recipes_to_local_v1`, listed with the plugin's migrations in
+    `server/src/plugins/tariff-recipes/index.js`) copies every file of
+    `server/src/plugins/tariff-recipes/recipes/` into the local directory (`<data dir>/recipes/`, or
+    `GUESTFLOW_RECIPES_DIR`) through `server/src/plugins/tariff-recipes/localRecipes.js`: byte for byte,
+    never over an existing file, and not at all when a local recipe of the same `id` already exists under
+    another file name. It runs once (migration ledger) and is idempotent anyway; a database with no file
+    (in memory) has no data dir and is skipped. Rule 26 already makes a local recipe replace the bundled one of
+    the same `id`, so the store lists **one** entry per `id` (the local one, source « Locale »), the
+    properties resolve to it, and no applied tariff, season or price moves (the document is the same).
+    A local copy identical to the bundled recipe does not carry the « Écrase la version livrée » indicator
+    (`overridesBundled` is true only when the two documents differ). **Release 2 (not done here):** delete
+    `aventura-lodge-2026.json` and `gite-2027.json` from the plugin once production has booted release 1
+    (the instance then holds both as local files); the plugin ships none, and the recipes page stays usable
+    with an empty list. **Precondition of release 2: back up and restore `data/recipes/`** — once the bundled
+    files are gone the local copies are the only copy of both tariffs, and `scripts/backup-from-pi.sh` /
+    `specs/hosting/backup-restore.md` rule 4 save only `guestflow.db`, `.env.local`, `certs/` and `uploads/`;
+    release 2 does not ship until the backup and the restore cover `data/recipes/`. The E2E run keeps its copy
+    beside its throw-away database (`<GUESTFLOW_E2E_DB_PATH>-recipes`, wiped with it). Test: `tariff-recipe-bundled-to-local`.
+
 ## 4. Architecture
 
 **Current code map (2026-11-26).** The recipe engine is the `tariff-recipes` plugin; the pricing changes of
@@ -709,7 +731,7 @@ Part B stay in core.
 - `server/src/plugins/tariff-recipes/` — `server/src/plugins/tariff-recipes/store.js` (load both sources, validate, resolve overrides, rules 26-27),
   `server/src/plugins/tariff-recipes/seasonPlan.js` (pure: recipe + year → season ranges, rules 13-19), `server/src/plugins/tariff-recipes/model.js` (diff and transactional apply,
   rules 8-12, 64), `server/src/plugins/tariff-recipes/controller.js` (thin), `server/src/plugins/tariff-recipes/horizon.js` (daily horizon pass, rule 12), `server/src/plugins/tariff-recipes/attention.js` (Dashboard
-  alert), `server/src/plugins/tariff-recipes/labels.js`, `server/src/plugins/tariff-recipes/platformCleaningFee.js`, `server/src/plugins/tariff-recipes/index.js` (routes + the `tariff_recipe_runs` migration),
+  alert), `server/src/plugins/tariff-recipes/labels.js`, `server/src/plugins/tariff-recipes/platformCleaningFee.js`, `server/src/plugins/tariff-recipes/index.js` (routes + the `tariff_recipe_runs` migration + the bundled-to-local boot step), `server/src/plugins/tariff-recipes/localRecipes.js` (local directory resolution + the byte-identical copy, rule 70),
   `server/src/plugins/tariff-recipes/recipes/*.json` (the bundled recipes: data, no code).
 - `server/src/domains/pricing/utils/changeover.js` — pure arrival/departure weekday check (rules 21-24).
   `server/src/domains/pricing/utils/pricing.js` and `server/src/domains/pricing/utils/pricing/platformPrice.js` — extra-guest per night, tier carry-forward,

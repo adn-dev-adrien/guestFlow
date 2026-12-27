@@ -36,7 +36,7 @@ const hasAnyKey = (obj, keys) => Boolean(obj && typeof obj === 'object' && keys.
 
 const NEAT_CREDENTIAL_KEYS = ['clientId', 'clientSecret', 'environment'];
 const MEETCH_CREDENTIAL_KEYS = ['apiKey', 'environment', 'productionApiBase'];
-const ARRIVAL_SECRET_KEYS = ['accessCode', 'wifiPassword'];
+const ARRIVAL_SECRET_KEYS = ['accessCode'];
 
 function defaultIsSecretRoute(method, path) {
   // Express answers a HEAD with the GET handler.

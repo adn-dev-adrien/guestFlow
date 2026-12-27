@@ -662,6 +662,9 @@ function buildContext({ reservation, client, property, options = [], resources =
       hasFullLink: false,
       asksToReply: false,
       isQuoteUpdate: false,
+      // genericity-4 — what the app link of this stay really opens on (the plugins' own judgement), so « Lien de l'application » promises only that.
+      appHasGate: Boolean(pluginContext && pluginContext.flags && pluginContext.flags.hasStayAppGate && pluginContext.flags.hasGateAccess),
+      appHasShop: Boolean(pluginContext && pluginContext.flags && pluginContext.flags.hasStayAppShop),
       ...((pluginContext && pluginContext.flags) || {}),
     },
   };

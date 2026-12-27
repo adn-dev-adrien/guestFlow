@@ -26,6 +26,7 @@ import ArrivalTimeSheet from '../components/ArrivalTimeSheet';
 import ArrivalSignalSheet from '../components/ArrivalSignalSheet';
 import BathShiftSheet from '../components/BathShiftSheet';
 import LodgingContacts from '../components/LodgingContacts';
+import CallUsButton from '../components/CallUsButton';
 import PhotoCard from '../components/PhotoCard';
 import Icon from '../components/Icon';
 import InstallPrompt from '../components/InstallPrompt';
@@ -41,6 +42,7 @@ import { useLoad } from '../hooks/useLoad';
 import { useLayout } from '../hooks/useLayout';
 import { useSessionCard } from '../hooks/useSessionCard';
 import { api } from '../services/api';
+import { warmBooklet, whenIdle } from '../services/warmBooklet';
 import { device, tappedTiles } from '../services/device';
 import { TILE_ICON } from '../constants/tiles';
 import { hasEnded } from '../utils/stayState';
@@ -93,6 +95,8 @@ export default function HomePage() {
   const gate = useGate(has('gate') && !gateInMe, lang);
   const orders = useLoad(() => (ordersShown ? api.orders() : Promise.resolve(null)), [me.mode, lang]);
   const booklet = useLoad(() => (has('booklet') ? api.booklet() : Promise.resolve(null)), [lang]);
+  // Rule 21 — the booklet is kept for the weak coverage as soon as the home knows it, not only once « Livret » was opened.
+  useEffect(() => { if (booklet.data) return whenIdle(() => warmBooklet(booklet.data, lang)); return undefined; }, [booklet.data, lang]);
 
   const gateInfo = gateInMe ? gateTile : gate.data;
   const gateState = gateInfo ? gateInfo.state : null;
@@ -112,6 +116,7 @@ export default function HomePage() {
     booklet: () => navigate('/livret'),
     contacts: () => setSheet('contacts'),
     home: () => navigate('/domotique'),
+    evCharging: () => navigate('/recharge'),
   };
   const tiles = (me.tiles || []).filter((tile) => !(tile.key === 'gate' && gateState === 'outside'));
 
@@ -143,10 +148,8 @@ export default function HomePage() {
   const hl = me.highlight;
   const hlAction = hl && (() => {
     if (hl.module === 'orders') navigate('/commandes');
-    else if (hl.module === 'gate') openGate();
     else if (hl.page) navigate(`/livret/${encodeURIComponent(hl.page)}`);
   });
-  const hlText = hl && (hl.detail || (hl.key === 'gate' && gateState === 'preparing' ? t('hl.gatePreparing') : ''));
 
   const live = ((orders.data && orders.data.orders) || []).filter((o) => o.inProgress);
   const latest = live[0];
@@ -202,11 +205,9 @@ export default function HomePage() {
   const highlight = hl ? (
     <MomentCard
       photo={hl.imageUrl || null}
-      fallback={hl.key === 'gate' ? 'night' : 'forest'}
+      fallback="forest"
       eyebrow={hl.eyebrow || t(`hl.${hl.key}`)}
       title={hl.text}
-      text={hlText}
-      external={hl.module === 'gate' && gateState !== 'demo'}
       onClick={hlAction}
     />
   ) : null;
@@ -241,7 +242,7 @@ export default function HomePage() {
     <>
       <div className="rowh"><h2>{t('home.booklet')}</h2><button type="button" className="lnk" onClick={() => navigate('/livret')}>{t('home.seeAll')}</button></div>
       <div className="strip">
-        {pages.map((p) => <PhotoCard key={p.slug} variant="strip" cover={p.cover} eyebrow={lodging.name} title={p.title} onClick={() => navigate(`/livret/${encodeURIComponent(p.slug)}`)} />)}
+        {pages.map((p) => <PhotoCard key={p.slug} variant="strip" cover={p.cover} title={p.title} onClick={() => navigate(`/livret/${encodeURIComponent(p.slug)}`)} />)}
       </div>
     </>
   ) : null;
@@ -297,7 +298,19 @@ export default function HomePage() {
   const bedsCard = stay && me.bedsCard ? <BedsCard card={me.bedsCard} onOpen={() => navigate('/couchages')} /> : null;
   const noticeList = stay ? <NoticeList notices={me.notices} onOpen={(n) => setSheet(`notice:${n.kind}`)} /> : null;
   const complementNotice = (me.notices || []).find((n) => n.kind === 'complement') || null;
-  const left = <>{noticeList}{arrivalCard}{estateCard}{bedsCard}{babyBedCard}{bathFirst}{tilesBlock}{bathAfter}{highlight}<InstallPrompt /></>;
+  const noteLine = stay && me.noteBalance ? (
+    <button type="button" className="noteline" onClick={() => navigate('/commandes')}>
+      <span>{me.noteBalance.text}</span>
+      <Icon name="chev" />
+    </button>
+  ) : null;
+  const evLine = stay && me.evCharge ? (
+    <button type="button" className="noteline" onClick={() => navigate('/recharge')}>
+      <span>{me.evCharge.label}</span>
+      <Icon name="chev" />
+    </button>
+  ) : null;
+  const left = <>{noticeList}{arrivalCard}{estateCard}{bedsCard}{babyBedCard}{evLine}{bathFirst}{tilesBlock}{noteLine}{bathAfter}{highlight}<InstallPrompt /></>;
   const right = <>{ongoing}{suggestion}{strip}</>;
 
   // Rules 9c-9d — the window has closed: the farewell card above a still copy of the home.
@@ -322,7 +335,7 @@ export default function HomePage() {
       <EndedHome
         lodging={lodging}
         me={me}
-        title={t('home.endedTitle')}
+        title={t('home.endedTitle', { name: me.appName || lodging.name })}
         text={t('home.endedText')}
         note={t('home.endedNote')}
         actions={has('booklet') ? [{ key: 'booklet', label: t('home.endedAction'), icon: 'booklet', onClick: () => navigate('/livret') }] : []}
@@ -334,14 +347,17 @@ export default function HomePage() {
     <div className="scroll enter">
       <HeroHeader
         photo={lodging.heroUrl || DEFAULT_HERO}
-        brand={me.appName || 'Domaine Solio'}
+        sizes={lodging.heroUrl ? lodging.heroSizes : undefined}
+        brand={me.appName || lodging.name}
         brandSub={isSession ? t('session.brand') : 'Mon séjour'}
         eyebrow={lodging.name}
-        share={me.stay && me.stay.shareUrl ? <ShareButton url={me.stay.shareUrl} title="Mon séjour" text={t('share.text')} /> : null}
+        share={me.stay && me.stay.shareUrl ? <ShareButton url={me.stay.shareUrl} title={t('share.nativeTitle')} text={t('share.text', { name: me.appName || lodging.name })} /> : null}
         title={stay || isSession ? (me.guest && me.guest.firstName ? t('home.hello', { name: me.guest.firstName }) : t('home.helloAnon')) : me.welcome}
       />
       {card}
       {layout.wide ? <div className="homegrid"><div>{left}</div><div>{right}</div></div> : <>{left}{right}</>}
+      {/* guest-stay-8 — « Nous contacter » at the foot of the home while no contacts tile says it already. */}
+      {stay && !tiles.some((tile) => tile.key === 'contacts') ? <div className="callus"><CallUsButton onClick={() => setSheet('contacts')} /></div> : null}
       <BottomSheet open={sheet === 'wifi'} onClose={() => setSheet(null)} label={t('wifi.title')}>
         <h3>{t('wifi.title')}</h3>
         {lodging.wifi ? <WifiBlock block={{ available: true, ...lodging.wifi }} onCopy={async (text) => { if (await copyText(text)) toast(t('common.copied')); }} /> : null}

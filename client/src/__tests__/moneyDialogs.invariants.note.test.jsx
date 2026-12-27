@@ -36,7 +36,7 @@ const noteOf = ({ checkedKeys }) => {
 };
 const boxes = () => [...document.querySelectorAll('[role="dialog"] input[type="checkbox"]')].filter((b) => !b.closest('[data-tender-line]')).slice(0, LINES.length);
 const checkedOnScreen = () => boxes().map((b, i) => (b.checked ? LINES[i].key : null)).filter(Boolean);
-const settleButtons = () => ['CB / Chèque', 'Caisse interne', /^Encaisser/].map((n) => actionButton(n)).filter(Boolean);
+const settleButtons = () => ['CB', 'Caisse interne', /^Encaisser/].map((n) => actionButton(n)).filter(Boolean);
 const dueOfAnswer = (req) => Math.round(Number(req.answer.total) * 100);
 
 const adapter = {
@@ -92,8 +92,8 @@ const adapter = {
       if (!collect.disabled || !b || !(b.covered || (b.short && b.shortfall)) || b.lines.some((l) => !l.auto && !(centsOfInput(l.value) > 0))) return null;
       return `« ${collect.textContent} » disabled on a fresh answer with covering lines`;
     }
-    const card = actionButton('CB / Chèque');
-    return card && card.disabled ? '« CB / Chèque » disabled on a fresh answer' : null;
+    const card = actionButton('CB');
+    return card && card.disabled ? '« CB » disabled on a fresh answer' : null;
   },
   snapshot: (ctx) => {
     const block = tenderBlocks(document.body)[0];

@@ -13,7 +13,8 @@ test('rule 39: the hit area is at least 44 × 44, centred, only under a finger',
 
 test('rule 39: every link-button and toggle of the theme follows it', () => {
   expect(theme.components.MuiLink.styleOverrides.root).toEqual(touchHitArea);
-  const toggle = theme.components.MuiToggleButton.styleOverrides.root;
+  // The root is a function of the theme (the selected segment is filled with the primary colour).
+  const toggle = theme.components.MuiToggleButton.styleOverrides.root({ theme });
   expect(toggle.textTransform).toBe('none');
   expect(toggle[COARSE_POINTER]).toEqual({ minHeight: 44, minWidth: 44 });
 });

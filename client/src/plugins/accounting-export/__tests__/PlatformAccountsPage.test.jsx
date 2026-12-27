@@ -9,7 +9,7 @@ import { vi } from 'vitest';
  *   - Editing a per-platform compte commission + regime fires updates; Save sends the
  *     normalized payload (account trimmed, regime, Direct row excluded) — the regime replaced the
  *     « TVA déductible » switch (specs/platforms/platform-host-statement-and-commission-vat.md rule 13).
- *   - The "Rafraîchir la liste" button calls `api.refreshPlatformAccounts` and flashes a
+ *   - The "Actualiser" button calls `api.refreshPlatformAccounts` and flashes a
  *     success snackbar with the +N count (rule 2 + §6).
  *   - The vatRateCommission caption shows the active rate; admin sees a clickable
  *     "modifiable dans Réglages" link, accountant sees plain italic text.
@@ -142,7 +142,7 @@ test('saving forwards the normalized payload (Direct row excluded, the regime of
   expect(airbnbInPayload).toMatchObject({ id: 2, account: '62260300', regime: 'no_vat' });
 });
 
-test('"Rafraîchir la liste" button calls the API and flashes the +N snackbar', async () => {
+test('"Actualiser" button calls the API and flashes the +N snackbar', async () => {
   const user = userEvent.setup();
   financeApi.refreshPlatformAccounts.mockResolvedValue({
     ...SAMPLE_GET,
@@ -154,7 +154,7 @@ test('"Rafraîchir la liste" button calls the API and flashes the +N snackbar', 
   });
   renderPage();
   await screen.findByText('Airbnb');
-  await user.click(screen.getByRole('button', { name: /Rafraîchir la liste/i }));
+  await user.click(screen.getByRole('button', { name: /Actualiser/i }));
   await waitFor(() => expect(financeApi.refreshPlatformAccounts).toHaveBeenCalled());
   // Success snackbar shows the +N count message.
   expect(await screen.findByText(/\+1 nouvelle plateforme ramassée/i)).toBeInTheDocument();
@@ -162,12 +162,12 @@ test('"Rafraîchir la liste" button calls the API and flashes the +N snackbar', 
   expect(screen.getByText('Booking')).toBeInTheDocument();
 });
 
-test('"Rafraîchir la liste" with newCount=0 shows the up-to-date message', async () => {
+test('"Actualiser" with newCount=0 shows the up-to-date message', async () => {
   const user = userEvent.setup();
   financeApi.refreshPlatformAccounts.mockResolvedValue({ ...SAMPLE_GET, newCount: 0 });
   renderPage();
   await screen.findByText('Airbnb');
-  await user.click(screen.getByRole('button', { name: /Rafraîchir la liste/i }));
+  await user.click(screen.getByRole('button', { name: /Actualiser/i }));
   await waitFor(() => expect(financeApi.refreshPlatformAccounts).toHaveBeenCalled());
   expect(await screen.findByText(/Aucune nouvelle plateforme à ramasser/i)).toBeInTheDocument();
 });

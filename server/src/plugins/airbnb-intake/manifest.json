@@ -1,7 +1,7 @@
 {
   "id": "airbnb-intake",
   "name": "Saisie Airbnb",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "description": "Remplit les fiches Airbnb depuis le mail « Réservation confirmée ».",
   "icon": "mail",
   "group": "sales-channels",
@@ -12,7 +12,7 @@
   ],
   "requires": [],
   "guestflow": ">=3.18.0",
-  "sdk": "^2.94.0",
+  "sdk": "^2.95.0",
   "changelog": {
     "1.0.0": [
       "Première version publiée en paquet, pour le SDK 2 de GuestFlow : le mail « Réservation confirmée » d’Airbnb remplit la fiche iCal (voyageur, groupe, code de confirmation, message et « Paiement plateforme »).",
@@ -122,6 +122,10 @@
       "Le code de confirmation Airbnb ouvre le séjour du voyageur dans l’application clients ; un code pas encore lu relève aussitôt les e-mails Airbnb.",
       "La saisie n'ajoute plus de lit bébé : il est réservé par le client dans l'application séjour (les bébés restent renseignés, un lit déjà posé est conservé).",
       "Demande le SDK 2.94.0 de GuestFlow."
+    ],
+    "1.6.0": [
+      "Le message de confirmation Airbnb ne montre plus le montant du séjour : le lien de l'application suffit.",
+      "Demande le SDK 2.95.0 de GuestFlow."
     ]
   }
 }

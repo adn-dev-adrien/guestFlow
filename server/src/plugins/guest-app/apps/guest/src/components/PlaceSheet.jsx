@@ -25,7 +25,7 @@ export default function PlaceSheet({ place, open, onClose, stateShown = true }) 
         <span className="pl-badge"><i style={{ background: color }}><Glyph size={13} strokeWidth={2.25} color="#FFFFFF" aria-hidden="true" /></i>{place.categoryLabel}</span>
         <h3>{place.name}</h3>
         <p className="pl-meta">{place.commune} · {place.driveLabel}</p>
-        {stateShown ? <p className={`pl-state ${place.open.state}`}>{place.open.label}</p> : null}
+        {stateShown && place.open.label ? <p className={`pl-state ${place.open.state}`}>{place.open.label}</p> : null}
         {place.hours ? (
           <table className="pl-hours">
             <tbody>

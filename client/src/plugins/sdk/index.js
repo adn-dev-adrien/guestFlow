@@ -18,10 +18,15 @@ export const MailIntakeSettings = onDemand(() => import('./MailIntakeSettings'))
 export const UserscriptSettings = onDemand(() => import('./UserscriptSettings'));
 export const PropertyIdentifierInput = onDemand(() => import('./PropertyIdentifierInput'));
 export { default as ConfirmDialog } from '../../components/ConfirmDialog';
+export { default as IconAction } from '../../components/IconAction';
 export { default as LoadingState } from '../../components/LoadingState';
 export { default as ErrorAlert } from '../../components/ErrorAlert';
 export { default as EmptyState } from '../../components/EmptyState';
 export { default as StatusBadge } from '../../components/StatusBadge';
+// school-holidays — the head and the list of a section of « Fermetures & absences » (specs/pricing/closures-absences-split.md rules 5-6, 9).
+// The SDK is in the initial bundle: the section blocks are fetched with the plugin page that shows them (budget, inte-performance rule 4).
+export const SectionEffects = lazy(() => import('../../components/SectionEffects'));
+export const SectionEntries = lazy(() => import('../../components/SectionEntries'));
 // A titled card with a badge, rows and an actions footer (specs/platforms/airbnb-scheduled-messages.md §4.3).
 export { default as StatusCard } from '../../components/StatusCard';
 // hourly-resources — the badges of the stay's client card, worn by the session fiche's (specs/resources/outside-booking-client-record.md rule 6) — SDK 2.72.0.
@@ -55,7 +60,7 @@ export { default as SlotPickerGrid } from '../../components/SlotPickerGrid';
 export { default as WheatIcon } from '../../components/WheatIcon';
 export { default as BaguetteIcon } from '../../components/BaguetteIcon';
 export { default as useDirtyFormGuard } from '../../hooks/useDirtyFormGuard';
-export { formatCurrency, displayDateLong } from '../../utils/formatters';
+export { formatCurrency, formatCents, displayDateLong } from '../../utils/formatters';
 export { getPlatformColor, formatPlatformLabel } from '../../constants/platforms';
 export { PRICE_TYPE_LABELS } from '../../components/reservation/extrasLabels';
 export { sasLockTitle, sasLockMessage } from '../../constants/receptionSasLock';
@@ -100,12 +105,16 @@ export { default as useLatestPreview } from '../../hooks/useLatestPreview';
 // reconciliation-assisted-matching (rule 11) — the active-filter chip — SDK 2.9.0.
 export { default as FilterChip } from '../../components/FilterChip';
 // reconciliation-assisted-matching (rule 24) — the platform penalty dialog, opened from a gap — SDK 2.9.0.
-export { default as PlatformPenaltyDialog } from '../../components/reservation/PlatformPenaltyDialog';
+export const PlatformPenaltyDialog = onDemand(() => import('../../components/reservation/PlatformPenaltyDialog'));
 // sas — one payment split over several methods (specs/payments/mixed-method-payments.md rule 32) — SDK 2.24.0.
 export { default as TenderLines } from '../../components/TenderLines';
 export { TENDER_TEXTS } from '../../constants/tenderMethods';
 // sas — the lines' report a commit may send: only the one answering the due on screen (specs/payments/mixed-method-payments.md rule 59, loop t25) — SDK 2.32.0.
 export { tendersForDue } from '../../components/TenderLines';
+// sas, hourly-resources — the planned bank date of a cheque: its field and the two readings around it (specs/payments/cheque-planned-bank-date.md §4.2).
+export { default as ChequeDateField } from '../../components/ChequeDateField';
+export { CHEQUE_TEXTS } from '../../constants/tenderMethods';
+export { chequeDateOf, isChequeDateRefusal, isChequeNumberRefusal } from '../../utils/chequeDate';
 // hourly-resources — the communes of a postcode (specs/resources/resource-booking-pricing-and-invoicing.md rule 27) — SDK 2.25.0.
 export { default as usePostalCodeCities } from '../../hooks/usePostalCodeCities';
 // hourly-resources — the client picker ordered by stay (specs/resources/resource-booking-client-picker.md §4.2) — SDK 2.27.0.

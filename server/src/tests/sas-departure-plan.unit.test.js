@@ -163,7 +163,7 @@ test('rule 11 — the recalled arrival: remainder + lit bébé merged with the e
   assert.deepEqual(merged.recall, { shown: true, framing: 'merged', total: 12.5 });
   assert.equal(merged.grandTotal, 92.5);
   assert.equal(lineOf(merged, `custom:${customId}`).offerable, true);
-  assert.equal(merged.lines.find((l) => l.label === "Complément d'arrivée").offerable, false, 'the un-itemised remainder is never offered');
+  assert.equal(merged.lines.find((l) => l.label === "Complément d'arrivée").offerable, true, 'the remainder is offerable by its key (specs/sas/offer-whole-complement.md rule 11)');
   const offered = plan(id, { cleaningCharged: true, offeredArrivalExtras: [{ kind: 'custom', id: customId }] });
   assert.equal(offered.recall.total, 4.8);
   assert.equal(offered.grandTotal, 84.8);

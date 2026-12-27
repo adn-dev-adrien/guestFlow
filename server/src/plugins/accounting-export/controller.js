@@ -41,6 +41,18 @@ function withStayPieces(entries) {
   });
 }
 
+// specs/payments/cheque-planned-bank-date.md rule 21 — the money the journal leaves out: every dated cheque not cashed yet, whatever the month shown.
+function pendingChequesOf(accountingModel) {
+  const items = typeof accountingModel.bankDatabase === 'function'
+    ? sdk.coreModule('pendingChequesModel').pending(accountingModel.bankDatabase()).map(({
+      label, amountCents, receivedDate, plannedBankDate, chequeNumber, opens,
+    }) => ({
+      label, amountCents, receivedDate, plannedBankDate, chequeNumber, opens,
+    }))
+    : [];
+  return items.length ? { pendingCheques: { count: items.length, totalCents: items.reduce((sum, item) => sum + item.amountCents, 0), items } } : {};
+}
+
 function monthEntries(accountingModel, params, plan = {}, mollie = null) {
   return [...withStayPieces(journalEntries(params, accountingModel)), ...(mollie || mollieEntries(accountingModel, params, plan)).entries]
     .sort((a, b) => String(a.paidDate || '').localeCompare(String(b.paidDate || '')));
@@ -111,7 +123,7 @@ function withGroupTotals(rows) {
 
 // `plan()` — the account plan of the export (specs/plugins/plugins-phase-p-productisation.md rule 27); none
 // means the defaults.
-// `onCsvExported(month, req)` — specs/accounting/accounting-synthesis.md rules 16 and 40: the download is stamped once its file is built.
+// `onCsvExported(month, req, entries)` — specs/accounting/accounting-synthesis.md rules 16 and 40: the download is stamped once its file is built.
 function createAccountingController(accountingModel, { plan = () => undefined, onCsvExported = () => {} } = {}) {
   return {
     salesCsv(req, res) {
@@ -121,7 +133,7 @@ function createAccountingController(accountingModel, { plan = () => undefined, o
       const refusal = drinksAccountRefusal(entries, plan());
       if (refusal) return res.status(refusal.status).json(refusal.body);
       const file = csvJournal.export(entries, { plan: plan(), period: params });
-      onCsvExported(`${params.year}-${String(params.month).padStart(2, '0')}`, req);
+      onCsvExported(`${params.year}-${String(params.month).padStart(2, '0')}`, req, entries);
       res.setHeader('Content-Type', file.contentType);
       res.setHeader('Content-Disposition', `attachment; filename="${file.filename}"`);
       return res.send(file.body);
@@ -141,6 +153,7 @@ function createAccountingController(accountingModel, { plan = () => undefined, o
       // Rules 30-31 — the aid to the accountant: what Mollie still holds, and the credits left unattached.
       return res.json({
         ...salesJson.export(entries, { plan: plan() }).body,
+        ...pendingChequesOf(accountingModel),
         mollie: mollie.clearing ? { clearing: mollie.clearing, unattached: mollie.unattached } : null,
       });
     },
@@ -149,7 +162,9 @@ function createAccountingController(accountingModel, { plan = () => undefined, o
     platformsPreview(req, res) {
       const params = parseMonthYear(req.query);
       if (!params) return res.status(400).json({ error: 'INVALID_MONTH_OR_YEAR' });
-      const entries = accountingModel.encaissementsByMonth(params);
+      // The table reads the month's placed sale entries (the journal's own stream, each on its bank day), never the raw payment days: the cards above it and
+      // this table list the same payments. Refunds, sales outside a stay and the other directions are no encaissement of a stay.
+      const entries = journalEntries(params, accountingModel).filter((e) => !e.direction && e.reservationId > 0);
       // 2026-06-02: the table no longer pre-filters out direct bookings — Adrien wants every
       // encaissement of the month visible in one place. For direct bookings `gross` and
       // `commission` are `null` (rendered as `—`); `totalCommission` below still aggregates

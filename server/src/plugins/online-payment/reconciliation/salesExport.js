@@ -119,7 +119,8 @@ function buildSalesExport({ month, entries, log = () => {} }) {
     if (debit !== credit) return leave('unbalanced');
     const raw = baseRefOf(entry, date);
     // Rule 24 — no space and no semicolon in a reference (a stored number or a Mollie reference may hold one).
-    const base = raw && raw.replace(/[\s;]+/g, '');
+    // A dated cheque is booked apart, possibly months later: its own suffix keeps it from repeating its payment's reference.
+    const base = raw && `${raw.replace(/[\s;]+/g, '')}${identity.cheque ? '-CH' : ''}`;
     if (!base) return leave('pieceRef');
     const count = (seen.get(base) || 0) + 1;
     seen.set(base, count);

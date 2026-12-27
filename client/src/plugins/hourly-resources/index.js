@@ -29,7 +29,7 @@ export default {
     // (specs/platforms/platform-settings-relay-and-review.md rule 10).
     'settings.keywords': [{ key: 'hourly', path: '/parametres/options-ressources', keywords: ['Ressources à l’heure', 'Créneaux', 'Sauna', 'Spa'] }],
     // specs/resources/resource-booking-pricing-and-invoicing.md rule 5 (A1) — « TVA des ventes hors séjour ».
-    'settings.integrations': [{ key: 'hourly-vat', order: 60, tabLabel: 'Ressources à l’heure', keywords: ['TVA', 'Bain nordique', 'Hors séjour'], Component: lazy(() => import('./SettingsSection')) }],
+    'settings.integrations': [{ key: 'hourly-vat', order: 60, tabLabel: 'Ressources à l’heure', keywords: ['TVA', 'Séances', 'Hors séjour'], Component: lazy(() => import('./SettingsSection')) }],
     'resources.fields': [{
       key: 'hourly', appliesTo: isPerHour, Component: lazy(() => import('./HourlyResourceFields')),
     }],
@@ -52,7 +52,7 @@ export default {
     // it plans through the guest app's engine and writes at confirm time, so the commit carries nothing for it.
     'sas.arrival.steps': [{
       key: 'bath',
-      title: 'Bain nordique',
+      title: 'Séances',
       Icon: HotTubIcon,
       after: 'options',
       isShown: bathShown,

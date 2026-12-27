@@ -145,7 +145,7 @@ Make every monthly CSV match the écriture model the accountant validated:
    - Re-runs on every successful iCal source create/update (so a freshly
      added Booking source surfaces immediately on the page without a server
      restart).
-   - **Operator-triggered rescan**: a "Rafraîchir la liste" button on
+   - **Operator-triggered rescan**: a "Actualiser" button on
      `/comptabilite/plateformes` reposts to `POST /api/accounting/platform-
      accounts/refresh` which re-runs the union (idempotent). Returns
      `newCount = <number of fresh rows added>` so the UI flashes a friendly

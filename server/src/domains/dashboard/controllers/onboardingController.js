@@ -13,7 +13,7 @@
  *                                     reason }], pluginsSummary, reload } (rule 43: the server maps
  *                                     each « oui » to its plugins; a « non » never switches one off)
  *   PUT  /api/onboarding/emails     { phone, senderName, properties: [{ id, nameArticle, address, access, accessCode,
- *                                     wifiName, wifiPassword, caution }] }
+ *                                     caution }] }
  *                                     → 200 | 422 { errors } (specs/emails/guest-email-texts-made-simple.md rule 21)
  *   POST /api/onboarding/done       records onboardingCompletedAt (« C'est prêt » and « Plus tard »)
  *
@@ -150,8 +150,6 @@ function buildController({
         address: facts.address || row.companyAddress || '',
         access: facts.accessFr,
         hasAccessCode: facts.hasAccessCode,
-        wifiName: facts.wifiName,
-        hasWifiPassword: facts.hasWifiPassword,
         // Rule 28 — what the emails say about the deposit; null while nobody answered.
         caution: pending.has('caution') ? null : Number(p.defaultCautionAmount || 0),
         pending: [...pending],
@@ -219,11 +217,12 @@ function buildController({
     for (const key of ['phone', 'senderName']) {
       if (!isOptionalText(b[key])) errors[key] = 'Texte attendu.';
     }
+    if (!errors.phone && b.phone != null && validation.validateCompanyPhone(b.phone, settingsModel.read().companyPhone)) errors.phone = 'Un numéro de téléphone est attendu';
     const known = new Set(propertyModel.listIds(database));
     list.forEach((p, i) => {
       if (!p || !known.has(positiveId(p.id))) errors[`properties.${i}`] = 'Logement inconnu';
       else if (p.nameArticle !== undefined && !NAME_ARTICLES.includes(p.nameArticle)) errors[`properties.${i}.nameArticle`] = 'Article inconnu';
-      for (const key of ['address', 'access', 'accessCode', 'wifiName', 'wifiPassword']) {
+      for (const key of ['address', 'access', 'accessCode']) {
         if (p && !isOptionalText(p[key])) errors[`properties.${i}.${key}`] = 'Texte attendu.';
         else if (p && p[key] != null && p[key].length > arrivalFactsModel.MAX_LENGTH) errors[`properties.${i}.${key}`] = 'Trop long';
       }
@@ -260,8 +259,6 @@ function buildController({
         // Rule 32 — the code has its own field, kept encrypted, out of the texts and the file.
         // Hosting-h2 rule 18 — a null is no secret: the support policy lets it through as « nothing written ».
         if (p.accessCode != null && p.accessCode !== '') patch.accessCode = p.accessCode;
-        if (p.wifiName !== undefined) patch.wifiName = p.wifiName;
-        if (p.wifiPassword != null && p.wifiPassword !== '') patch.wifiPassword = p.wifiPassword;
         if (Object.keys(patch).length) arrival.save(id, patch);
       }
     })();
@@ -316,6 +313,7 @@ function buildController({
     if (!company.name) errors.name = 'Nom obligatoire';
     if (!company.email) errors.email = 'E-mail obligatoire';
     else if (validation.validateEmail(company.email)) errors.email = 'E-mail invalide';
+    if (validation.validateCompanyPhone(company.phone, settingsModel.read().companyPhone)) errors.phone = 'Un numéro de téléphone est attendu';
     if (company.siret && validation.validateSiret(company.siret)) errors.siret = '14 chiffres';
     if (Object.keys(errors).length) return res.status(422).json({ errors });
     // Rule 59 — turning the company email into the login is a change of login email: same proof as on

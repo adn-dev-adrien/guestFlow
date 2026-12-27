@@ -186,9 +186,12 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p prev-dist
-          PREV="$(git describe --tags --abbrev=0 --match 'v[0-9]*' "v${VERSION}^" 2>/dev/null || git describe --tags --abbrev=0 --match 'v[0-9]*' 2>/dev/null || true)"
-          if [ -n "$PREV" ] && [ "$PREV" != "v${VERSION}" ]; then
-            gh release download "$PREV" -p '*.tgz' -D prev-dist || echo "::notice::No plugin package in $PREV."
+          # The newest PUBLISHED release below this version (scripts/previous-release.mjs), not the newest tag:
+          # a failed release leaves a tag with no packages. A release with no package set fails the step;
+          # only "no earlier release" skips the download.
+          PREV="$(node scripts/previous-release.mjs "$VERSION")"
+          if [ -n "$PREV" ]; then
+            gh release download "$PREV" -p '*.tgz' -D prev-dist
           fi
           node scripts/check-plugin-versions.mjs --built plugins-dist --previous prev-dist
 
@@ -267,19 +270,23 @@ jobs:
           fi
           cat release-notes.md
 
-      - name: 🚀 Create the GitHub release
+      - name: 🚀 Create the GitHub release (a draft until it is signed)
+        # specs/hosting/self-update-and-releases.md rule 41: an unsigned release is never visible, so the hourly check never offers it;
+        # `scripts/sign-release.mjs sign` signs it and publishes it.
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ needs.verify.outputs.version }}
         run: |
           set -euo pipefail
           gh release create "v${VERSION}" \
+            --draft \
             --title "GuestFlow ${VERSION}" \
             --notes-file release-notes.md \
             dist-release/*
-          echo "::notice::Published https://github.com/${GITHUB_REPOSITORY}/releases/tag/v${VERSION}"
+          echo "::notice::Draft https://github.com/${GITHUB_REPOSITORY}/releases/tag/v${VERSION} — sign it to publish it (scripts/sign-release.mjs)"
 
       - name: ℹ️ Reminder
         run: |
+          echo "The release is a draft until scripts/sign-release.mjs signs it and publishes it."
           echo "Publishing a release does NOT deploy it."
           echo "The operator installs it from GuestFlow: Réglages → Système et mises à jour."

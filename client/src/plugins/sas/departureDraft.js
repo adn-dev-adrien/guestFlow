@@ -1,5 +1,5 @@
 /**
- * departureDraft — the departure SAS decisions as the server reads them (specs/sas-departure-recap-server-side.md
+ * departureDraft — the departure SAS decisions as the server reads them (specs/sas/sas-departure-recap-server-side.md
  * rule 4): ONE object, sent to the preview while the operator works and, with the settlement, to the
  * commit at the end. Intent only — no amount, no total, no price (rules 6-9, 13): the server prices
  * everything, and keeps the stored lines the draft only refers to.
@@ -14,6 +14,8 @@
  *   storedKeys        — the keys the server issued for the stored lines this run carries
  *   offered           — Set of offer keys (« Offrir »)
  */
+
+import { offeredGapsDraft } from './offerGroup';
 
 const RECALLED_REF = /^(option|resource|custom|extraGuests):(\d+)(?::(\d+))?$/;
 
@@ -42,5 +44,7 @@ export default function buildDepartureDraft({
       .map((key) => RECALLED_REF.exec(String(key)))
       .filter(Boolean)
       .map(([, kind, id, lineId]) => ({ kind, id: Number(id), ...(lineId ? { lineId: Number(lineId) } : {}) })),
+    // specs/sas/offer-whole-complement.md §4.3 — the recalled gap lines offered by key, and whether the added people leave the stay.
+    ...offeredGapsDraft(offered),
   };
 }

@@ -24,13 +24,8 @@
   var GF = window.GFBooking;
   if (!GF) return;
 
-  GF.voucherMoney = function (cents) {
-    var v = Number(cents || 0) / 100;
-    var digits = Number(cents || 0) % 100 === 0 ? 0 : 2;
-    try {
-      return new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR', minimumFractionDigits: digits, maximumFractionDigits: digits }).format(v);
-    } catch (e) { return v + ' €'; }
-  };
+  // One money format for the three purchase paths (see GF.euro): « 50 € » when round, « 7,50 € » otherwise.
+  GF.voucherMoney = function (cents) { return GF.euro(Number(cents || 0) / 100); };
 
   GF.voucherDuration = function (minutes) {
     var m = Math.max(0, Number(minutes) || 0);

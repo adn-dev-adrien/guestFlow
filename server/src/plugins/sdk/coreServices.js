@@ -158,6 +158,37 @@ function slotAvailability() {
   return record ? record.slotAvailability : null;
 }
 
+// specs/pricing/hourly-absences.md rule 16 — every live plugin's bookings inside an absence; one that fails contributes nothing.
+function absenceImpact(range) {
+  const merged = { sessions: [], orders: [], effects: [] };
+  registry().all()
+    .filter((r) => r.absenceImpact && registry().isLive(r.id))
+    .forEach((r) => {
+      try {
+        const found = r.absenceImpact(range) || {};
+        merged.sessions.push(...(found.sessions || []));
+        merged.orders.push(...(found.orders || []));
+        merged.effects.push(...(found.effects || []));
+      } catch (err) {
+        console.error(`[plugin:${r.id}] absence impact failed`, err);
+      }
+    });
+  return merged;
+}
+
+// specs/pricing/closures-absences-split.md rule 19 — the live plugins' words, in their own `order`; `listed`: a live plugin answers « what is booked inside an absence ».
+function absenceWording() {
+  const live = registry().all().filter((r) => registry().isLive(r.id));
+  const mine = live.filter((r) => r.absenceWording).sort((a, b) => (a.absenceWording.order || 0) - (b.absenceWording.order || 0) || a.id.localeCompare(b.id));
+  const lines = (section, key) => mine.flatMap((r) => (r.absenceWording[section] || {})[key] || []);
+  return {
+    listed: live.some((r) => r.absenceImpact),
+    closures: { stops: lines('closures', 'stops'), goes: lines('closures', 'goes') },
+    absences: { stops: lines('absences', 'stops'), goes: lines('absences', 'goes'), purposes: lines('absences', 'purposes') },
+    groups: Object.assign({}, ...mine.map((r) => r.absenceWording.groups || {})),
+  };
+}
+
 // SDK 2.33.0 (rules 25, 29, 53 of the campaigns spec) — the outside-booking offer a live plugin declared, or null: without it no plugin can book an outside session.
 function resourceBookingOffer() {
   const record = registry().all().find((r) => r.resourceBookingOffer && registry().isLive(r.id));
@@ -358,7 +389,7 @@ module.exports = Object.freeze({
   // `complement` link at the basket's exact total, read on demand, withdrawn; its paid effect is `ctx.paymentBasket`'s.
   payments: Object.freeze({
     basketLink: (reservationId, basket, options) => basketPayments().basketLink(reservationId, basket, options),
-    // SDK 2.33.0 — the same with no stay: `({ source, ref, title, amountCents, validityMinutes?, items? }, { redirectUrl })` (`items` — SDK 2.46.0 — `[{ title, quantity, totalCents, vatRatePercent, description? }]` summing to `amountCents`: one link item per line) (`validityMinutes`, 1 to 1440, the link's own life, 30 when absent); the link is billed to `<source>:<ref>`
+    // SDK 2.33.0 — the same with no stay: `({ source, ref, title, amountCents, validityMinutes?, items? }, { redirectUrl })` (`items` — SDK 2.46.0 — `[{ title, quantity, totalCents, vatRatePercent, description? }]` summing to `amountCents`: one link item per line) (`validityMinutes`, 1 to 2880, the link's own life, 30 when absent); the link is billed to `<source>:<ref>`
     // and its paid effect is `ctx.paymentBasket`'s, called with `reservationId: null`.
     saleLink: (sale, options) => basketPayments().saleLink(sale, options),
     refreshBasketLink: (linkId, options) => basketPayments().refreshBasketLink(linkId, options),
@@ -379,6 +410,9 @@ module.exports = Object.freeze({
     ledgerAttachmentView: (args) => basketPayments().ledgerAttachmentView(args),
     // specs/accounting/stay-invoices.md rule 18 — `ledgerInvoiceNumbers(reservationId)` → `{ [ledgerKey]: invoiceNumber }`: the live invoices of the stay's rows (`{}` while `stay-invoices` is off).
     ledgerInvoiceNumbers: (reservationId) => require('../../domains/payments/utils/pluginLedgerTranches').ledgerInvoiceNumbers(reservationId),
+    // The Paris day each of those invoices was issued on (`{ [ledgerKey]: 'YYYY-MM-DD' }`), what the invoice prints.
+    ledgerInvoiceDays: (reservationId) => require('../../domains/payments/utils/pluginLedgerTranches').ledgerInvoiceDays(reservationId),
   }),
 });
 require('../../domains/settings/ports/pluginHost').wire({ dayEvents });
+require('../../domains/calendar/ports/absenceImpact').wire({ impactOf: absenceImpact, wording: absenceWording });

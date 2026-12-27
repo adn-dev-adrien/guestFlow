@@ -25,6 +25,7 @@ import AddIcon from '@mui/icons-material/Add';
 import { emailsApi } from '../services/emailsApi';
 import { useAppDialogs } from './DialogProvider';
 import { displayDateShort } from '../utils/formatters';
+import { STACKED_ACTIONS_SX } from './FormDialog';
 
 function offsetLabel(n) {
   const num = Number(n);
@@ -144,7 +145,7 @@ export default function EmailComposeDialog({ open, onClose, onQueued }) {
           </Stack>
         )}
       </DialogContent>
-      <DialogActions>
+      <DialogActions sx={STACKED_ACTIONS_SX}>
         <Button onClick={onClose} disabled={submitting}>Annuler</Button>
         <Button
           onClick={handleSubmit}

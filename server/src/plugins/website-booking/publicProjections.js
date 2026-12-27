@@ -1,5 +1,5 @@
 const sdk = require('../sdk');
-const { roundMoneyStrict } = sdk.coreModule('money');
+const { roundMoneyStrict, frenchEuros } = sdk.coreModule('money');
 
 const { isPerPersonCardOption, portionCap, portionWording } = sdk.coreModule('mealPortions');
 const { normalisePublicLang, errorMessage } = sdk.coreModule('publicLabels');
@@ -191,6 +191,15 @@ function perPersonPerNight(totalStayPrice, persons, nights) {
   return roundMoneyStrict(Number(totalStayPrice || 0) / p / n);
 }
 
+// The line under the nights when a degressive season made them cheaper (specs/site/booking-drawer-friction.md rule 24):
+// « Vous économisez 191,40 € », a whole amount without its cents. Null when nothing was saved.
+function degressiveSavingLabel(saving, lang) {
+  const amount = roundMoneyStrict(Number(saving || 0));
+  if (!(amount > 0)) return null;
+  const money = frenchEuros(amount).replace(/,00(?=\u00a0€)/, '');
+  return `${normalisePublicLang(lang) === 'en' ? 'You save' : 'Vous économisez'} ${money}`;
+}
+
 /**
  * Project the pricing engine output to the public quote. `available` is computed by the controller
  * (range vs blocked dates) and injected. EXCLUDES VAT net breakdowns, accounting buckets, override
@@ -328,6 +337,8 @@ function toPublicQuote(quote, {
     // headline "Total du séjour" a public consumer should display.
     totalStayPrice: Number(quote.totalStayPrice || 0),
     perPersonPerNight: perPersonPerNight(quote.totalStayPrice, quote.persons, quote.nights),
+    degressiveSaving: roundMoneyStrict(Number(quote.degressiveSaving || 0)),
+    degressiveSavingLabel: degressiveSavingLabel(quote.degressiveSaving, lang),
     // The SERVER-decided payment mode (specs/site/public-online-deposit.md). In 'full' mode the site charges
     // the whole stay at once, so the deposit/balance blocks are OMITTED — the site must not display
     // Acompte/Solde lines that don't reflect how the guest actually pays.
@@ -363,4 +374,5 @@ module.exports = {
   hasUnpricedNights,
   collapseToRanges,
   perPersonPerNight,
+  degressiveSavingLabel,
 };

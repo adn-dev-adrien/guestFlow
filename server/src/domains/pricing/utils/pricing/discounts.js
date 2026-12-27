@@ -64,6 +64,7 @@ const STAY_SOURCES = ['fiche', 'devis', 'intake'];
 function coveredLines(lines = []) {
   return (lines || []).filter((line) => line
     && !line.offered
+    && !line.exempt
     && Number(line.settledCents || 0) <= 0
     && Number(line.totalCents || 0) > 0
     && STAY_SOURCES.includes(line.source || 'fiche'));
@@ -126,7 +127,7 @@ function computeStayDiscount({
   ].filter(({ line }) => Number(line.inComplement || 0) !== 1).map(({ line, ref }) => {
     const fact = lineFacts[extraLineKey(line)] || {};
     return {
-      ref, totalCents: toCents(line.totalPrice), offered: Boolean(line.offered),
+      ref, totalCents: toCents(line.totalPrice), offered: Boolean(line.offered), exempt: Boolean(line.processorPriced),
       source: fact.source, settledCents: 0, soldAt: fact.soldAt, id: fact.lineId,
     };
   });
@@ -148,7 +149,9 @@ function computeStayDiscount({
     optionsCents: shareOf('o'),
     resourcesCents: shareOf('r'),
   };
-  return { judged, accommodationCents, baseCents, shares };
+  // What each option line of `finalOptionLines` (same order) carries of it: a line sold stays at its sold price, its net is that price less this.
+  const optionLineShareCents = finalOptionLines.map((_, index) => (split.lines.find((entry) => entry.ref === `o${index}`) || {}).shareCents || 0);
+  return { judged, accommodationCents, baseCents, shares, optionLineShareCents };
 }
 
 // « 10 », « 7,5 », « 12,25 »: the rate as a person writes it.
@@ -252,7 +255,7 @@ function discountLines({ discount = {}, accommodation = 0, lines = [], facts = {
       lines: lines.map((line, index) => {
         const fact = facts[keyOf(line)] || {};
         return {
-          ref: String(index), totalCents: toCents(line.totalPrice) - own[index], offered: Boolean(line.offered) || !covers(line),
+          ref: String(index), totalCents: toCents(line.totalPrice) - own[index], offered: Boolean(line.offered) || !covers(line), exempt: Boolean(line.processorPriced),
           source: fact.source, settledCents: fact.settledCents, soldAt: fact.soldAt, id: fact.lineId,
           frozenShareCents: fact.stayDiscountShareCents,
         };

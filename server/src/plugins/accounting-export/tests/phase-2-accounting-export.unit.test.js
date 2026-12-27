@@ -191,7 +191,7 @@ test('specs/plugins/plugins-phase-2-hosts.md rule 19 — the four account and VA
   assert.deepEqual(Object.keys(res.body).sort(), [
     'accommodationAccount', 'activitiesAccount', 'cancellationCompensationAccount', 'commissionEuAccount', 'commissionFrAccount',
     'commissionNoVatAccount', 'commissionVatAccount',
-    'complementaryAccount', 'defaultCommissionAccountNumber', 'discountAccount', 'drinksRevenueAccount', 'journalCode',
+    'complementaryAccount', 'defaultCommissionAccountNumber', 'discountAccount', 'drinksRevenueAccount', 'insurancePremiumAccount', 'journalCode',
     'mollieBankAccount', 'mollieClearingAccount', 'mollieExportBank', 'mollieFeeAccount', 'mollieJournalCode', 'platformPenaltyAccount',
     'reverseChargeDeductibleAccount', 'reverseChargeDueAccount', 'reverseChargeLines', 'tipAccount',
     'touristTaxAccount', 'vat10Account', 'vat20Account', 'vatCodeDeductible20', 'vatCodeRate10', 'vatCodeRate20', 'vatCodeRate55',

@@ -65,12 +65,12 @@ test('rule 22 — booked: the day and time in large type, the party and the leng
   expect(screen.getByText('lun. 7 déc. · 18 h')).toBeInTheDocument();
   expect(screen.getByText('4 personnes · 1 h')).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Changer' })).toBeInTheDocument();
-  expect(screen.queryByText(/non planifié/)).not.toBeInTheDocument();
+  expect(screen.queryByText(/aucune séance planifiée/)).not.toBeInTheDocument();
 });
 
 test('rule 22 — not booked: the reminder with « Planifier » and « Plus tard »; « Plus tard » keeps the page passable', () => {
   render(<SasBathPage reservationId={9} data={NOT_BOOKED} onRefresh={vi.fn()} />);
-  expect(screen.getByText('Bain nordique non planifié.')).toBeInTheDocument();
+  expect(screen.getByText('Bain nordique : aucune séance planifiée.')).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Planifier' })).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Plus tard' }));
   expect(screen.getByText('À planifier plus tard.')).toBeInTheDocument();
@@ -83,7 +83,7 @@ test('rule 22 — the page is hidden when the stay has no bath, shown when it ha
   expect(step.isShown(undefined)).toBe(false);
   expect(isShown(BOOKED)).toBe(true);
   expect(step.isShown(NOT_BOOKED)).toBe(true);
-  expect(recapNotes({}, NOT_BOOKED)).toEqual(['Bain nordique non planifié.']);
+  expect(recapNotes({}, NOT_BOOKED)).toEqual(['Bain nordique : aucune séance planifiée.']);
   expect(recapNotes({}, BOOKED)).toEqual([]);
   expect(step.payloadOf).toBeUndefined();
 });

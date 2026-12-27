@@ -9,7 +9,7 @@
  *                                         `prices: [{ minutes, cents }]`, each priced by the engine like the price request would (rule 64); `extrasCents` of a price is the extra-time and add-on lines' sum.
  *   price(request)                      → { ok: true, kind, title, contents, lines, totalCents, extrasCents, vat } | { ok: false, code, message }
  *   createOrder({ request, parties, … }) → { ok: true, order: { id, token }, price } | refusal — priced by the engine now, contents frozen on the order
- *   startPayment(orderId, { returnUrl }) → { ok: true, url, totalCents, label } | refusal — the order priced again, then its one-hour payment link (rule 19)
+ *   startPayment(orderId, { returnUrl }) → { ok: true, url, totalCents, label } | refusal — the order priced again, then its payment link (rule 19): one hour, or `validityMinutes` (48 h for a request)
  *   issueDirect({ request, parties, … }) → { ok: true, voucherId } | refusal — « Payé » and « Offert » of the back-office: issued at once
  *
  * A request is `{ slug } | { composition, … }` (a one-shot, rule 46) plus `extraMinutes`, `addOns: [{ articleRef, qty }]` and, for a lodging campaign, `amountCents`.
@@ -34,6 +34,8 @@ const MAX_MESSAGE = 200;
 const MAX_EMAIL = 254;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const LINK_MINUTES = 60;
+// Loop dec3 hourly-gift-8 — the link answering a payment REQUEST (the buyer was told « sous 24 h »): 48 h, the direct « Nouveau bon » link keeps its hour.
+const REQUEST_LINK_MINUTES = 48 * 60;
 const BAND_WORDS = Object.freeze({ day: 'journée', evening: 'soirée' });
 // The HTTP status a refusal of this service is answered with; any other code is a 400.
 const REFUSAL_STATUS = Object.freeze({
@@ -668,7 +670,7 @@ function createOfferService({
   }
 
   /** Rule 19 — the order priced again and its one-hour payment link minted; `returnUrl` is where the bank sends the buyer back (null for a link mailed by the operator). */
-  async function startPayment(orderId, { returnUrl = null } = {}) {
+  async function startPayment(orderId, { returnUrl = null, validityMinutes = LINK_MINUTES } = {}) {
     const order = orders.find(orderId);
     if (!order) return refuse('VOUCHER_ORDER_NOT_FOUND', 'Bon introuvable.');
     if (order.state === 'issued') return refuse('VOUCHER_ORDER_PAID', 'Le bon est déjà payé.');
@@ -682,7 +684,7 @@ function createOfferService({
     let link;
     try {
       link = await payments.saleLink({
-        ref: order.id, title: repriced.label, amountCents: repriced.totalCents, validityMinutes: LINK_MINUTES, ...(repriced.items ? { items: repriced.items } : {}),
+        ref: order.id, title: repriced.label, amountCents: repriced.totalCents, validityMinutes, ...(repriced.items ? { items: repriced.items } : {}),
       }, { redirectUrl: returnUrl });
     } catch (error) {
       if (error && error.error === 'LINK_ALREADY_PAID') return refuse('PAYMENT_PENDING', 'Un paiement est en cours de confirmation.');
@@ -764,5 +766,5 @@ function createOfferService({
 }
 
 module.exports = {
-  createOfferService, durationText, statusOf, activityOfCampaign, LINK_MINUTES,
+  createOfferService, durationText, statusOf, activityOfCampaign, LINK_MINUTES, REQUEST_LINK_MINUTES,
 };

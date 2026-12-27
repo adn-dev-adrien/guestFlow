@@ -29,6 +29,7 @@ test('rule 15: every visible field is named by its label', async () => {
 
 test('rule 15: the stepper buttons say what they count', async () => {
   await boot();
+  await userEvent.click(screen.getByRole('button', { name: /adultes/ }));
   const adults = screen.getByRole('group', { name: 'Adultes' });
   expect(within(adults).getByRole('button', { name: 'Ajouter : Adultes' })).toBeTruthy();
   expect(within(adults).getByRole('button', { name: 'Retirer : Adultes' })).toBeTruthy();

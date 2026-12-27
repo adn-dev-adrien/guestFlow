@@ -116,7 +116,7 @@ export default function AccountFormDialog({
           disabled={isEdit}
           error={Boolean(fieldErrors.email)}
           helperText={fieldErrors.email || (isEdit
-            ? "L'email n'est pas modifiable depuis ce formulaire."
+            ? "L'e-mail n'est pas modifiable depuis ce formulaire."
             : 'Utilisé pour la connexion et l\'envoi du mot de passe provisoire.')}
           fullWidth
         />

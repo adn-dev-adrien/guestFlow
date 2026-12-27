@@ -90,7 +90,7 @@ export const settingsApi = {
   updateUser: (id, payload) => request(`/users/${id}`, { method: 'PUT', body: payload }),
   resetUserPassword: (id) => request(`/users/${id}/reset-password`, { method: 'POST' }),
   deleteUser: (id, { hard = false } = {}) => request(`/users/${id}${hard ? '?hard=1' : ''}`, { method: 'DELETE' }),
-  // SMTP test (specs/hosting/admin-account-management.md M3) — sends "Email de test GuestFlow" to the
+  // SMTP test (specs/hosting/admin-account-management.md M3) — sends "E-mail de test GuestFlow" to the
   // current admin so they can verify the SMTP block before inviting anyone.
   sendSmtpTest: () => request('/settings/smtp-test', { method: 'POST' }),
   // specs/settings/settings-rationalization.md rule 28 — the server found from the sending address.

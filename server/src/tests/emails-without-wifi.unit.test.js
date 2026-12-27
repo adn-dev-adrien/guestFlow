@@ -12,7 +12,7 @@ const { loadReservationGraph } = require('../domains/reservations/utils/reservat
 
 test('rule 40: the J-7 and the J-2 carry no Wi-Fi text, whatever the arrival facts', () => {
   const { db, reservationId } = setup();
-  arrivalFactsModel.buildModel(db).save(1, { address: '12 chemin des Prés', accessFr: 'Porte bleue.', wifiName: 'Gite', wifiPassword: 'pres2026' });
+  arrivalFactsModel.buildModel(db).save(1, { address: '12 chemin des Prés', accessFr: 'Porte bleue.' });
   const graph = loadReservationGraph(db, reservationId);
   for (const key of ['arrival_reminder_7d', 'arrival_reminder_1d']) {
     const t = db.prepare('SELECT * FROM email_templates WHERE stableKey = ?').get(key);

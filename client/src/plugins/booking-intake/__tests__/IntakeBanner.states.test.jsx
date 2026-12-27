@@ -70,3 +70,10 @@ test('specs/platforms/booking-extranet-intake.md rule 18: nothing to say, nothin
   await act(() => api.getBookingIntakeForReservation.mock.results.at(-1).value);
   expect(container).toBeEmptyDOMElement();
 });
+
+test('specs/platforms/booking-extranet-intake.md rule 40: the banner links to the reservation on the Booking extranet, as the Airbnb and ITEA banners do', async () => {
+  api.getBookingIntakeForReservation.mockResolvedValue({ intake: { ...APPLIED, bookingUrl: 'https://admin.booking.com/hotel/hoteladmin/extranet_ng/manage/booking.html?hotel_id=1&res_id=2' } });
+  render(<IntakeBanner reservationId={22309} />);
+  const link = await screen.findByRole('link', { name: /Voir sur Booking/ });
+  expect(link).toHaveAttribute('href', expect.stringContaining('res_id=2'));
+});

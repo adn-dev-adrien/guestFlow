@@ -34,7 +34,7 @@ function createInvoiceMail({
       lang: order && order.language === 'en' ? 'en' : 'fr',
       saleLabel: (lang) => (lang === 'en' ? `${resourceName} session on ${frDate(raw.date)}` : `${resourceName} du ${frDate(raw.date)}`),
       clientLabel: fullName,
-      placeLabel: `Passage du ${frDate(raw.date)}`,
+      placeLabel: `Séance du ${frDate(raw.date)}`,
       ficheUrl: `/passages/${raw.id}`,
       saleId: document ? Number(String(raw.saleRef).replace('standalone:', '')) : null,
     };

@@ -18,7 +18,7 @@ const SLOT = [{ node: <Box aria-hidden sx={{ width: 44, height: 44 }} /> }];
 
 export default function PageBarFallback({ title, tabs, withSave = false }) {
   if (withSave) {
-    return <PageActionBar title={title} tabs={tabs} onSave={noop} saveDisabled onCancel={noop} cancelDisabled />;
+    return <PageActionBar title={title} backTo="/settings" tabs={tabs} onSave={noop} saveDisabled onCancel={noop} cancelDisabled />;
   }
-  return <PageActionBar title={title} tabs={tabs} actionsBefore={SLOT} />;
+  return <PageActionBar title={title} backTo="/settings" tabs={tabs} actionsBefore={SLOT} />;
 }

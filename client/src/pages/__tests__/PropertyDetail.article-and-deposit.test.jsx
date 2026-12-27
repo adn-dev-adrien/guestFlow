@@ -59,7 +59,7 @@ beforeEach(() => {
   catalogueApi.getArticleLabels.mockResolvedValue({ labels: LABELS });
   catalogueApi.getOptions.mockResolvedValue([]);
   catalogueApi.getProperty.mockResolvedValue({ ...PROPERTY });
-  catalogueApi.getPropertyArrivalFacts.mockResolvedValue({ address: '', mapUrl: '', accessFr: '', accessEn: '', wifiName: '', hasAccessCode: false, hasWifiPassword: false });
+  catalogueApi.getPropertyArrivalFacts.mockResolvedValue({ address: '', mapUrl: '', accessFr: '', accessEn: '', hasAccessCode: false });
   catalogueApi.updateProperty.mockResolvedValue({});
   catalogueApi.getPropertyPlatforms.mockResolvedValue({ platforms: [] });
   calendarApi.getPlatformSettings.mockResolvedValue({ platforms: [] });

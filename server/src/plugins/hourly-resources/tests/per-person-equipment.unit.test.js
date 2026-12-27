@@ -89,7 +89,15 @@ test('rule 8, edge cases — an old connector sends no people: the price already
 test('rule 10 — the « à partir de » price of the offer stays the price for the included people', () => {
   const [entry] = service.resources().filter((r) => r.id === bath);
   assert.equal(entry.fromCents, 5000);
-  assert.doesNotMatch(JSON.stringify(entry), /included|equipment/);
+});
+
+test('rule 35 — the offer names the people the price covers and what each extra person pays; a resource with no equipment names neither', () => {
+  const [entry] = service.resources().filter((r) => r.id === bath);
+  assert.equal(entry.includedPeople, 2);
+  assert.equal(entry.extraPersonCents, ROBE_PRICE * 100);
+  assert.doesNotMatch(JSON.stringify(entry), /equipment|Peignoir/);
+  const [sauna] = service.resources().filter((r) => r.id === plain);
+  if (sauna) assert.ok(!('includedPeople' in sauna) && !('extraPersonCents' in sauna));
 });
 
 const property = fx.insert('properties', { name: 'Gîte' });

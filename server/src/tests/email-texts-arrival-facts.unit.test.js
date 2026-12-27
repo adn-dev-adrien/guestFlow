@@ -16,34 +16,29 @@ const FACTS = {
   accessFr: 'La clé est dans la boîte à côté de la porte.',
   accessEn: 'The key is in the box by the door.',
   accessCode: '4521',
-  wifiName: 'Gite-Invites',
-  wifiPassword: 'pres2026',
 };
 
 test('rule 1: every arrival fact is stored; an absent field is kept, an empty one cleared', () => {
   const { db } = setup();
   const model = arrivalFactsModel.buildModel(db);
   model.save(1, FACTS);
-  model.save(1, { wifiName: '' });
+  model.save(1, { accessEn: "" });
   const form = model.forForm(1);
   assert.equal(form.address, FACTS.address);
   assert.equal(form.accessFr, FACTS.accessFr);
-  assert.equal(form.wifiName, '');
+  assert.equal(form.accessEn, "");
   assert.equal(form.hasAccessCode, true);
   assert.equal(model.forEmail(1).accessCode, '4521');
 });
 
-test('rule 2: the code and the Wi-Fi password are encrypted at rest and never sent to the form', () => {
+test('rule 2: the code is encrypted at rest and never sent to the form', () => {
   const { db } = setup();
   arrivalFactsModel.buildModel(db).save(1, FACTS);
   const row = db.prepare('SELECT * FROM property_arrival_facts WHERE propertyId = 1').get();
   assert.ok(row.accessCodeEncrypted.startsWith('enc:'), 'code encrypted');
   assert.ok(!row.accessCodeEncrypted.includes('4521'));
-  assert.ok(!row.wifiPasswordEncrypted.includes('pres2026'));
   const form = arrivalFactsModel.buildModel(db).forForm(1);
   assert.equal(form.accessCode, undefined);
-  assert.equal(form.wifiPassword, undefined);
-  assert.equal(form.hasWifiPassword, true);
 });
 
 test('rule 3: three paragraphs composed from the facts, each omitted while its facts are empty', () => {

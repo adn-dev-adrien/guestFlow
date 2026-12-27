@@ -14,7 +14,7 @@
 const { fromCents } = require('../../../../../shared/money');
 const { computeStayDiscount, stayDiscountDisplayLabel, stayDiscountLabelOf } = require('../discounts');
 
-const NO_SHARES = Object.freeze({ totalCents: 0, accommodationCents: 0, optionsCents: 0, resourcesCents: 0 });
+const NO_SHARES = Object.freeze({ totalCents: 0, accommodationCents: 0, optionsCents: 0, resourcesCents: 0, optionLineShareCents: [] });
 
 const step = {
   id: 'stayDiscount',
@@ -28,7 +28,7 @@ const step = {
     const result = computeStayDiscount(ctx);
     if (result.none) return none;
     if (result.error) return { ...none, stayDiscountError: result.error };
-    const { judged, baseCents, shares } = result;
+    const { judged, baseCents, shares, optionLineShareCents } = result;
     const { stayDiscountRequest } = ctx;
     const label = stayDiscountLabelOf(stayDiscountRequest.label);
     const request = { mode: judged.request.mode, value: judged.request.value };
@@ -45,7 +45,7 @@ const step = {
         },
       },
       stayDiscountError: null,
-      stayDiscountShares: Object.freeze(shares),
+      stayDiscountShares: Object.freeze({ ...shares, optionLineShareCents }),
     };
   },
 };

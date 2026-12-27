@@ -26,7 +26,7 @@ import { describe, test, expect } from 'vitest';
 // `<Stack … alignItems="…">` or `<Stack … flexWrap="…">` direct-prop usage.
 // All three MUST be passed via `sx={{ … }}` instead.
 
-describe('No <Stack> JSX with direct CSS-shorthand props (justifyContent / alignItems / flexWrap)', () => {
+describe('No <Stack> JSX with direct CSS-shorthand props (justifyContent / alignItems / flexWrap / gap)', () => {
   test('every Stack passes layout shorthand via sx, not as a direct prop', () => {
     const here = path.dirname(fileURLToPath(import.meta.url));
     const srcRoot = path.resolve(here, '..');
@@ -48,7 +48,7 @@ describe('No <Stack> JSX with direct CSS-shorthand props (justifyContent / align
     // attribute value, with one of the three shorthand prop names appearing
     // before the closing `>`.
     const RE_STACK_OPENING = /<Stack\b([^>]|\n)*?>/g;
-    const SHORTHAND_NAMES = ['justifyContent', 'alignItems', 'flexWrap'];
+    const SHORTHAND_NAMES = ['justifyContent', 'alignItems', 'flexWrap', 'gap'];
 
     const offenders = [];
     for (const file of walk(srcRoot)) {
@@ -58,7 +58,7 @@ describe('No <Stack> JSX with direct CSS-shorthand props (justifyContent / align
         for (const propName of SHORTHAND_NAMES) {
           // Look for `propName="…"` as a top-level attribute (not embedded
           // inside an `sx={{ … }}` block, which uses `:` not `=`).
-          const propRe = new RegExp(`\\b${propName}\\s*=\\s*"`);
+          const propRe = new RegExp(`\\b${propName}\\s*=\\s*["{]`);
           if (propRe.test(opening)) {
             offenders.push({ file: path.relative(srcRoot, file), opening: opening.slice(0, 120), prop: propName });
             break;

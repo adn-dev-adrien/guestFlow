@@ -10,12 +10,20 @@ const { toCents: cents, allocateCents } = require('../../../shared/money');
  * keeps the single 0 % line, rule 6).
  *
  * @param {{ depositAmount, balanceAmount, finalPrice, touristTaxTotal, touristTaxAddedGuestsAmount }} row
- * @param {'deposit'|'balance'|'full'} type
- * @param {{ vatRatePercent: number, taxOnArrival: boolean, titles: object }} opts
+ * @param {'deposit'|'balance'|'full'|'complement'} type
+ * @param {{ vatRatePercent: number, taxOnArrival: boolean, titles: object, complementTaxCents?: number }} opts  `complementTaxCents`: the tax the arrival complement holds (loop dec3 money-5)
  * @returns {{ components: Array<{ title, grossCents, taxable }>, vatRatePercent } | null}
  */
-function storedLinkComponents(row, type, { vatRatePercent, taxOnArrival, titles }) {
+function storedLinkComponents(row, type, { vatRatePercent, taxOnArrival, titles, complementTaxCents = 0 }) {
   if (!row) return null;
+  if (type === 'complement') {
+    // specs/payments/payment-links-vat.md rule 2 — the complement asks its stored amount: the tax it holds is exempt, the rest is at the stay's rate.
+    const amount = cents(row.complementAmount);
+    const tax = Math.min(Math.max(0, Number(complementTaxCents) || 0), amount);
+    const components = [{ title: titles.complement, grossCents: amount - tax, taxable: true }];
+    if (tax > 0) components.push({ title: 'Taxe de séjour', grossCents: tax, taxable: false });
+    return amount > 0 ? { components: components.filter((c) => c.grossCents > 0), vatRatePercent } : null;
+  }
   if (type === 'deposit') return { components: [{ title: titles.deposit, grossCents: cents(row.depositAmount), taxable: true }], vatRatePercent };
   if (type !== 'balance' && type !== 'full') return null;
   // A full payment is the acompte plus the solde (specs/payments/deposit-blocks-the-dates.md rule 18): the tax

@@ -102,7 +102,7 @@ function screenDraft() {
   if (seen.options.length === 0) return null;
   return JSON.stringify([seen.options, []]);
 }
-const SETTLE = { 'CB / Chèque': 'card', 'Payé en liquide': 'cash' };
+const SETTLE = { 'CB': 'card', 'Payé en liquide': 'cash' };
 const chosen = () => [...document.querySelectorAll('[role="dialog"] button.MuiButton-contained')].map((b) => SETTLE[b.textContent.trim()]).find(Boolean) || null;
 const dueOfAnswer = (answer) => (answer.departure || answer).collect.totalCents;
 function screenPayment(ctx) {
@@ -230,7 +230,7 @@ const adapter = {
     mode: {
       weight: 2,
       applicable: () => onRecap(),
-      gen: (rnd) => ({ label: rnd.pick(['CB / Chèque', 'Payé en liquide', 'Pas maintenant']) }),
+      gen: (rnd) => ({ label: rnd.pick(['CB', 'Payé en liquide', 'Pas maintenant']) }),
       async run(ctx, { label }) {
         const button = findButton(ctx, label);
         return button && !button.disabled ? press(ctx, button) : false;

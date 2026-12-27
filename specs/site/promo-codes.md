@@ -57,7 +57,7 @@ to pay less. Adding a property, a resource or, later, a new thing sold on the si
    (after `endsAt` or `maxUses` reached — then « Épuisé »), « Désactivé » (operator switch, reversible).
 4. **Editing.** While a code has **never been used** (no use held, confirmed or released), everything is editable. Once used, only `endsAt`, `maxUses` (not below the
    uses already counted), `note` and the switch stay editable — even once every use was given back, so a late payment still
-   finds its code: the code, mode, value and targets that sold are frozen
+   finds its code: the code, mode, value and targets that sold are frozen (the dialog freezes them on `deletable = false`, the server's `everUsed`, so a code whose only use was given back opens frozen too — loop dec3 money-8)
    (the server refuses with a French message naming the field). A code is **deleted** only while it has no use;
    otherwise « Désactiver ».
 
@@ -151,6 +151,8 @@ to pay less. Adding a property, a resource or, later, a new thing sold on the si
       « plus disponible »).
     A future seller (another activity, a shop) declares one `promoTarget` and calls the core module: no change to the
     promo plugin.
+
+20. **A buyer's own use is not counted against them (2026-12-25, loop dec3).** `judge` and `hold` accept `ref`; `evaluate` leaves the live use of that `ref` out of the count, so the holder of a code's last use keeps it. The website request judges with `lodging:<id>` when the open quote of the same address and stay answers to the `publicToken` the request carries, and `/quote` does the same when its body carries the token of the open quote of this same stay (same property and dates, not converted, nothing paid; the drawer keeps sending its pending token, which spares nothing once the stay changes); anyone without the token is judged as a newcomer and still refused. Voucher and session orders create a new order on each submit and do not pass a `ref`.
 
 **Edge cases:**
 - Code typed in lower case with spaces → accepted (normalised).

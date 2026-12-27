@@ -1,0 +1,1 @@
+- Les exemples d’adresse des réglages (domaine du séjour, adresse de la carte) sont neutres.

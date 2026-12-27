@@ -43,8 +43,14 @@ function urlOf(path, query) {
 }
 
 /** The reads the home needs offline, as absolute URLs (the page's `?lang=`): handed to the service worker's cache (guest-app rule 117). */
-export function warmReads() {
-  return ['/me', '/lodging', '/booklet'].map((path) => `${window.location.origin}${urlOf(path)}`);
+export function warmReads(extra = []) {
+  return ['/me', '/lodging', '/booklet', ...extra].map((path) => `${window.location.origin}${urlOf(path)}`);
+}
+
+/** Hands the worker, once it controls the page, reads a module shown later needs offline (« Pratique » → `/places`): it fetches and keeps them itself. */
+export function warmWorker(extra) {
+  const worker = typeof navigator !== 'undefined' && navigator.serviceWorker && navigator.serviceWorker.controller;
+  if (worker) worker.postMessage({ type: 'warm', urls: warmReads(extra).slice(3) });
 }
 
 async function readError(response) {
@@ -99,6 +105,13 @@ export const api = {
   extendQuote: () => request('POST', '/session/extend/quote'),
   extend: (payment, { key, endTime } = {}) => request('POST', '/session/extend', { body: { payment, endTime }, ...(key ? { headers: { 'Idempotency-Key': key } } : {}) }),
   // specs/platforms/airbnb-scheduled-messages.md — a platform's confirmation code → the stay's link token.
+  /** The establishment's name, from the install manifest (public, readable before any session); null when it cannot be read. */
+  establishmentName: async () => {
+    try {
+      const body = await (await fetch(`${BASE}/manifest.webmanifest`, { credentials: 'same-origin' })).json();
+      return (body && typeof body.name === 'string' && body.name) || null;
+    } catch { return null; }
+  },
   stayCode: (code) => once('POST', '/stay-code', { body: { code } }),
   openLodging: (lodgingCode) => once('POST', '/sessions', { body: { lodgingCode } }),
   // specs/guest-app/guest-app-demo-mode.md rules 1, 7 — the demo link opens a demo session; the demo bar switches its lodging and moment.
@@ -154,6 +167,7 @@ export const api = {
   places: () => request('GET', '/places'),
   // specs/guest-app/guest-app-home-automation.md §4.3 — the « Domotique » page, a light tap, and that tap's state.
   home: () => request('GET', '/home'),
+  evCharging: () => request('GET', '/ev-charging'),
   switchLight: (lightId, on) => request('POST', `/home/lights/${encodeURIComponent(lightId)}`, { body: { on } }),
   // specs/guest-app/guest-app-heating-control.md §4.3 — a bedroom's heating: `{ on }` or `{ setpoint }`.
   switchHeating: (roomId, body) => request('POST', `/home/heating/${encodeURIComponent(roomId)}`, { body }),

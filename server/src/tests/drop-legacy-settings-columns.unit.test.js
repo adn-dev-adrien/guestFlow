@@ -32,7 +32,9 @@ function productionDb() {
   for (const name of PRODUCTION.migrations) record.run(name);
   db.prepare('INSERT OR IGNORE INTO app_settings (id) VALUES (1)').run();
   db.exec('ALTER TABLE resources ADD COLUMN ignitionLeadMinutes INTEGER'); // what this release's boot adds before the read views are built
+  db.exec('ALTER TABLE reservations ADD COLUMN complementOfferedGaps TEXT');
   require('../migrations/guestEarlyLateBookingMigration').run(db);
+  require('../migrations/chequePlannedBankDateMigration').run(db);
   return db;
 }
 
@@ -118,6 +120,8 @@ test('rule 16bis: a release the helper may still roll back keeps the columns; th
   assert.ok(columnsOf(db).has('googleCalendarId'), 'the previous release still boots on this database');
   assert.equal(readSchemaFloor(db) === getAppVersion(), false, 'the floor is not raised before the drop');
 
+  // The columns this release's boot adds before the views are rebuilt (migrations/steps/sinceInstalledRelease.js).
+  db.exec('ALTER TABLE reservation_options ADD COLUMN insurancePremiumCents INTEGER; ALTER TABLE reservation_options ADD COLUMN insuranceMarginVatRate REAL');
   // The read views of this release, as its boot leaves them.
   require('../db/readViews').refreshReadViews(db);
   assert.ok(db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'view' AND name = 'read_app_settings'").get());

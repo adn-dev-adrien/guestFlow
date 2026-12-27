@@ -21,7 +21,11 @@ const KEYS = Object.freeze([
   'neatFieldMappingJson',
   'neatContractFieldsJson',
   'neatMarginPercent',
+  'neatMarginVatRate',
 ]);
+
+// specs/payments/cancellation-insurance.md rule 36 — the VAT rate of the resale margin (the insurer's premium is exempt): 20 % until the operator sets another.
+const DEFAULT_MARGIN_VAT_RATE = 20;
 
 const SECRET_KEYS = new Set(['neatClientSecretEncrypted']);
 
@@ -57,6 +61,7 @@ function createSettingsStore({ settings }) {
         fieldMappingJson: str('neatFieldMappingJson'),
         contractFieldsJson: str('neatContractFieldsJson'),
         marginPercent: Number.isFinite(margin) ? margin : null,
+        marginVatRate: str('neatMarginVatRate') === '' || !Number.isFinite(Number(str('neatMarginVatRate'))) ? DEFAULT_MARGIN_VAT_RATE : Number(str('neatMarginVatRate')),
       };
     },
 
@@ -75,4 +80,4 @@ function createSettingsStore({ settings }) {
   };
 }
 
-module.exports = { KEYS, DECLARED, createSettingsStore };
+module.exports = { DEFAULT_MARGIN_VAT_RATE, KEYS, DECLARED, createSettingsStore };

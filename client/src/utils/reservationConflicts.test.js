@@ -13,6 +13,8 @@ describe('reservationConflicts', () => {
       endDate: '2026-07-12',
       checkInTime: '09:30',
       checkOutTime: '10:00',
+      blocksPreviousNight: 1,
+      blocksNextNight: 0,
     },
     {
       id: 2,
@@ -20,6 +22,8 @@ describe('reservationConflicts', () => {
       endDate: '2026-07-22',
       checkInTime: '15:00',
       checkOutTime: '17:30',
+      blocksPreviousNight: 0,
+      blocksNextNight: 1,
     },
     {
       id: 3,

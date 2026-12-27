@@ -208,7 +208,7 @@ function sasFamily(end) {
       payMode: {
         weight: 1,
         applicable: (ctx) => Boolean(findButton(ctx, 'Payé en liquide')),
-        gen: (rnd) => ({ label: rnd.pick(['CB / Chèque', 'Payé en liquide', 'Plus tard']) }),
+        gen: (rnd) => ({ label: rnd.pick(['CB', 'Payé en liquide', 'Plus tard']) }),
         run: (ctx, { label }) => press(ctx, findButton(ctx, label)),
       },
       back: {

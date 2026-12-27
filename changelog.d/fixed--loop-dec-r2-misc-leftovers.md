@@ -1,0 +1,2 @@
+- The e-mail history names a counter sale « Vente du 12/12/2026 » (bottles and shop items are not sessions); a session keeps « Séance du … ».
+- The alert line of the manual e-mail dialog keeps a gap above the buttons on a wide screen.

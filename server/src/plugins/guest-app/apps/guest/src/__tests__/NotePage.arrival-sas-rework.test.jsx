@@ -14,14 +14,13 @@ const NOTE = {
     total: 20, totalLabel: '20 €',
   },
   paid: { lines: [{ label: '2 × Cidre', amount: 12, amountLabel: '12 €', dateLabel: '04/12/2099' }], total: 12, totalLabel: '12 €' },
-  departure: { lines: [{ label: 'Complément d’arrivée', amount: 40, amountLabel: '40 €' }], total: 40, totalLabel: '40 €' },
   payable: { amount: 20, amountLabel: '20 €' },
 };
 
 afterEach(() => vi.unstubAllGlobals());
 
 describe('« Ma note »', () => {
-  it('rule 14: « À régler en fin de séjour », « Réglé au départ » and « Déjà réglé », each with its total; a cancelled line is struck through', async () => {
+  it('rule 14: « À régler en fin de séjour » and « Déjà réglé », each with its total; a cancelled line is struck through', async () => {
     stubApi(baseRoutes({ 'GET /me': ME_STAY, 'GET /note': NOTE, 'GET /orders': { orders: [] } }));
     renderApp('/commandes');
     const due = await screen.findByRole('region', { name: 'À régler en fin de séjour' });
@@ -29,7 +28,7 @@ describe('« Ma note »', () => {
     expect(within(due).getByText('Annulée')).toBeInTheDocument();
     expect(within(due).getByText('1 × Planche').closest('li')).toHaveClass('cancelled');
     expect(within(due).getAllByText('20 €').length).toBeGreaterThan(0);
-    expect(within(screen.getByRole('region', { name: 'Réglé au départ' })).getByText('Complément d’arrivée')).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Réglé au départ' })).toBeNull();
     const paid = screen.getByRole('region', { name: 'Déjà réglé' });
     expect(within(paid).getByText('04/12/2099')).toBeInTheDocument();
   });
@@ -45,7 +44,7 @@ describe('« Ma note »', () => {
   });
 
   it('rules 33, 35: nothing payable, no button — and a note fully settled reads under « Déjà réglé » only', async () => {
-    const settled = { ...NOTE, due: { lines: [], total: 0, totalLabel: '0 €' }, departure: { lines: [], total: 0, totalLabel: '0 €' }, payable: null };
+    const settled = { ...NOTE, due: { lines: [], total: 0, totalLabel: '0 €' }, payable: null };
     stubApi(baseRoutes({ 'GET /me': ME_STAY, 'GET /note': settled, 'GET /orders': { orders: [] } }));
     renderApp('/commandes');
     await screen.findByRole('region', { name: 'Déjà réglé' });

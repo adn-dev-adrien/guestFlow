@@ -1,6 +1,8 @@
 import React, { useContext, useState } from 'react';
 import { Box, Stack, Typography, Divider, Button, Chip, IconButton, Tooltip } from '@mui/material';
-import RefreshIcon from '@mui/icons-material/Refresh';
+import { useTheme } from '@mui/material/styles';
+import useMediaQuery from '@mui/material/useMediaQuery';
+import SyncIcon from '@mui/icons-material/Sync';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import StatusBadge from './StatusBadge';
 import { HeldContext, SummaryCard, SummaryRow, SummaryGroupLabel, OfferButton, OfferedAmount, CoverageFrame } from './fiche/SummaryRows';
@@ -106,6 +108,10 @@ function getLineSplit(line, totalPrice) {
  *                                  the reason reads under the title (specs/pricing/pricing-components.md rule 101)
  *   showCoverage                   the fiche shows its stored money (nothing edited): the live quote's lines then carry the server's `coverage` and `payments`
  *                                  (specs/payments/fiche-payment-coverage.md rule 13); `mode: 'stored'` shows them always
+ *   ledger                         the server's `ledger` of a reservation (`closing`, `nextDueKey`, rows): the summary then ends on « Reste à percevoir » and
+ *                                  leaves out the payment chips and the acompte, solde and caution lines, which « Finance » carries
+ *                                  (specs/reservations/reservation-fiche-declutter.md rules 12, 22). Absent (a quote): the summary announces the acompte and the solde.
+ *   collect                        { label, onClick } | null — « Encaisser · <row> <amount> », the filled button under « Reste à percevoir » (from lg: below lg it sits in the sticky bar)
  *   ledgerRows                     the stored ledger's rows: a paid acompte, solde or complement whose split payment left a reste
  *                                  reads the server's state (« Perçu en partie »), not « payé »
  *                                  (specs/payments/mixed-method-payments.md rule 16, audit R34-C-L3)
@@ -141,12 +147,18 @@ export default function PricingSummary({
   onRefreshTouristTax,
   mode = 'live',
   topNotice = null,
+  ledger = null,
+  collect = null,
   ledgerRows = null,
   heldReason = null,
   showCoverage = false,
 }) {
   const held = Boolean(heldReason);
+  const theme = useTheme();
+  const wide = useMediaQuery(theme.breakpoints.up('lg'));
   const stored = mode === 'stored';
+  // A devis offering its installments: one payment line, no « Acompte 0,00 € » beside the plan (quote-full-or-installments rule 31).
+  const singlePaymentOffer = Array.isArray(quote?.paymentOffer?.installments) && !(Number(form.depositAmount) > 0) && !form.depositPaid;
   // specs/payments/fiche-payment-coverage.md rule 13 — the stored fiche says what paid each line; the live quote of a fiche being edited says nothing of it.
   const coverageOn = stored || showCoverage;
   const covered = (line) => (coverageOn && line ? line.coverage || null : null);
@@ -694,7 +706,7 @@ export default function PricingSummary({
                       <Tooltip title="Recalculer la taxe de séjour (figée — déjà encaissée ou déclarée)">
                         <span>
                           <IconButton size="small" onClick={onRefreshTouristTax} disabled={held} aria-label="Recalculer la taxe de séjour" sx={{ ml: 0.25, p: 0.25 }}>
-                            <RefreshIcon sx={{ fontSize: 16 }} />
+                            <SyncIcon sx={{ fontSize: 16 }} />
                           </IconButton>
                         </span>
                       </Tooltip>
@@ -964,76 +976,102 @@ export default function PricingSummary({
             );
           })()}
 
-          {coverageOn && <PaymentCoverageChips payments={quote?.payments || []} />}
+          {ledger ? (
+            // Below lg the sticky bar already names « Reste à percevoir » beside « Encaisser » (declutter rule 26).
+            !wide && collect && ledger.closing.amount != null ? null : (
+            <Box data-testid="summary-closing" sx={{ position: { lg: 'sticky' }, bottom: { lg: 0 }, zIndex: { lg: 1 }, bgcolor: 'background.paper', display: 'flex', flexDirection: 'column', gap: 1.5, pb: 0.5 }}>
+              <Divider />
+              <Box data-testid="summary-due" sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1 }}>
+                <Typography variant="body2" sx={{ fontWeight: 600, color: ledger.closing.tone === 'done' ? 'success.text' : ledger.closing.tone === 'muted' ? 'text.secondary' : 'text.primary' }}>{ledger.closing.label}</Typography>
+                {ledger.closing.amount != null && (
+                  <Typography variant="body2" sx={{ fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>{formatCurrency(ledger.closing.amount)}</Typography>
+                )}
+              </Box>
+              {collect && wide && (
+                <Button variant="contained" fullWidth disabled={held} onClick={collect.onClick} sx={{ minHeight: 44, borderRadius: 999, textTransform: 'none', whiteSpace: 'normal' }}>
+                  {collect.label}
+                </Button>
+              )}
+            </Box>
+            )
+          ) : (
+            <>
+            {coverageOn && <PaymentCoverageChips payments={quote?.payments || []} />}
 
-          {/* Acompte — when `depositDisabled` is on (per-reservation opt-out, see
-              specs/payments/disable-deposit-per-reservation.md), the row stays so the operator can
-              see the deposit was considered and explicitly removed, but the amount + due
-              date + "payé" chip are replaced by a single muted "Désactivé" line so the
-              summary stays consistent with FinanceSection. */}
-          <Divider />
-          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <Typography variant="body2" color="text.secondary">
-              {isPlatformReservation ? 'Montant acompte payé par le client' : 'Acompte'}
-            </Typography>
-            {form.depositDisabled ? (
-              <Typography variant="body2" sx={{ fontStyle: 'italic', color: 'text.disabled' }}>
-                Désactivé (ajouté au solde)
+            {/* Acompte — when `depositDisabled` is on (per-reservation opt-out, see
+                specs/payments/disable-deposit-per-reservation.md), the row stays so the operator can
+                see the deposit was considered and explicitly removed, but the amount + due
+                date + "payé" chip are replaced by a single muted "Désactivé" line so the
+                summary stays consistent with FinanceSection. */}
+            {!singlePaymentOffer && (
+            <>
+            <Divider />
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <Typography variant="body2" color="text.secondary">
+                {isPlatformReservation ? 'Montant acompte payé par le client' : 'Acompte'}
               </Typography>
-            ) : (
-              // specs/platforms/platform-per-echeance-commission.md — the stored acompte is the GROSS the guest
-              // pays; the label says so, and the per-échéance commission + net « Versement plateforme »
-              // are already broken out in the cascade above. Showing the gross here avoids the confusion
-              // of a « payé par le client » figure that had the commission silently subtracted.
-              <Typography variant="body2" sx={{ fontWeight: 600 }}>{formatCurrency(Number(form.depositAmount || 0))}</Typography>
+              {form.depositDisabled ? (
+                <Typography variant="body2" sx={{ fontStyle: 'italic', color: 'text.disabled' }}>
+                  Désactivé (ajouté au solde)
+                </Typography>
+              ) : (
+                // specs/platforms/platform-per-echeance-commission.md — the stored acompte is the GROSS the guest
+                // pays; the label says so, and the per-échéance commission + net « Versement plateforme »
+                // are already broken out in the cascade above. Showing the gross here avoids the confusion
+                // of a « payé par le client » figure that had the commission silently subtracted.
+                <Typography variant="body2" sx={{ fontWeight: 600 }}>{formatCurrency(Number(form.depositAmount || 0))}</Typography>
+              )}
+            </Box>
+            {!form.depositDisabled && form.depositDueDate && (
+              <Typography variant="caption" color="text.secondary">
+                À payer jusqu'au : {displayDate(form.depositDueDate)}
+              </Typography>
             )}
-          </Box>
-          {!form.depositDisabled && form.depositDueDate && (
-            <Typography variant="caption" color="text.secondary">
-              À payer jusqu'au : {displayDate(form.depositDueDate)}
-            </Typography>
-          )}
-          {!form.depositDisabled && form.depositPaid && paidBadge('deposit', 'Acompte payé')}
+            {!form.depositDisabled && form.depositPaid && paidBadge('deposit', 'Acompte payé')}
+            </>
+            )}
 
-          {/* Solde — when `depositDisabled` is on, the displayed amount is the SUM of the
-              two form fields so the operator sees the consolidated total immediately on
-              toggle, without waiting for the live recompute round-trip. After save and after
-              every subsequent recompute, `form.depositAmount` is 0 and `form.balanceAmount`
-              already holds the full pre-arrival total, so the sum stays the right number
-              (0 + total = total). Defensive against the transient window where the click has
-              flipped the flag but the recomputed quote hasn't landed yet. See
-              specs/payments/disable-deposit-per-reservation.md §6. */}
-          <Divider />
-          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <Typography variant="body2" color="text.secondary">
-              {isPlatformReservation ? 'Montant solde payé par le client' : 'Solde'}
-            </Typography>
-            {/* specs/platforms/platform-per-echeance-commission.md — the stored solde is the GROSS the guest pays;
-                the commission + net « Versement plateforme » are in the cascade above. */}
-            <Typography variant="body2" sx={{ fontWeight: 600 }}>
-              {formatCurrency(form.depositDisabled
-                ? (Number(form.depositAmount || 0) + Number(form.balanceAmount || 0))
-                : Number(form.balanceAmount || 0))}
-            </Typography>
-          </Box>
-          {form.balanceDueDate && (
-            <Typography variant="caption" color="text.secondary">
-              À payer jusqu'au : {displayDate(form.balanceDueDate)}
-            </Typography>
-          )}
-          {form.balancePaid && paidBadge('balance', 'Solde payé')}
+            {/* Solde — when `depositDisabled` is on, the displayed amount is the SUM of the
+                two form fields so the operator sees the consolidated total immediately on
+                toggle, without waiting for the live recompute round-trip. After save and after
+                every subsequent recompute, `form.depositAmount` is 0 and `form.balanceAmount`
+                already holds the full pre-arrival total, so the sum stays the right number
+                (0 + total = total). Defensive against the transient window where the click has
+                flipped the flag but the recomputed quote hasn't landed yet. See
+                specs/payments/disable-deposit-per-reservation.md §6. */}
+            <Divider />
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <Typography variant="body2" color="text.secondary">
+                {isPlatformReservation ? 'Montant solde payé par le client' : singlePaymentOffer ? 'Paiement en une fois' : 'Solde'}
+              </Typography>
+              {/* specs/platforms/platform-per-echeance-commission.md — the stored solde is the GROSS the guest pays;
+                  the commission + net « Versement plateforme » are in the cascade above. */}
+              <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                {formatCurrency(form.depositDisabled
+                  ? (Number(form.depositAmount || 0) + Number(form.balanceAmount || 0))
+                  : Number(form.balanceAmount || 0))}
+              </Typography>
+            </Box>
+            {form.balanceDueDate && (
+              <Typography variant="caption" color="text.secondary">
+                À payer jusqu'au : {displayDate(form.balanceDueDate)}
+              </Typography>
+            )}
+            {form.balancePaid && paidBadge('balance', 'Solde payé')}
 
-          {/* Caution */}
-          <Divider />
-          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <Typography variant="body2" color="text.secondary">Caution</Typography>
-            <Typography variant="body2" sx={{ fontWeight: 600 }}>{formatCurrency(form.cautionAmount)}</Typography>
-          </Box>
-          {form.cautionReceived && (
-            <StatusBadge status="success" label="Caution reçue" />
-          )}
-          {form.cautionReturned && (
-            <StatusBadge status="info" label="Caution restituée" />
+            {/* Caution */}
+            <Divider />
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <Typography variant="body2" color="text.secondary">Caution</Typography>
+              <Typography variant="body2" sx={{ fontWeight: 600 }}>{formatCurrency(form.cautionAmount)}</Typography>
+            </Box>
+            {form.cautionReceived && (
+              <StatusBadge status="success" label="Caution reçue" />
+            )}
+            {form.cautionReturned && (
+              <StatusBadge status="info" label="Caution restituée" />
+            )}
+            </>
           )}
         </Stack>
     </SummaryCard>

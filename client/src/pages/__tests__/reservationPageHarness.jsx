@@ -7,6 +7,7 @@ import { ThemeProvider } from '@mui/material/styles';
 import theme from '../../theme';
 import { addIsoDays, localIsoToday } from '../../utils/isoDay';
 import ReservationPage from '../ReservationPage';
+import { findFolded } from './ficheFolds';
 
 export const dayIn = (n) => addIsoDays(localIsoToday(), n);
 
@@ -43,10 +44,13 @@ export function openPage(path = `/reservations/${STAY.id}`) {
 }
 
 export async function arrivalField(expected = STAY.startDate) {
-  const arrival = await screen.findByLabelText("Date d'arrivée");
+  const arrival = await findFolded("Date d'arrivée");
   await waitFor(() => expect(arrival).toHaveValue(expected));
   return arrival;
 }
+
+// A locked fiche reads its stay as facts, with no field: it is loaded once « Déverrouiller cette fiche » is offered.
+export const lockedFiche = () => screen.findByRole('button', { name: 'Déverrouiller cette fiche' });
 
 export const moveArrival = (field, day) => fireEvent.change(field, { target: { value: day } });
 

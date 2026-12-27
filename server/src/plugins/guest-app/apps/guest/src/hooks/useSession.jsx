@@ -182,7 +182,7 @@ export function SessionProvider({ children }) {
       if (!reopening.current) {
         reopening.current = reopenFromDevice()
           .then((reopened) => {
-            if (!reopened) setState({ status: 'unknown', me: null, lodging: null, error: null });
+            if (!reopened) setState((s) => ({ status: 'unknown', me: null, lodging: null, error: null, unknownLink: s.unknownLink }));
             else if (!loads.current) read.current({ noRetry: true });
             return reopened;
           })
@@ -221,7 +221,7 @@ export function SessionProvider({ children }) {
       return true;
     } catch (err) {
       if (err.code === 'PLUGIN_INACTIVE') setState({ status: 'inactive', me: null, lodging: null, error: err });
-      else if (err.status === 401 || err.code === 'CODE_NOT_FOUND') setState({ status: 'unknown', me: null, lodging: null, error: err });
+      else if (err.status === 401 || err.code === 'CODE_NOT_FOUND') setState((s) => ({ status: 'unknown', me: null, lodging: null, error: err, unknownLink: s.unknownLink }));
       else setState((s) => ({ ...s, status: s.me ? 'ready' : 'error', error: err }));
     } finally {
       loads.current -= 1;
@@ -287,7 +287,7 @@ export function SessionProvider({ children }) {
         if (how.sessionToken && device.get('sessionToken') === how.sessionToken) device.set('sessionToken', null);
         if (how.stayToken && device.get('stayToken') === how.stayToken) device.set('stayToken', null);
         if (how.lodgingCode && device.get('lodgingCode') === how.lodgingCode) device.set('lodgingCode', null);
-        setState({ status: 'unknown', me: null, lodging: null, error: err });
+        setState({ status: 'unknown', me: null, lodging: null, error: err, unknownLink: how.stayToken ? 'stay' : null });
       } else {
         setState({ status: 'error', me: null, lodging: null, error: err });
       }

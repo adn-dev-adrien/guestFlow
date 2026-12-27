@@ -64,7 +64,7 @@ test('rule 9 — the preview on sample facts reads the sentence in both language
   for (const lang of ['fr', 'en']) {
     const facts = sampleFacts(KEY, lang, { today: '2026-12-10' }); // date-literal-ok: an injected clock, the day is only formatted
     const out = renderOutsideMail(shipped, { lang, vars: facts.vars, flags: facts.flags, settings });
-    assert.ok(out.subject.includes(lang === 'fr' ? 'bain nordique' : 'nordic bath') && /cancel|annul/.test(out.subject));
+    assert.ok(out.subject.includes(lang === 'fr' ? 'sauna' : 'sauna') && /cancel|annul/.test(out.subject));
     assert.ok(out.text.includes('Camille'));
     assert.equal(/\{\{|\}\}/.test(out.text + out.subject), false);
   }

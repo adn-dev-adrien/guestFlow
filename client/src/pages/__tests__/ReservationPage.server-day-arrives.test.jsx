@@ -51,6 +51,7 @@ vi.mock('../../hooks/usePlugins', () => ({ usePlugin: () => false, usePlugins: (
 import { settingsApi as api } from '../../services/settingsApi';
 import ReservationPage from '../ReservationPage';
 import { horizonStart } from '../../utils/dateHorizon';
+import { openFolds, findFolded } from './ficheFolds';
 
 const DEVICE = localIsoToday();
 const S = horizonStart(DEVICE);
@@ -83,7 +84,8 @@ test('rule 13 (R20) — an arrival the device refuses is asked once the server\'
       </ThemeProvider>
     </MemoryRouter>,
   );
-  const arrival = await screen.findByLabelText("Date d'arrivée");
+  await openFolds();
+  const arrival = await findFolded("Date d'arrivée");
   await waitFor(() => expect(arrival).toHaveValue(STORED_ARRIVAL));
   await waitFor(() => expect(api.calculatePrice).toHaveBeenCalled());
   fireEvent.change(arrival, { target: { value: TYPED } });

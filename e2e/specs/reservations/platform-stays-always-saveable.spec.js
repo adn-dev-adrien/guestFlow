@@ -7,6 +7,7 @@ import { test, expect, request as pwRequest } from '@playwright/test';
 import path from 'path';
 import { createProperty, createClient, createReservation } from '../../fixtures/apiSeed.js';
 import { CLIENT_URL, API_TIMEOUT } from '../../clientUrl.js';
+import { openParty } from '../../fixtures/ficheFolds.js';
 
 const STORAGE_STATE = path.join(process.cwd(), 'e2e', '.auth', 'admin.json');
 
@@ -41,6 +42,7 @@ test('a Booking stay under the minimum shows an info line and saves without any 
 
   const puts = [];
   page.on('response', (r) => { if (r.request().method() === 'PUT' && /\/api\/reservations\/\d+$/.test(r.url())) puts.push(r.status()); });
+  await openParty(page);
   const adults = page.getByLabel('Adultes').first();
   await adults.fill('3');
   await adults.blur();

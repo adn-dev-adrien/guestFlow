@@ -1,0 +1,1 @@
+- « Lit bébé gratuit » is now a platform setting (Settings › Plateformes › Lit bébé) instead of a platform name written in the price rule. Booking is ticked by default.

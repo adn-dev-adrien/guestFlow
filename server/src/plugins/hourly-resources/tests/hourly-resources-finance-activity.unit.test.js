@@ -34,7 +34,7 @@ test('rules 15-16 — a session outside a stay paid by card on its document: its
   await f.call('commit', { id, body: { payment: { tenders: f.card(12000), paidAt: f.DAY } } });
   const card = cardOf(resourceId);
   assert.deepEqual(card.entries.map((e) => [e.date, e.revenue, e.revenueHt, e.collected, e.internalCash, e.toCollect, e.nature, e.ref]),
-    [[f.DAY, 120, 100, 120, 0, 0, 'Séance de bain', `/passages/${id}`]]);
+    [[f.DAY, 120, 100, 120, 0, 0, 'Séance', `/passages/${id}`]]);
 });
 
 test('rule 16 — a session paid on the booking\'s own columns (before its document) is listed once, with the frozen rate', () => {

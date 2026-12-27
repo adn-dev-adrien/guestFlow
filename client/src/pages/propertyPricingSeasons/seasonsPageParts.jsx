@@ -6,12 +6,17 @@
 import React from 'react';
 import dayjs from 'dayjs';
 import { Box, Typography, Chip } from '@mui/material';
-import { displayDate } from '../../utils/formatters';
+import { displayDateRange } from '../../utils/formatters';
 
 const DEFAULT_COLORS = ['#1976d2', '#2e7d32', '#f57c00', '#6a1b9a', '#00838f', '#d81b60', '#5d4037'];
 
 function toIsoDate(date) {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+}
+
+/** Absolute month number (year * 12 + month) of a date: the calendar window moves on it. */
+function monthIndexOf(date) {
+  return date.getFullYear() * 12 + date.getMonth();
 }
 
 function monthLabel(year, month) {
@@ -89,7 +94,7 @@ function SeasonIdentity({ season, recipesOn }) {
         size="small"
         variant="outlined"
         color={recipesOn && season.seasonKey ? 'info' : 'default'}
-        label={recipesOn && season.seasonKey ? `recette · ${season.seasonKey}` : 'Manuelle'}
+        label={recipesOn && season.seasonKey ? 'Recette' : 'Manuelle'}
         sx={{ height: 20, '& .MuiChip-label': { px: 0.75, fontSize: '0.7rem' } }}
       />
     </Box>
@@ -130,7 +135,7 @@ function SeasonRanges({ season, ranges }) {
       )}
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, flexWrap: 'wrap' }}>
         <Typography variant="body2" sx={{ lineHeight: 1.25, whiteSpace: 'nowrap' }}>
-          {displayDate(range.startDate)} → {displayDate(range.endDate)}
+          {displayDateRange(range.startDate, range.endDate)}
         </Typography>
         {range.minNights != null && (
           <Chip size="small" label={`min ${range.minNights}`} color="warning" variant="outlined" sx={{ height: 20, '& .MuiChip-label': { px: 0.75, fontSize: '0.7rem' } }} />
@@ -178,4 +183,4 @@ function sanitizeDecimalInput(raw) {
   return String(raw || '').replace(/\./g, ',').replace(/[^0-9,\-]/g, '');
 }
 
-export { DEFAULT_COLORS, toIsoDate, monthLabel, getMondayStart, parseTiers, parseDateRanges, getSortedDateRanges, upcomingRangesFrom, findClosureForDate, WEEKDAYS_FR, SeasonIdentity, SeasonRanges, isoToDayjs, dayjsToIso, parseDecimalInput, formatDecimalForInput, sanitizeDecimalInput };
+export { DEFAULT_COLORS, toIsoDate, monthIndexOf, monthLabel, getMondayStart, parseTiers, parseDateRanges, getSortedDateRanges, upcomingRangesFrom, findClosureForDate, WEEKDAYS_FR, SeasonIdentity, SeasonRanges, isoToDayjs, dayjsToIso, parseDecimalInput, formatDecimalForInput, sanitizeDecimalInput };

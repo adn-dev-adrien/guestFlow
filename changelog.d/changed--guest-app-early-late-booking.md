@@ -1,3 +1,0 @@
-- Stay app: the arrival hour can be changed until the arrival SAS is done (no longer only from J-2), and lowering or cancelling an early arrival or a late departure is refunded until J-2 before the arrival; from J-2 the paid hours stay due, and a full night is never cancelled by the guest.
-- Appli séjour : une baisse d’heures encore sur la note est annoncée « Retiré de la note » (« À rembourser » seulement pour de l’argent payé) ; la note garde une seule commande d’heures, mise à jour à chaque changement ; la date limite de remboursement annoncée est J-3.
-- Fiche logement : « Arrivée anticipée au plus tôt » après 10:00 et « Départ tardif au plus tard » avant 17:00, pour ne jamais vendre une nuit complète sous ce nom.

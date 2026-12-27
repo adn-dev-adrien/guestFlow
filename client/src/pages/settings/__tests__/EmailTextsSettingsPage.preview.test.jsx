@@ -24,7 +24,7 @@ import { TEXTS, PREVIEW, renderAt } from './emailTextsFixtures';
 
 // jsdom has no media queries: the page lays out as on a phone, where the email opens under its section.
 async function showPreview() {
-  fireEvent.click(await screen.findByRole('button', { name: 'Voir l’email' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Voir l’e-mail' }));
   return screen.findByTestId('email-preview');
 }
 

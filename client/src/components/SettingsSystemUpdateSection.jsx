@@ -11,7 +11,7 @@
  */
 import React, { useState } from 'react';
 import { Box, Button, CircularProgress, Typography } from '@mui/material';
-import RefreshIcon from '@mui/icons-material/Refresh';
+import SyncIcon from '@mui/icons-material/Sync';
 import SystemUpdateAltIcon from '@mui/icons-material/SystemUpdateAlt';
 import StatusCard from './StatusCard';
 import CollapsibleSection from './CollapsibleSection';
@@ -78,7 +78,7 @@ export default function SettingsSystemUpdateSection() {
             <Button
               onClick={checkNow}
               disabled={checking}
-              startIcon={checking ? <CircularProgress size={16} /> : <RefreshIcon />}
+              startIcon={checking ? <CircularProgress size={16} /> : <SyncIcon />}
             >
               Vérifier maintenant
             </Button>

@@ -34,6 +34,8 @@ export const dashboardApi = {
   getPublicDevisPending: () => request('/dashboard/public-devis-pending'),
   // The online payments recorded in the last 24 h (specs/payments/online-payment-notices.md rule 5).
   getPaymentsReceived: () => request('/dashboard/payments-received'),
+  // The cheques to take to the bank (specs/payments/cheque-planned-bank-date.md rule 25).
+  getChequesToDeposit: () => request('/dashboard/cheques-to-deposit'),
   // The devis a payment turned into a reservation, and the transfers that name a devis without confirming it (specs/payments/quote-full-or-installments.md rules 18-20).
   getDevisConfirmed: () => request('/dashboard/devis-confirmed'),
   getDevisTransfersToLink: () => request('/dashboard/devis-transfer-to-link'),

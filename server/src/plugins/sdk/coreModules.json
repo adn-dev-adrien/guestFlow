@@ -68,6 +68,7 @@
     "getResourceReservedQuantity",
     "getRow",
     "getSasUpsellOptions",
+    "getStayCleaningPrice",
     "insertCustomOptions",
     "insertNights",
     "insertOptions",
@@ -150,7 +151,8 @@
   "sasCommitHooks": [
     "liveHooks",
     "prepare",
-    "after"
+    "after",
+    "departureRefusal"
   ],
   "sasOptionSale": [
     "BREAKFAST_COMPOSITION_PER_PERSON",
@@ -185,6 +187,7 @@
     "buildGroup",
     "collectibleArrivalBuckets",
     "groupCovers",
+    "groupMeansLabel",
     "parseGroup",
     "serialiseGroup"
   ],
@@ -795,6 +798,7 @@
   ],
   "reservationLedger": [
     "buildLedger",
+    "chequeSentence",
     "formatEuros",
     "pickLink",
     "shortDate"
@@ -1000,6 +1004,8 @@
   ],
   "paymentTenders": [
     "currentCentsOf",
+    "plannedBankDateError",
+    "normalizeChequeNumber",
     "lineLabel",
     "methodLabel",
     "METHODS",
@@ -1012,9 +1018,18 @@
     "buildModel"
   ],
   "paymentSettlementService": [
+    "collectRemainder",
+    "recordInstallmentCheques",
+    "unpaidInstallmentIds",
+    "remainderDue",
+    "datedChequeRefusal",
     "flippedParts",
+    "listFor",
     "prepare",
     "record"
+  ],
+  "accountingDownloadsModel": [
+    "chequesAfter"
   ],
   "invoiceIssuers": [
     "current",
@@ -1052,7 +1067,8 @@
     "closeStayBooks",
     "earlierSplits",
     "indemnityShare",
-    "isAdjustedLine"
+    "isAdjustedLine",
+    "splitInsuranceLines"
   ],
   "csvJournal": [
     "create"
@@ -1323,5 +1339,10 @@
     "reasonText",
     "recordPaid",
     "referenceNumberOfStay"
+  ],
+  "pendingChequesModel": [
+    "list",
+    "pending",
+    "withSaleBankDays"
   ]
 }

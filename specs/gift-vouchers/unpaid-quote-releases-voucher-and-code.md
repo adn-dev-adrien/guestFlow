@@ -66,6 +66,8 @@ the operator's click, and a late payment can neither use a voucher twice nor exc
 7. **What does not change**: a quote deleted or replaced still gives everything back at once; the 15-minute
    hold of a « Mon bain » use; the 7-day purge of unpaid voucher orders.
    > **Sans test** — existing behaviours this change leaves alone, each covered by its own spec.
+8. **The « Acompte » of the installment offer gives the voucher back (2026-12-25, loop dec3 money-3).** The offer splits the whole price and ignores prepaid money, so a quote that holds a voucher and is converted on the `installments` choice (transfer, « Confirmer », paid link — one entry point) releases the hold (`releaseFor(devisId, 'converted')`): the voucher returns to its balance, nothing is redeemed. Open owner question: no plan while a voucher is held, or a plan net of the voucher.
+   > Test: `server/src/plugins/gift-vouchers/tests/gift-voucher-installments-choice.unit.test.js`.
 
 **Implementation readings (2026-12-19).**
 - Rule 3, the gap: a payment short of the quote is booked by the existing amount-changed path (`bookPaidAfterAmountChange`): the gap rides on the solde and the operator's « payé un autre montant » notification carries it. The dedicated home line « bon cadeau déjà réutilisé, X € restent dus » is not built.

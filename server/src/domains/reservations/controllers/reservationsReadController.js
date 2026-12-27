@@ -120,7 +120,7 @@ function list(req, res) {
   const rows = withComposedPropertyLabel(db, model.list({ propertyId, clientId, from, to, occupancyOnly }))
     .map((row) => ({ ...row, platformDisplay: platformDisplay(row.platform) }));
   if (isReceptionOnly(req.user)) return res.json(toReceptionReservationList(rows));
-  // `?view=occupancy` — the fiche's conflict checks and mini planning read nine fields of each stay of
+  // `?view=occupancy` — the fiche's conflict checks and mini planning read eleven fields of each stay of
   // the property, not the whole row (specs/tech/inte-performance.md rule 20).
   // A privatization's non-lead properties are held for its nights (domain-privatization rule 12): the hint sees them.
   if (occupancyOnly) return res.json([...rows.map(toOccupancyRow), ...heldOccupancyRows(db, { propertyId, from, to })]);
@@ -181,6 +181,10 @@ function getById(req, res) {
     generalDepositOff: isGeneralDepositOff(db),
     // guest-app rule 113 a (loop t6 A6-2) — the notes the fiche can neither adjust nor put back to the departure: { [noteId]: reason }.
     midStayNoteLocks: midStayNoteLocks(reservation.midStaySettledNotes),
+    // specs/payments/cheque-planned-bank-date.md rule 1 — the notes paid by one cheque: the fiche says « Chèque » and edits neither total, date nor means.
+    midStayNoteCheques: Object.fromEntries(paymentsPort.listSettlementsFor(reservation.id)
+      .filter((s) => s.targetKind === 'midStayNote' && s.tenders.length === 1 && s.tenders[0].method === 'cheque')
+      .map((s) => [s.targetKey, true])),
     // specs/pricing/pricing-components.md rule 108 (loop t7 D7-1) — the offered paid lines whose money a refund gave back: the fiche does not offer to put them back.
     refundedLoweredLines: paymentsPort.refundedLoweredLines(db, reservation.id),
     // specs/sas/force-item-to-complement.md rule 20 — null while « Taxe de séjour en complément » can be switched on.

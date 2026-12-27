@@ -1,0 +1,1 @@
+- Suivi taxe de séjour: the bottom banner is hidden when a single logement card is shown.

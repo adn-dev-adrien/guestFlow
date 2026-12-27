@@ -90,7 +90,7 @@ test('rule 9 — by resource: a line of another resource never lends its new ses
 
 test('rule 9 — the refusal is a 409 body with the sentence and the code', () => {
   assert.equal(lock.CODE, 'SESSION_MOVE_LOCKED');
-  assert.equal(lock.MESSAGE, 'Le bain est déjà en chauffe : l’heure ne peut plus être changée.');
+  assert.equal(lock.MESSAGE, 'La séance est déjà en chauffe : l’heure ne peut plus être changée.');
   assert.deepEqual(lock.refusalBody(null), { error: lock.MESSAGE, code: lock.CODE });
 });
 

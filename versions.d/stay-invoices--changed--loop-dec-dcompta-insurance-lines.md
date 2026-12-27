@@ -1,0 +1,1 @@
+- La facture d'un séjour assuré sépare la prime (hors TVA) des frais de gestion de l'assurance (au taux de la marge).

@@ -13,6 +13,7 @@
 
 const { parseBookingPage } = require('./pageParser');
 const sdk = require('../sdk');
+const { reservationUrl } = require('./pendingFiches');
 
 const { dayReached } = sdk.coreModule('stayClock');
 
@@ -223,6 +224,7 @@ function createIntakeService(deps) {
       appliedLabel: `${pad(at.getDate())}/${pad(at.getMonth() + 1)} à ${pad(at.getHours())}:${pad(at.getMinutes())}`,
       differences: (intake.parsed && intake.parsed.differences) || [],
       guestMessagePending: intake.guestMessagePending,
+      bookingUrl: intake.hotelId && intake.resId ? reservationUrl(intake.hotelId, intake.resId) : null,
     };
   }
 

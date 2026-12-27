@@ -27,6 +27,7 @@ const SAS_FIELD_LABELS = {
   depositPaid: 'Acompte encaissé',
   balancePaid: 'Solde encaissé',
   complementAmount: 'Complément à percevoir',
+  offeredGaps: 'Lignes du complément offertes',
   complementPaid: 'Complément encaissé',
   complementDeferredToCheckout: 'Complément reporté en fin de séjour',
   endOfStayComplementAmount: 'Complément de fin de séjour',
@@ -112,6 +113,8 @@ function buildSasSnapshot(row, extras = {}) {
     depositPaid: paidText(r.depositPaid, r.depositPaidCash),
     balancePaid: paidText(r.balancePaid, r.balancePaidCash),
     complementAmount: money(r.complementAmount),
+    // specs/sas/offer-whole-complement.md §4.1 — the gap lines offered by key read « Voyageur supplémentaire (offert) ».
+    offeredGaps: itemsText((extras.offeredGapLines || []).map((l) => ({ ...l, offered: 1 }))),
     complementPaid: yesNo(r.complementPaid),
     complementDeferredToCheckout: yesNo(r.complementDeferredToCheckout),
     endOfStayComplementAmount: money(r.endOfStayComplementAmount),

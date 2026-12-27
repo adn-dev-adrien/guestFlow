@@ -43,6 +43,7 @@ vi.mock('../../hooks/usePlugins', () => ({ usePlugin: () => false, usePlugins: (
 
 import { settingsApi as api } from '../../services/settingsApi';
 import { STAY, arrivalField, dayIn, heldAnswers, moveArrival, openPage, seedFiche } from './reservationPageHarness';
+import { openFolds, findFolded } from './ficheFolds';
 
 const NEARBY = dayIn(31);
 const LATER = dayIn(32);
@@ -78,7 +79,8 @@ test('rule 17 — opening a fiche asks once: the effect recognises the range the
 
 test('rule 17 — a blank fiche asks as soon as both dates are typed', async () => {
   openPage('/reservations/new');
-  const arrival = await screen.findByLabelText("Date d'arrivée");
+  await openFolds();
+  const arrival = await findFolded("Date d'arrivée");
   api.getBabyBedAvailability.mockClear();
   moveArrival(arrival, NEARBY);
   fireEvent.change(screen.getByLabelText('Date de départ'), { target: { value: STAY.endDate } });
@@ -92,6 +94,7 @@ test('rule 17 — a range the server would refuse is not asked, and the hint wai
   await arrivalField();
   await waitFor(() => expect(hint()).toMatch(/Dispo restante: 2/));
   api.getBabyBedAvailability.mockClear();
+  await openFolds();
   fireEvent.change(screen.getByLabelText('Date de départ'), { target: { value: dayIn(10) } });
   await waitFor(() => expect(hint()).toMatch(/Dispo restante: \.\.\./));
   expect(api.getBabyBedAvailability).not.toHaveBeenCalled();
@@ -110,6 +113,7 @@ test('rule 17 — the answer for an older range is dropped', async () => {
   await answers.release(NEARBY, left(0));
   await new Promise((resolve) => { setTimeout(resolve, 50); });
   expect(hint()).toMatch(/Dispo restante: 1/);
+  await openFolds();
   expect(screen.getByLabelText('Lits bébé')).toHaveValue('1');
 });
 
@@ -120,6 +124,7 @@ test('rule 17 — a range with no cot left never rewrites the cots held: the ser
   await waitFor(() => expect(hint()).toMatch(/Dispo restante: 2/));
   moveArrival(arrival, NEARBY);
   await waitFor(() => expect(hint()).toMatch(/Dispo restante: 0/));
+  await openFolds();
   expect(screen.getByLabelText('Lits bébé')).toHaveValue('1');
 });
 
@@ -144,6 +149,7 @@ test('rule 17 — a change of party on a range with no cot left keeps the cots: 
   await waitFor(() => expect(hint()).toMatch(/Dispo restante: 2/));
   moveArrival(arrival, NEARBY);
   await waitFor(() => expect(hint()).toMatch(/Dispo restante: 0/));
+  await openFolds();
   expect(screen.getByLabelText('Lits bébé')).toHaveValue('1');
   fireEvent.change(screen.getByLabelText('Enfants'), { target: { value: '1' } });
   await new Promise((resolve) => { setTimeout(resolve, 50); });

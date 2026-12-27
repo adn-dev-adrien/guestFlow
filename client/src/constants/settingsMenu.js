@@ -30,6 +30,7 @@ import ForwardToInboxIcon from '@mui/icons-material/ForwardToInbox';
 import ManageAccountsIcon from '@mui/icons-material/ManageAccounts';
 import NotesIcon from '@mui/icons-material/Notes';
 import AccountCircleIcon from '@mui/icons-material/AccountCircle';
+import { CLOSURES_PATH } from './closuresPath';
 import PLUGIN_MODULES from '../plugins';
 
 export const PROPERTIES_PATH = '/properties';
@@ -46,8 +47,8 @@ const BASE_MENU = [
   { path: '/parametres/conditions-generales', label: 'Conditions générales', Icon: GavelIcon },
   null,
   { path: '/parametres/options-ressources', label: 'Options & ressources', Icon: ExtensionIcon, matches: ['/options', '/resources'] },
-  // Named after what it holds: the school holidays only while their plugin is live.
-  { path: '/parametres/vacances-fermetures', label: 'Fermetures', labelWith: { plugin: 'school-holidays', label: 'Vacances & fermetures' }, Icon: DateRangeIcon, matches: ['/school-holidays', '/establishment-closures'] },
+  // specs/pricing/closures-absences-split.md rule 1 — one name whatever plugins are live; the sections are inside the page.
+  { path: CLOSURES_PATH, label: 'Fermetures & absences', Icon: DateRangeIcon },
   null,
   { path: '/settings/tva-exercice', label: 'TVA & exercice', Icon: PercentIcon },
   { path: '/settings/emails', label: 'E-mails & notifications', Icon: AlternateEmailIcon, matches: ['/settings/emails/textes'] },
@@ -86,9 +87,8 @@ export const SETTINGS_ENTRIES = SETTINGS_MENU.filter(Boolean);
  * separate two families dropped (a family can empty out when its plugins are inactive —
  * specs/plugins/plugins-phase-0-foundation.md rule 16).
  */
-export function visibleSettingsMenu(isVisible, isPluginLive = () => true) {
-  const kept = SETTINGS_MENU.filter((entry) => !entry || isVisible(entry.path))
-    .map((entry) => (entry && entry.labelWith && isPluginLive(entry.labelWith.plugin) ? { ...entry, label: entry.labelWith.label } : entry));
+export function visibleSettingsMenu(isVisible) {
+  const kept = SETTINGS_MENU.filter((entry) => !entry || isVisible(entry.path));
   return kept.filter((entry, i) => entry || (i > 0 && kept[i - 1] && kept.slice(i + 1).some(Boolean)));
 }
 
@@ -123,8 +123,8 @@ const GROUP_OF = groupIds(SETTINGS_MENU);
  * Rules 24, 26 — the groups as one user sees them, each with its visible pages; a group with none
  * is left out. `withExtras` adds the summary-only rows (Textes des e-mails, Mon compte).
  */
-export function visibleSettingsGroups(isVisible, isPluginLive = () => true, { withExtras = false } = {}) {
-  const entries = visibleSettingsMenu(isVisible, isPluginLive).filter(Boolean);
+export function visibleSettingsGroups(isVisible, { withExtras = false } = {}) {
+  const entries = visibleSettingsMenu(isVisible).filter(Boolean);
   return SETTINGS_GROUPS.map((group) => {
     const own = entries.filter((e) => GROUP_OF.get(e.path) === group.id);
     if (withExtras) {
@@ -149,7 +149,7 @@ export function settingsGroupOf(pathname, hash = '') {
   }
   const entry = SETTINGS_ENTRIES.find((e) => pathname === e.path
     || (e.matches || []).includes(pathname)
-    || ([PROPERTIES_PATH, PLUGINS_PATH].includes(e.path) && pathname.startsWith(`${e.path}/`)));
+    || ([PROPERTIES_PATH, PLUGINS_PATH, CLOSURES_PATH].includes(e.path) && pathname.startsWith(`${e.path}/`)));
   return entry ? GROUP_OF.get(entry.path) || null : null;
 }
 
@@ -160,10 +160,10 @@ export const SETTINGS_PATHS = SETTINGS_ENTRIES.flatMap((e) => [e.path, ...(e.mat
 export function isSettingsPath(pathname) {
   return pathname === SETTINGS_HOME_PATH || SETTINGS_ENTRIES.some((e) => pathname === e.path
     || (e.matches || []).includes(pathname)
-    || ([PROPERTIES_PATH, PLUGINS_PATH].includes(e.path) && pathname.startsWith(`${e.path}/`)));
+    || ([PROPERTIES_PATH, PLUGINS_PATH, CLOSURES_PATH].includes(e.path) && pathname.startsWith(`${e.path}/`)));
 }
 
 /** The entry a page highlights in the submenu (a property page highlights « Logements » only via its sub-list). */
 export function isEntrySelected(entry, pathname) {
-  return pathname === entry.path || (entry.matches || []).includes(pathname);
+  return pathname === entry.path || (entry.path === CLOSURES_PATH && pathname.startsWith(`${CLOSURES_PATH}/`)) || (entry.matches || []).includes(pathname);
 }

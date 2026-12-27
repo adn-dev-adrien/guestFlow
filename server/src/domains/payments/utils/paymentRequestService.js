@@ -164,10 +164,10 @@ async function mintBasketLink(deps, id, basket) {
 // `deps`: { paymentLinksModel, provider, redirectUrl?, now? } — `sale`: { source, ref, title, amountCents, validityMinutes?, items? }.
 // `items` (per-person-equipment.md rule 29) lists the basket's lines as the payer reads them — `{ title, quantity, totalCents (TTC), vatRatePercent, description? }`, one provider item each —
 // and must sum to `amountCents`: the total is inviolable, so a basket whose lines do not add up is refused.
-// `validityMinutes` (1 to 1440) is the sale's own life for its link, 30 minutes when absent; a sale that states it holds the end as a hard bound: its open
+// `validityMinutes` (1 to 2880) is the sale's own life for its link, 30 minutes when absent; a sale that states it holds the end as a hard bound: its open
 // link is handed back until it lapses (never replaced by a longer one), where the default hands back a link only while 5 minutes remain.
 const SALE_LINK_REUSE_MINUTES = 5;
-const SALE_LINK_MAX_MINUTES = 24 * 60;
+const SALE_LINK_MAX_MINUTES = 48 * 60;
 function ensureSaleLink(deps, sale) {
   const refusal = saleRefusal(sale);
   if (refusal) return Promise.reject(refusal);

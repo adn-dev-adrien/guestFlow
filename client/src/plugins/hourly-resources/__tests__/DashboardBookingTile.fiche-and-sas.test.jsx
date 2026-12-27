@@ -34,6 +34,12 @@ test('rule 9 — the body is client, hours and party, payment: no done badge, no
   expect(within(tile).queryByText('Parti')).toBeNull();
 });
 
+test('a booking paid with a gift voucher says so on its tile', () => {
+  const paid = event('arrival');
+  renderTile({ event: { ...paid, item: { ...ITEM, badges: [{ label: 'Bon cadeau' }] } } });
+  expect(screen.getByTestId('day-event-tile')).toHaveTextContent('Bon cadeau');
+});
+
 test('rule 9 — a session tile carries no « Fait » badge', () => {
   renderTile({
     event: {

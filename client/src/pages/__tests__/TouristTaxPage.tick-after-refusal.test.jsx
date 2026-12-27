@@ -14,7 +14,7 @@ const ROW = { reservationId: 7, reservationName: 'Jean Dupont', startDate: '2026
 
 beforeEach(() => {
   dashboardApi.getToday.mockReset().mockResolvedValue({ today: '2026-07-05' }); // date-literal-ok: the server's day, mocked
-  financeApi.getTouristTaxReport.mockReset().mockResolvedValue(reportOf([ROW]));
+  financeApi.getTouristTaxReport.mockReset().mockResolvedValue(reportOf([ROW], { two: true }));
   financeApi.setTouristTaxDeclared.mockReset().mockResolvedValue({ declaredAt: '2026-07-05 10:00:00' }); // date-literal-ok: a stamp echoed back
 });
 
@@ -28,7 +28,7 @@ test('rule 33: a tick made under a refusal reads the shown selection, and the ba
   await screen.findByRole('alert');
   financeApi.getTouristTaxReport.mockResolvedValue(reportOf(
     [{ ...ROW, touristTaxDeclaredAt: '2026-07-05 10:00:00' }], // date-literal-ok: a stamp echoed back
-    { totals: { ...TOTALS, declaredAmount: 4.8, remainingAmount: 0, allDeclared: true } },
+    { totals: { ...TOTALS, declaredAmount: 4.8, remainingAmount: 0, allDeclared: true }, two: true },
   ));
   fireEvent.click(screen.getByRole('checkbox', { name: 'Déclarée — Jean Dupont' }));
   await waitFor(() => expect(financeApi.getTouristTaxReport).toHaveBeenCalledTimes(3));

@@ -18,10 +18,13 @@
  *   isolated [--base ref] [--files a,b] [--zone tz]
  *                                     rule 38: the server tests the branch touches, each with only the plugins it declares, on one
  *                                     copy of the tree; `--files` names the tests (server-relative or repo-relative paths) instead
- *   all [--jobs N] [--full-suite]     the bare pass, every cell and the two sweep shards, N at a time (default 3), each on its
+ *   all [--jobs N] [--full-suite] [--redo "job,job" --fix-from ref]
+ *                                     the bare pass, every cell and the two sweep shards, N at a time (default 3), each on its
  *                                     own ports; one line per job, the logs folder named at the end; refuses to start when
  *                                     Node is not the .nvmrc one (rule 36); `--full-suite` runs only the cells, each
- *                                     on the whole suite (rule 35's comparison). `npm run removal:all`
+ *                                     on the whole suite (rule 35's comparison). `npm run removal:all`. `--redo` reruns only the named
+ *                                     red jobs (as printed: `cell linen`, `sweep 2/2`, `bare`), and only when the diff of `--fix-from <ref>`
+ *                                     to HEAD holds test files alone (rule 37, release-9); any other fix reruns everything
  *
  * Every step is run even after a failure, so a job reports all it can. Ports: --port (default 4400), the Vite-less production
  * server of the removal E2E listens there; the seed-time snapshot server listens on --snapshot-port (default: port + 2).
@@ -385,6 +388,20 @@ export function planJobs(root, { fullSuite = false } = {}) {
   });
 }
 
+/** Rule 37 — a path a fix may touch for the red jobs alone to be rerun: a test, a test fixture, an E2E spec. */
+const TEST_PATH = /(^|\/)(tests?|__tests__|e2e)\/|\.(test|spec)\.[cm]?[jt]sx?$/;
+export const isTestPath = (file) => TEST_PATH.test(file);
+
+/** Rule 37 — `queue` cut to the jobs named in `redo`; throws on an unknown name or on a fix that holds anything but test files. */
+export function redoJobs(queue, redo, fixFiles) {
+  const names = redo.split(',').map((n) => n.trim()).filter(Boolean);
+  const unknown = names.filter((n) => !queue.some((j) => j.name === n));
+  if (!names.length || unknown.length) throw new Error(`--redo names no known job: ${(unknown.length ? unknown : [redo]).join(', ')} (as printed: ${queue.map((j) => j.name).join(', ')})`);
+  const other = fixFiles.filter((f) => !isTestPath(f));
+  if (!fixFiles.length || other.length) throw new Error(`--redo only after a fix that holds test files alone: ${fixFiles.length ? `${other.slice(0, 5).join(', ')} is not one` : 'the fix changes nothing'} — run the whole matrix`);
+  return queue.filter((j) => names.includes(j.name));
+}
+
 /** The titles of the failing tests a step log shows (node's `✖`, Playwright's numbered failures), at most `max`. */
 export function failingTitles(logText, max = 3) {
   const titles = [];
@@ -504,6 +521,7 @@ export function uncommittedCode(root) {
 }
 
 async function all() {
+  if (flag('--redo') && !flag('--fix-from')) { console.error('removal:all refusé : --redo wants --fix-from <ref>, the commit the red run judged.'); return 1; }
   const nvmrc = fs.readFileSync(path.join(HERE, '..', '.nvmrc'), 'utf8').trim();
   if (!nodeMatches(process.version, nvmrc)) {
     console.error(`removal:all refusé : Node ${process.version.replace(/^v/, '')} ne correspond pas à .nvmrc (${nvmrc}) : \`nvm use\`.`);
@@ -517,7 +535,10 @@ async function all() {
   }
   const concurrency = Math.max(1, Number(flag('--jobs', '3')) || 3);
   const folder = fs.mkdtempSync(path.join(process.env.TMPDIR || os.tmpdir(), 'gf-removal-all-'));
-  const queue = planJobs(root, { fullSuite: args.includes('--full-suite') });
+  let queue = planJobs(root, { fullSuite: args.includes('--full-suite') });
+  if (flag('--redo')) {
+    try { queue = redoJobs(queue, flag('--redo'), changedFiles(flag('--fix-from'), { keepDeleted: true })); } catch (e) { console.error(`removal:all refusé : ${e.message}`); return 1; }
+  }
   const started = Date.now();
   console.log(`removal:all — ${queue.length} jobs, ${concurrency} at a time, logs in ${folder}`);
   const done = [];
@@ -534,15 +555,19 @@ async function all() {
     console.log(`\nremoval:all interrupted (${signal}): ${running.size} running job(s) killed, their copies removed.`);
     process.exit(SIGNAL_CODES[signal]);
   }));
-  const worker = async () => {
-    for (let planned = queue.shift(); planned; planned = queue.shift()) {
-      const job = await claimPorts(planned, taken);
-      const r = await runJob(job, { folder, script: fileURLToPath(import.meta.url), running });
-      done.push(r);
-      console.log(`${r.ok ? 'pass' : 'FAIL'}  ${r.job.name}  ${r.seconds}s${r.failing.length ? `  ${r.failing.join('  /  ')}` : ''}`);
-    }
+  const runOne = async (planned) => {
+    const job = await claimPorts(planned, taken);
+    const r = await runJob(job, { folder, script: fileURLToPath(import.meta.url), running });
+    done.push(r);
+    console.log(`${r.ok ? 'pass' : 'FAIL'}  ${r.job.name}  ${r.seconds}s${r.failing.length ? `  ${r.failing.join('  /  ')}` : ''}`);
   };
-  await Promise.all(Array.from({ length: concurrency }, worker));
+  const worker = async () => {
+    for (let planned = queue.shift(); planned; planned = queue.shift()) await runOne(planned);
+  };
+  // A sweep is one Playwright worker waiting on server restarts for 13 min: it starts at once, outside the `--jobs` cap, instead of holding a slot (rule 36).
+  const sweeps = queue.filter((j) => j.args[0] === 'sweep');
+  sweeps.forEach((j) => queue.splice(queue.indexOf(j), 1));
+  await Promise.all([...sweeps.map(runOne), ...Array.from({ length: concurrency }, worker)]);
   const red = done.filter((r) => !r.ok);
   const minutes = Math.round((Date.now() - started) / 6000) / 10;
   console.log(`\nremoval:all ${red.length ? `RED — ${red.length} of ${done.length} jobs failed` : `green — ${done.length} jobs`} in ${minutes} min`);

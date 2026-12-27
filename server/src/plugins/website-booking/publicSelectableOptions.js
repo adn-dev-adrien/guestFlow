@@ -8,6 +8,7 @@
 const sdk = require('../sdk');
 
 const { isClientVisibleOption } = sdk.coreModule('optionVisibility');
+const { dayReached } = sdk.coreModule('stayClock');
 
 /**
  * Option ids that are OFFERED defaults for a property — included in the price, not a client choice,
@@ -42,4 +43,14 @@ function publicSelectableOptions(propertyId, { db, optionsModel }) {
     .filter((opt) => Number(opt.countsAsBathrobe || 0) !== 1);
 }
 
-module.exports = { publicSelectableOptions };
+/**
+ * A policy is bought before the arrival day (meetch rule 14): a quote or a request whose arrival is today or earlier carries no insurance line, whatever a stale page or the
+ * catalogue's question sent (loop dec3 insurance-3). Drops it from `value.options`.
+ */
+function dropInsuranceFromArrivalDay(value, { optionsModel, todayIso }) {
+  if (!dayReached(value.startDate, todayIso)) return;
+  const option = optionsModel.getCancellationInsurance(Number(value.propertyId), { dynamicPrice: true }); // found by its flag whatever its static price: a live processor sells it at 0
+  if (option) value.options = (value.options || []).filter((line) => Number(line.optionId) !== Number(option.id));
+}
+
+module.exports = { publicSelectableOptions, dropInsuranceFromArrivalDay };

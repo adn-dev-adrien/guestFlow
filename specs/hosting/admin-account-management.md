@@ -16,8 +16,8 @@
 >   the admin user table lives at **`/settings/utilisateurs`**, Paramètres → Utilisateurs
 >   (`client/src/pages/UserManagementPage.jsx`). `/account`, `/comptes` and `/settings/password` redirect to
 >   `/mon-compte` (`client/src/App.jsx`).
-> - **No « Réactiver » action (rule 10).** There is no activate/deactivate endpoint (`server/src/domains/settings/routes/users.js`)
->   and no such button: deactivation is the soft delete of rule 11, and **a password reset (rule 9)
+> - **« Réactiver » opens the reset dialog (rule 10).** There is no activate/deactivate endpoint (`server/src/domains/settings/routes/users.js`):
+>   deactivation is the soft delete of rule 11 (always behind its confirm dialog), and **a password reset (rule 9)
 >   reactivates** the account (`usersModel` sets `isActive = 1` with the new temporary password; the
 >   controller checks the plan's user quota first, `usersController.resetPassword`).
 > - **`smtpPort` is no longer stored (§3.4, §5.3, §6.4).** The column was dropped by the
@@ -212,11 +212,11 @@ them, reset their password, deactivate or delete them. Temporary passwords are d
    envoyé à <email>."*. On confirm: server generates a new temporary password, calls
    `updatePassword(userId)` which sets `mustChangePassword=1`, then sends the reset email. Never
    shown on screen.
-10. **Toggle active** (icon button per row, label "Désactiver" / "Réactiver"): flips `isActive`.
-    A deactivated user cannot log in (`verifyCredentials` already enforces this).
-    _(Updated 2026-10-27: not shipped as a toggle. There is no « Réactiver » button and no endpoint
-    flipping `isActive`; deactivating is the soft delete of rule 11, and the « Réinitialiser le mot de
-    passe » action of rule 9 reactivates the account (`isActive = 1`, subject to the plan's user quota).)_
+10. **Deactivate / reactivate**: an active account is deactivated only through the rule-11 confirm dialog (the row's
+    deactivate action opens it; no switch flips `isActive` without it). An inactive account shows a « Réactiver » button that
+    opens the reset dialog of rule 9: the password reset sets `isActive = 1` with the new temporary password (subject to the plan's
+    user quota). A deactivated user cannot log in (`verifyCredentials` already enforces this). _(Amended 2026-12-25, see
+    `specs/settings/settings-rationalization.md` rule 39.)_
 11. **Delete account** (trash icon per row, ConfirmDialog):
     - **Soft delete (default)** — sets `isActive=0` and labels the chip "Désactivé". Always
       available except on self (rule 13).
@@ -298,7 +298,7 @@ them, reset their password, deactivate or delete them. Temporary passwords are d
     boundary refuses bad data instead of silently rewriting it, and keeps the guarantee
     independent of the mail library's version.
 17. A new **Envoi d'emails (SMTP)** section appears in `/parametres`, with form fields for the
-    above + a button **"Envoyer un mail de test"** that sends *"Email de test GuestFlow"* to the
+    above + a button **"Envoyer un mail de test"** that sends *"E-mail de test GuestFlow"* to the
     admin's own email and returns 200 on success or 400 + `{error: 'SMTP_TEST_FAILED', detail:
     '<message>'}` on transport failure. The detail is displayed to the user (helpful for
     diagnosing creds).
@@ -317,7 +317,7 @@ them, reset their password, deactivate or delete them. Temporary passwords are d
 
 20. **A refusal under a field of the account dialog is French (audit R23 console C6, 2026-11-05).** The server answers
     `{ error, field }`; `UserManagementPage` (`fieldRefusalText`) prints the server's `detail`, else « Prénom
-    obligatoire. », « Nom obligatoire. », « Adresse email invalide. », « Cet email est déjà utilisé. », « Choisir au moins
+    obligatoire. », « Nom obligatoire. », « Adresse e-mail invalide. », « Cet e-mail est déjà utilisé. », « Choisir au moins
     un rôle. », « Rôle inconnu. », « Module de ce rôle inactif. », else the `message` when it is a sentence, else
     « Valeur refusée. », never the code. No server change.
     Test: `UserManagementPage.field-refusals`.
@@ -522,7 +522,7 @@ SMTP fields start empty — the new account-creation endpoint returns
 - MUI `Dialog` with `fullScreen={isMobile}` (existing `FormDialog` shape).
 - Fields stacked, `xs={12}` MUI Grid each.
 - **Prénom**, **Nom**: standard `TextField`.
-- **Email**: `TextField type="email"`, disabled in edit mode (chip tooltip *"L'email n'est pas modifiable depuis ce formulaire."*).
+- **Email**: `TextField type="email"`, disabled in edit mode (chip tooltip *"L'e-mail n'est pas modifiable depuis ce formulaire."*).
 - **Rôles**: `Select multiple` with `renderValue` showing chips; each option labelled in French (`Admin`, `Comptable`); the current user's own row in edit mode locks the `admin` checkbox (per rule 12).
 - **Société**: optional `TextField`.
 - **Note**: optional `TextField multiline rows={3}`.

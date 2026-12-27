@@ -1,0 +1,1 @@
+- The arrival SAS and the guest app sell the cleaning at the price the guest's platform bills for it (122 € for an Airbnb stay at the Gîte, the catalogue price elsewhere); the guest app lists the cleaning only while the stay has none (a custom « ménage » line or the lodging's default offered cleaning count).

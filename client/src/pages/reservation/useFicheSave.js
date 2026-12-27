@@ -7,14 +7,14 @@ import { navigateBackWithFrom } from '../../utils/navigation';
 import { stayDiscountFieldsOf } from '../../utils/ficheQuoteBody';
 import { formatCurrency } from '../../utils/formatters';
 import { stayDatesMessage } from '../../utils/stayDates';
-import { SAVE_BLOCKED_REASON, STAY_COMPOSITION_REFUSALS, formatDate } from './reservationPageHelpers';
+import { SAVE_BLOCKED_REASON, STAY_COMPOSITION_REFUSALS, backUrlWithFocus } from './reservationPageHelpers';
 
 // Saving, deleting and cancelling the reservation, and the leave guard.
 export function useFicheSave(ctx) {
   const {
     from, selectedProp, form, editingReservationId, setStoredLedger, setRefundedLoweredKeys, setRefundRegister,
     setPluginBlocks, setStoredHeadline, setStoredSummary, setStoredSaleDetail, setStoredDepositDisabledLockedReason,
-    setMidStayNoteLocks, setStoredTaxInComplementLockedReason, setConvertToDevisLockedReason, setInstallmentPlan, setQuotePaymentOffer,
+    setMidStayNoteLocks, setMidStayNoteCheques, setStoredTaxInComplementLockedReason, setConvertToDevisLockedReason, setInstallmentPlan, setQuotePaymentOffer,
     isDirtyRef, resnapshotAfterQuoteRef, pricingQuoteRef, setForm, setInitialSnapshot, setLoadedSnapshot,
     setRefundsVersion, setRefundDialogOpen, refuseSave, initialPricingContextRef, windowToday, pendingClient,
     reservationId, initialSnapshot, isDevisMode, getDateRangeConflictInfo, getTimeConflictState, availableResources,
@@ -32,21 +32,12 @@ export function useFicheSave(ctx) {
 
   // Complement-request spec rule 7 — the operator's answer to « where does the raise go », sent with the second save only.
   const balanceRaiseChoiceRef = useRef(null);
-  const todayStr = formatDate(new Date().getFullYear(), new Date().getMonth(), new Date().getDate());
+  const todayStr = windowToday;
 
-  const buildBackUrlWithReservationFocus = useCallback(() => {
-    if (!from) return from;
-    const [basePath, rawQuery = ''] = from.split('?');
-    const params = new URLSearchParams(rawQuery);
-    if (basePath !== '/planning' || params.get('vue') !== 'occupation') return from;
-
-    if (selectedProp) params.set('logement', String(selectedProp));
-    if (form.startDate) params.set('focusStartDate', form.startDate);
-    if (form.endDate) params.set('focusEndDate', form.endDate);
-
-    const query = params.toString();
-    return query ? `${basePath}?${query}` : basePath;
-  }, [from, selectedProp, form.startDate, form.endDate]);
+  const buildBackUrlWithReservationFocus = useCallback(
+    () => backUrlWithFocus(from, selectedProp, form.startDate, form.endDate),
+    [from, selectedProp, form.startDate, form.endDate],
+  );
 
   // Re-read the money the server owns after a note was settled / cancelled. Only the finance fields
   // are patched: the rest of the form is the operator's (possibly dirty) draft and must not move.
@@ -73,6 +64,7 @@ export function useFicheSave(ctx) {
     setStoredSaleDetail(res.saleDetail || null);
     setStoredDepositDisabledLockedReason(res.depositDisabledLockedReason || null);
     setMidStayNoteLocks(res.midStayNoteLocks || {});
+    setMidStayNoteCheques(res.midStayNoteCheques || {});
     setStoredTaxInComplementLockedReason(res.touristTaxInComplementLockedReason || null);
     setConvertToDevisLockedReason(res.convertToDevisLockedReason || null);
     setInstallmentPlan(res.installmentPlan || null);
@@ -426,6 +418,9 @@ export function useFicheSave(ctx) {
           depositAmountOverride: form.depositAmountOverride === '' ? null : Number(form.depositAmountOverride),
           // specs/sas/adjustable-complement-amounts.md §3.2 — the operator's complement rides every quote and
           // every save, so the preview, the fiche total and the stored amount can never disagree.
+          complementOfferedGaps: form.complementOfferedGaps || [],
+          removeAddedGuests: Boolean(form.removeAddedGuests),
+          ...(form.endOfStayOfferedLines ? { endOfStayOfferedLines: form.endOfStayOfferedLines } : {}),
           complementAmountOverride: form.complementAmountOverride === '' ? null : Number(form.complementAmountOverride),
           endOfStayComplementAmountOverride: form.endOfStayComplementAmountOverride === '' ? null : Number(form.endOfStayComplementAmountOverride),
           // Per-reservation deposit opt-out (specs/payments/disable-deposit-per-reservation.md).
@@ -466,7 +461,7 @@ export function useFicheSave(ctx) {
         ledgerEditMarkerRef.current = null;
         // Rule 7 — the stored ledger is what the fiche shows once clean again: re-read it after a save (and the live
         // « Dates prises » marker, specs/payments/payment-link-lifecycle.md rule 48).
-        reservationsApi.getReservation(reservationId).then((r) => { if (overwritten) loadedUpdatedAtRef.current = r.updatedAt || null; setDatesTaken(r.datesTaken || null); setStoredLedger(r.ledger || null); setStoredHeadline(r.storedHeadline || null); setStoredSummary(r.storedSummary || null); setStoredDepositDisabledLockedReason(r.depositDisabledLockedReason || null); setGeneralDepositOff(Boolean(r.generalDepositOff)); setMidStayNoteLocks(r.midStayNoteLocks || {}); setRefundedLoweredKeys(new Set((r.refundedLoweredLines || []).map((line) => line.key))); setConvertToDevisLockedReason(r.convertToDevisLockedReason || null); setInstallmentPlan(r.installmentPlan || null); adoptStored(r.options); }).catch(() => {});
+        reservationsApi.getReservation(reservationId).then((r) => { if (overwritten) loadedUpdatedAtRef.current = r.updatedAt || null; setDatesTaken(r.datesTaken || null); setStoredLedger(r.ledger || null); setStoredHeadline(r.storedHeadline || null); setStoredSummary(r.storedSummary || null); setStoredDepositDisabledLockedReason(r.depositDisabledLockedReason || null); setGeneralDepositOff(Boolean(r.generalDepositOff)); setMidStayNoteLocks(r.midStayNoteLocks || {}); setMidStayNoteCheques(r.midStayNoteCheques || {}); setRefundedLoweredKeys(new Set((r.refundedLoweredLines || []).map((line) => line.key))); setConvertToDevisLockedReason(r.convertToDevisLockedReason || null); setInstallmentPlan(r.installmentPlan || null); adoptStored(r.options); }).catch(() => {});
         clearTypedCountFlags();
         if (safeAfterSaveAction) {
           safeAfterSaveAction();
@@ -490,6 +485,9 @@ export function useFicheSave(ctx) {
           depositAmountOverride: form.depositAmountOverride === '' ? null : Number(form.depositAmountOverride),
           // specs/sas/adjustable-complement-amounts.md §3.2 — the operator's complement rides every quote and
           // every save, so the preview, the fiche total and the stored amount can never disagree.
+          complementOfferedGaps: form.complementOfferedGaps || [],
+          removeAddedGuests: Boolean(form.removeAddedGuests),
+          ...(form.endOfStayOfferedLines ? { endOfStayOfferedLines: form.endOfStayOfferedLines } : {}),
           complementAmountOverride: form.complementAmountOverride === '' ? null : Number(form.complementAmountOverride),
           endOfStayComplementAmountOverride: form.endOfStayComplementAmountOverride === '' ? null : Number(form.endOfStayComplementAmountOverride),
           platformCommissionAmount: form.platformCommissionAmount === '' ? null : form.platformCommissionAmount,
@@ -574,7 +572,7 @@ export function useFicheSave(ctx) {
       // specs/guest-app/guest-bath-session-move.md rule 8 — a bath that heats or is lit is not moved without a word: confirmed, the same save goes again.
       if (err?.code === 'SESSION_MOVE_LOCKED' && !heatingMoveConfirmedRef.current) {
         const proceed = await confirm({
-          title: 'Le bain est déjà en chauffe',
+          title: 'La séance est déjà en chauffe',
           message: 'Le déplacer quand même ?',
           confirmLabel: 'Déplacer quand même',
           cancelLabel: 'Annuler',

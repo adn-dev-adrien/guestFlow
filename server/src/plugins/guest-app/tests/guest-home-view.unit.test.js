@@ -69,9 +69,9 @@ test('rule 27 — the house is live while it polled within 2 min, whatever the a
 test('rule 27 — a silent house: values muted and dated with its last poll; past 6 h a value is hidden', () => {
   const silent = view({ lastPollAt: new Date(NOW.getTime() - 40 * 60 * 1000).toISOString() });
   assert.equal(block(silent, 'outdoor').state, 'stale');
-  assert.equal(block(silent, 'outdoor').at, 'à 20 h 50');
+  assert.equal(block(silent, 'outdoor').at, undefined);
   assert.equal(silent.live, false);
-  assert.equal(silent.updated, 'à 20 h 50');
+  assert.equal(silent.updated, 'à\u00A020\u00A0h\u00A050');
   assert.equal(view({ lastPollAt: null }).updated, null);
 
   const gone = view({ readings: readingsAt(NOW, 7 * 60 * 60 * 1000) });

@@ -46,7 +46,7 @@ vi.mock('../../hooks/useAuth', () => ({
 vi.mock('../../hooks/usePlugins', () => ({ usePlugin: () => false, usePlugins: () => ({ plugins: [], isActive: () => false }) }));
 
 import { settingsApi as api } from '../../services/settingsApi';
-import { STAY, arrivalField, dayIn, openPage, seedFiche } from './reservationPageHarness';
+import { STAY, arrivalField, dayIn, lockedFiche, openPage, seedFiche } from './reservationPageHarness';
 
 const FICHE = { ...STAY, depositPaid: 1, onlinePayment: { label: 'Qonto' } };
 // The quote echoes the posted free lines, as the server does (applyQuoteToForm rebuilds the form's free lines from it).
@@ -118,7 +118,7 @@ test('VS16-1 — admin-unlocked fiche: same contract (the save keeps the fiche o
   seedFiche(api, started);
   api.calculatePrice.mockImplementation(async (body) => echo(body));
   openPage();
-  await arrivalField(started.startDate);
+  await lockedFiche();
   fireEvent.click(await screen.findByRole('button', { name: 'Déverrouiller cette fiche' }));
   await typeLine('Bois', 15);
   await saveAndStay(1);

@@ -37,8 +37,9 @@ const edgeOffset = (edge, isRight) => (edge % 1 !== 0 ? -GAP / 2 : (isRight ? -G
  *    both of) gets a hatched ribbon of its own in a lane, as on « Tous »
  *  - renderCell: (day, y, m, outside) => ReactNode (must carry its own key)
  *  - onReservationClick: (id) => void
+ *  - onClosureClick?: (closureId) => void — a closure ribbon opens its closure (administrator, planning-two-views rule 18); absent, it stays inert
  */
-export default function CalendarMonthGrid({ year, month, stays, closures = [], renderCell, onReservationClick }) {
+export default function CalendarMonthGrid({ year, month, stays, closures = [], renderCell, onReservationClick, onClosureClick }) {
   const theme = useTheme();
   const items = useMemo(() => normalizeItems(stays, closures.filter((c) => !c.global)), [stays, closures]);
   const weekStarts = useMemo(() => monthWeekStarts(year, month), [year, month]);
@@ -72,10 +73,14 @@ export default function CalendarMonthGrid({ year, month, stays, closures = [], r
               return (
                 <Tooltip key={`${item.key}-${leftEdge}`} title={label} arrow enterDelay={300}>
                   <Box
-                    role="img"
+                    role={onClosureClick ? 'button' : 'img'}
                     tabIndex={0}
                     aria-label={label}
                     data-closure-ribbon={item.key}
+                    {...(onClosureClick ? {
+                      onClick: () => onClosureClick(item.closureId),
+                      onKeyDown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClosureClick(item.closureId); } },
+                    } : {})}
                     sx={{
                       position: 'absolute', top: CELL_TOP_BAND_H + lane * (RIBBON_H + GAP), height: RIBBON_H, zIndex: 4,
                       left: `calc(${leftEdge} * (100% + ${GAP}px) / 7 + ${edgeOffset(leftEdge, false) + RIBBON_INSET}px)`,
@@ -83,7 +88,7 @@ export default function CalendarMonthGrid({ year, month, stays, closures = [], r
                       display: 'flex', alignItems: 'center', px: 1, borderRadius: '7px', overflow: 'hidden',
                       bgcolor: 'background.paper', backgroundImage: closureHatch(theme), color: 'text.primary',
                       border: '1px solid', borderColor: alpha(theme.palette.text.primary, 0.25), fontSize: 12, fontWeight: 600,
-                      whiteSpace: 'nowrap', textOverflow: 'ellipsis',
+                      whiteSpace: 'nowrap', textOverflow: 'ellipsis', cursor: onClosureClick ? 'pointer' : 'default',
                       '&:focus-visible': { outline: '2px solid', outlineColor: 'text.primary', outlineOffset: 1 },
                     }}
                   >

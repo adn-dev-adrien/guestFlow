@@ -39,8 +39,8 @@ test('rules 31, 35 — the session and its price lines, the offered time on « P
   expect(screen.getByText('2 sur 4')).toBeInTheDocument();
   await goToStep('Récapitulatif');
   expect(screen.getByText('Reste à payer')).toBeInTheDocument();
-  expect(screen.getByRole('button', { name: 'CB / Chèque' })).toBeInTheDocument();
-  fireEvent.click(screen.getByRole('button', { name: 'CB / Chèque' }));
+  expect(screen.getByRole('button', { name: 'CB' })).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'CB' }));
   await waitFor(() => expect(screen.getByText('Créer la facture dans Qonto')).toBeInTheDocument());
 });
 
@@ -54,7 +54,7 @@ test('rules 13, 21, 31 — offering 15 minutes asks the server again; one commit
   await waitFor(() => expect(reservationsApi.quoteResourceVisit).toHaveBeenLastCalledWith(5, expect.objectContaining({ offeredMinutes: 15 }), expect.anything()));
   await goToStep('Récapitulatif');
   await screen.findAllByText(/107,50/);
-  fireEvent.click(screen.getByRole('button', { name: 'CB / Chèque' }));
+  fireEvent.click(screen.getByRole('button', { name: 'CB' }));
   await waitFor(() => expect(finish()).toBeEnabled());
   fireEvent.click(finish());
   await waitFor(() => expect(onDone).toHaveBeenCalled());

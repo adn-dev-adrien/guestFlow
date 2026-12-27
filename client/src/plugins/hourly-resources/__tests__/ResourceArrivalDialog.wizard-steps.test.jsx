@@ -101,8 +101,8 @@ test('rule 31 (one summary) — no « Séance » page: the recap settles the owe
   expect(screen.getByTestId('remaining')).toHaveTextContent('120,00 €');
   expect(screen.getByText('Règlement de la séance')).toBeInTheDocument();
   expect(screen.getByText('La séance reste due (rien n’est encaissé).')).toBeInTheDocument();
-  fireEvent.click(screen.getByRole('button', { name: 'CB / Chèque' }));
-  expect(screen.getByText('Encaissé par CB ou chèque.')).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'CB' }));
+  expect(screen.getByText('Encaissé par CB.')).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Payé en liquide' }));
   expect(screen.getByText('Encaissé en caisse interne (hors comptabilité).')).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Payé en liquide' }));

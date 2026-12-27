@@ -20,7 +20,7 @@ test('rule 1 — a direct stay is invoiced; a platform stay never is', async () 
   payDeposit(platform.db);
   await platform.invoicing.syncStay(10);
   assert.equal(platform.issued.length, 0);
-  assert.deepEqual(platform.invoicing.ledgerRows({ reservationId: 10 }), { rows: {}, numbers: {} });
+  assert.deepEqual(platform.invoicing.ledgerRows({ reservationId: 10 }), { rows: {}, numbers: {}, days: {} });
 });
 
 test('an acompte gets a « Facture d’acompte », the payment that settles the stay a « Facture de solde », and a stay paid at once a « Facture »', async () => {
@@ -158,7 +158,10 @@ test('rule 11 — a transfer reconciled after the invoice exists is joined at th
 
 test('rule 11 — cash and cheque have nothing to join', async () => {
   const t = setup();
-  t.db.prepare('UPDATE reservations SET depositPaidCash = 1, depositPaid = 0, depositPaidDate = ? WHERE id = 10').run(day(1));
+  // Cash taken on the books is a tender of its own; the bare « caisse interne » flag is out of the books and gets no invoice (rule 19).
+  t.db.prepare('UPDATE reservations SET depositPaidCash = 0, depositPaid = 1, depositPaidDate = ? WHERE id = 10').run(day(1));
+  const settlement = t.db.prepare("INSERT INTO payment_settlements (reservationId, targetKind, targetKey, paidDate, dueCents, parts) VALUES (10, 'bucket', 'deposit', ?, 27400, '[]')").run(day(1)).lastInsertRowid;
+  t.db.prepare("INSERT INTO payment_tenders (settlementId, position, method, amountCents) VALUES (?, 0, 'cash', 27400)").run(settlement);
   await t.invoicing.syncStay(10);
   assert.equal(t.issued.length, 1);
   assert.equal(t.calls.attachToLedger + t.calls.attachToCredits, 0);

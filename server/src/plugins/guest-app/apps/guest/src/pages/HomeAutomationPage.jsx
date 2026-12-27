@@ -30,7 +30,7 @@ function Hero({ outdoor, data, lodging, online, t }) {
     ? `${t(live ? 'smartHome.live' : 'smartHome.lastReading')}${data.updated ? ` · ${data.updated}` : ''}`
     : t('smartHome.offlineShort');
   return (
-    <Photo src={lodging.heroUrl || DEFAULT_HERO} scrim className={`sh-hero${outdoor ? '' : ' short'}`}>
+    <Photo src={lodging.heroUrl || DEFAULT_HERO} sizes={lodging.heroUrl ? lodging.heroSizes : undefined} scrim className={`sh-hero${outdoor ? '' : ' short'}`}>
       <div className="sh-hero-in">
         <p className="eb"><span className={`live-dot${live ? '' : ' muted'}`} aria-hidden="true" />{eyebrow}</p>
         {outdoor ? (
@@ -38,7 +38,7 @@ function Hero({ outdoor, data, lodging, online, t }) {
             <p className={`sh-big${outdoor.state === 'fresh' ? '' : ' stale'}`}>
               {outdoor.temperature !== null ? <>{outdoor.temperature}<span>°</span></> : <span className="na">{t('smartHome.unavailable')}</span>}
             </p>
-            <p className="sh-lbl">{t('smartHome.outside')}{outdoor.state === 'stale' && outdoor.at ? ` · ${outdoor.at}` : ''}</p>
+            <p className="sh-lbl">{t('smartHome.outside')}</p>
             <p className="sh-facts">
               {outdoor.min !== null && outdoor.max !== null ? <span>{t('smartHome.minMax', { min: outdoor.min, max: outdoor.max })}</span> : null}
               {outdoor.humidity ? <span><Icon name="humidity" />{outdoor.humidity}</span> : null}
@@ -96,8 +96,8 @@ function Rooms({ block, t, onOpenRoom }) {
               <span className="t"><b>{room.temperature}</b><i>°C</i></span>
             ) : <span className="t na">{t('smartHome.unavailable')}</span>}
             {room.min !== null && room.max !== null ? <span className="mm">{t('smartHome.minMax', { min: room.min, max: room.max })}</span> : null}
-            {room.humidity || (room.state === 'stale' && room.at) ? (
-              <span className="h">{[room.humidity ? t('smartHome.humidity', { v: room.humidity }) : null, room.state === 'stale' ? room.at : null].filter(Boolean).join(' · ')}</span>
+            {room.humidity ? (
+              <span className="h">{t('smartHome.humidity', { v: room.humidity })}</span>
             ) : null}
           </div>
         )))}
@@ -109,7 +109,7 @@ function Rooms({ block, t, onOpenRoom }) {
 function Rain({ block, t }) {
   return (
     <section className="sh-sec" aria-labelledby="sh-rain">
-      <h2 id="sh-rain">{t('smartHome.rain')}{block.state === 'stale' && block.at ? <small>{block.at}</small> : null}</h2>
+      <h2 id="sh-rain">{t('smartHome.rain')}</h2>
       <div className={`sh-card${block.state === 'stale' ? ' stale' : ''}`}>
         <div className="sh-kv">
           {block.today ? <div><b>{block.today}</b><span>{t('smartHome.today')}</span></div> : null}
@@ -130,7 +130,7 @@ function Rain({ block, t }) {
 function Energy({ block, t }) {
   return (
     <section className="sh-sec" aria-labelledby="sh-energy">
-      <h2 id="sh-energy">{t('smartHome.energy')}{block.state === 'stale' && block.at ? <small>{block.at}</small> : null}</h2>
+      <h2 id="sh-energy">{t('smartHome.energy')}</h2>
       <div className={`sh-card${block.state === 'stale' ? ' stale' : ''}`}>
         <div className="sh-kv">
           {block.power ? <div><b>{block.power}</b><span>{t('smartHome.powerNow')}</span></div> : null}
@@ -151,7 +151,7 @@ function Energy({ block, t }) {
 function Grid({ block, t }) {
   return (
     <section className="sh-sec" aria-labelledby="sh-grid">
-      <h2 id="sh-grid">{t('smartHome.grid')}{block.state === 'stale' && block.at ? <small>{block.at}</small> : null}</h2>
+      <h2 id="sh-grid">{t('smartHome.grid')}</h2>
       <div className={`sh-card sh-grid${block.direction ? ` ${block.direction}` : ''}${block.state === 'stale' ? ' stale' : ''}`}>
         {block.power !== null ? (
           <>

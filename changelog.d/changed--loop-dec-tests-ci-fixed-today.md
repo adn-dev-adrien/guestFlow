@@ -1,0 +1,1 @@
+- Four server tests no longer rest on the real month (they went red on 1 January); the touched-spec E2E run, the burn-in and the prepush selection run with `--no-deps`; the control-plane release copy and the test-database template key skip `node_modules`; the plugin removal matrix starts its two sweeps outside the `--jobs` cap; the weekly E2E jobs cache the Playwright browsers.

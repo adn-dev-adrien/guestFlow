@@ -111,7 +111,7 @@ test('no answer from the server: « Total indisponible », amounts « — », no
   expect(await screen.findByText('Total indisponible : pas de réponse du serveur.')).toBeInTheDocument();
   expect(screen.getByText(/Ménage de fin de séjour : —/)).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Valider et terminer' })).toBeDisabled();
-  expect(screen.queryByRole('button', { name: 'CB / Chèque' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'CB' })).toBeNull();
   clickBtn('Réessayer');
   await waitFor(() => expect(screen.queryByText('Total indisponible : pas de réponse du serveur.')).toBeNull());
   await waitFor(() => expect(screen.getByRole('button', { name: 'Valider et terminer' })).toBeEnabled());

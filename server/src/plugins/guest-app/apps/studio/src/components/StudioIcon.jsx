@@ -22,6 +22,7 @@ import HomeOutlinedIcon from '@mui/icons-material/HomeOutlined';
 import HomeWorkOutlinedIcon from '@mui/icons-material/HomeWorkOutlined';
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import SettingsOutlinedIcon from '@mui/icons-material/SettingsOutlined';
+import EvStationOutlinedIcon from '@mui/icons-material/EvStationOutlined';
 import PhotoLibraryOutlinedIcon from '@mui/icons-material/PhotoLibraryOutlined';
 import PublicIcon from '@mui/icons-material/Public';
 import SyncIcon from '@mui/icons-material/Sync';
@@ -39,6 +40,7 @@ const GLYPHS = {
   contacts: PhoneOutlinedIcon,
   directions: DirectionsOutlinedIcon,
   smartHome: ThermostatOutlinedIcon,
+  evCharging: EvStationOutlinedIcon,
   clock: ScheduleIcon,
   service: ScheduleIcon,
   modules: TuneIcon,

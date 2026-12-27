@@ -77,8 +77,8 @@ test('the settings read the catalogue counts through the catalogueFacts port, th
   db.prepare("INSERT INTO resources (name, priceType, price) VALUES ('R', 'per_hour', 1)").run();
   const count = (sql) => db.prepare(sql).get().n;
   assert.equal(catalogueFacts.countProperties(db), count('SELECT COUNT(*) AS n FROM properties'));
-  assert.equal(catalogueFacts.countActiveOptions(db), count('SELECT COUNT(*) AS n FROM options WHERE archivedAt IS NULL'));
-  assert.equal(catalogueFacts.countActiveOptions(db), count('SELECT COUNT(*) AS n FROM options') - 1);
+  // The count is the Options tab's (settings-rationalization rule 43): per-property early / late options and the unoffered insurance are left out.
+  assert.equal(catalogueFacts.countActiveOptions(db), count("SELECT COUNT(*) AS n FROM options WHERE archivedAt IS NULL AND COALESCE(autoOptionType, '') NOT IN ('early_check_in', 'late_check_out') AND COALESCE(isCancellationInsurance, 0) <> 1"));
   assert.equal(catalogueFacts.countResources(db), count('SELECT COUNT(*) AS n FROM resources'));
   assert.deepEqual(catalogueFacts.propertiesForTerms(db, 'ORDER BY id').map((p) => p.name), ['A']);
 });

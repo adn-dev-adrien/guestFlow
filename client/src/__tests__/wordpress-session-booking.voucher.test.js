@@ -241,7 +241,7 @@ test('rule 10 — a longer session adds the hours beyond the voucher at their ow
   fireEvent.click(await slotButton('19:00'));
   await waitFor(() => expect(flat(document.querySelector('.gf-summary').textContent)).toContain('Temps supplémentaire · 1 h'));
   expect(callsTo(calls, '/gift-vouchers/use/quote').at(-1).body.extraMinutes).toBe(60);
-  expect(flat(barButton().textContent)).toBe('Payer 63,00 €');
+  expect(flat(barButton().textContent)).toBe('Payer 63 €');
 });
 
 test('rule 14 — a remainder due sends the visitor to the bank, the redemption’s way back being its own', async () => {
@@ -251,7 +251,7 @@ test('rule 14 — a remainder due sends the visitor to the bank, the redemption�
   });
   await waitFor(() => expect(document.querySelector('.gf-sb-msg').textContent).toContain('Bon n° BC-2026-0042'));
   await pickSlot('20:00');
-  expect(flat(barButton().textContent)).toBe('Payer 20,00 €');
+  expect(flat(barButton().textContent)).toBe('Payer 20 €');
   fillWho();
   fireEvent.click(barButton());
   await waitFor(() => expect(GF.voucherGo).toHaveBeenCalledWith('https://pay.example/use/1'));

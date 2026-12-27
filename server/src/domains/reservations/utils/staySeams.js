@@ -113,7 +113,7 @@ function persist(reservationId, body, quote, tx) {
   if (hooks) hooks.persist(Number(reservationId), body, quote, tx);
 }
 
-// `(reservationId) → [{ propertyId, propertyName, adults, children, teens, babies, share, declaredAt, declared }] | null` — `declared` = what the tick told: `{ shareCents, adults, children, babies, told, addedAt }`.
+// `(reservationId) → [{ propertyId, propertyName, adults, children, teens, babies, share, price, declaredAt, declared }] | null` — `declared` = what the tick told: `{ shareCents, adults, children, babies, told, addedAt }`.
 function touristTaxSplitOf(reservationId) {
   const record = liveRecord('touristTaxSplit');
   if (!record) return null;

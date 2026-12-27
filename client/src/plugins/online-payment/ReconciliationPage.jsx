@@ -171,7 +171,7 @@ export default function ReconciliationPage() {
       {bar}
       {error && <ErrorAlert message={error.message} onRetry={refresh} />}
       {data.autoConfirmed && data.autoConfirmed.count > 0 && dismissedAuto !== data.autoConfirmed.at && (
-        <Stack direction="row" gap={1} sx={{ alignItems: 'center', flexWrap: 'wrap', mb: 1.5, px: 1.5, py: 0.5, borderRadius: 1.5, bgcolor: 'info.soft', color: 'info.text' }}>
+        <Stack direction="row" sx={{ gap: 1, alignItems: 'center', flexWrap: 'wrap', mb: 1.5, px: 1.5, py: 0.5, borderRadius: 1.5, bgcolor: 'info.soft', color: 'info.text' }}>
           <Typography variant="body2">
             {data.autoConfirmed.count} rapprochement{data.autoConfirmed.count > 1 ? 's' : ''} automatique{data.autoConfirmed.count > 1 ? 's' : ''}
           </Typography>
@@ -274,7 +274,7 @@ export default function ReconciliationPage() {
                 const busy = actions.busy === credit.transactionId;
                 return (
                   <Box key={credit.transactionId} sx={{ py: 1.5, borderTop: 1, borderColor: 'divider', '&:first-of-type': { borderTop: 0 } }}>
-                    <Stack direction="row" gap={1} sx={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                    <Stack direction="row" sx={{ gap: 1, justifyContent: 'space-between', alignItems: 'flex-start' }}>
                       <Box sx={{ minWidth: 0 }}>
                         <Typography variant="body2" sx={{ fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{money(credit.remainingCents || credit.amountCents)} · {credit.dateLabel}</Typography>
                         <Typography variant="caption" color="text.secondary" sx={{ overflowWrap: 'anywhere' }}>
@@ -287,7 +287,7 @@ export default function ReconciliationPage() {
                       </Box>
                       <StatusBadge status={tone} label={label} />
                     </Stack>
-                    <Stack direction={{ xs: 'column', sm: 'row' }} gap={1} sx={{ mt: 1 }}>
+                    <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ gap: 1, mt: 1 }}>
                       {credit.proposal && <Button variant="contained" disabled={busy} onClick={() => actions.confirmAll({ proposalIds: [credit.proposal.id], amounts: { [credit.proposal.id]: credit.proposal.amountCents } })} sx={{ minHeight: 44, textTransform: 'none' }}>Confirmer</Button>}
                       {credit.canUndo && <Button variant="text" color="inherit" disabled={busy} onClick={() => actions.undo({ key: credit.transactionId, bank: [{ transactionId: credit.transactionId }] })} sx={{ minHeight: 44, textTransform: 'none' }}>Défaire</Button>}
                       {credit.status !== 'outside' && !credit.canUndo && <Button variant="outlined" disabled={busy} onClick={() => setLinkCredit(credit)} sx={{ minHeight: 44, textTransform: 'none' }}>Rattacher à des fiches</Button>}

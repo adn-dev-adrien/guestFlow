@@ -12,6 +12,10 @@ function choreFreeChannelRows(database) {
   return database.prepare('SELECT name FROM platforms WHERE forbidsGuestChores = 1').all();
 }
 
+function babyBedFreeChannelRows(database) {
+  return database.prepare('SELECT name FROM platforms WHERE babyBedFree = 1').all();
+}
+
 function guestContactRows(database) {
   return database.prepare('SELECT name, relaysGuestEmail, reviewWhereFr, reviewWhereEn FROM platforms').all();
 }
@@ -73,6 +77,7 @@ function listPlatformIdsAndNames(database) {
 module.exports = {
   directChannelNames,
   choreFreeChannelRows,
+  babyBedFreeChannelRows,
   guestContactRows,
   taxRowByName,
   taxRowByIcalSource,

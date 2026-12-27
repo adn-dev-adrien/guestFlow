@@ -62,6 +62,11 @@ const { carryStoredCustomContribs, enterMidStayExtrasWindow, numberAppendedLines
 const { complementCreditPhantomCents, judgedOverpaymentOf, overpaymentIntroducedBy, storedOverpayment, syncLoweredObligations } = require('./reservationsOverpayment');
 const { adjustedComplementChanges, complementOverrideMoved } = require('./reservationsArrivalPaymentController');
 
+const { sanitiseGapKeys } = require('../utils/offeredGaps');
+const { sanitiseEndOfStayKeys } = require('../utils/endOfStayOffers');
+// Rule 12: an override the request moved is the operator's typed amount, which the keys it empties must not erase.
+const typedOverrideOf = (body, stored) => (body.complementAmountOverride != null && Number(body.complementAmountOverride) !== Number(stored.complementAmountOverride) ? Number(body.complementAmountOverride) : null);
+const { withAddedGuestsRemoved } = require('../utils/addedGuestsOffer');
 const formatEurosFr = (n) => require('../utils/reservationLedger').formatEuros(n);
 // specs/payments/reservation-payment-ledger.md rules 16, 18, 21 — the save-side twin of the row editor.
 function ledgerAmountRefusal({ body, stored, quote, engineInput }) {
@@ -213,28 +218,29 @@ const DRY_RUN = Symbol('dry-run');
 // `bedsFromPlan` (specs/guest-app/guest-app-party-and-beds.md rule 24): the bed counts come from a bed plan the guest validated, so the beds guard of `checkCapacity`
 // (the property's own counters) does not judge them; the guest guard stays. Never a body field: a client cannot ask for it.
 // `guestsAdded` (same spec, rule 2bis): the guest app's addition of travellers, judged by `travellersOffer` against the guest capacity — a started stay takes the counts it moves.
+// `silent`: a save played inside a transaction its caller rolls back (a SAS preview) — no plugin event, no payment-link retirement leaves it.
 function performUpdate(reservationId, body, {
-  unlockPast = false, dryRun = false, sale = null, saleBase = null, unpaidLine = false, now = null, atArrival = false, equipmentBefore = null, arrivalTimeChange = false, askBalanceRaise = false, keepAutoTypes = [], bedsFromPlan = false, guestsAdded = false,
+  unlockPast = false, dryRun = false, silent = false, sale = null, saleBase = null, unpaidLine = false, now = null, atArrival = false, equipmentBefore = null, arrivalTimeChange = false, askBalanceRaise = false, keepAutoTypes = [], bedsFromPlan = false, guestsAdded = false,
 } = {}) {
   return stayClockModel.withNow(now, () => performUpdateNow(reservationId, body, {
-    unlockPast, dryRun, sale, saleBase, unpaidLine, atArrival, equipmentBefore, arrivalTimeChange, askBalanceRaise, keepAutoTypes, bedsFromPlan, guestsAdded,
+    unlockPast, dryRun, silent, sale, saleBase, unpaidLine, atArrival, equipmentBefore, arrivalTimeChange, askBalanceRaise, keepAutoTypes, bedsFromPlan, guestsAdded,
   }));
 }
 function performUpdateNow(reservationId, body, {
-  unlockPast, dryRun, sale, saleBase, unpaidLine, atArrival, equipmentBefore, arrivalTimeChange, askBalanceRaise, keepAutoTypes, bedsFromPlan, guestsAdded,
+  unlockPast, dryRun, silent, sale, saleBase, unpaidLine, atArrival, equipmentBefore, arrivalTimeChange, askBalanceRaise, keepAutoTypes, bedsFromPlan, guestsAdded,
 }) {
   const res = createResultRecorder();
   if (!dryRun) {
     applyUpdate({ body, params: { id: reservationId } }, res, Boolean(unlockPast), {
-      sale: sale || null, saleBase, unpaidLine, atArrival, equipmentBefore, arrivalTimeChange, askBalanceRaise, keepAutoTypes, bedsFromPlan, guestsAdded,
+      silent, sale: sale || null, saleBase, unpaidLine, atArrival, equipmentBefore, arrivalTimeChange, askBalanceRaise, keepAutoTypes, bedsFromPlan, guestsAdded,
     });
     const result = res.result();
     // specs/payments/payment-link-lifecycle.md rule 32 — every save path (fiche, SAS, plugins, platform intakes): a stay
     // that holds its nights after the save takes them from the unpaid requests it now covers. Never on a dry run.
-    if (result.status === 200) withdrawForStay(db, Number(reservationId));
+    if (result.status === 200 && !silent) withdrawForStay(db, Number(reservationId));
     // specs/payments/direct-installments.md rule 17 — whoever saved (the fiche, a plugin, the SAS), the links that bill
     // an amount the save just changed are abandoned and deactivated; the poll retries should the provider fail.
-    if (result.status === 200) paymentsPort.retireChangedInstallmentLinks(reservationId);
+    if (result.status === 200 && !silent) paymentsPort.retireChangedInstallmentLinks(reservationId);
     return result;
   }
   let preview = null;
@@ -268,6 +274,10 @@ function applyUpdate(req, res, pastUnlocked, {
   // specs/tech/reservations-backend-mvc.md rule 26 reading (audit R44-C-L3) — a stay that does not exist is refused before any
   // pricing or write: the insert used to reach the lines and fail on their foreign key (500).
   if (!storedBefore) return res.status(404).json({ error: 'Réservation non trouvée' });
+  // specs/sas/offer-whole-complement.md rule 5 — « Tout offrir » on the fiche: the added people leave before anything is priced.
+  const offeredGapsAsked = req.body.complementOfferedGaps;
+  const offeredEndOfStayAsked = sanitiseEndOfStayKeys(req.body.endOfStayOfferedLines);
+  if (req.body.removeAddedGuests === true) req.body = withAddedGuestsRemoved(req.body, storedBefore);
   const financeError = validateStayFinance(req.body, storedBefore);
   if (financeError) return res.status(400).json(financeErrorBody(financeError));
 
@@ -922,6 +932,10 @@ function applyUpdate(req, res, pastUnlocked, {
     model.updateReservation(id, modelPayload, quote, nightBlocks, nextIcalSyncLocked, { keepPricing, stayPinned });
     model.storePlatformOptionsAmount(id, req.body.platformOptionsAmount);
     if (!keepPricing) writePricedLines();
+    // specs/sas/offer-whole-complement.md rules 10-12, 13 — the gap lines the form offers, laid under the adjustment they stand for (an unpaid complement only).
+    if (Array.isArray(offeredGapsAsked)) model.applyOfferedGaps(id, { keys: sanitiseGapKeys(offeredGapsAsked), typedOverride: typedOverrideOf(req.body, storedBefore), ...(keepPricing ? {} : { auto: quote.complementAmountAuto }) });
+    // Rule 13 — the stored end-of-stay lines the form offers, through the departure SAS's own write point (a collected complement is closed).
+    if (offeredEndOfStayAsked !== undefined) model.applyOfferedEndOfStayLines(id, offeredEndOfStayAsked);
     staySeams.persist(id, req.body, quote, db);
     // Rule 102 — the open arrival complement's keys hold, in the baseline, what its arrival lines hold once written.
     if (!keepPricing && midStayWindow && midStayWindow.rebaseKeys.length) model.rebaseArrivalExtrasKeys(id, midStayWindow.rebaseKeys);
@@ -1015,7 +1029,7 @@ function applyUpdate(req, res, pastUnlocked, {
 
   res.json({ ok: true, reservationNumber: model.getReservationNumber(id) });
   if (!silent) emitPluginEvent('reservation.updated', { reservationId: Number(id) });
-  publishCancelledLines(id, lineIdsBefore);
+  if (!silent) publishCancelledLines(id, lineIdsBefore);
 }
 // specs/pricing/pricing-components.md rule 55 — the lines a save removed leave as an event, after the commit (an observer, never part of the save).
 function publishCancelledLines(reservationId, before) {

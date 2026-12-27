@@ -9,6 +9,8 @@
  */
 
 import React from 'react';
+import { ThemeProvider } from '@mui/material/styles';
+import theme from '../../../pages/__tests__/jsdomDesktopTheme';
 import { vi } from 'vitest';
 import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
@@ -90,9 +92,11 @@ beforeEach(() => {
 // The Neat card is on its plugin page (specs/plugins/plugins-list-detail.md rules 5 and 9).
 function renderPage() {
   return render(
-    <MemoryRouter initialEntries={['/parametres/plugins/neat']}>
-      <Routes><Route path="/parametres/plugins/:pluginId?" element={<PluginsPage />} /></Routes>
-    </MemoryRouter>,
+    <ThemeProvider theme={theme}>
+      <MemoryRouter initialEntries={['/parametres/plugins/neat']}>
+        <Routes><Route path="/parametres/plugins/:pluginId?" element={<PluginsPage />} /></Routes>
+      </MemoryRouter>
+    </ThemeProvider>,
   );
 }
 

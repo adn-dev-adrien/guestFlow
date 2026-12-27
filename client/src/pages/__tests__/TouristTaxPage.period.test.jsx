@@ -20,7 +20,7 @@ const ROW = { reservationId: 7, reservationName: 'Jean Dupont', startDate: '2026
 // The clock is pinned: the custom window's dates are judged against today (specs/tech/server-test-isolation.md rule 7).
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-07-05T12:00:00') });
-  financeApi.getTouristTaxReport.mockReset().mockResolvedValue(reportOf([ROW]));
+  financeApi.getTouristTaxReport.mockReset().mockResolvedValue(reportOf([ROW], { two: true }));
   dashboardApi.getToday.mockReset().mockResolvedValue({ today: '2026-07-05' }); // date-literal-ok: the server's day, mocked
 });
 

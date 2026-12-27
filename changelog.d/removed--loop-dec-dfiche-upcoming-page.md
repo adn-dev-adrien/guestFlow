@@ -1,0 +1,1 @@
+- The « Réservations à venir » page (`/reservations/upcoming`), which no screen linked to any more, is removed with its endpoint; the Planning « À faire » covers it.

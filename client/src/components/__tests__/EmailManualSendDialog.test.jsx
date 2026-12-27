@@ -75,7 +75,7 @@ test('when the client has no email, the banner shows an editable address field +
   api.previewEmail.mockResolvedValue({ to: '', subject: 'S', body: 'B', missingVariables: [] });
   render(<EmailManualSendDialog open reservationId={100} reservationStartDate="2026-07-10" onClose={() => {}} />);
   await screen.findByDisplayValue('S');
-  expect(screen.getByLabelText(/Adresse email du client/)).toBeInTheDocument();
+  expect(screen.getByLabelText(/Adresse e-mail du client/)).toBeInTheDocument();
   expect(screen.getByRole('button', { name: /^Envoyer$/ })).toBeDisabled();
 });
 
@@ -86,7 +86,7 @@ test('typing a recipient for an email-less client enables send and passes overri
   render(<EmailManualSendDialog open reservationId={100} reservationStartDate="2026-07-10" onClose={() => {}} />);
   await screen.findByDisplayValue('S');
 
-  await user.type(screen.getByLabelText(/Adresse email du client/), 'typed@guest.fr');
+  await user.type(screen.getByLabelText(/Adresse e-mail du client/), 'typed@guest.fr');
   const sendBtn = screen.getByRole('button', { name: /^Envoyer$/ });
   expect(sendBtn).toBeEnabled();
 
@@ -117,7 +117,7 @@ test('Annuler closes the dialog', async () => {
 test('when the client has an email the banner is read-only (no editable address field)', async () => {
   render(<EmailManualSendDialog open reservationId={100} reservationStartDate="2026-07-10" onClose={() => {}} />);
   await screen.findByText('jane@s.com');
-  expect(screen.queryByLabelText(/Adresse email du client/)).not.toBeInTheDocument();
+  expect(screen.queryByLabelText(/Adresse e-mail du client/)).not.toBeInTheDocument();
 });
 
 test('a malformed typed address keeps Envoyer disabled', async () => {
@@ -125,7 +125,7 @@ test('a malformed typed address keeps Envoyer disabled', async () => {
   api.previewEmail.mockResolvedValue({ to: '', subject: 'S', body: 'B', missingVariables: [] });
   render(<EmailManualSendDialog open reservationId={100} reservationStartDate="2026-07-10" onClose={() => {}} />);
   await screen.findByDisplayValue('S');
-  await user.type(screen.getByLabelText(/Adresse email du client/), 'not-an-email');
+  await user.type(screen.getByLabelText(/Adresse e-mail du client/), 'not-an-email');
   expect(screen.getByRole('button', { name: /^Envoyer$/ })).toBeDisabled();
 });
 

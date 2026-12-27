@@ -1,0 +1,1 @@
+- The « Demande de complément » payment link now carries its VAT components (prestations at the stay's rate, the tourist tax it holds at 0 %) instead of one line at 0 %.

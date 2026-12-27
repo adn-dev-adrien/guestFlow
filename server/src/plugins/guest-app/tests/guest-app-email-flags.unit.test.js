@@ -30,9 +30,9 @@ function withStay(name, fn, { stay = {}, skip = false } = {}) {
 }
 
 withStay('rule 70: the shop flag follows an article sold and orders open for the stay', async ({ stayId, api }) => {
-  assert.deepEqual(api.emailFacts(stayId), { shop: false, bath: false }, 'nothing sold');
+  assert.deepEqual(api.emailFacts(stayId), { shop: false, bath: false, gate: true }, 'nothing sold');
   sell('option', CIDER);
-  assert.deepEqual(api.emailFacts(stayId), { shop: true, bath: false });
+  assert.deepEqual(api.emailFacts(stayId), { shop: true, bath: false, gate: true });
 });
 
 withStay('rule 89: the bath clause needs the shop, a bath sold in the shop, and hours held or free minutes left', async ({ stayId, api }) => {
@@ -56,12 +56,12 @@ withStay('rule 89: no article sold, no bath clause even when the stay holds the 
               VALUES (?, ?, 2, 30, 2, 0, 1, 0, '[]')`).run(stayId, BATH);
   assert.equal(api.emailFacts(stayId).bath, hasHourly, 'the bath is itself an article sold');
   db.prepare('DELETE FROM guest_app_items').run();
-  assert.deepEqual(api.emailFacts(stayId), { shop: false, bath: false });
+  assert.deepEqual(api.emailFacts(stayId), { shop: false, bath: false, gate: true });
 });
 
 withStay('rules 90, 104 (audit items 1, 2): a platform stay with nothing paid orders from J-7 — its J-7 carries the paragraph, the same judge as the shop', async ({ stayId, api }) => {
   sell('option', CIDER);
-  assert.deepEqual(api.emailFacts(stayId), { shop: true, bath: false });
+  assert.deepEqual(api.emailFacts(stayId), { shop: true, bath: false, gate: true });
   assert.equal(require('../../../domains/reservations/utils/extraSale').collectionOf(stayId), 'arrival');
 }, { stay: { balancePaid: 0, platform: 'booking' } });
 

@@ -60,7 +60,7 @@ test('arrival SAS: no « Séjour à régler » page — the recap settles the ow
   expect(await screen.findByText(/Séjour : 480,00 €/)).toBeInTheDocument();
   expect(screen.getByText('Règlement du séjour')).toBeInTheDocument();
   await stayPageReady();
-  clickBtn('CB / Chèque');
+  clickBtn('CB');
   clickBtn('Valider et terminer');
   await waitFor(() => expect(api.commitArrivalSas).toHaveBeenCalledTimes(1));
   expect(api.commitArrivalSas.mock.calls[0][1].stayPaid).toBe(true);
@@ -68,7 +68,7 @@ test('arrival SAS: no « Séjour à régler » page — the recap settles the ow
 });
 
 // specs/sas/collect-stay-payment-at-check-in.md rule 10
-test('arrival SAS: « CB / Chèque » on the stay step commits stayPaid without the caisse interne', async () => {
+test('arrival SAS: « CB » on the stay step commits stayPaid without the caisse interne', async () => {
   api.getReservationSas.mockResolvedValue(sasPayload({
     // Cleaning included → no ménage page: these cases are about the stay step only.
     cleaning: { included: true, price: 80 },
@@ -84,7 +84,7 @@ test('arrival SAS: « CB / Chèque » on the stay step commits stayPaid without 
   // Direct channel → no platform warning.
   expect(screen.queryByText(/versé par la plateforme/)).toBeNull();
   await stayPageReady();
-  clickBtn('CB / Chèque');
+  clickBtn('CB');
   clickBtn('Valider et terminer');
 
   await waitFor(() => expect(api.commitArrivalSas).toHaveBeenCalledTimes(1));

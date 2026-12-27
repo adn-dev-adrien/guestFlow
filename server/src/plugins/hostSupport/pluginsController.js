@@ -502,6 +502,8 @@ function createController(model = defaultModel, deps = {}) {
       version,
       source: row ? row.source : null,
       state,
+      // The reason the plugin itself gave when it failed (specs/plugins/plugins-phase-1-sdk.md rule 4, amended 2026-12-26).
+      failureReason: state === 'failed' && record && record.failed ? String(record.failed).slice(0, 300) : null,
       blocker,
       dependencies: dependenciesView(entry, row, g),
       actions: actionsView(entry, row, g, blocker),

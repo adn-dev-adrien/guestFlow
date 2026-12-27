@@ -24,6 +24,7 @@ const { saleChannel } = require('../../catalogue/utils/saleChannel');
 const { platformDisplay } = require('../../catalogue/utils/platformDisplay');
 const { localIsoDate, localHourMinute } = require('../../../shared/localDate');
 const { METHODS: TENDER_METHODS, PREPAID, lineLabel, targetFigures, currentCentsOf } = require('../../pricing/utils/paymentTenders');
+const { chequeSentence, isDatedCheque } = require('./chequeWording');
 const { roundedToCents: cents, frenchEuros: formatEuros } = require('../../../shared/money');
 const { netOfCommission, storedNet } = require('../../pricing/utils/pricing/platformPayment');
 
@@ -462,7 +463,7 @@ function buildLedger({
         }
         base = {
           ...due,
-          action: canAct && depositAmount > 0 ? { kind: 'mark', label: 'Marquer perçu', dateLabel: 'Perçu le' } : null,
+          action: canAct && depositAmount > 0 ? { kind: 'mark', label: 'Encaisser', dateLabel: 'Perçu le' } : null,
           amountEdit,
         };
         if (override != null && quote && quote.autoDepositAmount != null) {
@@ -481,7 +482,9 @@ function buildLedger({
 
   // ── Solde / Versement de la plateforme (rules 4, 15, 17-19, 24-26) ───────
   if (!planRows) {
-    const label = ota ? `Versement ${platformName}` : 'Solde';
+    // A devis offering its installments shows the plan beside this line: it is the single payment, not a second « Solde ».
+    const singlePayment = isDevis && quote && quote.paymentOffer && Array.isArray(quote.paymentOffer.installments);
+    const label = ota ? `Versement ${platformName}` : singlePayment ? 'Paiement en une fois' : 'Solde';
     const shown = pickLink(links, 'balance');
     const link = linkDetail(shown, { stayYear, due: !paid.balance, canRequest, canWithdraw, providerLabel, settleContext });
     const detail = { warnings: [] };
@@ -542,7 +545,7 @@ function buildLedger({
         base = {
           ...(balanceAmount > 0 ? dueState(balanceDueDate, today, stayYear, { platformPayout: ota }) : nothingDue()),
           action: canAct && balanceAmount > 0
-            ? { kind: 'mark', label: ota ? 'Marquer reçu' : 'Marquer perçu', dateLabel: ota ? 'Reçu le' : 'Perçu le', payout: { expected: soldeCommission > 0 ? round2(balanceAmount - soldeCommission) : null } }
+            ? { kind: 'mark', label: 'Encaisser', dateLabel: ota ? 'Reçu le' : 'Perçu le', payout: { expected: soldeCommission > 0 ? round2(balanceAmount - soldeCommission) : null } }
             : null,
           // specs/platforms/platform-statement-after-payout.md rule 11 — a platform sale's statement is also written on a locked fiche.
           amountEdit: cancelled
@@ -577,7 +580,7 @@ function buildLedger({
         amountEdit = { editable: true, mode: 'price', min: null, max: null, reason: null, help: 'Un autre solde change le prix de l\'hébergement.' };
       }
       if (paid.deposit) detail.hint = 'Acompte perçu : modifier le solde change le prix';
-      base = { ...due, action: canAct && balanceAmount > 0 ? { kind: 'mark', label: 'Marquer perçu', dateLabel: 'Perçu le' } : null, amountEdit };
+      base = { ...due, action: canAct && balanceAmount > 0 ? { kind: 'mark', label: 'Encaisser', dateLabel: 'Perçu le' } : null, amountEdit };
     }
     // Rule 24 of the reconciliation spec — a penalty is declared where the payout is, even on a fiche whose amounts are frozen.
     const penaltyAction = isPlatform && canAct ? { label: 'Déclarer une pénalité' } : null;
@@ -598,6 +601,10 @@ function buildLedger({
   const endOfStayApart = endOfStaySettledApart(r);
   const arrivalAdjusted = r.complementAmountOverride != null && r.complementAmountOverride !== '';
   const endAdjusted = r.endOfStayComplementAmountOverride != null && r.endOfStayComplementAmountOverride !== '';
+  // specs/sas/offer-whole-complement.md rule 8.bis — a complement the operator's « Offrir » brings to 0 € keeps its card until the save, so the
+  // gesture (and its note) can still be read and undone.
+  const arrivalOffered = Boolean(quote && quote.checkoutComplement && Array.isArray(quote.checkoutComplement.lines)
+    && quote.checkoutComplement.lines.some((l) => l.origin === 'arrival' && l.offered));
   const complementRow = ({ key, label, amount, bucket, paidFlag, cashFlag, dateField, dueLabel, slot, holdsEndOfStay = false, requestable = false }) => {
     const isPaid = paid[bucket];
     const detail = { warnings: [], slot };
@@ -628,7 +635,7 @@ function buildLedger({
       base = {
         state: 'due', tone: amount > 0 ? 'due' : 'muted', stateLabel: amount > 0 ? dueLabel : 'Rien à percevoir',
         action: canAct && amount > 0 ? {
-          kind: 'mark', label: 'Marquer perçu', dateLabel: 'Perçu le', cash: true,
+          kind: 'mark', label: 'Encaisser', dateLabel: 'Perçu le', cash: true,
           // Rule 68 (D20) — the end-of-stay complement waits for the check-out: the mark is shown, closed, with its reason.
           ...(holdsEndOfStay && !endOfStayCollectible ? { disabled: true, reason: END_OF_STAY_BEFORE_CHECKOUT_CAPTION } : {}),
         } : null,
@@ -651,7 +658,7 @@ function buildLedger({
       dueLabel: 'À percevoir au départ', slot: 'checkoutComplement', holdsEndOfStay: endOfStayAmount > 0 && !paid.endOfStay,
     }));
   } else {
-    if (complementAmount > 0 || arrivalAdjusted) {
+    if (complementAmount > 0 || arrivalAdjusted || arrivalOffered) {
       rows.push(complementRow({
         key: 'complement', label: 'Complément d\'arrivée', amount: complementAmount, bucket: 'complement',
         paidFlag: 'complementPaid', cashFlag: r.complementPaidCash, dateField: 'complementPaidDate',
@@ -905,8 +912,18 @@ function buildLedger({
     acompteCommissionAmount: acompteCommission,
     platformCommissionAmount: soldeCommission,
   });
+  // specs/reservations/reservation-fiche-declutter.md rule 23 — rows that say nothing, flagged for the display alone: the ledger keeps them.
+  for (const x of rows) {
+    if ((x.key === 'deposit' && x.state === 'na') || (x.key === 'cautionReturned' && x.state === 'waiting')) x.hidden = true;
+  }
+  // Its rule 11 — the first row still to collect, never the caution. An installment is marked from its plan card: its row carries no action.
+  // A row paid in part is still to collect: its reste (`split.remainders`) carries the button.
+  const collectable = (x) => Boolean(x.split && x.split.remainders.length > 0) || (String(x.key).startsWith('installment-') ? x.state !== 'paid' && Number(x.amount) > 0
+    : Boolean(x.action) && x.action.kind === 'mark' && !x.action.disabled && !String(x.key).startsWith('caution'));
+  const nextDue = canAct ? rows.find(collectable) : null;
   return {
     rows,
+    nextDueKey: nextDue ? nextDue.key : null,
     remaining,
     // Rule 73 (verification R42 L4) — a cancelled stay that owes nothing closes on its rows' own words: nothing was
     // necessarily collected, so « Tout est perçu » would read the write-off as a payment.
@@ -938,7 +955,7 @@ function decorateSplitRows(rows, { stay = null, settlements, canAct, stayYear, i
       && row.action && row.action.kind === 'mark'
       && !row.action.payout && !row.action.disabled && Number(row.amount) > 0 && !String(row.state).startsWith('paid');
     // Rule 44 — the acompte is paid whole, on the books or in the caisse: the lines offer no reste and no geste.
-    if (markable) row.action = { ...row.action, split: { dueCents: cents(row.amount), methods: SPLIT_METHODS, ...(row.key === 'deposit' ? { whole: true } : {}) } };
+    if (markable) row.action = { ...row.action, split: { dueCents: cents(row.amount), methods: SPLIT_METHODS, ...(row.key === 'deposit' ? { whole: true } : {}) }, cheque: { dueCents: cents(row.amount) } };
   }
   if (!Array.isArray(settlements) || settlements.length === 0) return;
   const byTarget = new Map();
@@ -960,12 +977,22 @@ function decorateSplitRows(rows, { stay = null, settlements, canAct, stayYear, i
       || (first.targetKind === 'bucket' && kinds.includes(SPLIT_BUCKET_OF_ROW[x.key]))
       || (first.targetKind === 'midStayNote' && x.key === 'midStayNotes')
       || (first.targetKind === 'installment' && x.key === `installment-${installmentNumber(first.targetKey)}`)));
+    // cheque-planned-bank-date rule 31 — a payment by cheque over several rows is taken back whole: « Annuler » on any of them says and does so.
+    // The single arrival payment has its own gesture; one cheque over several rows outside it un-ticks them together (`unpay`).
+    const grouped = first.targetKind === 'arrivalGroup' && Boolean(stay && stay.arrivalPaymentGroup);
+    if (list.some((s) => s.tenders.some(isDatedCheque)) && kinds.length > 1 && (grouped || first.targetKind === 'bucket')) {
+      const paid = list.reduce((sum, s) => sum + s.tenders.reduce((part, t) => part + Number(t.amountCents), 0), 0);
+      const confirm = `Annuler le paiement ${grouped ? 'unique ' : ''}du ${shortDate(first.paidDate, stayYear)}, ${formatEuros(paid / 100)} en tout ? Toutes les lignes qu'il réglait redeviennent dues.`;
+      for (const other of rows.filter((x) => kinds.includes(SPLIT_BUCKET_OF_ROW[x.key]) && x.action && x.action.kind === 'undo')) {
+        other.action = { ...other.action, confirm, confirmLabel: 'Annuler le paiement', ...(grouped ? { wholePayment: true } : { unpay: Object.fromEntries(kinds.map((k) => [`${k}Paid`, false])) }) };
+      }
+    }
     if (!row) continue;
     if (first.targetKind !== 'midStayNote') used.add(row);
     const f = targetFigures(list, { currentCents: currentCentsOf(first.parts, stay) });
     const dueCents = Math.round(f.shortfallDueCents);
     const views = list.map((s, i) => {
-      // The reste still due has its own block (`split.remainders`), with its « Marquer payé »: not repeated here.
+      // The reste still due has its own block (`split.remainders`), with its « Encaisser »: not repeated here.
       const shortfall = s.shortfallKind === 'waived'
         ? { kind: 'waived', label: `Geste commercial ${formatEuros(s.shortfallCents / 100)}` }
         : null;
@@ -974,12 +1001,21 @@ function decorateSplitRows(rows, { stay = null, settlements, canAct, stayYear, i
         paidDate: s.paidDate,
         // The row's state already says « Perçu le … · plusieurs moyens »: the first block is named for what it lists.
         label: i === 0 ? 'Moyens de paiement' : `Reste perçu le ${shortDate(s.paidDate, stayYear)}`,
-        lines: s.tenders.map((t) => ({ label: `${lineLabel(t)} ${formatEuros(t.amountCents / 100)}`, internal: Number(t.internal) === 1 })),
+        // One cheque, one row, nothing left over: the row's state already reads « Chèque n° … reçu le … » (reading of 2026-12-25).
+        lines: first.targetKind !== 'midStayNote' && list.length === 1 && s.tenders.length === 1 && isDatedCheque(s.tenders[0]) && !Number(s.tenders[0].internal) && !s.shortfallKind && dueCents === 0 && f.overpaidCents === 0
+          ? []
+          : s.tenders.map((t) => ({
+          label: isDatedCheque(t)
+            ? `${chequeSentence(t, s.paidDate, (d) => shortDate(d, stayYear))} · ${formatEuros(t.amountCents / 100)}`
+            : `${lineLabel(t)} ${formatEuros(t.amountCents / 100)}`,
+          internal: Number(t.internal) === 1,
+          ...(isDatedCheque(t) ? { plannedBankDate: t.plannedBankDate, bankedOn: t.bankedOn || null } : {}),
+        })),
         shortfall,
         // A prepaid line is the plugin's: its undo is the plugin's gesture, never the split form's « Modifier ».
         edit: canAct && !s.tenders.some((t) => t.method === PREPAID) ? {
           dueCents: s.dueCents,
-          tenders: s.tenders.map((t) => ({ method: t.method, amountCents: t.amountCents, internal: Number(t.internal) === 1 })),
+          tenders: s.tenders.map((t) => ({ method: t.method, amountCents: t.amountCents, internal: Number(t.internal) === 1, ...(isDatedCheque(t) ? { plannedBankDate: t.plannedBankDate, chequeNumber: t.chequeNumber || null } : {}) })),
           shortfallKind: s.shortfallKind || null,
           // Rule 44 — an acompte or an installment is corrected whole too.
           ...(kinds.includes('deposit') || first.targetKind === 'installment' ? { whole: true } : {}),
@@ -1005,7 +1041,13 @@ function decorateSplitRows(rows, { stay = null, settlements, canAct, stayYear, i
     }
     row.split = split;
     if (first.targetKind !== 'midStayNote') {
-      row.stateLabel = dueCents > 0 ? 'Perçu en partie' : `Perçu le ${shortDate(first.paidDate, stayYear)} · plusieurs moyens`;
+      // Rule 8 — a payment made by one cheque says so, and when it reaches the account.
+      const alone = list.length === 1 && first.tenders.length === 1 && isDatedCheque(first.tenders[0]) ? first.tenders[0] : null;
+      // One line in all is one method: it is named, never « plusieurs moyens ».
+      const only = list.length === 1 && first.tenders.length === 1 ? first.tenders[0] : null;
+      const paidWords = alone ? chequeSentence(alone, first.paidDate, (d) => shortDate(d, stayYear))
+        : `Perçu le ${shortDate(first.paidDate, stayYear)} · ${only ? lineLabel(only) : 'plusieurs moyens'}`;
+      row.stateLabel = dueCents > 0 ? 'Perçu en partie' : paidWords;
       if (dueCents > 0) row.tone = 'due';
     }
   }
@@ -1018,4 +1060,4 @@ function tidyDetail(detail) {
   return Object.keys(out).length === 0 ? null : out;
 }
 
-module.exports = { buildLedger, formatEuros, shortDate, pickLink };
+module.exports = { buildLedger, formatEuros, shortDate, pickLink, chequeSentence };

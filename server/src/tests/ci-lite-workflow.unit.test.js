@@ -161,7 +161,8 @@ test('ci-lite-local-proof rule 17: the skills that push or watch CI go through `
   const skill = (name) => read('.claude', 'skills', name, 'SKILL.md');
   const release = skill('guestflow-release');
   assert.match(release, /npm run verify/);
-  assert.doesNotMatch(release, /^git push -u origin release\//m, 'the release PR is pushed by verify, not by a bare git push');
+  // self-update-and-releases rule 63: the PR opens at once (the lock on master), so the branch is pushed before the proof; verify pushes any later commit
+  assert.ok(release.indexOf('git push -u origin release/vX.Y.Z') < release.indexOf('gh pr create') && release.indexOf('gh pr create') < release.indexOf('npm run verify -- --full-e2e'));
   assert.match(release, /`ci lite`[\s\S]*`local\/verify`/);
   assert.match(skill('guestflow-flaky-test'), /npm run verify[\s\S]*`ci lite`, `local\/verify`/);
   const loop = skill('guestflow-verification-loop');

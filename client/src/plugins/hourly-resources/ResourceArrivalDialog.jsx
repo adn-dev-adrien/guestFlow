@@ -2,16 +2,16 @@
  * ResourceArrivalDialog — the arrival SAS of an outside client's session (specs/resources/outside-booking-fiche-page.md rules 31-35, specs/sas/outside-booking-sas.md rules 1-34, §6): the
  * stay arrival SAS's own wizard (SasWizardShell, SasStepBody, SasSettlementButtons, SasToggleList, SasRecapFrame) configured for a session. Steps, in order:
  * « Arrivée » (the intro, with the online-payment check), the pages other plugins contribute to `outsideBooking.arrival.steps` (guest-app: « QR Code de l’application « Mon bain » », shown only while its link is readable — specs/guest-app/guest-app-link-email.md rule 3), « Prestations » (the session line, its offered time, « Offrir », the options already on the visit), « Options » (the resource's « Options
- * proposées » as a toggle list, « Autre article », « Total options ») and « Récapitulatif — à percevoir » (lines, total, the one settlement summary: « CB / Chèque », « Payé en liquide », « Pas maintenant », « En fin de séance », « Envoyer un lien de paiement » while owed, the invoice, « Note »).
+ * proposées » as a toggle list, « Autre article », « Total options ») and « Récapitulatif — à percevoir » (lines, total, the one settlement summary: « CB », « Chèque », « Payé en liquide », « Pas maintenant », « En fin de séance », « Envoyer un lien de paiement » while owed, the invoice, « Note »).
  * One commit: « Valider et terminer » records the session, the extras, the payment and the arrival together, then asks the invoice; a refused invoice keeps the rest (invoicing rule 25).
- * « CB / Chèque » and « Payé en liquide » settle the whole remaining amount with that tender; « Pas maintenant » leaves a reste.
+ * « CB », « Chèque » and « Payé en liquide » settle the whole remaining amount with that tender; « Pas maintenant » leaves a reste.
  *
  * It renders `GET /:id/visit` and the quotes of the draft (`useVisitQuote`) and never prices, sums or splits VAT: the draft is only what the operator typed (extras, offered
  * time, the settlement chosen). Stored lines change through explicit actions (« Offrir », « Retirer »), a paid one asking the administrator's confirmation of the refund it owes.
  *
  * Whether the money on the books can be invoiced now is the server's `invoiceable` ({ ok, code, reason, silent }, admin only): « Créer la facture » iff `ok`, its `reason`
  * otherwise — unless `silent`, or while a draft or a payment is typed (the reason reads the stored visit).
- * At « CB / Chèque » the checkbox « Créer la facture dans Qonto » reads the same answer from the quote of the draft with the payment typed (loop t2 B2-7);
+ * At « CB » or « Chèque » the checkbox « Créer la facture dans Qonto » reads the same answer from the quote of the draft with the payment typed (loop t2 B2-7);
  * the block is drawn with the content, pending (checkbox disabled, same height) until that answer comes (loop t21 UI21-1).
  * Each line names its VAT rate (`line.vatRate`). An invoiced visit offers « Nouvelle vente » on its client (`newSale.client`, rule 24): the counter's dialog seeded with it.
  *
@@ -33,9 +33,9 @@ import FlightLandIcon from '@mui/icons-material/FlightLand';
 import AccessTimeIcon from '@mui/icons-material/AccessTime';
 import PeopleIcon from '@mui/icons-material/People';
 import {
-  api, formatCurrency, LoadingState, ErrorAlert, ConfirmDialog, SuggestedArticlesStep, SalePaymentLink, StatusBadge, StandaloneSaleDialog,
+  api, formatCents, LoadingState, ErrorAlert, ConfirmDialog, SuggestedArticlesStep, SalePaymentLink, StatusBadge, StandaloneSaleDialog,
   useSaleComponentsReady, FocusKeeper, useMoneyCommit, SasWizardShell, SasStepBody, SasSettlementButtons, SasToggleList, SasToggleRow, SasRecapFrame,
-  useSlot, Contribution,
+  useSlot, Contribution, chequeDateOf, isChequeDateRefusal, isChequeNumberRefusal,
 } from '../sdk';
 import OfferedTimeField from './OfferedTimeField';
 import { paymentBody } from './BookingPaymentFields';
@@ -63,7 +63,8 @@ const TEXTS = Object.freeze({
   nothingDue: 'Rien à encaisser.',
   settlement: 'Règlement de la séance',
   captions: {
-    card: 'Encaissé par CB ou chèque.',
+    card: 'Encaissé par CB.',
+    cheque: 'Réglé par chèque.',
     cash: 'Encaissé en caisse interne (hors comptabilité).',
     defer: 'La séance reste due (rien n’est encaissé).',
     end: 'Le complément d’arrivée sera réglé en fin de séance (rien n’est encaissé maintenant).',
@@ -103,7 +104,6 @@ const TEXTS = Object.freeze({
   participants: (n) => `${n} participant${n > 1 ? 's' : ''}`,
 });
 
-const euros = (cents) => formatCurrency((Number(cents) || 0) / 100);
 const toMinutes = (t) => { const [h, m] = String(t || '0:0').split(':').map(Number); return h * 60 + (m || 0); };
 const dayLabel = (iso) => new Date(`${iso}T12:00:00`).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
 const dayMonth = (iso) => (iso ? iso.split('-').reverse().slice(0, 2).join('/') : '');
@@ -117,15 +117,15 @@ function SessionLine({ line, disabled, onOffer, busy, unknown = false }) {
       <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 1.5, alignItems: 'baseline' }}>
         <Typography variant="body2" sx={{ fontWeight: 600, overflowWrap: 'anywhere' }}>{line.label}</Typography>
         <Typography variant="body2" sx={{ fontWeight: 700, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
-          {!unknown && line.offered && line.catalogueCents > 0 && <Box component="del" sx={{ color: 'text.secondary', fontWeight: 400, mr: 0.75 }}>{euros(line.catalogueCents)}</Box>}
-          {unknown ? '—' : euros(line.totalCents)}
+          {!unknown && line.offered && line.catalogueCents > 0 && <Box component="del" sx={{ color: 'text.secondary', fontWeight: 400, mr: 0.75 }}>{formatCents(line.catalogueCents)}</Box>}
+          {unknown ? '—' : formatCents(line.totalCents)}
         </Typography>
       </Box>
       {(line.components || []).map((part) => (
         <Box key={part.key} sx={{ display: 'flex', justifyContent: 'space-between', gap: 1.5 }}>
           <Typography variant="body2" color="text.secondary" sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>{[part.label, part.detail].filter(Boolean).join(' · ')}</Typography>
           <Typography variant="body2" color={part.amountCents < 0 ? 'success.main' : 'text.secondary'} sx={{ fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
-            {unknown ? '—' : (part.amountCents < 0 ? `−${euros(-part.amountCents)}` : euros(part.amountCents))}
+            {unknown ? '—' : (part.amountCents < 0 ? `−${formatCents(-part.amountCents)}` : formatCents(part.amountCents))}
           </Typography>
         </Box>
       ))}
@@ -199,6 +199,11 @@ export default function ResourceArrivalDialog({ open, bookingId, onClose, onDone
   const [sessionOffered, setSessionOffered] = useState(false);
   const [extras, setExtras] = useState([]);
   const [settle, setSettle] = useState('defer');
+  // specs/payments/cheque-planned-bank-date.md rules 3-4 — the planned bank date under « Chèque » (null while untouched: today) and the server's refusal of it.
+  const [chequeDate, setChequeDate] = useState(null);
+  const [chequeRefusal, setChequeRefusal] = useState('');
+  const [chequeNumber, setChequeNumber] = useState('');
+  const [chequeNumberRefusal, setChequeNumberRefusal] = useState('');
   const [note, setNote] = useState('');
   const [invoiceChecked, setInvoiceChecked] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -233,6 +238,10 @@ export default function ResourceArrivalDialog({ open, bookingId, onClose, onDone
     setSessionOffered(false);
     setExtras([]);
     setSettle('defer');
+    setChequeDate(null);
+    setChequeRefusal('');
+    setChequeNumber('');
+    setChequeNumberRefusal('');
     setInvoiceChecked(false);
     setError(null);
     setInvoiceOutcome(null);
@@ -290,15 +299,16 @@ export default function ResourceArrivalDialog({ open, bookingId, onClose, onDone
   }, [view, extras, refusals]);
 
   const remainingCents = view && !amountsUnknown ? view.totals.remainingCents : 0;
-  const payNow = !readOnly && (settle === 'card' || settle === 'cash') && remainingCents > 0;
-  const payment = useMemo(() => (payNow ? reportOf(settle, remainingCents) : null), [payNow, settle, remainingCents]);
+  const payNow = !readOnly && (settle === 'card' || settle === 'cheque' || settle === 'cash') && remainingCents > 0;
+  const planned = chequeDateOf(chequeDate);
+  const payment = useMemo(() => (payNow ? reportOf(settle, remainingCents, planned, chequeNumber) : null), [payNow, settle, remainingCents, planned, chequeNumber]);
   const hasChanges = dirty || payNow;
   const quoteReady = !dirty || (!quote.refusal && refusals.length === 0);
   const qontoReady = Boolean(view && view.invoiceReady);
   // Loop t2 B2-7 (rule 54) — with a payment chosen, whether this commit could make the invoice is the server's answer for the payment typed.
   // Loop t24 — asked only for the payment against the remainder of the draft on screen: while a newer quote is on its way the pair (draft, payment) is stale and its
   // answer would be a false refusal drawn on the nominal path. Meanwhile the block is drawn pending (`invoiceAwaiting`, loop t25).
-  const paymentTyped = !reception && payNow && Boolean(paymentBody(payment));
+  const paymentTyped = !reception && payNow && payment.canSubmit && Boolean(paymentBody(payment));
   const draftCurrent = !dirty || quote.fresh;
   const paymentDraft = useMemo(
     () => (paymentTyped && draftCurrent && payment.dueCents === remainingCents ? { ...(draft || {}), payment: paymentBody(payment) } : null),
@@ -347,13 +357,14 @@ export default function ResourceArrivalDialog({ open, bookingId, onClose, onDone
   const noteChanged = Boolean(visit) && !reception && note !== (visit.booking.notes || '');
 
   const adopt = (next) => { setVisit(next); setOfferedMinutes(Number(next.session.offeredMinutes || 0)); };
-  const chooseSettle = (next) => { setSettle(next || 'defer'); setInvoiceChecked(next === 'card'); };
+  const chooseSettle = (next) => { setSettle(next || 'defer'); setInvoiceChecked(next === 'card' || next === 'cheque'); };
 
   // `issue` — the invoice block's « Créer la facture »: the explicit choice of an invoice for money already taken (invoicing rule 45).
   async function validate({ issue = false } = {}) {
     if (!canValidate || (payNow && commitMode && paymentNow && paymentNow.live && !paymentNow.live())) return;
     setBusy(true);
     setError(null);
+    setChequeRefusal(''); setChequeNumberRefusal('');
     try {
       if (invoiceOutcome || (!commitMode && invoiceStored)) {
         await api.issueResourceBookingInvoice(booking.id);
@@ -379,6 +390,8 @@ export default function ResourceArrivalDialog({ open, bookingId, onClose, onDone
       onDone();
     } catch (e) {
       if (invoiceOutcome) setInvoiceOutcome({ code: e.code || null, message: e.message });
+      else if (isChequeDateRefusal(e)) setChequeRefusal(e.message);
+      else if (isChequeNumberRefusal(e)) setChequeNumberRefusal(e.message);
       else setError(e.message || TEXTS.saveFailed);
     } finally {
       setBusy(false);
@@ -508,6 +521,7 @@ export default function ResourceArrivalDialog({ open, bookingId, onClose, onDone
     <SasSettlementButtons
       value={settle}
       onChange={chooseSettle}
+      cheque={{ value: chequeDate, onChange: setChequeDate, error: chequeRefusal, number: chequeNumber, onNumberChange: setChequeNumber, numberError: chequeNumberRefusal }}
       showDefer
       deferLabel={TEXTS.later}
       showEnd={extras.length > 0 || Boolean(view && view.deferComplementToEnd)}
@@ -546,7 +560,7 @@ export default function ResourceArrivalDialog({ open, bookingId, onClose, onDone
             <Typography variant="body1">{TEXTS.participants(people)}</Typography>
           </Stack>
         )}
-        {check.found && <Alert severity="success">{TEXTS.checkFound(euros(visit.totals.paidCents))}</Alert>}
+        {check.found && <Alert severity="success">{TEXTS.checkFound(formatCents(visit.totals.paidCents))}</Alert>}
         {check.failed && <Alert severity="warning">{TEXTS.checkFailed}</Alert>}
       </Stack>
     );
@@ -609,14 +623,14 @@ export default function ResourceArrivalDialog({ open, bookingId, onClose, onDone
                 <SasToggleRow
                   key={suggestion.articleRef}
                   title={suggestion.label}
-                  caption={euros(suggestion.unitCents)}
+                  caption={formatCents(suggestion.unitCents)}
                   checked={entryOf(suggestion) >= 0 || storedOf(suggestion)}
                   disabled={readOnly || storedOf(suggestion)}
                   onChange={(on) => (on ? addExtra(suggestion) : setExtras((prev) => prev.filter((_, i) => i !== entryOf(suggestion))))}
                 />
               ))}
               <Typography variant="body2" sx={{ fontWeight: 700, pt: 1, fontVariantNumeric: 'tabular-nums', ...dim(dirty && quote.pending) }}>
-                {TEXTS.optionsTotal} : {amountsUnknown ? '—' : euros(view.totals.optionsCents)}
+                {TEXTS.optionsTotal} : {amountsUnknown ? '—' : formatCents(view.totals.optionsCents)}
               </Typography>
             </SasToggleList>
           </Box>
@@ -656,8 +670,8 @@ export default function ResourceArrivalDialog({ open, bookingId, onClose, onDone
                 {line.vatRate != null && <Typography component="span" variant="caption" color="text.secondary" sx={{ ml: 0.75 }}>{TEXTS.vatRate(String(line.vatRate).replace('.', ','))}</Typography>}
               </Typography>
               <Typography variant="body2" sx={{ fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
-                {!amountsUnknown && line.offered && line.catalogueCents > 0 && <Box component="del" sx={{ color: 'text.secondary', mr: 0.75 }}>{euros(line.catalogueCents)}</Box>}
-                {amountsUnknown ? '—' : euros(line.totalCents)}
+                {!amountsUnknown && line.offered && line.catalogueCents > 0 && <Box component="del" sx={{ color: 'text.secondary', mr: 0.75 }}>{formatCents(line.catalogueCents)}</Box>}
+                {amountsUnknown ? '—' : formatCents(line.totalCents)}
               </Typography>
             </Box>
           ))}
@@ -666,22 +680,22 @@ export default function ResourceArrivalDialog({ open, bookingId, onClose, onDone
         <Box sx={{ display: 'grid', gap: 0.75, ...dim(dirty && quote.pending) }}>
           <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
             <Typography variant="body2">{TEXTS.total}</Typography>
-            <Typography variant="body2" sx={{ fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{amountsUnknown ? '—' : euros(view.totals.totalCents)}</Typography>
+            <Typography variant="body2" sx={{ fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{amountsUnknown ? '—' : formatCents(view.totals.totalCents)}</Typography>
           </Box>
           {view.totals.paidCents > 0 && (
             <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
               <Typography variant="body2">{TEXTS.paid}</Typography>
-              <Typography variant="body2" sx={{ fontVariantNumeric: 'tabular-nums' }}>{euros(view.totals.paidCents)}</Typography>
+              <Typography variant="body2" sx={{ fontVariantNumeric: 'tabular-nums' }}>{formatCents(view.totals.paidCents)}</Typography>
             </Box>
           )}
           <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
             <Typography variant="body1" sx={{ fontWeight: 700 }}>{TEXTS.remaining}</Typography>
-            <Typography data-testid="remaining" sx={{ fontFamily: (t) => t.typography.pageTitle?.fontFamily, fontWeight: 700, fontSize: '1.6rem', fontVariantNumeric: 'tabular-nums' }}>{amountsUnknown ? '—' : euros(view.totals.remainingCents)}</Typography>
+            <Typography data-testid="remaining" sx={{ fontFamily: (t) => t.typography.pageTitle?.fontFamily, fontWeight: 700, fontSize: '1.6rem', fontVariantNumeric: 'tabular-nums' }}>{amountsUnknown ? '—' : formatCents(view.totals.remainingCents)}</Typography>
           </Box>
           {/* Loop t22 UI22-2 — the rates sit side by side on one line: an article of another rate adds its VAT beside the first one instead of a row that would push the payment down. */}
           <Box sx={{ display: 'flex', flexWrap: 'wrap', columnGap: 1.5 }}>
             {(amountsUnknown ? [] : view.vatByRate || []).filter((row) => row.vatCents > 0).map((row) => (
-              <Typography key={row.rate} variant="caption" color="text.secondary" sx={{ fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>{TEXTS.vat(String(row.rate).replace('.', ','), euros(row.vatCents))}</Typography>
+              <Typography key={row.rate} variant="caption" color="text.secondary" sx={{ fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>{TEXTS.vat(String(row.rate).replace('.', ','), formatCents(row.vatCents))}</Typography>
             ))}
           </Box>
           {(view.refundObligations || []).map((row) => (
@@ -694,7 +708,7 @@ export default function ResourceArrivalDialog({ open, bookingId, onClose, onDone
             </Alert>
           ))}
           {dirty && (view.refundObligations || []).length > 0 && <Typography variant="caption" color="text.secondary">{TEXTS.rowsAfterSave}</Typography>}
-          {view.totals.refundUnheldCents > 0 && <Alert severity="warning">{TEXTS.refund(euros(view.totals.refundUnheldCents))}</Alert>}
+          {view.totals.refundUnheldCents > 0 && <Alert severity="warning">{TEXTS.refund(formatCents(view.totals.refundUnheldCents))}</Alert>}
         </Box>
 
         {!readOnly && (
@@ -819,7 +833,7 @@ export default function ResourceArrivalDialog({ open, bookingId, onClose, onDone
           <ConfirmDialog
             open={Boolean(refundAsk)}
             title={TEXTS.refundTitle}
-            message={refundAsk && refundAsk.refundCents > 0 ? TEXTS.refundAskAmount(euros(refundAsk.refundCents)) : TEXTS.refundAsk}
+            message={refundAsk && refundAsk.refundCents > 0 ? TEXTS.refundAskAmount(formatCents(refundAsk.refundCents)) : TEXTS.refundAsk}
             confirmLabel={TEXTS.confirm}
             onClose={() => setRefundAsk(null)}
             onConfirm={() => { const ask = refundAsk; setRefundAsk(null); changeLine(ask.line, { ...ask.body, confirmRefund: true }); }}

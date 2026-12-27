@@ -18,7 +18,7 @@ import {
 import ArrowOutwardIcon from '@mui/icons-material/ArrowOutward';
 import guestAppApi from './guestAppApi';
 
-const HELP = 'Le nom de domaine que les codes QR des logements ouvriront, par exemple sejour.domainesolio.com : '
+const HELP = 'Le nom de domaine que les codes QR des logements ouvriront, par exemple sejour.exemple.fr : '
   + 'un nom à part, dirigé vers ce serveur, jamais l’adresse de GuestFlow.';
 
 function SettingsGuestAppSection({ onDirtyChange }, ref) {

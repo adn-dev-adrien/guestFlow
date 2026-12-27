@@ -58,7 +58,7 @@ const issueFor = (request) => {
 const confirm = (voucher, over = {}) => api.useService.confirm({
   code: voucher.code, start: `${day(3)}T10:00`, email: 'lea@example.test', phone: '06 12 34 56 78', termsVersionId: 9, visitor: { ip: '10.0.0.9' }, ...over,
 });
-const failures = () => told.filter((notice) => notice.title === 'Mail non envoyé');
+const failures = () => told.filter((notice) => notice.title === 'E-mail non envoyé');
 const settle = () => new Promise((resolve) => { setImmediate(resolve); });
 const reset = () => {
   shop.sent.length = 0; raw.length = 0; told.length = 0; behaviour.fail = null; behaviour.disabled = false; behaviour.template = null;
@@ -82,7 +82,7 @@ test('rule 19 — the language of the page is stored on the use and the confirma
   const [mail] = shop.sent;
   assert.equal(mail.lang, 'en');
   assert.match(mail.subject, /^Your bain nordique on \w+ \d{1,2} \w+$/);
-  assert.match(mail.text, /Your bain nordique is booked with your gift voucher: we look forward to seeing you on/);
+  assert.match(mail.text, /Your session is booked with your gift voucher \(bain nordique\): we look forward to seeing you on/);
   assert.match(mail.text, /from 10 am to 12 pm\./);
   assert.match(mail.text, /- Paid with: gift voucher no\. BC-/);
   assert.match(mail.text, /Address: 12 chemin du Lac, 46330 Saint-Cirq-Lapopie/);
@@ -102,7 +102,7 @@ test('rule 2 — « Mon bain » is recorded through the core with its sale, its 
     [record.kind, record.label, record.mailKey, record.saleId, record.ficheUrl, record.clientLabel],
     ['voucher-use', 'Confirmation Mon bain', `gift-voucher-use:${row.id}`, booked.saleId, `/passages/${booked.bookingId}`, row.name],
   );
-  assert.match(record.placeLabel, /^Passage du \d{2}\/\d{2}\/\d{4}$/);
+  assert.match(record.placeLabel, /^Séance du \d{2}\/\d{2}\/\d{4}$/);
   assert.equal(raw[0].stableKey, 'voucher_use_confirmation');
 });
 
@@ -120,8 +120,8 @@ test('rule 13 — a confirmation that cannot leave tells the operator at once; a
   behaviour.fail = new Error('SMTP down');
   await book();
   assert.equal(told.length, 1);
-  assert.deepEqual([told[0].channel, told[0].title, told[0].url], ['online-sales', 'Mail non envoyé', '/emails/historique?status=failed']);
-  assert.match(told[0].body, /^Confirmation Mon bain pour .+, \d{2}\/\d{2}\/\d{4} — à renvoyer depuis l’historique des emails\.$/);
+  assert.deepEqual([told[0].channel, told[0].title, told[0].url], ['online-sales', 'E-mail non envoyé', '/emails/historique?status=failed']);
+  assert.match(told[0].body, /^Confirmation Mon bain pour .+, \d{2}\/\d{2}\/\d{4} — à renvoyer depuis l’historique des e-mails\.$/);
   reset();
   behaviour.disabled = true;
   await book();
@@ -181,8 +181,8 @@ test('rule 13 — a receipt that never left tells the operator once, when the th
   clock.at = new Date(clock.at.getTime() + 2 * DAY_MS + 2 * 60 * 1000);
   await api.retryReceipts();
   assert.equal(failures().length, 1);
-  assert.deepEqual([failures()[0].channel, failures()[0].title, failures()[0].url], ['online-sales', 'Mail non envoyé', '/emails/historique?status=failed']);
-  assert.match(failures()[0].body, /^Bon cadeau pour Paul, \d{2}\/\d{2}\/\d{4} — à renvoyer depuis l’historique des emails\.$/);
+  assert.deepEqual([failures()[0].channel, failures()[0].title, failures()[0].url], ['online-sales', 'E-mail non envoyé', '/emails/historique?status=failed']);
+  assert.match(failures()[0].body, /^Bon cadeau pour Paul, \d{2}\/\d{2}\/\d{4} — à renvoyer depuis l’historique des e-mails\.$/);
   await api.retryReceipts();
   assert.equal(failures().length, 1, 'told once');
 });

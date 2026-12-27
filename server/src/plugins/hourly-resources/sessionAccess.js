@@ -18,6 +18,7 @@ const { toMinutes } = require('./hourlyPricing');
 const { sessionRefOf } = require('./visitModel');
 const { isPlaceholderName } = require('./clientNames');
 const { momentOfSession } = require('./momentClock');
+const { absenceRefuses, toAbsenceRanges, toAbsMinutes } = require('./availability');
 
 const { wallClockToDate } = sdk.coreModule('stayWindow');
 
@@ -41,6 +42,12 @@ function createSessionAccess({
   db, offer, bookings, visits, standaloneSale = () => sdk.coreModule('standaloneSale'), now = () => new Date(),
 }) {
   const clockOf = (at) => (at instanceof Date ? at : now());
+  const absenceModel = sdk.models.absences(db);
+
+  // specs/pricing/hourly-absences.md rule 7 — the added hour, on a bath already hot: the overlap alone is asked.
+  const hourInAbsence = (date, from, to) => absenceRefuses({
+    ranges: toAbsenceRanges(absenceModel.blockingRanges({ from: date, to: date })), start: toAbsMinutes(date, from), end: toAbsMinutes(date, to),
+  });
 
   const SELECT = `SELECT b.id, b.resourceId, b.date, b.startTime, b.endTime, b.people, c.firstName AS clientFirstName, c.lastName AS clientLastName, b.ignitionDoneAt, b.arrivedAt, b.saleRef, r.name AS resourceName, c.email AS clientEmail, c.emailLanguage AS clientLanguage
     FROM resource_bookings b JOIN read_resources r ON r.id = b.resourceId LEFT JOIN read_clients c ON c.id = b.clientId`;
@@ -106,7 +113,9 @@ function createSessionAccess({
     return sold.error ? refuse(sold.code || 'SALE_REFUSED', sold.error) : sold;
   }
 
-  function extendQuote({ bookingId, session = null, now: at } = {}) {
+  function extendQuote({
+    bookingId, session = null, atPayment = false, now: at,
+  } = {}) {
     const found = session ? { bookingId: null, ...session } : sessionOf(bookingId);
     if (!found) return fail('NOT_FOUND');
     const clock = clockOf(at);
@@ -124,6 +133,8 @@ function createSessionAccess({
     const taken = session ? hourAfter() : bookings().checkBookable({
       resource, date: found.date, startTime: found.start, endTime: timeOf(newEnd), excludeId: found.bookingId, storedDate: found.date, storedTimes: { startTime: found.start, endTime: found.end },
     });
+    // Rule 11 — an hour already paid for is never refused by an absence; rule 9 — it reads as taken.
+    if (!taken && !atPayment && hourInAbsence(found.date, found.end, timeOf(newEnd))) return fail('NEXT_HOUR_TAKEN');
     if (taken) return refuse(taken.status === 409 ? 'NEXT_HOUR_TAKEN' : 'CLOSED', taken.status === 409 ? MESSAGES.NEXT_HOUR_TAKEN : taken.error);
     const eveningStart = resource.hourlyEveningStart ? toMinutes(resource.hourlyEveningStart) : null;
     const quoted = offer.quote({
@@ -153,7 +164,7 @@ function createSessionAccess({
     const clock = clockOf(at);
     const found = sessionOf(bookingId);
     if (found && fromEnd && found.end !== fromEnd) return fail('EXTENSION_STALE');
-    const quoted = extendQuote({ bookingId, now: clock });
+    const quoted = extendQuote({ bookingId, atPayment: Boolean(paid), now: clock });
     if (!quoted.ok) return quoted;
     const row = db.prepare('SELECT * FROM resource_bookings WHERE id = ?').get(Number(bookingId));
     let out = null;

@@ -96,9 +96,9 @@ test('R30-C-L2 — a refused note settlement keeps the dialog open and shows why
     pricingQuote: { midStayExtrasLines: [{ label: 'Petit-déjeuner', amount: 24, key: 'opt:9', source: 'midStayExtra' }] },
   });
   await userEvent.click(screen.getAllByRole('checkbox')[0]);
-  await waitFor(() => expect(screen.getByRole('button', { name: 'CB / Chèque' })).toBeEnabled());
-  await userEvent.click(screen.getByRole('button', { name: 'CB / Chèque' }));
+  await waitFor(() => expect(screen.getByRole('button', { name: 'CB' })).toBeEnabled());
+  await userEvent.click(screen.getByRole('button', { name: 'CB' }));
   expect(await screen.findByText('Complément de fin de séjour encaissable après le départ.')).toBeInTheDocument();
   expect(ctx.setMidStayNoteOpen).not.toHaveBeenCalledWith(false);
-  expect(screen.getByRole('button', { name: 'CB / Chèque' })).toBeEnabled();
+  expect(screen.getByRole('button', { name: 'CB' })).toBeEnabled();
 });

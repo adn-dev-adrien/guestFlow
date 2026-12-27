@@ -46,7 +46,7 @@ vi.mock('../../hooks/usePlugins', () => ({ usePlugin: () => false, usePlugins: (
 import { settingsApi as api } from '../../services/settingsApi';
 import { FICHE, mockFiche, openFiche } from './refundedLineFixtures';
 
-const locked = () => Object.assign(new Error('Le bain est déjà en chauffe : l’heure ne peut plus être changée.'), { code: 'SESSION_MOVE_LOCKED', status: 409 });
+const locked = () => Object.assign(new Error('La séance est déjà en chauffe : l’heure ne peut plus être changée.'), { code: 'SESSION_MOVE_LOCKED', status: 409 });
 const edit = async () => {
   fireEvent.change(await screen.findByLabelText(/^Notes/i), { target: { value: 'x' } });
   fireEvent.click(await screen.findByRole('button', { name: 'Enregistrer' }));

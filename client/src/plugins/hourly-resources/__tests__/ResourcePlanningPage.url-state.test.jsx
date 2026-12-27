@@ -1,5 +1,5 @@
 // specs/resources/outside-booking-fiche-page.md rules 4-6 — Calendrier › Ressources keeps its resource and week in the URL (replaced, not pushed) so a fiche
-// opened from here comes back to the same ones; a block, an empty slot and « Nouvelle réservation » navigate straight to the fiche with `from`.
+// opened from here comes back to the same ones; a block, an empty slot and « Nouvelle séance » navigate straight to the fiche with `from`.
 import React from 'react';
 import { vi } from 'vitest';
 import { render, screen, waitFor, fireEvent } from '@testing-library/react';
@@ -97,11 +97,11 @@ test('rule 13 — a session of a stay opens its reservation fiche with the same 
   expect(screen.getByTestId('where').textContent).toBe(`/reservations/77?from=${encodeURIComponent('/resource-planning?resource=4&week=2026-11-30')}`);
 });
 
-test('rule 4 — « Nouvelle réservation » opens a new session on this resource, back to this week', async () => {
+test('rule 4 — « Nouvelle séance » opens a new session on this resource, back to this week', async () => {
   // date-literal-ok: an address to follow, never compared with today
   renderAt('/resource-planning?resource=4&week=2026-11-30');
   await screen.findByLabelText(/Client41/, {}, { timeout: 5000 });
-  fireEvent.click(screen.getByRole('button', { name: 'Nouvelle réservation' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Nouvelle séance' }));
   const where = screen.getByTestId('where').textContent;
   expect(where).toMatch(/^\/passages\/nouveau\?resource=4&date=\d{4}-\d{2}-\d{2}&time=08%3A00&from=/);
   expect(decodeURIComponent(where.split('from=')[1])).toBe('/resource-planning?resource=4&week=2026-11-30');

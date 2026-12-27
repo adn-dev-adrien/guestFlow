@@ -23,6 +23,7 @@ import { useTheme } from '@mui/material/styles';
 import { calendarApi } from '../../services/calendarApi';
 import PageActionBar from '../../components/PageActionBar';
 import ErrorAlert from '../../components/ErrorAlert';
+import FieldNote from '../../components/FieldNote';
 import ConfirmDialog from '../../components/ConfirmDialog';
 import LoadingState from '../../components/LoadingState';
 import PlatformColorPicker from '../../components/PlatformColorPicker';
@@ -41,7 +42,7 @@ const TAX_OPTIONS = [
   { value: 'owner', label: 'Encaissée à l’arrivée' },
 ];
 const EDITABLE = [
-  'color', 'commissionPercent', 'takesDeposit', 'touristTaxCollection', 'payoutDueDays', 'countsAsDirect', 'forbidsGuestChores',
+  'color', 'commissionPercent', 'takesDeposit', 'touristTaxCollection', 'payoutDueDays', 'countsAsDirect', 'forbidsGuestChores', 'babyBedFree',
   'relaysGuestEmail', 'reviewWhereFr', 'reviewWhereEn',
 ];
 
@@ -72,6 +73,7 @@ export default function PlatformsSettingsPage() {
   const [draft, setDraft] = useState(null);
   const [errors, setErrors] = useState({});
   const [limits, setLimits] = useState(null);
+  const [depositOffNote, setDepositOffNote] = useState(null);
   const [loadError, setLoadError] = useState(false);
   const [saving, setSaving] = useState(false);
   const refusalTimers = useRef(new Map());
@@ -80,8 +82,9 @@ export default function PlatformsSettingsPage() {
   const load = useCallback(async () => {
     setLoadError(false);
     try {
-      const { platforms, limits: serverLimits } = await calendarApi.getPlatformSettings();
+      const { platforms, limits: serverLimits, depositGeneralOffNote } = await calendarApi.getPlatformSettings();
       setLimits(serverLimits);
+      setDepositOffNote(depositGeneralOffNote || null);
       const rows = toDraft(platforms || []);
       setSaved(rows);
       setDraft(rows);
@@ -172,14 +175,14 @@ export default function PlatformsSettingsPage() {
         value={p.takesDeposit ? 1 : 0}
         onChange={(e) => setField(p.id, 'takesDeposit', Number(e.target.value) === 1)}
         size="small"
-        disabled={saving}
+        disabled={saving || Boolean(depositOffNote)}
         slotProps={{ htmlInput: { 'aria-label': `Acompte ${formatPlatformLabel(p.name)}` } }}
-        sx={{ minWidth: 84 }}
+        sx={{ minWidth: 68 }}
       >
         <MenuItem value={0}>Non</MenuItem>
         <MenuItem value={1}>Oui</MenuItem>
       </TextField>
-      {p.depositRule && (
+      {p.depositRule && !depositOffNote && (
         <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5, maxWidth: 200 }}>
           {p.depositRule[p.takesDeposit ? 'on' : 'off']}
         </Typography>
@@ -202,6 +205,15 @@ export default function PlatformsSettingsPage() {
       onChange={(e) => setField(p.id, 'forbidsGuestChores', e.target.checked)}
       disabled={saving}
       slotProps={{ input: { 'aria-label': `Sans corvées de départ ${formatPlatformLabel(p.name)}` } }}
+    />
+  ));
+  // specs/options/baby-bed-supplement.md rules 20-21 — a platform that does not let the host charge for a cot; an own channel has none.
+  const babyBedCell = (p) => (p.babyBedFree == null ? '—' : (
+    <Switch
+      checked={Boolean(p.babyBedFree)}
+      onChange={(e) => setField(p.id, 'babyBedFree', e.target.checked)}
+      disabled={saving}
+      slotProps={{ input: { 'aria-label': `Lit bébé gratuit ${formatPlatformLabel(p.name)}` } }}
     />
   ));
   // specs/platforms/platform-settings-relay-and-review.md rules 1-5 — what the guest e-mails need to know.
@@ -231,6 +243,7 @@ export default function PlatformsSettingsPage() {
     );
   };
   const contactRows = rows.filter((p) => p.relaysGuestEmail != null);
+  const babyBedRows = rows.filter((p) => p.babyBedFree != null);
 
   const taxCell = (p) => (p.touristTaxCollection === null ? '—' : (
     <TextField
@@ -240,6 +253,8 @@ export default function PlatformsSettingsPage() {
       size="small"
       disabled={saving}
       fullWidth
+      sx={{ width: { lg: 220 } }}
+      title={TAX_OPTIONS.find((o) => o.value === p.touristTaxCollection)?.label}
       slotProps={{ htmlInput: { 'aria-label': `Taxe de séjour ${formatPlatformLabel(p.name)}` } }}
     >
       {TAX_OPTIONS.map((o) => <MenuItem key={o.value} value={o.value}>{o.label}</MenuItem>)}
@@ -263,19 +278,21 @@ export default function PlatformsSettingsPage() {
     <Box>
       <PageActionBar
         title="Plateformes"
+        backTo="/settings"
         onSave={handleSave}
         saveDisabled={!isDirty || saving || !draft}
         saveBusy={saving}
         onCancel={() => { setDraft(saved); setErrors({}); }}
         cancelDisabled={!isDirty || saving}
       />
-      <Box sx={{ maxWidth: 1040, mx: 'auto', p: { xs: 1.5, sm: 3 } }}>
+      <Box sx={{ maxWidth: 1240, mx: 'auto', p: { xs: 1.5, sm: 3 } }}>
         {loadError && <ErrorAlert message="Impossible de charger les plateformes." onRetry={load} sx={{ mb: 2 }} />}
         <Alert severity="info" sx={{ mb: 2 }}>
           Ces réglages valent pour <strong>tous</strong> les logements : chaque fiche logement ne garde
           que ses calendriers.
           <Slot name="settings.platforms.links" page="platforms" />
         </Alert>
+        {depositOffNote && <FieldNote flush sx={{ mt: 0, mb: 2 }}>{depositOffNote}</FieldNote>}
         {!draft && !loadError && <LoadingState label="Chargement des plateformes…" />}
         {draft && !isMobile && (
           <Card variant="outlined">
@@ -296,7 +313,7 @@ export default function PlatformsSettingsPage() {
                     <TableCell>Plateforme</TableCell>
                     <TableCell>Commission %</TableCell>
                     <TableCell>Acompte</TableCell>
-                    <TableCell sx={{ width: 220 }}>Taxe de séjour</TableCell>
+                    <TableCell>Taxe de séjour</TableCell>
                     <TableCell>Virement (j)</TableCell>
                     <TableCell>Vente directe</TableCell>
                     <TableCell>Sans corvées</TableCell>
@@ -357,6 +374,34 @@ export default function PlatformsSettingsPage() {
             </TableContainer>
           </Card>
         )}
+        {draft && !isMobile && babyBedRows.length > 0 && (
+          <Card variant="outlined" sx={{ mt: 3 }}>
+            <CardContent sx={{ pb: 0 }}>
+              <Typography variant="sectionHeader" component="h2">Lit bébé</Typography>
+              <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+                Gratuit sur les plateformes cochées : elles ne laissent pas facturer le lit bébé.
+              </Typography>
+            </CardContent>
+            <TableContainer>
+              <Table size="small">
+                <TableHead>
+                  <TableRow>
+                    <TableCell>Plateforme</TableCell>
+                    <TableCell>Lit bébé gratuit</TableCell>
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  {babyBedRows.map((p) => (
+                    <TableRow key={p.id}>
+                      <TableCell sx={{ fontWeight: 600 }}>{formatPlatformLabel(p.name)}</TableCell>
+                      <TableCell>{babyBedCell(p)}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </TableContainer>
+          </Card>
+        )}
         {draft && isMobile && rows.map((p) => (
           <Card key={p.id} variant="outlined" sx={{ mb: 1.5 }}>
             <CardContent sx={{ p: 2 }}>
@@ -390,6 +435,9 @@ export default function PlatformsSettingsPage() {
                 <FormControlLabel control={directCell(p)} label="Compté comme vente directe" sx={{ minHeight: 44 }} />
                 {p.forbidsGuestChores !== null && (
                   <FormControlLabel control={choresCell(p)} label="Sans corvées de départ" sx={{ minHeight: 44 }} />
+                )}
+                {p.babyBedFree != null && (
+                  <FormControlLabel control={babyBedCell(p)} label="Lit bébé gratuit" sx={{ minHeight: 44 }} />
                 )}
                 {p.relaysGuestEmail != null && (
                   <>

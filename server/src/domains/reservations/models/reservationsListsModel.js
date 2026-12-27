@@ -45,7 +45,7 @@ function build(ctx) {
       // still yesterday (specs/planning/upcoming-reservations-cards.md rule 7).
       const today = localTodayIso();
       return database.prepare(sql).all(...params).map((rawRow) => {
-        // `occupancyOnly`: the occupancy view keeps nine fields, none of them the caution or the payment status.
+        // `occupancyOnly`: the occupancy view keeps eleven fields, none of them the caution or the payment status.
         const composedCaution = occupancyOnly ? null : cautionDefaultOf(database, rawRow.id);
         const row = composedCaution == null ? rawRow : { ...rawRow, propertyDefaultCautionAmount: composedCaution };
         const { propertyDefaultCautionAmount: _c, ...reservation } = row;

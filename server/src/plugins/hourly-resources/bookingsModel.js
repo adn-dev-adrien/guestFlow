@@ -832,8 +832,8 @@ function createModel(database, { standaloneVatRate = () => 20, now = () => new D
     if (typeof day !== 'string' || !ISO_DAY.test(day) || sdk.coreModule('stayDates').entryDateMessage(day)) return refused('Date du paiement invalide.');
     const dueCents = Math.round(Number(existing.totalPrice || 0) * 100);
     if (dueCents <= 0) return refused('Rien à encaisser.');
-    const check = sdk.coreModule('paymentTenders').validateSettlement({ tenders, dueCents, shortfall: null });
-    if (!check.ok) return refused(check.error);
+    const check = sdk.coreModule('paymentTenders').validateSettlement({ tenders, dueCents, shortfall: null, receivedDate: day });
+    if (!check.ok) return { ...refused(check.error), field: check.field };
     // Rule 35 — the rate in force when the money is taken is the rate of the sale, in the journal and on the invoice.
     const { rate } = vatFor({ reservationId: existing.reservationId, date: existing.date });
     database.prepare(`UPDATE resource_bookings SET paymentTenders = ?, paidAt = ?, paymentRecordedAt = datetime('now'), paid = 1,

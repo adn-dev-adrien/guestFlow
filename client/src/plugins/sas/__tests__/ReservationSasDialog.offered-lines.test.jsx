@@ -95,7 +95,7 @@ test('arrival recap: offering a pre-existing extra sends its ref in offered', as
   // A stored complement was owed before this run: the server's flag keeps the badge away, the total reads 0.
   expect(await screen.findByText(/Total : 0,00 €/)).toBeInTheDocument(); // specs/design-system/ui-review-2026-10-19-operations.md rule 4
   // Nothing left to collect → the settlement buttons disappear (§3.3 rule 11).
-  expect(screen.queryByRole('button', { name: 'CB / Chèque' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'CB' })).toBeNull();
 
   clickBtn('Valider et terminer');
   await waitFor(() => expect(api.commitArrivalSas).toHaveBeenCalledTimes(1));
@@ -199,7 +199,7 @@ test('departure recap: a recalled arrival line is offerable, the taxe de séjour
   clickBtn('Offrir');
   expect(await screen.findByText(/Total à percevoir : 4,80 €/)).toBeInTheDocument(); // the tax is still due
 
-  clickBtn('CB / Chèque');
+  clickBtn('CB');
   clickBtn('Valider et terminer');
   await waitFor(() => expect(api.commitDepartureSas).toHaveBeenCalledTimes(1));
   expect(api.commitDepartureSas.mock.calls[0][1].offeredArrivalExtras).toEqual([{ kind: 'option', id: 4 }]);

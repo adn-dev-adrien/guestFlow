@@ -64,7 +64,7 @@ test('rule 28: meta tests and touched E2E specs join the plan; --no-e2e marks th
   assert.equal(plan.at(-3).cwd, 'server');
   assert.match(plan.at(-3).cmd, /^node --test --test-reporter=dot --test-concurrency=1 --require \.\/src\/tests\/setup\/isolateDefaultDb\.js src\/tests\/ci-workflow-hardening\.unit\.test\.js$/);
   assert.equal(plan.at(-2).cmd, 'node scripts/test-runner/burn-in.mjs --base origin/master');
-  assert.match(plan.at(-1).cmd, /npx playwright test e2e\/specs\/a\/one\.spec\.js$/);
+  assert.match(plan.at(-1).cmd, /npx playwright test --no-deps e2e\/specs\/a\/one\.spec\.js$/);
   assert.equal(plan.at(-1).skip, false);
   assert.equal(buildPlan({ base: 'origin/master', changed, metaTests: [], e2e: false }).at(-1).skip, true);
   assert.equal(buildPlan({ base: 'origin/master', changed: ['client/src/App.jsx'], metaTests: [] }).some((s) => s.e2e), false);

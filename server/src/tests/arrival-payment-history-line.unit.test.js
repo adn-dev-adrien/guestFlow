@@ -97,7 +97,7 @@ test('encaisser en une fois écrit une ligne qui dit tout ce qui a été encaiss
   assert.equal(line.label, "Paiement unique encaissé à l'arrivée");
   // Rule 9 reading of 2026-11-10 (audit R44-RES-L2) — French amount, day and bucket names.
   assert.equal(line.fromText, null);
-  assert.equal(line.toText, "250 € — CB / Chèque le 30/08/2026 — solde, complément d'arrivée");
+  assert.equal(line.toText, "250 € — CB le 30/08/2026 — solde, complément d'arrivée");
 });
 
 test('la caisse interne se nomme dans l’historique, elle ne se devine pas', () => {

@@ -30,13 +30,13 @@ function buildStaySnapshot(db, reservation) {
   const { buildReservationEngineInput } = sdk.coreModule('reservationEngineInput');
   const quote = calculateReservationQuote(buildReservationEngineInput(db, reservation));
   if (quote.error) throw new Error(`quote failed: ${quote.error}`);
-  const insuranceLine = (quote.optionLines || []).find((line) => {
+  const insuranceLines = (quote.optionLines || []).filter((line) => {
     const opt = db.prepare('SELECT isCancellationInsurance FROM read_options WHERE id = ?').get(line.optionId);
     return opt && Number(opt.isCancellationInsurance) === 1;
-  }) || null;
+  });
   return {
-    insuredAmount: round2(Number(quote.cancellationInsuranceBase || 0)),
-    insuranceAmount: insuranceLine ? Number(insuranceLine.totalPrice || 0) : 0,
+    insuredAmount: round2(Number(quote.cancellationInsuredAmount || 0)),
+    insuranceAmount: insuranceLines.length ? round2(Number(quote.cancellationInsuredLineTotal ?? insuranceLines.reduce((sum, line) => sum + Number(line.totalPrice || 0), 0))) : 0,
   };
 }
 

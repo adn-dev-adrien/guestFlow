@@ -31,10 +31,10 @@ const MODULES = Object.freeze([
     key: 'comeToEstate', on: true, label: { fr: 'Venir au domaine', en: 'Getting to the estate' }, icon: 'directions', hint: 'Une carte sur l’accueil, de deux jours avant l’arrivée jusqu’à l’arrivée. Pas de tuile.', unmet: 'Sans carte tant que le nom et la position manquent (Paramètres › Établissement).',
   },
   {
-    key: 'booklet', on: true, label: { fr: 'Livret', en: 'Booklet' }, icon: 'booklet', hint: 'Les pages publiées du livret de ce logement.', unmet: null,
+    key: 'booklet', on: true, label: { fr: 'Livret', en: 'Guide' }, icon: 'booklet', hint: 'Les pages publiées du livret de ce logement.', unmet: null,
   },
   {
-    key: 'orders', on: true, label: { fr: 'Mes commandes', en: 'My orders' }, icon: 'orders', hint: 'Un onglet « Commandes » et, sur l’accueil, les commandes en cours. Pas de tuile.', unmet: null,
+    key: 'orders', on: true, label: { fr: 'Mes commandes', en: 'My orders' }, icon: 'orders', hint: 'Un onglet « Ma note » et, sur l’accueil, les commandes en cours. Pas de tuile.', unmet: null,
   },
   {
     key: 'contacts', on: false, label: { fr: 'Urgences & contacts', en: 'Emergency & contacts' }, icon: 'contacts', hint: 'Les contacts de Paramètres › Établissement.', unmet: 'Sans tuile tant qu’aucun contact n’est saisi dans Paramètres › Établissement.',
@@ -42,6 +42,10 @@ const MODULES = Object.freeze([
   // specs/guest-app/guest-app-home-automation.md rule 17 — off until the operator configures it in Studio.
   {
     key: 'home', on: false, label: { fr: 'Domotique', en: 'Smart home' }, icon: 'smartHome', hint: 'Les mesures et lumières de l’écran Domotique, pendant le séjour, tant que Sowel envoie ses mesures.', unmet: 'Sans tuile tant que Sowel n’envoie rien ou qu’aucun bloc n’est réglé (écran Domotique).',
+  },
+  // specs/guest-app/guest-app-ev-charging.md rule 3 — off until the operator turns it on for the lodging; the tile shows the price while no charge is billed to the stay.
+  {
+    key: 'evCharging', on: false, label: { fr: 'Recharge', en: 'EV charging' }, icon: 'evCharging', hint: 'Le prix du kWh et, pendant une recharge, les kWh et le montant du séjour en direct.', unmet: 'Sans tuile tant que la prise et le prix ne sont pas réglés (Établissement › Recharge VE).',
   },
 ]);
 
@@ -62,6 +66,7 @@ const MODES_OF = Object.freeze({
   bath: ['stay', 'preArrival'],
   orders: ['stay', 'preArrival'],
   home: ['stay'],
+  evCharging: ['stay'],
 });
 
 // `gate`: the plugin is live; the window is the mode's — a stay session lives exactly in the gate window
@@ -76,6 +81,7 @@ const PREREQUISITES = Object.freeze({
   contacts: (facts) => Number(facts.contactCount) > 0,
   comeToEstate: (facts) => Boolean(facts.destination),
   home: (facts) => Boolean(facts.homeReady),
+  evCharging: (facts) => Boolean(facts.evReady),
 });
 
 const defaultModules = () => MODULES.map(({ key, on }, order) => ({ key, on, order }));
@@ -105,6 +111,8 @@ function readModules(stored) {
 }
 
 /** specs/guest-app/guest-app-establishment-contacts-and-directions.md rule 12 — whether the lodging has the « Venir au domaine » card switched on (on by default). */
+/** Whether the lodging keeps its « Portail » tile switched on (the reminder mails only promise the gate then). */
+const gateOn = (stored) => readModules(stored).find((m) => m.key === 'gate').on;
 const cardOn = (stored) => readModules(stored).find((m) => m.key === 'comeToEstate').on;
 
 // Rule 11bis — a shortcut into another module's pages exists only while that module is shown: the bath's
@@ -182,5 +190,5 @@ function modulesInputError(input) {
 }
 
 module.exports = {
-  MODULES, MODULE_KEYS, PREREQUISITES, cardOn, defaultModules, modulesInputError, readModules, shownModules, tileEntries, tilesOf,
+  MODULES, MODULE_KEYS, PREREQUISITES, cardOn, gateOn, defaultModules, modulesInputError, readModules, shownModules, tileEntries, tilesOf,
 };

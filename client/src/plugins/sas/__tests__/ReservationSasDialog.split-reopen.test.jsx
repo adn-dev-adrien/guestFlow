@@ -92,7 +92,7 @@ test('rule 32 (R34-C-M1) — reopened on a stay to collect, the payment buttons 
   await toRecap(false);
   await screen.findByText(/Total à percevoir : 80,00 €/);
   expect(document.querySelector('[data-tender-line]')).toBeNull();
-  expect(screen.getByRole('button', { name: 'CB / Chèque' })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'CB' })).toBeInTheDocument();
 });
 
 test('rule 45 (R34-A1) — reception is offered no « Plusieurs moyens » at check-out', async () => {
@@ -101,5 +101,5 @@ test('rule 45 (R34-A1) — reception is offered no « Plusieurs moyens » at che
   await toRecap(false);
   await screen.findByText(/Total à percevoir : 80,00 €/);
   expect(document.querySelector('[data-split-toggle="departure"]')).toBeNull();
-  expect(screen.getByRole('button', { name: 'CB / Chèque' })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'CB' })).toBeInTheDocument();
 });

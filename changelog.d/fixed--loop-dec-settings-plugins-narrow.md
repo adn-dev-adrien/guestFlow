@@ -1,0 +1,1 @@
+- Plugins: list and plugin page side by side from 1200 px only; a status row stacks its label over its value in a narrow card (the Airbnb page was unreadable between 900 and 1100 px).

@@ -13,12 +13,13 @@
  *   onOpen    (client) => void
  */
 import React, { useId } from 'react';
-import { Box, ButtonBase, IconButton, Link, Typography } from '@mui/material';
+import { Box, ButtonBase, Link, Typography } from '@mui/material';
 import { alpha } from '@mui/material/styles';
 import PhoneIcon from '@mui/icons-material/PhoneOutlined';
 import PlatformChip from './PlatformChip';
 import StatusBadge from './StatusBadge';
 import { TEXTS } from '../constants/clientsDirectory';
+import IconAction from './IconAction';
 
 const ellipsis = { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 };
 
@@ -128,10 +129,10 @@ export default function ClientDirectoryRow({ client, onOpen }) {
       </Box>
 
       {client.phone && (
-        <IconButton
+        <IconAction
           component="a"
           href={`tel:${client.phone}`}
-          aria-label={TEXTS.callLabel(fullName)}
+          label={TEXTS.callLabel(fullName)}
           sx={{
             display: { xs: 'inline-flex', md: 'none' }, gridColumn: 3, gridRow: '1 / span 3', width: 44, height: 44,
             // On a touch tablet the call button replaces the phone link, at the end of the contact column.
@@ -140,7 +141,7 @@ export default function ClientDirectoryRow({ client, onOpen }) {
           }}
         >
           <PhoneIcon fontSize="small" />
-        </IconButton>
+        </IconAction>
       )}
     </Box>
   );

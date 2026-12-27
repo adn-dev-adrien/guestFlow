@@ -12,6 +12,7 @@
  *   unsubscribe(clientId) → true when this call changed the state
  */
 
+const clientHistoryModel = require('../../clients/models/clientHistoryModel');
 const emailPreferencesWrites = require('../../clients/models/emailPreferencesWritesModel');
 const { generateToken, tokensMatch } = require('../../../shared/publicDevisToken');
 const { exportDefaultModel } = require('../../../shared/exportDefaultModel');
@@ -32,8 +33,11 @@ function buildModel(database) {
     const row = database.prepare(
       'SELECT id, emailPreferencesToken, marketingUnsubscribedAt FROM read_clients WHERE emailPreferencesToken = ?'
     ).get(t);
-    if (!row || !tokensMatch(row.emailPreferencesToken, t)) return null;
-    return { id: row.id, marketingUnsubscribedAt: row.marketingUnsubscribedAt || null };
+    if (row && tokensMatch(row.emailPreferencesToken, t)) return { id: row.id, marketingUnsubscribedAt: row.marketingUnsubscribedAt || null };
+    // The token of a record merged into another (specs/clients/client-purchases-and-merge.md rule 15) resolves to the kept record.
+    const keptId = clientHistoryModel.findKeptByMergedToken(database, t);
+    const kept = keptId ? database.prepare('SELECT id, marketingUnsubscribedAt FROM read_clients WHERE id = ?').get(keptId) : null;
+    return kept ? { id: kept.id, marketingUnsubscribedAt: kept.marketingUnsubscribedAt || null } : null;
   }
 
   function unsubscribe(clientId) {

@@ -7,7 +7,7 @@
  * basis from its live lines (`pricing/utils/pricing/steps/settlement.js`), through the same catalogue function.
  */
 const { buildPerLineData } = require('./storedMoneySplit');
-const { allLines } = require('./complementPaidSplit');
+const { allLines, refundedBackOf } = require('./complementPaidSplit');
 const { extraLineKey } = require('../../pricing/utils/midStayExtras');
 const { gapBasis, extraGuestFactsOf } = require('../../catalogue/utils/complementGapLines');
 const { toCents } = require('../../../shared/money');
@@ -63,6 +63,7 @@ function complementGapBasisOf(db, reservation) {
     extraGuest: extraGuestFactsOf({ tariff: parseTariff(reservation.tariffSnapshot), persons }),
     nights: Array.isArray(reservation.nights) ? reservation.nights.length : 0,
     hasContribs: true,
+    refundedBack: refundedBackOf(db, reservation.id),
   });
 }
 

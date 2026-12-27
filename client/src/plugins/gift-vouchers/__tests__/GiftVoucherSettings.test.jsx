@@ -44,7 +44,7 @@ test('saving sends only the declared keys, the drink only when it changed (the s
   await userEvent.type(base, 'cadeau');
   await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
   await waitFor(() => expect(giftVouchersApi.saveSettings).toHaveBeenCalled());
-  expect(giftVouchersApi.saveSettings.mock.calls[0][0]).toEqual({ pageUrl: 'https://site.example.test/bon-cadeau', linkBase: 'cadeau' });
+  expect(giftVouchersApi.saveSettings.mock.calls[0][0]).toEqual({ pageUrl: 'https://site.example.test/bon-cadeau', linkBase: 'cadeau', backClosingLine: '' });
 });
 
 test('the server message for a key is shown on its field and the draft is kept', async () => {

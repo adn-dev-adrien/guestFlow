@@ -16,7 +16,7 @@ const removed = () => (process.env.REMOVED_PLUGINS || '').split(',').filter(Bool
 // The pages the core owns (specs/plugins/plugins-phase-0-foundation.md rule 28's list).
 const CORE_PAGES = ['/', '/planning', '/planning?vue=occupation', '/clients', '/devis', '/emails', '/emails/historique',
   '/finance', '/finance/tourist-tax', '/options', '/parametres/options-ressources', '/parametres/vacances-fermetures',
-  '/parametres/conditions-generales', '/properties', '/reservations/new', '/reservations/upcoming', '/settings',
+  '/parametres/conditions-generales', '/properties', '/reservations/new', '/settings',
   '/settings/emails', '/settings/emails/textes', '/settings/etablissement', '/settings/plateformes',
   '/settings/systeme', '/settings/tva-exercice', '/settings/utilisateurs', '/mon-compte'];
 

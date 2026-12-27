@@ -10,6 +10,7 @@
 const crypto = require('crypto');
 const { round2, totalDiffered } = require('./arrivalSasPlan');
 const { isAdjustmentLine } = require('./endOfStayAdjustment');
+const { ARRIVAL_COMPLEMENT_EXCESS_LABEL } = require('../../pricing/utils/pricing/settlement');
 
 /** The real price of a stored line: what it is billed at, or what it would be once un-offered. */
 function realOfStoredLine(line) {
@@ -17,6 +18,15 @@ function realOfStoredLine(line) {
   return Number(line.offered || 0) === 1
     ? round2(line.originalAmount != null ? line.originalAmount : (Number(line.qty) || 1) * Number(line.unitPrice || 0))
     : round2(line.amount);
+}
+
+/**
+ * Rule 4 of offer-whole-complement — what a collected end-of-stay complement already holds is paid: by trimmed label, whether each stored line is offered.
+ * Empty while nothing is collected elsewhere. What the complement grew by after payment is the unpaid part and stays offerable: a line the run adds, and the stored
+ * « Ajouté après l'encaissement » line the fiche wrote (offering it is the lowering sas-collected-end-of-stay-growth keeps).
+ */
+function paidLinesOf(collected, detail) {
+  return new Map(collected ? (Array.isArray(detail) ? detail : []).filter((l) => l && !isAdjustmentLine(l) && String(l.label || '').trim() !== ARRIVAL_COMPLEMENT_EXCESS_LABEL).map((l) => [String(l.label || '').trim(), Number(l.offered || 0) === 1]) : []);
 }
 
 /**
@@ -102,6 +112,7 @@ module.exports = {
   storedLineKey,
   classifyStoredLines,
   storeLine,
+  paidLinesOf,
   keepRealLines,
   recalledArrivalAfter,
   isRecalled,

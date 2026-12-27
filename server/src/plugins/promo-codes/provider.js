@@ -76,7 +76,10 @@ function createProvider({
     const row = model.findByCode(rules.normaliseCode(args.code));
     if (!row) return refuse('unknown', ctx);
     reconcile(row.id);
-    const state = rules.stateOf(row, clock(), model.usedOf(row.id));
+    // Rule 9 — the use the buyer already holds on this very transaction (`ref`) is not counted against them: changing or resending a request keeps the code at its cap.
+    const own = args.ref ? model.liveUse(args.ref) : null;
+    const used = model.usedOf(row.id) - (own && own.codeId === row.id ? 1 : 0);
+    const state = rules.stateOf(row, clock(), used);
     if (state === 'upcoming') return refuse('upcoming', ctx, { startsAt: row.startsAt });
     if (state === 'ended') return refuse('ended', ctx);
     if (state !== 'active') return refuse('unavailable', ctx);

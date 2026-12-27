@@ -145,7 +145,7 @@ pattern cannot come back. No production behaviour changes and the server suite d
    (per checkout and per worktree, git-ignored, outside the per-process temp root of isolation rule 4 on purpose).
    Key: SHA-256 of `server/src/schema.sql`, every file under `server/src/db/` and `server/src/migrations/`, every
    non-test file under `server/src/domains/`, `server/src/shared/` and `server/src/plugins/hostSupport/` (the bootstrap reaches
-   schema-shaping modules across the domains; about 35 ms), and every non-test file of each named plugin folder (plugin variant). File name `<key>-<bare|seeded|plugins-a+b>.db`. On a miss
+   schema-shaping modules across the domains; about 35 ms), and every non-test file of each named plugin folder (plugin variant), its apps' `node_modules` and `dist` excluded (11 s of hashing for `guest-app`, 2026-12-26). File name `<key>-<bare|seeded|plugins-a+b>.db`. On a miss
    the fixture builds the template in a child process — the bootstrap re-reads module state (the direct channels) a test
    may have set before its first `testDb()` — (`bootstrap()` on `:memory:`, rows emptied for the bare variant,
    `serialize()`), writes it to a temp name and `rename`s it (atomic; four processes racing write the same bytes), and

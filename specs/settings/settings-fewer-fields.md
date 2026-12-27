@@ -142,6 +142,18 @@ application can work out is asked.
     `arrivalGooglePlaceId`. Each is dropped only after a grep of its name across the server, the client, the guest
     application, the Studio and `integrations/` finds no reader; `resources.propertyId`, `resources.closedDays`,
     `resources.minimumUsageMinutes` and the three columns of rule 22 stay (still read).
+25. **No Wi-Fi on the property sheet nor in the start assistant** (owner, 2026-12-26, settings-3). Nothing read them since #1356
+    took the Wi-Fi out of every guest e-mail: the fields « Réseau Wi-Fi » / « Mot de passe Wi-Fi » of the « Arrivée » block and
+    of the assistant's « E-mails » step are removed, and `GET/PUT /api/properties/:id/arrival-facts` and
+    `/api/onboarding/emails` no longer carry `wifiName`, `wifiPassword`, `hasWifiPassword` (a key sent is ignored). The guest
+    app takes its Wi-Fi from the Studio only (`guest_app_lodgings.wifiNetwork` / `wifiPassword`, lodging subject « Wifi »).
+    The columns `property_arrival_facts.wifiName` / `wifiPasswordEncrypted` stay in the schema for this release, untouched
+    (no data lost), and are **listed for removal at the next release** with `properties.hasWifi`'s sibling cleanup.
+26. **A Logements card opens the sheet, nothing else** (owner, 2026-12-26, settings-13). « Supprimer » leaves the card; the
+    deletion stays in the sheet's bar (guarded: 409 when the lodging has stays, confirmation dialog).
+27. **Logement › Tarifs shows one line per season** (owner, 2026-12-26, settings-10): name, price per night, minimum nights, the
+    next range (or « aucune période à venir ») and the extra-guest price when the season carries its own. The table with every
+    range, past ones included, lives on « Gestion tarifaire » only.
 
 ## Implementation notes (2026-12-20)
 

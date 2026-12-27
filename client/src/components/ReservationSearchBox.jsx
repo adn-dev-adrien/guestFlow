@@ -66,6 +66,9 @@ export default function ReservationSearchBox({ onSelect, placeholder = 'Recherch
   return (
     <Autocomplete
       size="small"
+      openText="Ouvrir"
+      closeText="Fermer"
+      clearText="Effacer"
       sx={sx}
       options={options}
       loading={loading}

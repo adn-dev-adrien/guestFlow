@@ -107,7 +107,8 @@ arrives.
    - `snapshot` is the stay snapshot the core builds today: `startDate`, `endDate`, `nights`, `guests`,
      `accommodationAmount`, `insuranceAmount` (0), `totalAmount` (insurance excluded), `propertyName`,
      `reservationRef`.
-   - **One output key, closed.** The core reads `cancellationInsurancePrice` (a finite number ≥ 0) and
+   - **One output key, closed** *(amended 2026-12-26, specs/payments/cancellation-insurance.md rule 36: plus the two optional keys of the split,
+     `cancellationInsurancePremium` — the insurer's part of the price, 0 ≤ premium ≤ price — and `cancellationInsuranceMarginVatRate` — 0 ≤ rate < 100; an invalid pair is ignored and logged, the line is then not split)*. The core reads `cancellationInsurancePrice` (a finite number ≥ 0) and
      nothing else. Any other key, or a non-finite value, is ignored and logged. A future output is a new
      key added to this rule, not free-form engine input.
    - Every bundled plugin registers, installed or not, so a second declaration is kept (each record has its own

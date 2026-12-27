@@ -93,7 +93,7 @@ test('specs/plugins/plugins-phase-2-hosts.md rule 21 — the admin adds from the
   await waitFor(() => expect(financeApi.deleteCancellationCompensation).toHaveBeenCalledWith(1));
   await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
 
-  await user.click(screen.getByRole('button', { name: 'Ajouter' }));
+  await user.click(screen.getByRole('button', { name: 'Ajouter une indemnité' }));
   expect(await screen.findByText("Ajouter une indemnité d'annulation")).toBeInTheDocument();
 });
 
@@ -101,7 +101,7 @@ test('specs/plugins/plugins-phase-2-hosts.md rule 21 — the accountant reads bo
   renderPage(['accountant']);
   expect(await screen.findByText(/Paul Nguyen/)).toBeInTheDocument();
   expect(screen.getByText(/Claire Notin/)).toBeInTheDocument();
-  expect(screen.queryByRole('button', { name: 'Ajouter' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Ajouter une indemnité' })).not.toBeInTheDocument();
   for (const name of [/encaisser/i, /rouvrir/i, /modifier/i, /supprimer/i]) {
     expect(screen.queryByRole('button', { name })).not.toBeInTheDocument();
   }

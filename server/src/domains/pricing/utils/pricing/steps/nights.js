@@ -63,6 +63,7 @@ const step = {
       maxNightsRules,
       maxNightsBreached,
       unpricedNights: freshUnpricedNights,
+      degressiveSaving,
     } = calculatedBase;
     if (nights <= 0) {
       // The finished quote of a stay with no night is COMPOSE's (`haltedQuote`): the run stops here.
@@ -81,7 +82,7 @@ const step = {
 
     return {
       ...ctx,
-      baseAccommodationPrice, changeover, freshUnpricedNights, maxNightsBreached, maxNightsRules,
+      baseAccommodationPrice, changeover, degressiveSaving, freshUnpricedNights, maxNightsBreached, maxNightsRules,
       mergedNightly, minNightsBreached, minNightsRules, nightlyBreakdown, nights, requiredMaxNights,
       requiredMinNights, totalPrice,
     };

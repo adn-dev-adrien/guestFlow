@@ -173,6 +173,8 @@ function wirePorts() {
     dispatch: (name, payload) => require('../plugins/sdk/eventBus').dispatch(name, payload),
     editorTokens: () => require('../plugins/sdk/eventBus').editorTokens(),
     financeActivityList: (window) => require('../plugins/hostSupport/pluginFinanceActivity').list(window),
+    clientPurchases: (args) => require('../plugins/hostSupport/pluginClientLinks').purchases(args),
+    clientMerge: (args) => require('../plugins/hostSupport/pluginClientLinks').merge(args),
     emailContext: (reservationId) => require('../plugins/sdk/eventBus').emailContext(reservationId),
     resourceHolds: (query) => require('../plugins/sdk/coreServices').resourceHolds(query),
   });
@@ -211,6 +213,7 @@ function wirePorts() {
     listAll: (db) => require('../domains/calendar/models/platformsModel').create(db).listAll(),
     directChannelNames: (...args) => require('../domains/calendar/models/catalogueCalendarReadsModel').directChannelNames(...args),
     choreFreeChannelRows: (...args) => require('../domains/calendar/models/catalogueCalendarReadsModel').choreFreeChannelRows(...args),
+    babyBedFreeChannelRows: (...args) => require('../domains/calendar/models/catalogueCalendarReadsModel').babyBedFreeChannelRows(...args),
     guestContactRows: (...args) => require('../domains/calendar/models/catalogueCalendarReadsModel').guestContactRows(...args),
     taxRowByName: (...args) => require('../domains/calendar/models/catalogueCalendarReadsModel').taxRowByName(...args),
     taxRowByIcalSource: (...args) => require('../domains/calendar/models/catalogueCalendarReadsModel').taxRowByIcalSource(...args),
@@ -251,6 +254,7 @@ function wirePorts() {
     lockedResourceLines: (db, bookingId) => require('../domains/reservations/models/bookingLinesModel').buildModel(db).getPricingSnapshot(bookingId).lockedResourceLines,
     findBabyBedsOfStay: (...args) => require('../domains/reservations/models/catalogueStayReadsModel').findBabyBedsOfStay(...args),
     findOptionLineOfStay: (...args) => require('../domains/reservations/models/catalogueStayReadsModel').findOptionLineOfStay(...args),
+    isUnpaidReservation: (...args) => require('../domains/reservations/models/catalogueStayReadsModel').isUnpaidReservation(...args),
     listClientIdsOfProperty: (...args) => require('../domains/reservations/models/catalogueStayReadsModel').listClientIdsOfProperty(...args),
     listStoredResourceLines: (...args) => require('../domains/reservations/models/catalogueStayReadsModel').listStoredResourceLines(...args),
     listSessionsOfStaysUsingResource: (...args) => require('../domains/reservations/models/catalogueStayReadsModel').listSessionsOfStaysUsingResource(...args),
@@ -424,6 +428,8 @@ function wirePorts() {
     addRefundRow: (...args) => require('../domains/finance/models/refundsModel').create(...args),
     listRefundsByReservation: (...args) => require('../domains/finance/models/refundsModel').listByReservation(...args),
     nettedRefundIds: (...args) => require('../domains/finance/models/refundsModel').nettedRefundIds(...args),
+    withChequeBankDays: (...args) => require('../domains/finance/models/pendingChequesModel').withBankDays(...args),
+    pendingChequesOfStay: (...args) => require('../domains/finance/models/pendingChequesModel').pendingOfStay(...args),
     refundTotalsByReservation: (...args) => require('../domains/finance/models/refundsModel').totalsByReservation(...args),
     refundTotalsIn: (database, reservationId) => require('../domains/finance/models/refundsModel').createModel(database).totalsByReservation(reservationId),
     overpaymentRefundedTtc: (...args) => require('../domains/finance/models/refundsModel').overpaymentRefundedTtc(...args),
@@ -561,6 +567,18 @@ function wirePorts() {
     findCancelledReservations: (...args) => require('../domains/reservations/models/clientDeletionReadsModel').findCancelledReservations(...args),
     findSupersededReservations: (...args) => require('../domains/reservations/models/clientDeletionReadsModel').findSupersededReservations(...args),
     listConvertedDevisAmong: (...args) => require('../domains/reservations/models/clientDeletionReadsModel').listConvertedDevisAmong(...args),
+  });
+  require('../domains/clients/ports/clientPurchasesPort').wire({
+    stays: (...args) => require('../domains/reservations/models/reservationClientPurchasesModel').staysOf(...args),
+    stayBaths: (...args) => require('../domains/reservations/models/reservationClientPurchasesModel').stayBathsOf(...args),
+    countStays: (...args) => require('../domains/reservations/models/reservationClientPurchasesModel').countOf(...args),
+    moveStays: (...args) => require('../domains/reservations/models/reservationClientPurchasesModel').moveClient(...args),
+    sales: (...args) => require('../domains/payments/models/clientPurchaseSalesModel').salesOf(...args),
+    countSales: (...args) => require('../domains/payments/models/clientPurchaseSalesModel').countOf(...args),
+    moveSales: (...args) => require('../domains/payments/models/clientPurchaseSalesModel').moveClient(...args),
+    tablesStillNaming: (...args) => require('./clientReferences').tablesStillNaming(...args),
+    countEmails: (...args) => require('../domains/emails/models/clientGuestEmailSendsModel').countOf(...args),
+    moveEmails: (...args) => require('../domains/emails/models/clientGuestEmailSendsModel').moveClient(...args),
   });
   require('../domains/settings/ports/catalogueFacts').wire({
     countProperties: (db) => require('../domains/catalogue/models/settingsFactsModel').countProperties(db),

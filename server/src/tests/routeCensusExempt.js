@@ -3,6 +3,7 @@
 // fails on one that has neither.
 const EXEMPT = {
   'A delete names its row in the URL; no field is stored.': [
+    'DELETE /api/absences/:id',
     'DELETE /api/accounting/cancellation-compensations/:id',
     'DELETE /api/calendar-notes/:propertyId/:date',
     'DELETE /api/clients/:id',
@@ -193,6 +194,7 @@ const EXEMPT = {
     'POST /public/v1/guest/stay-code',
     'POST /public/v1/guest/shop/resources/:id/shifts',
     'PUT /api/guest-app/bath-spaces/:resourceId',
+    'PUT /api/guest-app/ev-charging/payer',
     'PUT /api/guest-app/items/:kind/:id',
     'PUT /api/guest-app/lodgings/:propertyId',
     'PUT /api/guest-app/places/:id',
@@ -272,6 +274,9 @@ const EXEMPT = {
     'PUT /api/booking-intake/properties/:propertyId/identifier',
     'PUT /api/gdf-intake/properties/:propertyId/identifier',
     'PUT /api/google-vacation-rentals/properties/:propertyId/identifier',
+  ],
+  'Judged by clientMerge (specs/clients/client-purchases-and-merge.md rule 16: the body is a record id and the preview\'s version; an unknown record is 404, itself and « Passage » are 409, a record changed since the preview is 409, a failure rolls everything back).': [
+    'POST /api/clients/:id/merge',
   ],
   'Reads a body or delegates; not in the table yet, no defect known, no fix this round (2026-11-05).': [
     'PATCH /api/devis/:id/status',

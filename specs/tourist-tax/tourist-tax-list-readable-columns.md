@@ -67,9 +67,13 @@ accommodation cost and the tax it owes — with every column header standing on 
    rule 15). Order: … Mineurs · Hébergement HT · Nuit HT / occupant · Base taxée HT · Taxe.
 8. **The tax column** is headed « Taxe » (was « Montant »: two amounts now sit in the row).
 9. **Below `lg` (list of rows)**, each row reads: first line the dates (600) and the tax amount on the right; second line
-   the name; third line « {n} majeur(s) · {n} mineur(s) · {n} nuit(s) · {hébergement HT} » (no amount on a row showing « — »), fourth the platform — the « nuitées taxées »
+   the name; third line « {n} majeur(s) · {n} mineur(s) · {n} nuit(s) · {hébergement} HT » (the amount is named: it sits beside the tax; amended 2026-12-25, tourist-tax-9) (no amount on a row showing « — »), fourth the platform — the « nuitées taxées »
    mention leaves the line. Singular for one. Touch targets unchanged (≥ 44 px), no sideways scroll.
 10. **Rule 62 is narrowed**: the « nuitée » hint stays on the card tile and the banner pill only.
+11. **A composed stay splits its accommodation on each logement's own price** _(2026-12-25, tourist-tax-2)_. « Hébergement HT » and « Base taxée HT » of each logement row are the stay's amount spread on the
+    parts' own accommodation prices (`touristTaxSplit` rows carry `price` and `stayPrice`, the prices of ALL the stay's logements: each occupied row takes `amount × price ÷ stayPrice`, rounded to the cent. A logement blocked on the stay keeps its own part out of the rows, so Σ rows = the stay's amount less the blocked logement's part, never pushed onto an occupied row); the tax and its refunds keep the tax-share
+    split. A part with no price falls back to the tax share. Test: `tourist-tax-composed-split-amounts.unit.test.js`.
+12. **The logement card counts « n séjour(s) »** _(2026-12-25, tourist-tax-7)_ — not « à déclarer »: the line under the amount (« reste … à déclarer » / « ✓ tout est déclaré ») says what remains.
 
 **Edge cases:**
 - Stay with refunded nights → « Hébergement » is pro-rated on the declared nights like the tax (`declaredNights / nightsCount`).
@@ -120,7 +124,7 @@ See the interactive summary (desktop and phone, gîte and lodge, before / after)
 
 ## 7. Test plan
 
-- Server: `tourist-tax-list-stay-amount.unit.test.js` — 9 cases (rules 5-7: engine figure on our row, platform-remitted row, null on added-guests rows, shared-stay split, per-logement sum of our rows only, option left out, reversed platform tax left out, refunded night pro-rata, per-logement percentage columns).
+- Server: `tourist-tax-composed-split-amounts.unit.test.js` (rules 5, 11: composed split on prices, tax on shares); `tourist-tax-list-stay-amount.unit.test.js` — 9 cases (rules 5-7: engine figure on our row, platform-remitted row, null on added-guests rows, shared-stay split, per-logement sum of our rows only, option left out, reversed platform tax left out, refunded night pro-rata, per-logement percentage columns).
 - Client: `TouristTaxPage.readable-columns.test.jsx` — 8 cases (rules 1-10); existing `TouristTaxPage.*` tests
   updated for the removed group header and renamed headers.
 - Manual: the page at 375, 900 and 1280 px, a gîte month and a lodge month, a stay with an added-guests row.

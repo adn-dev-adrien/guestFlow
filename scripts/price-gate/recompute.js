@@ -76,6 +76,9 @@ function loadInputs(db, inputs) {
   })();
   // `isDirectChannel` reads a set cached at boot, when this database still held the seeded platforms.
   app('domains/catalogue/utils/platformNameFormat.js').refreshDirectChannels(db);
+  // The boot of this version adds `platforms.babyBedFree` and ticks the platform that was free before (specs/options/baby-bed-supplement.md rule 20): the copy's rows predate it.
+  require(path.join(serverSrc, 'migrations', 'babyBedFreePlatformMigration.js')).tickFormerFreePlatforms(db);
+  app('domains/catalogue/utils/platformNameFormat.js').refreshBabyBedFreeChannels(db);
   // The boot of v4.30.0 migrated an EMPTY database: the backfills it ran on a real one run again on the rows just loaded
   // (specs/platforms/platform-host-statement-and-commission-vat.md rule 4, specs/pricing/pricing-components.md rule 36) — kept
   // under `legacyBackfills/`, because the captured copies are older than v4.30.0 and the pruned migrations no longer ship.

@@ -326,6 +326,9 @@ declared and what remains, and, apart, what the platforms remit themselves. The 
     reverser » no longer brushes the rounded corner; below `sm` its caption may wrap (the left column shrinks, `minWidth: 0`), as
     « rien à déclarer sur cette période » kept on one line pushed the right column 20 px past the banner at 375 px.
     > **Sans test** — hover copy and spacing only.
+63. **The banner is drawn from two logement cards on** (2026-12-26, owner decision tourist-tax-8). In « Liste » with exactly one logement card the banner
+    repeated it (the same amount four times): it is hidden; with several cards it is the only place of the grand total and stays; « Par nuit » keeps it.
+    Test: `TouristTaxPage.totals-bar.test.jsx` (« rule 63 »).
 
 ---
 

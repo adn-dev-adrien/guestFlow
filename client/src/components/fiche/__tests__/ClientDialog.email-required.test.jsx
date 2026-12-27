@@ -25,7 +25,7 @@ test('required: the field reads « Email * » with its helper, and « Enregistre
   expect(screen.getByText('Obligatoire pour une séance hors séjour')).toBeInTheDocument();
   expect(save()).toBeDisabled();
   await userEvent.type(screen.getByLabelText(/^E-mail \*/), 'pas-un-mail');
-  expect(screen.getByText('Format email invalide')).toBeInTheDocument();
+  expect(screen.getByText('Format e-mail invalide')).toBeInTheDocument();
   expect(save()).toBeDisabled();
   await userEvent.clear(screen.getByLabelText(/^E-mail \*/));
   await userEvent.type(screen.getByLabelText(/^E-mail \*/), 'anne@example.test');

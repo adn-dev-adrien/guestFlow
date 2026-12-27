@@ -15,7 +15,7 @@ function Controlled({ initial = '', onChange = () => {}, ...props }) {
     <DerivedValueField
       label="Adresse d'envoi"
       derivedValue="contact@solio.fr"
-      derivedFrom="l'email de contact"
+      derivedFrom="l'e-mail de contact"
       overrideLabel="Utiliser une autre adresse"
       value={value}
       onChange={(v) => { setValue(v); onChange(v); }}
@@ -29,7 +29,7 @@ test('an empty override shows the derived value, read-only, with its source', ()
   const field = screen.getByLabelText("Adresse d'envoi");
   expect(field).toHaveValue('contact@solio.fr');
   expect(field).toHaveAttribute('readonly');
-  expect(screen.getByText("= l'email de contact")).toBeInTheDocument();
+  expect(screen.getByText("= l'e-mail de contact")).toBeInTheDocument();
 });
 
 test('the link reveals an editable field whose placeholder is the derived value', async () => {

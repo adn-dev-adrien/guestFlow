@@ -50,6 +50,7 @@ vi.mock('../../hooks/usePlugins', () => ({ usePlugin: () => false, usePlugins: (
 import { settingsApi as api } from '../../services/settingsApi';
 import ReservationPage from '../ReservationPage';
 import { addIsoDays, localIsoToday } from '../../utils/isoDay';
+import { openFolds, findFolded } from './ficheFolds';
 
 // A month ahead: inside the date horizon (specs/tech/reservations-backend-mvc.md rule 13), never past.
 const ARRIVAL = addIsoDays(localIsoToday(), 30);
@@ -89,7 +90,7 @@ function openAt(entry, path) {
 }
 
 async function typeDeparture(value) {
-  const departure = await screen.findByLabelText("Date de départ");
+  const departure = await findFolded("Date de départ");
   await waitFor(() => expect(departure).toHaveValue(addIsoDays(ARRIVAL, 2)));
   fireEvent.change(departure, { target: { value } });
   return departure;
@@ -136,6 +137,7 @@ test('a refusal of the server (400 INVALID_STAY_DATES) is shown with its message
 test('a « Nouveau devis » switched to another logement before its dates are typed asks for no quote', async () => {
   api.getProperties.mockResolvedValue([{ id: 1, name: 'Granja', singleBeds: 2, doubleBeds: 2 }, { id: 2, name: 'Estiva', singleBeds: 2, doubleBeds: 1 }]);
   openAt('/reservations/new?mode=devis&propertyId=1', '/reservations/new');
+  await openFolds();
   const select = await screen.findByRole('combobox', { name: 'Logement' });
   await waitFor(() => expect(select).toHaveTextContent('Granja'));
   fireEvent.mouseDown(select);

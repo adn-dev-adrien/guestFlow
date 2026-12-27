@@ -93,7 +93,7 @@ test('rule 26 (amended): a stay with hours left to place recalls them in the rec
   renderDialog({ mode: 'arrival' });
   await reachRecap();
 
-  expect(screen.getByText('Bain nordique non planifié.')).toBeInTheDocument();
+  expect(screen.getByText('Bain nordique : aucune séance planifiée.')).toBeInTheDocument();
   clickBtn('Valider et terminer');
   await waitFor(() => expect(api.commitArrivalSas).toHaveBeenCalledTimes(1));
   expect(api.commitArrivalSas.mock.calls[0][1].pluginSteps).toEqual({});

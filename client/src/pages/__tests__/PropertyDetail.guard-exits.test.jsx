@@ -45,13 +45,13 @@ test('a save that succeeds leaves', async () => {
 });
 
 test('a refused field stays on the page, the draft kept', async () => {
-  catalogueApi.savePropertyArrivalFacts.mockRejectedValue(Object.assign(new Error('refus'), { errors: { wifiName: 'Trop long' } }));
+  catalogueApi.savePropertyArrivalFacts.mockRejectedValue(Object.assign(new Error('refus'), { errors: { address: 'Trop long' } }));
   await openDirty();
   await leaveAndSave();
   await waitFor(() => expect(screen.queryByText('Modifications non enregistrées')).toBeNull());
   expect(screen.queryByText('liste des clients')).toBeNull();
   expect(window.location.pathname).toBe('/properties/5');
-  expect(screen.getByLabelText('Réseau Wi-Fi')).toHaveValue('Autre');
+  expect(screen.getByLabelText('Adresse')).toHaveValue('Autre');
 });
 
 test('a failed save stays too', async () => {

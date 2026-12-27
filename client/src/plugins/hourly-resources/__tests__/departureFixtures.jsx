@@ -65,7 +65,7 @@ export function fakeDepartureQuote(base = departurePayload()) {
   };
 }
 
-const STEP_ORDER = ['Départ', 'Pendant la séance', 'Serviettes / peignoirs', 'Éléments manquants', 'Récapitulatif'];
+const STEP_ORDER = ['Départ', 'Pendant la séance', 'Éléments remis', 'Éléments manquants', 'Récapitulatif'];
 export const stepTitle = () => screen.getByTestId('sas-step-title').textContent;
 export async function goToStep(title) {
   await screen.findByTestId('sas-step-title');

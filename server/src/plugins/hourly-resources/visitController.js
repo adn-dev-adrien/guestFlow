@@ -239,6 +239,15 @@ function createVisitController({
     return res.json({ options: fiche().proposedOptionsOf(resourceId) });
   }
 
+  // GET /new-resource?resourceId=N — the resource block of the fiche of a booking not yet created (same shape as the stored fiche's `resource`).
+  function newResource(req, res) {
+    const resourceId = Number(req.query.resourceId);
+    if (!Number.isInteger(resourceId) || resourceId <= 0) return fail(res, { status: 400, code: 'RESOURCE_REQUIRED', error: 'Ressource requise.' });
+    const resource = fiche().resourceFor(resourceId);
+    if (!resource) return fail(res, { status: 404, code: 'RESOURCE_NOT_FOUND', error: 'Ressource introuvable.' });
+    return res.json({ resource });
+  }
+
   const sendFiche = (res, row, req) => {
     const current = bookings().rawById(row.id);
     return res.json({ fiche: fiche().pageOf(current, { booking: bookingPayload(bookings().findById(row.id), req) }) });
@@ -405,7 +414,7 @@ function createVisitController({
   }
 
   return {
-    getVisit, getDeparture, departureQuote, commitDeparture, articles, quote, commit, pay, patchLine, notTaken, getFiche, proposedOptions, noShow, mintLink, withdrawLink, emailLink, writeSale, amendPayment,
+    getVisit, getDeparture, departureQuote, commitDeparture, articles, quote, commit, pay, patchLine, notTaken, getFiche, proposedOptions, newResource, noShow, mintLink, withdrawLink, emailLink, writeSale, amendPayment,
   };
 }
 

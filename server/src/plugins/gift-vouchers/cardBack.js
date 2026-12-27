@@ -18,7 +18,7 @@ const {
   contentLines, LODGING_LINE, extraTimeLine, countOf, peopleText,
 } = require('./contentsText');
 const {
-  BACK_LAYOUT, VOUCHER_BACK_LAYOUT, BACK_TEXTS, redeemUrl, shortLink, identityOf, contactOf,
+  BACK_LAYOUT, VOUCHER_BACK_LAYOUT, BACK_TEXTS, backTexts, redeemUrl, shortLink, identityOf, contactOf,
 } = require('./voucherPdf');
 const { LEGACY_BACK_LAYOUT, LEGACY_BACK_TEXTS } = require('./legacyBack');
 
@@ -28,7 +28,7 @@ const COMPANY_KEPT_MS = 60 * 1000;
 const qrSvg = (url) => QRCode.toString(url, { type: 'svg', errorCorrectionLevel: 'M', margin: 0 });
 
 function createCardBack({
-  company, linkBase, baseContents, now = () => new Date(),
+  company, linkBase, baseContents, now = () => new Date(), closingLine = () => '',
 }) {
   let kept = null;
 
@@ -63,7 +63,7 @@ function createCardBack({
       // K10 — `layout` and `texts` are what 4.7.0 sent, for a connector before 1.27.0; the redrawn back is `design`, read by 1.27.0 and after.
       layout: LEGACY_BACK_LAYOUT,
       texts: LEGACY_BACK_TEXTS,
-      design: { layout: BACK_LAYOUT, voucherLayout: VOUCHER_BACK_LAYOUT, texts: BACK_TEXTS },
+      design: { layout: BACK_LAYOUT, voucherLayout: VOUCHER_BACK_LAYOUT, texts: backTexts(closingLine()) },
       logoUrl: mark ? `${LOGO_PATH}?v=${mark}` : null,
       companyName: who.name,
       identity: identityOf(who),
@@ -77,7 +77,7 @@ function createCardBack({
   /** `view` is the campaign as the offer describes it (its title, kind and validity), `campaign` the stored row. */
   function campaign(view, stored) {
     const validUntil = rules.formatLongFrDate(rules.expiryFor(rules.parisDate(now()), view.validityMonths));
-    if (view.kind === 'lodging') return { lineTemplate: LODGING_LINE, validUntil, title: BACK_TEXTS.lodgingTitle, steps: BACK_TEXTS.lodgingSteps };
+    if (view.kind === 'lodging') return { lineTemplate: LODGING_LINE, validUntil, title: BACK_TEXTS.lodgingTitle, steps: backTexts(closingLine()).lodgingSteps };
     // Rule 20 — a campaign that sells two periods has the lines of each (« · semaine » / « · week-end »); `lines` are the cheapest period's, for a page that predates them.
     const linesOf = (period) => {
       const read = baseContents(stored, period);
@@ -104,7 +104,7 @@ function createCardBack({
     const contents = rules.contentsOf(issued);
     return {
       title: contents && contents.title ? contents.title : BACK_TEXTS.lodgingTitle,
-      steps: contents && contents.kind === 'lodging' ? BACK_TEXTS.lodgingSteps : BACK_TEXTS.steps,
+      steps: contents && contents.kind === 'lodging' ? backTexts(closingLine()).lodgingSteps : backTexts(closingLine()).steps,
       lines: contentLines(issued),
       validUntil: rules.formatLongFrDate(issued.expiresOn),
       link: shortLink(redeemUrl(base)),

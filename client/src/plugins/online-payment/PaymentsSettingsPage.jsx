@@ -210,7 +210,7 @@ export default function PaymentsSettingsPage() {
   if (!qonto || !credentials) {
     return (
       <Box>
-        <PageActionBar title="Paiements en ligne" />
+        <PageActionBar title="Paiements en ligne" backTo="/settings" />
         {loadError ? (
           <Box sx={{ p: { xs: 1.5, sm: 3 }, maxWidth: 900, mx: 'auto' }}>
             <ErrorAlert message="Impossible de charger les paramètres de paiement." onRetry={loadSettings} />
@@ -239,6 +239,7 @@ export default function PaymentsSettingsPage() {
     <Box>
       <PageActionBar
         title="Paiements en ligne"
+        backTo="/settings"
         onSave={handleSave}
         saveDisabled={!isDirty}
         saveBusy={saving}

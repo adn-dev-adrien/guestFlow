@@ -26,7 +26,7 @@ function makeDevRelease({ releasesDir, version, broken = false, copyModules = fa
   fs.rmSync(partial, { recursive: true, force: true });
   const server = path.join(partial, 'server');
   fs.mkdirSync(server, { recursive: true });
-  fs.cpSync(path.join(repo, 'server', 'src'), path.join(server, 'src'), { recursive: true, filter: (src) => !src.includes(`${path.sep}tests`) });
+  fs.cpSync(path.join(repo, 'server', 'src'), path.join(server, 'src'), { recursive: true, filter: (src) => !src.includes(`${path.sep}tests`) && !src.includes(`${path.sep}node_modules`) });
   fs.cpSync(path.join(repo, 'server', 'scripts'), path.join(server, 'scripts'), { recursive: true });
   fs.copyFileSync(path.join(repo, 'server', 'package.json'), path.join(server, 'package.json'));
   if (copyModules) fs.cpSync(path.join(repo, 'server', 'node_modules'), path.join(server, 'node_modules'), { recursive: true, verbatimSymlinks: true });

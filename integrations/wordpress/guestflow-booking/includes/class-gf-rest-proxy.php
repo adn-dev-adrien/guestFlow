@@ -304,7 +304,8 @@ final class GF_Rest_Proxy
     /** Rules 13-14 — the session order's reference (32 hex characters by the route's pattern) is its capability, as for the status read. */
     public function post_session_request(WP_REST_Request $request): WP_REST_Response
     {
-        $ref = (string) $request['ref'];
+        // get_url_params(): the merged request reads the JSON body first, which could replace the 32-hex group the route checked.
+        $ref = (string) ($request->get_url_params()['ref'] ?? '');
         return $this->relay(GF_Api_Client::instance()->post("/sessions/status/{$ref}/request"));
     }
 

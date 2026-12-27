@@ -53,6 +53,16 @@ jobs:
           cd server
           env npm_config_build_from_source=true npm rebuild better-sqlite3
 
+      - name: 🎭 Read the Playwright version
+        id: playwright
+        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+
+      - name: 🎭 Restore the Playwright browsers
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+
       - name: 🎭 Install Playwright browsers (chromium only)
         run: |
           "$GITHUB_WORKSPACE/scripts/ci-retry.sh" npx playwright install --with-deps chromium
@@ -102,6 +112,16 @@ jobs:
         run: |
           cd server
           env npm_config_build_from_source=true npm rebuild better-sqlite3
+
+      - name: 🎭 Read the Playwright version
+        id: playwright
+        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+
+      - name: 🎭 Restore the Playwright browsers
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
 
       - name: 🎭 Install Playwright browsers (chromium only)
         run: |
@@ -157,6 +177,16 @@ jobs:
         run: |
           (cd client && npm run build)
           node scripts/build-plugin-packages.mjs
+
+      - name: 🎭 Read the Playwright version
+        id: playwright
+        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+
+      - name: 🎭 Restore the Playwright browsers
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
 
       - name: 🎭 Install Playwright browsers (chromium only)
         run: |

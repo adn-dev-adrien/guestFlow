@@ -1,0 +1,1 @@
+- Titre du bain, montants et info-bulles alignés sur le reste de l'application.

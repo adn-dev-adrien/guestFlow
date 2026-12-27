@@ -78,6 +78,9 @@ test('arrival SAS: full flow — caution Fait, linen Pas OK reveals the priced i
     cleaningAdded: true,
     bathLinenAdded: undefined,      // step not shown (no offer in this fixture)
     offered: [],
+    // specs/sas/offer-whole-complement.md §4.3 — nothing offered: no gap key, nobody removed.
+    offeredGapKeys: [],
+    removeAddedGuests: false,
     departureHandoverNote: '',
     // specs/sas/sas-arrival-total-server-side.md rule 8 — the dialog only says whether « Régler
     // séparément » was chosen; whether one gesture is possible at all is the server's call.

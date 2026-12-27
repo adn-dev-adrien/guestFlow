@@ -1,0 +1,1 @@
+- Les titres de groupes de suppléments des pages bon cadeau se disent en anglais sur une page anglaise.

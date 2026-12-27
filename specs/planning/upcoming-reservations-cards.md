@@ -1,5 +1,7 @@
 # « Réservations à venir » — Planning cards grouped by day
 
+> **Removed 2026-12-26 (rule 11):** the page, its route and `GET /api/reservations/upcoming` no longer exist; rules 7 and 9 still govern the server's today and the dashboard's stale-load guard.
+>
 > **Amended 2026-12-19:** each day of « Réservations à venir » opens with `PlanningDayHeader` and its stays are `ReservationCard`s rebuilt on `PlanningLine` (`planning-two-views.md` rule 15); the « prêt » tick is the line's tick.
 
 | Field | Value |
@@ -8,7 +10,7 @@
 | **Branch** | `feature/upcoming-reservations-cards` |
 | **Created** | 2026-06-17 |
 | **Author** | Adrien |
-| **Touches** | `pages/ReservationsUpcomingPage.js` |
+| **Touches** | `server/src/domains/reservations/utils/upcomingArrivals.js` |
 
 ---
 
@@ -90,19 +92,22 @@ the same actions (open fiche, arrival SAS, open client, toggle « prêt »).
 10. **`?day=` must be a real calendar day** (fixed at the 2026-10-27 spec review). A day with the right
     shape but none behind it (`2026-13-01`, `2026-02-30`) answered 200 with no day; it is refused 400
     « Date invalide. » like a malformed one.
+11. **The page is removed** (added 2026-12-26, loop dec3 reservations-8, owner decision). `/reservations/upcoming` was
+    reachable from no screen (the dashboard card that opened it is gone; the Planning « À faire » shows the same
+    cards). The page, its route and role entry, `reservationsApi.getUpcomingReservations`, `GET /reservations/upcoming`
+    (`?day=`), its controller and model, and rules 6, 8 and 10 with them are gone; `upcomingArrivals.js` stays for the
+    Planning and the dashboard (French day label, lean card and row shapes — rule 12 of `inte-performance.md`).
 
 ## 4. Architecture
 | Layer | File | Responsibility |
 |---|---|---|
-| pages | `client/src/pages/ReservationsUpcomingPage.jsx` | One `GET /reservations/upcoming` → render the server's days with `ReservationCard` + the `sas.dialog` slot; a « prêt » tick flips at once and refreshes its day with `?day=` (rule 8). Render-only. |
 | pages | `client/src/pages/Dashboard.jsx`, `client/src/pages/PlanningPage.jsx` | Open on `useServerToday()` until the operator picks a day (rule 7); the dashboard drops a stale load (rule 9). |
 | pages / components | `client/src/pages/ClientsPage.jsx`, `client/src/components/reservation/RefundDialog.jsx`, `client/src/plugins/linen/LaundryExtraTripDialog.jsx` (T) | « Today » defaults on the browser's calendar day (rule 7 amendment). |
 | hooks | `client/src/hooks/useServerToday.js` (specs/design-system/ds-sweep-planning.md rule 29) | The server's calendar day; the browser's calendar day when it cannot be asked. |
 | utils | `client/src/utils/isoDay.js` (specs/design-system/ds-sweep-planning.md rule 28) | `localIsoToday`, `addIsoDays` on `YYYY-MM-DD`. |
-| server routes | `server/src/domains/reservations/routes/reservations.js` (T), `server/src/domains/reservations/routes/today.js` (specs/design-system/ds-sweep-planning.md rule 28) | `GET /reservations/upcoming` (before `/:id`), `GET /today`. |
-| server controllers | `server/src/domains/reservations/controllers/upcomingReservationsController.js` (C) | Orchestrate rules 6 and 8 (`?day=`). |
-| server models | `server/src/domains/reservations/models/upcomingReservationsModel.js` (C), `server/src/domains/reservations/models/reservationsModel.js` (T) | The arrival ids from today (`arrivalIdsFrom`) or of one day (`arrivalIdsOn`); the list's payment status on the server day. |
-| server utils | `server/src/domains/reservations/utils/upcomingArrivals.js` (C) | Group by day, French label, ready counts. |
+| server routes | `server/src/domains/reservations/routes/today.js` (specs/design-system/ds-sweep-planning.md rule 28) | `GET /today`. |
+| server models | `server/src/domains/reservations/models/reservationsModel.js` (T) | The list's payment status on the server day. |
+| server utils | `server/src/domains/reservations/utils/upcomingArrivals.js` (C) | French day label, lean arrival card and row shapes. |
 | server middleware | `server/src/middleware/enforceRoleAccess.js` (T) | `/today` joins the self endpoints. |
 
 Until 2026-10-18 there was no server change (the page reused `GET /reservations`,
@@ -115,26 +120,12 @@ Until 2026-10-18 there was no server change (the page reused `GET /reservations`
 - Pagination (all future rendered; a window selector can be added later if the list grows large).
 
 ## 6. Test plan
-- [ ] Manual (dev): the page shows day-grouped Planning cards for all future arrivals; a card opens the
-  fiche, the SAS, the client; « prêt » toggles + persists; empty state when none.
-- [x] Rule 6 — server `upcoming-reservations-one-call.unit.test.js` (5: order, exclusions, grouping and
-  labels, label independent of the server zone, 500 arrivals in one response); client
-  `ReservationsUpcomingPage.one-call.test.jsx` (3: 500 stays → one request and no per-reservation
-  fetch, server label/count rendered as sent, « prêt » re-asks the server).
+- [x] Rule 11 — server `reservations-upcoming-page-removed.unit.test.js` (2: no `GET /upcoming` route, page / model / controller deleted); `arrival-card-lean-fields.unit.test.js` (2: the lean card, kept for the Planning).
 - [x] Rule 7 — server `server-today.unit.test.js` (01:54 Paris = the 18th while UTC reads the 17th,
   beside the rule 28 endpoint test, every role may read it); client `Dashboard.server-today.test.jsx`
   (2: the browser's calendar day when the server cannot answer, day arithmetic across the October
   time change — beside the rule 28 tests: the server's day is shown and queried, nothing loads before).
-- [x] Rule 8 — server `upcoming-reservations-day-refresh.unit.test.js` (4: one day in arrival order,
-  `?day=` details and counts that day only, a past or empty day answers no day, a malformed day is
-  refused); client `ReservationsUpcomingPage.ready-toggle.test.jsx` (3: ticked before the server
-  answers and only its day re-asked, a refused save puts the box back, a late recount never
-  overwrites a newer one).
-- [x] Rule 10 — server `upcoming-reservations-impossible-day.unit.test.js` (2: impossible days 400, real
-  days including 29 February 2028 accepted).
 - [x] Rule 9 — client `Dashboard.stale-load.test.jsx` (1: the load of the day left behind, answering
   last, does not replace the arrivals of the day shown).
 - [x] Rule 7 amendment — `RefundDialog.local-day.test.jsx`, `LaundryExtraTripDialog.local-day.test.jsx`
   (01:54 in Paris on the 18th → the 18th).
-- [x] Browser (2026-10-18, Solio copy + 500 stress reservations): « Réservations à venir » loads with
-  one API call and no 429 after repeated visits.

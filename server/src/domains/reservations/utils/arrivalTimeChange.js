@@ -51,7 +51,7 @@ const extraSalesModel = () => require('../models/extraSalesModel');
 const arrivalTimeChangeModel = require('../models/arrivalTimeChangeModel');
 const eveningLabelOf = (resourceId) => {
   const row = arrivalTimeChangeModel.findResourcesById(database(), Number(resourceId));
-  return `${row && row.name ? row.name : 'Bain'} — supplément soirée`;
+  return `${row && row.name ? row.name : 'Séance'} — supplément soirée`;
 };
 const staySeams = () => require('./staySeams');
 const { composes } = require('../../catalogue/utils/stayComposers');

@@ -8,6 +8,7 @@
 
 const { isDirectChannel } = require('../../../../catalogue/utils/platformNameFormat');
 const { saleChannel } = require('../../../../catalogue/utils/saleChannel');
+const { dynamicInsurance } = require('../../../../catalogue/utils/insuranceProcessorState');
 
 const step = {
   id: 'loadStay',
@@ -20,7 +21,7 @@ const step = {
     'depositAmount', 'balanceAmount', 'complementAmount', 'offeredOptionIds', 'extraGuestSurchargeOffered',
     'lockedOptionUnits', 'lockedResourceUnits', 'lockedNightlyBreakdown', 'lockedTariff', 'lockedOptionLines',
     'lockedResourceLines', 'platform', 'depositDisabled', 'depositAmountOverride', 'complementAmountOverride',
-    'touristTaxInComplement', 'autoOptionsInComplement', 'freezeTouristTax', 'paidSoldeCaptured', 'paidSoldeTaxTtc', 'gapContribs',
+    'touristTaxInComplement', 'autoOptionsInComplement', 'freezeTouristTax', 'paidSoldeCaptured', 'paidSoldeTaxTtc', 'paidTaxHeld', 'gapContribs',
     'frozenTouristTaxTotal', 'frozenTouristTaxRate', 'frozenTouristTaxBaseHt', 'frozenTouristTaxOccupants',
     'frozenTouristTaxAt', 'platformCommissionAmountInput', 'acompteCommissionAmountInput', 'platformTakesDeposit',
     'platformPayoutDueDays', 'platformGrossAmountInput', 'platformPaidAdults', 'platformPaidOccupants', 'soldPartyAdults', 'soldPartyOccupants',
@@ -28,7 +29,7 @@ const step = {
     'platformTouristTaxAmountInput', 'planningCardAsQuantity', 'endOfStaySasAmount', 'endOfStaySasAmountAuto',
     'endOfStayComplementSettled', 'frozenMidStayLines', 'midStaySettledNotes', 'refundsTotal',
     'platformPenaltyAmount', 'arrivalPaymentReduction', 'arrivalPaymentTip', 'complementDeferredToCheckout',
-    'complementCollected', 'quoteKind', 'validUntil', 'devisPromise', 'cancellationInsurancePriceOverride',
+    'complementCollected', 'quoteKind', 'validUntil', 'devisPromise', 'cancellationInsurancePriceOverride', 'cancellationInsuranceSplit', 'cancellationInsuranceExempt',
     'channel', 'isDirectBooking', 'persons', 'discountTarget', 'discountFixedAmount', 'stayDiscountRequest', 'lineFacts', 'refundedNoteCredit',
     'refundedStayCredit', 'complementClaims', 'refundedComplementCredit',
     'complementCreditPhantom', 'composedStay', 'optionsByProperty', 'defaultOfferedByProperty', 'stayWide',
@@ -123,6 +124,8 @@ const step = {
       paidSoldeCaptured = false,
       // The tourist tax the paid solde (and acompte) collected, from the captured contribs: null when they were not captured.
       paidSoldeTaxTtc = null,
+      // The tax a paid solde holds and the party and nights it was for (tourist-tax-matches rule 22): a fall under 1 € with nobody fewer keeps it. Null while none.
+      paidTaxHeld = null,
       // What the acompte and the solde captured of the accommodation and of the tax (arrival-complement-gap-lines rule 1): null while nothing is captured.
       gapContribs = null,
       // The party the paid solde was for (platform-added-guests-tourist-tax rule 3): null while no solde is paid.
@@ -224,7 +227,12 @@ const step = {
       // flagged option's catalogue tariff (unit price × 1, whatever the price type); the locked
       // snapshot of a sold line still wins over it. Null/absent → the catalogue tariff as before.
       cancellationInsurancePriceOverride = null,
+      // cancellation-insurance rule 36 — what the processor says of its price: `{ premium, marginVatRate }`, the insurer's part of the whole-stay price and the VAT rate of the rest. Null: no split.
+      cancellationInsuranceSplit = null,
     } = ctx.input;
+    // specs/payments/cancellation-insurance.md rule 30: while a ready processor prices the insurance, its line is outside the stay discount (the processor prices the
+    // net accommodation, the line is that price): one reading shared by the fiche, the devis, the runners and the site, in every pass of a quote.
+    const cancellationInsuranceExempt = ctx.input.cancellationInsuranceExempt != null ? Boolean(ctx.input.cancellationInsuranceExempt) : dynamicInsurance();
 
     // Rules 16, 39, 58: the target of the stay discount (the stored default reads « Nuits »), a fixed amount in euros and the
     // facts of the stored lines (`{ [lineKey]: { discountCents, source, settledCents, soldAt, lineId } }`).
@@ -258,7 +266,7 @@ const step = {
       ...ctx,
       acompteCommissionAmountInput, adults, arrivalPaymentReduction, arrivalPaymentTip, earlyArrivalDueTime, lateDepartureDueTime,
       autoOptionsInComplement, babies, babyBeds, balanceAmount, balancePaid, billableBabyBeds, bookingId,
-      cancellationInsurancePriceOverride, channel, checkInTime, checkOutTime, children, complementAmount,
+      cancellationInsurancePriceOverride, cancellationInsuranceSplit, cancellationInsuranceExempt, channel, checkInTime, checkOutTime, children, complementAmount,
       complementAmountOverride, complementCollected, complementDeferredToCheckout, complementPaid,
       customOptions, customPrice, defaultOfferedOptionIds, depositAmount, depositAmountOverride,
       depositDisabled, depositPaid, devisPromise, discountPercent, endDate, endOfStayComplementSettled,
@@ -266,7 +274,7 @@ const step = {
       frozenMidStayLines, frozenTouristTaxAt, frozenTouristTaxBaseHt, frozenTouristTaxOccupants,
       frozenTouristTaxRate, frozenTouristTaxTotal, isDirectBooking, lockedNightlyBreakdown,
       lockedOptionLines, lockedOptionUnits, lockedResourceLines, lockedResourceUnits, lockedTariff,
-      midStaySettledNotes, offeredOptionIds, optionsById, paidSoldeCaptured, paidSoldeTaxTtc, gapContribs, soldPartyAdults, soldPartyOccupants, paymentLedger, persons,
+      midStaySettledNotes, offeredOptionIds, optionsById, paidSoldeCaptured, paidSoldeTaxTtc, paidTaxHeld, gapContribs, soldPartyAdults, soldPartyOccupants, paymentLedger, persons,
       planningCardAsQuantity, platform, platformCommissionAmountInput, platformGrossAmountInput,
       platformPaidAdults, platformPaidGuests, platformPaidOccupants, platformPayoutDueDays,
       platformPenaltyAmount, platformTakesDeposit, platformTouristTaxAmountInput,

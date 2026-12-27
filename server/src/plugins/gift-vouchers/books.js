@@ -22,6 +22,8 @@ function salesOf(v, date) {
   const invoiceNumber = v.invoiceState === 'issued' && v.invoiceNumber ? v.invoiceNumber : null;
   return lines.map((line) => ({
     key: lines.length === 1 ? `giftVoucher:${v.id}` : `giftVoucher:${v.id}:${line.ratePercent}`,
+    // A voucher's payment link and its bank credit name its order (`sale:giftVoucher:<orderId>:<day>:link-<id>`).
+    ...(v.orderId != null ? { creditKey: `giftVoucher:${v.orderId}` } : {}),
     date,
     totalCents: lines.length === 1 ? rules.paidCentsOf(v) : line.htCents + line.vatCents,
     booksCents: lines.length === 1 ? rules.paidCentsOf(v) : line.htCents + line.vatCents,

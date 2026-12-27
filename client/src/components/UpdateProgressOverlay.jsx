@@ -13,7 +13,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Alert, Box, Button, CircularProgress, Paper, Typography,
 } from '@mui/material';
-import RefreshIcon from '@mui/icons-material/Refresh';
+import SyncIcon from '@mui/icons-material/Sync';
 import { settingsApi } from '../services/settingsApi';
 import CollapsibleSection from './CollapsibleSection';
 import { UPDATE_STARTED_EVENT } from '../hooks/useAppUpdate';
@@ -137,7 +137,7 @@ export default function UpdateProgressOverlay() {
         ) : (
           <>
             <CircularProgress sx={{ mb: 2 }} />
-            <Typography variant="h6" sx={{ fontWeight: 700 }}>
+            <Typography variant="sectionHeader">
               Mise à jour {status?.targetVersion ? `vers la ${status.targetVersion} ` : ''}en cours
             </Typography>
             <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>{label}</Typography>
@@ -145,7 +145,7 @@ export default function UpdateProgressOverlay() {
               La page se rechargera automatiquement. Ne fermez pas cette fenêtre.
             </Typography>
             {showManualReload && (
-              <Button sx={{ mt: 2 }} startIcon={<RefreshIcon />} onClick={() => window.location.reload()}>
+              <Button sx={{ mt: 2 }} startIcon={<SyncIcon />} onClick={() => window.location.reload()}>
                 Recharger la page
               </Button>
             )}

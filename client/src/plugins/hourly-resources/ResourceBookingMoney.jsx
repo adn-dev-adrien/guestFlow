@@ -5,12 +5,12 @@
  *
  * Nothing here adds, subtracts or rounds a price: amounts come as integer cents from the server and are only divided by 100 to be printed.
  */
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   Alert, Box, Button, Divider, Stack, TextField, Typography,
 } from '@mui/material';
 import {
-  AdjustedPriceBlock, CoverageFrame, FicheSectionCard, OfferButton, OfferedAmount, OptionRow, PaymentCoverageChips, PaymentLedger, ReservationFormProvider, StatusBadge, SummaryCard,
+  AdjustedPriceBlock, CoverageFrame, FicheSectionCard, OfferButton, OfferedAmount, OptionRow, PaymentLedger, ReservationFormProvider, StatusBadge, SummaryCard,
   SummaryGroupLabel, SummaryRow, formatCurrency, usePaymentLedgerPanels,
 } from '../sdk';
 import BookingInvoiceBlock from './BookingInvoiceBlock';
@@ -29,26 +29,38 @@ const dayMonth = (iso) => (iso ? iso.split('-').reverse().slice(0, 2).join('/') 
 
 // ---------------------------------------------------------------- Options
 
+// The reservation fiche's wording (specs/options/option-categories.md rule 10).
+const foldLabel = (count, others) => (count === 1 ? (others ? 'Voir l’autre' : 'Voir l’option') : `Voir les ${count} ${others ? 'autres' : 'options'}`);
+
 const paidByWords = (label) => `Réglé par ${label}`;
 
 function SalesBox({ lines }) {
+  // Loop dec3 hourly-gift-7 — one line per sale (label, state, amount); « Détail » names what paid them, as « Ventes du séjour » does.
+  const [open, setOpen] = useState(false);
+  const detailed = lines.some((line) => line.paidBy.length > 0 || line.notTaken);
   return (
     <Box component="section" aria-label="Ventes de la séance" sx={{ mt: 2, p: 1.5, borderRadius: 1.5, bgcolor: 'background.default', display: 'grid', gap: 1 }}>
-      <Typography variant="subsectionHeader">Ventes de la séance</Typography>
+      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1 }}>
+        <Typography variant="subsectionHeader">Ventes de la séance</Typography>
+        {detailed && (
+          <Button size="small" aria-expanded={open} onClick={() => setOpen((v) => !v)} sx={{ minHeight: 44 }}>{open ? 'Masquer le détail' : 'Détail'}</Button>
+        )}
+      </Box>
       {lines.length === 0 && <Typography variant="body2" color="text.secondary">Aucune vente enregistrée.</Typography>}
       {lines.map((line) => (
         <Box key={line.ref} sx={{ display: 'grid', gap: 0.5 }}>
           <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 1.5, alignItems: 'baseline' }}>
             <Typography variant="body2" sx={{ fontWeight: 600, minWidth: 0, overflowWrap: 'anywhere' }}>
-              {line.quantity > 1 ? `${line.quantity} × ` : ''}{line.label}
+              {line.quantity > 1 ? `${line.quantity} × ` : ''}{line.label} · <Box component="span" sx={{ fontWeight: 400, color: line.status === 'paid' ? 'success.text' : 'text.secondary' }}>{line.statusLabel}</Box>
             </Typography>
             <Typography variant="body2" sx={{ fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>{formatCurrency(euros(line.totalCents))}</Typography>
           </Box>
-          <Box sx={{ display: 'flex', gap: 0.5, flexWrap: 'wrap' }}>
-            <StatusBadge status={line.status === 'paid' ? 'success' : 'warning'} label={line.statusLabel} />
-            {line.paidBy.map((paid) => <StatusBadge key={`${paid.kind}-${paid.label}`} status="info" label={paidByWords(paid.label)} />)}
-            {line.notTaken && <StatusBadge status="neutral" label="Non pris" />}
-          </Box>
+          {open && (
+            <Box sx={{ display: 'flex', gap: 0.5, flexWrap: 'wrap' }}>
+              {line.paidBy.map((paid) => <StatusBadge key={`${paid.kind}-${paid.label}`} status="info" label={paidByWords(paid.label)} />)}
+              {line.notTaken && <StatusBadge status="neutral" label="Non pris" />}
+            </Box>
+          )}
         </Box>
       ))}
     </Box>
@@ -78,28 +90,38 @@ export function OptionsCard({
     setOptionQuantity: (ref, quantity) => setOption(ref, { quantity }),
     hideComplement: true,
   }), [values.options, values.people, totals, setOption, options]);
+  const [expanded, setExpanded] = useState(false);
+  // Rule 26 — on a stored booking, the options it carries (stored or switched on here) stay in view, the others fold; a new booking shows them all.
+  const shown = (option) => !lines || option.selected || (values.options[option.articleRef] || {}).quantity > 0;
+  const pinned = options.filter(shown);
+  const folded = options.filter((option) => !shown(option));
+  const row = (option) => (
+    <OptionRow
+      key={option.articleRef}
+      opt={{
+        id: option.articleRef,
+        title: option.label,
+        price: euros(option.priceRule.unitCents),
+        priceType: 'session',
+        priceLabel: option.priceRule.unitLabel || '',
+        readOnly: !editable,
+        readOnlyReason: 'Séance facturée : lecture seule.',
+      }}
+    />
+  );
   return (
     <FicheSectionCard title="Options" data-testid="card-options">
       {options.length === 0 ? (
         <Typography variant="body2" color="text.secondary">Aucune option proposée pour cette ressource.</Typography>
       ) : (
         <ReservationFormProvider value={context}>
-          <Stack spacing={1.5}>
-            {options.map((option) => (
-              <OptionRow
-                key={option.articleRef}
-                opt={{
-                  id: option.articleRef,
-                  title: option.label,
-                  price: euros(option.priceRule.unitCents),
-                  priceType: 'session',
-                  priceLabel: option.priceRule.unitLabel || '',
-                  readOnly: !editable,
-                  readOnlyReason: 'Séance facturée : lecture seule.',
-                }}
-              />
-            ))}
-          </Stack>
+          {/* Unfolded, every option in the catalogue order in one list: switching one on never moves (and remounts) its row. */}
+          <Stack spacing={1.5}>{(expanded ? options : pinned).map(row)}</Stack>
+          {folded.length > 0 && (
+            <Button size="small" onClick={() => setExpanded((v) => !v)} aria-expanded={expanded} sx={{ mt: 1, minHeight: 44 }}>
+              {expanded ? 'Réduire' : foldLabel(folded.length, pinned.length > 0)}
+            </Button>
+          )}
         </ReservationFormProvider>
       )}
       {lines && <SalesBox lines={lines} />}
@@ -157,21 +179,36 @@ export function FinanceCard({
     return { ok: true, effects: cents === null ? ['Calcul automatique du montant.'] : [], formPatch: { ledgerKey: rowKey, ledgerCents: cents } };
   };
 
+  // Loop dec3 hourly-gift-7 — the price tiles fold under « Ajuster le prix », as on the stay; what is set stays in plain text.
+  const [adjustOpen, setAdjustOpen] = useState(false);
+  const adjustFacts = [
+    values.adjusted !== '' && `Prix séance ajusté : ${formatCurrency(Number(values.adjusted))}`,
+    values.reduction !== '' && Number(values.reduction) > 0 && `Réduction : ${Number(values.reduction)} %`,
+  ].filter(Boolean);
   const showInvoice = Boolean(invoice.booking.invoice) || invoice.later || Boolean(invoice.outcome);
   return (
     <FicheSectionCard
       title="Finance"
       asidePlacement="end"
       aside={(
-        <Button variant="outlined" color="warning" size="small" onClick={onRefresh} disabled={!editable || dirty}>
-          Actualiser tarifs
-        </Button>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
+          {editable && <Button size="small" aria-expanded={adjustOpen} onClick={() => setAdjustOpen((v) => !v)} sx={{ minHeight: 44 }}>{adjustOpen ? 'Replier' : 'Ajuster le prix'}</Button>}
+          <Button variant="outlined" color="warning" size="small" onClick={onRefresh} disabled={!editable || dirty}>
+            Actualiser tarifs
+          </Button>
+        </Box>
       )}
       data-testid="card-finance"
     >
       <Stack spacing={2}>
         {/* Promo codes rule 17 — the code the session of the site was ordered with, worded by the server. */}
         {fiche.promo ? <Typography variant="body2" data-testid="fiche-promo">{fiche.promo.label}</Typography> : null}
+        {!(adjustOpen && editable) && adjustFacts.length > 0 && (
+          <Stack spacing={0.25}>
+            {adjustFacts.map((fact) => <Typography key={fact} variant="body2" sx={{ fontVariantNumeric: 'tabular-nums' }}>{fact}</Typography>)}
+          </Stack>
+        )}
+        {adjustOpen && editable && (
         <AdjustedPriceBlock
           grossLabel="Prix séance brut"
           grossValue={sessionCents == null ? null : euros(sessionCents)}
@@ -194,6 +231,7 @@ export function FinanceCard({
             helperText="Les ventes ajoutées plus tard ne sont pas couvertes."
           />
         </AdjustedPriceBlock>
+        )}
 
         <Divider />
 
@@ -205,6 +243,7 @@ export function FinanceCard({
           <PaymentLedger
             rows={rows}
             closing={closing}
+            nextDueKey={ledger.nextDueKey || null}
             formatAmount={formatCurrency}
             panels={panels}
             today={localIsoDate()}
@@ -397,13 +436,6 @@ export function SessionSummary({
         <Box sx={{ pt: 0.5 }}>
           <SummaryRow label="Total de la séance" amount={euros(summary.totalCents)} strong color="primary.main" />
         </Box>
-        {showPaid && (
-          <Box sx={{ display: 'grid', gap: 0.5, pt: 0.5 }}>
-            <SummaryRow label="Déjà payé" amount={euros(stored.paidCents)} />
-            <SummaryRow label="Reste à payer" amount={euros(stored.remainingCents)} strong />
-            <PaymentCoverageChips payments={stored.payments} />
-          </Box>
-        )}
       </Box>
     </SummaryCard>
   );

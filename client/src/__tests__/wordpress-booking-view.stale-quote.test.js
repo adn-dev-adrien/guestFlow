@@ -30,8 +30,8 @@ test('a late older quote does not overwrite the newer one', async () => {
   const [resolveA, resolveB] = await boot();
   await act(async () => { resolveB({ status: 200, body: { data: quote({ totalStayPrice: 999 }) } }); });
   await act(async () => { resolveA({ status: 200, body: { data: quote({ totalStayPrice: 310 }) } }); });
-  expect(barAmount()).toMatch(/^999,00\s€$/);
-  expect(document.body.textContent).not.toMatch(/310,00/);
+  expect(barAmount()).toMatch(/^999\s€$/);
+  expect(document.body.textContent).not.toMatch(/310\s€/);
 });
 
 test('a failed newer quote keeps its error when an older success arrives late', async () => {
@@ -39,5 +39,5 @@ test('a failed newer quote keeps its error when an older success arrives late', 
   await act(async () => { resolveB({ status: 409, body: { error: { code: 'STAY_REFUSED', message: 'Séjour impossible' } } }); });
   await act(async () => { resolveA({ status: 200, body: { data: quote({ totalStayPrice: 310 }) } }); });
   expect(document.body.textContent).toMatch(/Séjour impossible/);
-  expect(document.body.textContent).not.toMatch(/310,00/);
+  expect(document.body.textContent).not.toMatch(/310\s€/);
 });

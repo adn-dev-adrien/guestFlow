@@ -54,7 +54,7 @@ export default function IntakeBanner({
         </Box>
       )}
       {actions.length > 0 && (
-        <Stack direction="row" gap={1} sx={{ mt: 1, flexWrap: 'wrap' }}>
+        <Stack direction="row" sx={{ gap: 1, mt: 1, flexWrap: 'wrap' }}>
           {actions.map((a) => (
             <Button
               key={a.key}

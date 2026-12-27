@@ -250,7 +250,7 @@ test('departure SAS re-open: an offered preserved line comes back with its real 
   clickBtn('✓ Offert'); // withdraw the gesture
   expect(await screen.findByText(/Total à percevoir : 24,00 €/)).toBeInTheDocument();
 
-  clickBtn('CB / Chèque');
+  clickBtn('CB');
   clickBtn('Valider et terminer');
   await waitFor(() => expect(api.commitDepartureSas).toHaveBeenCalledTimes(1));
   // The withdrawal is explicit in the draft (a key absent from the list would mean « as stored »).

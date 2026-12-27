@@ -25,7 +25,7 @@ const facts = {
   lang: 'fr',
   saleLabel: (lang) => (lang === 'en' ? 'Nordic bath session on 12/12' : 'Séance de bain nordique du 12/12'),
   clientLabel: 'Camille Durand',
-  placeLabel: 'Passage du 12/12',
+  placeLabel: 'Séance du 12/12',
   ficheUrl: '/passages/9',
   saleId: 3,
 };
@@ -101,7 +101,7 @@ test('rules 26, 28 — « Envoyer » sends the template with Qonto\'s PDF attach
   assert.equal(mail.stableKey, 'outside_invoice');
   assert.deepEqual(mail.attachments.map((a) => [a.filename, a.contentType, a.content.toString()]), [['F-2026-0231.pdf', 'application/pdf', '%PDF-1.4 test']]);
   assert.deepEqual(mail.record, {
-    kind: 'bath-invoice', label: 'Facture', mailKey: 'bath-invoice:9', saleId: 3, ficheUrl: '/passages/9', clientLabel: 'Camille Durand', placeLabel: 'Passage du 12/12',
+    kind: 'bath-invoice', label: 'Facture', mailKey: 'bath-invoice:9', saleId: 3, ficheUrl: '/passages/9', clientLabel: 'Camille Durand', placeLabel: 'Séance du 12/12',
   });
 });
 

@@ -9,7 +9,9 @@ const DB_PATH = process.env.GUESTFLOW_E2E_DB_PATH || '/tmp/guestflow-e2e.db';
 for (const suffix of ['', '-wal', '-shm']) {
   try { fs.unlinkSync(`${DB_PATH}${suffix}`); } catch { /* not there — fine */ }
 }
-console.log(`[wipe-db] cleared ${DB_PATH}{,-wal,-shm}`);
+// The local tariff recipes the boot step copies (playwright.config.js points GUESTFLOW_RECIPES_DIR here): a stale copy would override a branch's bundled recipe.
+fs.rmSync(`${DB_PATH}-recipes`, { recursive: true, force: true });
+console.log(`[wipe-db] cleared ${DB_PATH}{,-wal,-shm,-recipes}`);
 
 // The support access request lives beside the database (server/src/domains/settings/utils/supportAccess.js reads it from the DB's folder), and
 // support-access.spec.js leaves its file there: a second run on a fresh database in the same folder opened with the banner of every

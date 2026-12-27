@@ -348,7 +348,7 @@ export function boundaryViolations({ model, analysis, mapping }) {
     }
   }
 
-  for (const f of files.filter((x) => x.startsWith('server/') || x.startsWith('client/'))) {
+  for (const f of files.filter((x) => /^(?:server|client|integrations|control-plane)\//.test(x))) {
     const lines = analysis.files[f].lines;
     if (lines > MAX_LINES) add(`size:${f}`, lines, `${lines} lines, over the ${MAX_LINES}-line cap; split it by concern (rule 9)`);
   }
@@ -461,6 +461,15 @@ export function checkBoundaryModel(model, analysis) {
     for (const t of Object.keys(owners)) if (core.length && !core.includes(t)) errors.push(`✗ tableOwners names "${t}", which is not a table of server/src/schema.sql.`);
   }
   return errors;
+}
+
+/**
+ * architecture-boundaries rule 17 — the files a branch adds to the shared UI kit. `components/` is flat and a component whose name matches no page group's
+ * glob is kit by default, so any page group may import it; the notice lists them so the author names it with its group's prefix, or accepts it as shared.
+ * A notice, never a failure. `added` = repo paths the branch adds.
+ */
+export function kitAdditions({ added, mapping, kitId = 'management/ui-kit' }) {
+  return added.filter((f) => f.startsWith('client/src/') && !/(^|\/)__tests__\//.test(f) && mapping.owner.get(f) === kitId).sort();
 }
 
 /**

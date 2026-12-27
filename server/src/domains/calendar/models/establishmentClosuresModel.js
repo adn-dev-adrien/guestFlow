@@ -10,11 +10,10 @@
 
 const db = require('../../../database');
 const { isRealIsoDay } = require('../../../shared/stayDates');
+const { EARLY_CHECKIN_BLOCK_HOUR, LATE_CHECKOUT_BLOCK_HOUR } = require('../../reservations/utils/occupancy');
 
 const nextIsoDay = (iso) => new Date(Date.parse(`${iso}T00:00:00Z`) + 86400000).toISOString().slice(0, 10);
 
-const EARLY_CHECKIN_BLOCK_HOUR = 10;
-const LATE_CHECKOUT_BLOCK_HOUR = 17;
 
 function createModel(database) {
   // ----- list / read -----

@@ -1,7 +1,7 @@
 // @ts-check
 // specs/sas/outside-booking-sas.md §7, specs/resources/outside-booking-fiche-page.md rules 31-35 — the arrival SAS of an outside client (the stay's wizard), at 1280 and 390 px: a walk-in session booked
 // for today, « Accueil » from the planning card, Arrivée → Prestations → Options → Récapitulatif, two drinks switched on (one offered), « Pas maintenant » leaving the reste on the card,
-// the reopened visit collecting it with « CB / Chèque », a walk that settles the whole session by card and turns the card's icon into the departure's « Départ » (rule 40), a departure that collects a session left owed at the arrival and turns the icon into « Revoir le départ », and no invoice block nor link action
+// the reopened visit collecting it with « CB », a walk that settles the whole session by card and turns the card's icon into the departure's « Départ » (rule 40), a departure that collects a session left owed at the arrival and turns the icon into « Revoir le départ », and no invoice block nor link action
 // while no provider is connected (specs/sas/outside-booking-sas.md rule 51 b: a silent refusal; the link needs a provider). The Qonto link cannot be exercised here (the E2E database never connects a provider): nothing is e-mailed.
 import { test, expect } from '../../fixtures/test.js';
 import { createClient, createHourlyResource, createCounterArticle } from '../../fixtures/apiSeed';
@@ -73,7 +73,7 @@ for (const [label, viewport] of [['desktop', { width: 1280, height: 900 }], ['ph
       await expect(band).toHaveText(title);
     }
 
-    test('the visit: two drinks (one offered) on « Options », « Pas maintenant » leaves a reste on the card, the reopened visit collects it with « CB / Chèque »', async ({ page, request }) => {
+    test('the visit: two drinks (one offered) on « Options », « Pas maintenant » leaves a reste on the card, the reopened visit collects it with « CB »', async ({ page, request }) => {
       const { id, name, bathName } = await seedVisit(request, label);
       await openSas(page, bathName);
       const dialog = page.getByRole('dialog');
@@ -102,7 +102,7 @@ for (const [label, viewport] of [['desktop', { width: 1280, height: 900 }], ['ph
       // The figures are the server's: the reste on screen is the quote's.
       await expect(dialog.getByText('Récapitulatif — à percevoir')).toBeVisible();
       // The settlement is on the recap; the link needs a connected provider: none here, so no such action (outside rules 39).
-      await expect(dialog.getByRole('button', { name: 'CB / Chèque' })).toBeVisible();
+      await expect(dialog.getByRole('button', { name: 'CB' })).toBeVisible();
       await expect(dialog.getByRole('button', { name: 'Envoyer un lien de paiement' })).toHaveCount(0);
       const quoted = await (await request.post(`/api/resource-bookings/${id}/visit/quote`, {
         data: { extras: [{ articleRef: `option:${drinks.beer.id}`, quantity: 2, offered: false }, { articleRef: `option:${drinks.lemonade.id}`, quantity: 1, offered: true }] },
@@ -130,13 +130,13 @@ for (const [label, viewport] of [['desktop', { width: 1280, height: 900 }], ['ph
       await page.goto('/planning');
       await expect(page.getByText(booking.cardState.label, { exact: true }).first()).toBeVisible({ timeout: 15_000 });
 
-      // Reopened from the fiche (the card now carries « Départ »): the recap settles it, and « CB / Chèque » collects the whole reste.
+      // Reopened from the fiche (the card now carries « Départ »): the recap settles it, and « CB » collects the whole reste.
       await reopenArrivalFromFiche(page, id);
       const again = page.getByRole('dialog');
       await expect(again.getByText('Hors séjour')).toBeVisible({ timeout: 15_000 });
       await again.getByRole('button', { name: 'Commencer' }).click();
       await walkTo(again, 'Récapitulatif');
-      await again.getByRole('button', { name: 'CB / Chèque' }).click();
+      await again.getByRole('button', { name: 'CB' }).click();
       await again.getByRole('button', { name: 'Valider et terminer' }).click();
       await expect(again).toBeHidden({ timeout: 15_000 });
       const paid = await (await request.get(`/api/resource-bookings/${id}`)).json();
@@ -146,15 +146,15 @@ for (const [label, viewport] of [['desktop', { width: 1280, height: 900 }], ['ph
       expect(flat(JSON.stringify(visit.history))).toContain('encaissés');
     });
 
-    test('an unpaid visit: Accueil → … → recap → « CB / Chèque » → « Valider et terminer » → the card offers « Départ »', async ({ page, request }) => {
+    test('an unpaid visit: Accueil → … → recap → « CB » → « Valider et terminer » → the card offers « Départ »', async ({ page, request }) => {
       const { id, name, bathName } = await seedVisit(request, `${label}-card`);
       await openSas(page, bathName);
       const dialog = page.getByRole('dialog');
       await expect(dialog.getByText(new RegExp(`^${name}$`, 'i'))).toBeVisible({ timeout: 15_000 });
       await dialog.getByRole('button', { name: 'Commencer' }).click();
       await walkTo(dialog, 'Récapitulatif');
-      await dialog.getByRole('button', { name: 'CB / Chèque' }).click();
-      await expect(dialog.getByText('Encaissé par CB ou chèque.')).toBeVisible();
+      await dialog.getByRole('button', { name: 'CB' }).click();
+      await expect(dialog.getByText('Encaissé par CB.')).toBeVisible();
       await dialog.getByRole('button', { name: 'Valider et terminer' }).click();
       await expect(dialog).toBeHidden({ timeout: 15_000 });
       const booking = await (await request.get(`/api/resource-bookings/${id}`)).json();
@@ -196,7 +196,7 @@ for (const [label, viewport] of [['desktop', { width: 1280, height: 900 }], ['ph
       expect(quoted.departure.collect.sessionCents).toBeGreaterThan(0);
       await expect(dialog.getByTestId('remaining')).toHaveText(euros(quoted.departure.collect.totalCents));
       if (label === 'phone') expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-      await dialog.getByRole('button', { name: 'CB / Chèque' }).click();
+      await dialog.getByRole('button', { name: 'CB' }).click();
       await dialog.getByRole('button', { name: 'Valider et terminer' }).click();
       await expect(dialog).toBeHidden({ timeout: 15_000 });
 

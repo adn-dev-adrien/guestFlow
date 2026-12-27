@@ -184,6 +184,9 @@ The `places` tile makes a stay home show seven tiles by default (nine with `home
     the grid, more than six the endless row (`HomeTiles`, shared by `HomePage` and the preview).
 27. **A place deleted elsewhere** _(added 2026-11-28, loop R22)_: the Studio reads the server's bare `PLACE_NOT_FOUND` as « Ce lieu
     n’existe plus. » and reads the list again, whether the operator was deleting, publishing or saving it.
+28. **« Horaires non renseignés » only where hours mean something** _(Adrien, 2026-12-26, loop December 3 round 2, guest-stay-8)_. A place with no hours still never claims to be open (rule 13), but its `open.label` is
+    `null` — the list row and the sheet draw no state line — when no place of its category has hours (waste points, typically). In a category where some place has hours, the one without keeps the line.
+    Tests: `guest-app-places-hours-label.unit.test.js` (2), `PlacesPage.no-hours-label.test.jsx` (1).
 
 **Edge cases:**
 - No published place → no tile, no booklet button, `GET …/places` answers 404 `MODULE_OFF`. A booklet button aimed at a category

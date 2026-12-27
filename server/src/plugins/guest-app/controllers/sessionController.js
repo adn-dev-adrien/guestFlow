@@ -16,11 +16,12 @@ const { newUntil, tileOpenings } = require('../tileOpenings');
 const { chooseHighlight, lockedMessage, statusLine, welcomeLine } = require('../homeHighlight');
 const { pickSuggestion } = require('../soliomapFeed');
 const gate = require('../gate');
-const { noticesOf } = require('../notices');
+const { noticesOf, noteBalanceOf } = require('../notices');
 const { DEFAULT_MOMENT, isMoment } = require('../demoStay');
 const { isNight } = require('../sun');
 const { stayLodgingName } = require('../stayNaming');
 const partyWords = require('../partyWords');
+const { variantPaths } = require('../models/mediaModel');
 
 const { languageOf } = require('../language');
 const { COOKIE } = require('../middleware/guestSession');
@@ -57,7 +58,7 @@ async function wifiView(wifi) {
 function buildSessionController({
   lodgings, sessions, stays, stayLinks, orders, guestSession, soliomapUrl, soliomapFeed, now, readGateUrl = gate.keyUrlOf, readGateStart = gate.keyStartOf,
   demoLinks = () => ({ findLiveByToken: () => null }),
-  appName = () => null, soliomapEmbed = () => false, bathCards = () => [], arrivalCard = () => null, arrivalSignalOf = () => null, estateCard = () => null, babyBedOf = () => null, bedsCardOf = () => null, homeReady = () => false, destinationSet = () => false, publishedPlaces = () => 0,
+  appName = () => null, soliomapEmbed = () => false, bathCards = () => [], arrivalCard = () => null, arrivalSignalOf = () => null, estateCard = () => null, babyBedOf = () => null, bedsCardOf = () => null, homeReady = () => false, evReady = () => false, evCardOf = () => null, destinationSet = () => false, publishedPlaces = () => 0,
   pending = () => null, shareUrl = () => null, visitKeys = () => [], visitMe = () => null, demoBlock = () => ({}), bathSpaces = () => ({ findEnabled: () => null }),
 }) {
   function factsOf(lodging) {
@@ -69,6 +70,7 @@ function buildSessionController({
       contactCount: lodging.contacts.length,
       destination: destinationSet(),
       homeReady: homeReady(lodging.propertyId),
+      evReady: evReady(),
       publishedPlaces: publishedPlaces(),
     };
   }
@@ -252,18 +254,15 @@ function buildSessionController({
 
   /** Rule 13 — the gate tile says whether the key is ready; its URL only reaches a stay session. */
   function withGate(tiles, guest, lang) {
-    if (!tiles.some((t) => t.key === 'gate' && !t.locked)) return { tiles, gateState: null };
+    if (!tiles.some((t) => t.key === 'gate' && !t.locked)) return tiles;
     const state = gate.gateState({ mode: guest.mode, reservationId: guest.stay && guest.stay.id, demo: Boolean(guest.demo) }, readGateUrl);
-    return {
-      gateState: state.state,
-      tiles: tiles.map((t) => (t.key !== 'gate' || t.locked ? t : {
-        ...t,
-        state: state.state,
-        ...(state.url ? { url: state.url } : {}),
-        ...(state.code ? { code: state.code } : {}),
-        ...(gate.stateLabel(state.state, lang) ? { stateLabel: gate.stateLabel(state.state, lang) } : {}),
-      })),
-    };
+    return tiles.map((t) => (t.key !== 'gate' || t.locked ? t : {
+      ...t,
+      state: state.state,
+      ...(state.url ? { url: state.url } : {}),
+      ...(state.code ? { code: state.code } : {}),
+      ...(gate.stateLabel(state.state, lang) ? { stateLabel: gate.stateLabel(state.state, lang) } : {}),
+    }));
   }
 
   // GET /me — rule 8: this payload is the whole of what a session learns about its stay.
@@ -272,7 +271,7 @@ function buildSessionController({
     const lang = languageOf(req, stay);
     const at = now();
     const shown = shownFor(lodging, mode, lang, req.guest);
-    const { tiles, gateState } = withGate(tilesFor(req.guest, lang, at), req.guest, lang);
+    const tiles = withGate(tilesFor(req.guest, lang, at), req.guest, lang);
     // §6.1 — the night register from sunset to sunrise at the estate, the same moment on every device.
     const base = {
       mode, appName: String(appName() || '').trim(), lodging: lodgingView(lodging, req.guest.demo ? null : stay, lang), language: lang, isNight: isNight(at), tiles,
@@ -290,16 +289,20 @@ function buildSessionController({
       now: at,
       shown: shown.map((m) => m.key),
       orderReady: req.guest.demo ? false : orders().deliveredRecently(stay.id, at),
-      gatePreparing: gateState === 'preparing',
       lang,
     }) : null;
     const arrival = arrivalCard(req.guest, at, lang);
     const signal = arrivalSignalOf(req.guest, at, lang);
     // specs/sas/arrival-sas-rework.md rule 13 — what the guest still owes the desk; a demo stay owes nothing, a visitor never gets here.
-    const notices = !req.guest.demo && stay.kind === 'reservation' ? noticesOf(pending(stay.id), lang) : [];
+    const owed = !req.guest.demo && stay.kind === 'reservation' ? pending(stay.id) : null;
+    // « Ma note » and its card payment belong to the orders module: without it, a notice has no payment and the quiet line leads nowhere.
+    const hasNote = shown.some((m) => m.key === 'orders');
+    const notices = noticesOf(owed, lang, { canPay: hasNote });
+    const noteBalance = hasNote ? noteBalanceOf(owed, lang) : null;
     const toEstate = estateCard(req.guest, at, lang);
     const babyBed = babyBedOf(req.guest, lang);
     const bedsCard = bedsCardOf(req.guest, lang);
+    const evCharge = shown.some((m) => m.key === 'evCharging') ? evCardOf(stay, lang) : null;
     const suggestion = await suggestionFor({ mode, stay, shown, at, lang });
     return publicHttp.ok(res, {
       ...base,
@@ -320,11 +323,13 @@ function buildSessionController({
       ...(highlight ? { highlight } : {}),
       ...(bath.length ? { bath } : {}),
       ...(notices.length ? { notices } : {}),
+      ...(noteBalance ? { noteBalance } : {}),
       ...(arrival ? { arrivalTime: arrival } : {}),
       ...(signal ? { arrivalSignal: signal } : {}),
       ...(toEstate ? { comeToEstate: toEstate } : {}),
       ...(babyBed ? { babyBedOffer: babyBed } : {}),
       ...(bedsCard ? { bedsCard } : {}),
+      ...(evCharge ? { evCharge } : {}),
     });
   }
 
@@ -341,6 +346,8 @@ function buildSessionController({
     return publicHttp.ok(res, {
       name: stayLodgingName(guest && !guest.demo ? guest.stay : null, shownLodging.name, lang),
       heroUrl: heroPath ? `/uploads/${heroPath}` : null,
+      // The hero is read at the size of the screen, like every booklet cover (the original upload is the 1600 px copy).
+      ...(heroPath ? { heroSizes: Object.fromEntries(Object.entries(variantPaths(heroPath)).map(([width, path]) => [width, `/uploads/${path}`])) } : {}),
       modules: shown,
       ...(has('wifi') ? { wifi: await wifiView(shownLodging.wifi) } : {}),
       // The « appelez-nous » sheets (arrival hour, bath move) read the list whatever the tile's switch says (establishment rule 22).

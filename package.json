@@ -1,6 +1,6 @@
 {
   "name": "guestflow",
-  "version": "4.35.0",
+  "version": "4.37.0",
   "license": "UNLICENSED",
   "description": "Gestion d'accueils touristiques - Réservation et suivi financier",
   "private": true,
@@ -28,7 +28,8 @@
     "docs:open": "node scripts/architecture/build.mjs --open",
     "prepush": "node scripts/prepush.mjs",
     "verify": "node scripts/verify.mjs",
-    "removal:all": "node scripts/plugin-removal.mjs all"
+    "removal:all": "node scripts/plugin-removal.mjs all",
+    "release:preflight": "node scripts/release-preflight.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.2",

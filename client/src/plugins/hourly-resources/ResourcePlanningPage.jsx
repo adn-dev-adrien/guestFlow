@@ -2,13 +2,12 @@ import React, { useEffect, useState, useMemo, useCallback, useRef } from 'react'
 import { prepareText } from './equipmentWords';
 import { useNavigate, useSearchParams } from 'react-router';
 import {
-  Box, Typography, Button, IconButton, Select, MenuItem,
-  FormControl, InputLabel, Tooltip, Chip, useMediaQuery, useTheme,
+  Box, Typography, IconButton, Select, MenuItem,
+  FormControl, InputLabel, Tooltip, Chip,
 } from '@mui/material';
 import { alpha } from '@mui/material/styles';
 import NavigateBeforeIcon from '@mui/icons-material/NavigateBefore';
 import NavigateNextIcon from '@mui/icons-material/NavigateNext';
-import AddIcon from '@mui/icons-material/Add';
 import {
   api, PageActionBar, EmptyState, ErrorAlert, withFrom,
 } from '../sdk';
@@ -66,8 +65,6 @@ export default function ResourcePlanningPage() {
     const week = searchParams.get('week');
     return getMondayOf(ISO_DAY.test(week || '') ? week : todayStr());
   });
-  const theme = useTheme();
-  const wideBar = useMediaQuery(theme.breakpoints.up('lg'));
   // Standalone bookings AND the sessions placed on reservations, already merged and tagged `kind` by
   // the server (specs/resources/hourly-resource-quantity-and-sas-scheduling.md §3.5 rule 29). This page used to
   // fetch the two separately and merge them here — a second definition of « occupied », which the
@@ -242,7 +239,7 @@ export default function ResourcePlanningPage() {
         </IconButton>
       </Box>
       {weekBookingCount > 0 && (
-        <Chip label={`${weekBookingCount} réservation${weekBookingCount > 1 ? 's' : ''}`} size="small" color="primary" variant="outlined" />
+        <Chip label={`${weekBookingCount} séance${weekBookingCount > 1 ? 's' : ''}`} size="small" color="primary" variant="outlined" />
       )}
     </Box>
   );
@@ -254,24 +251,7 @@ export default function ResourcePlanningPage() {
         center={resources.length > 0 ? renderWeekControls() : undefined}
         // Below lg the bar also carries the week controls: the button shrinks to its « + » icon
         // (specs/design-system/ds-components.md rule 24).
-        actionsBefore={resources.length > 0 ? [wideBar ? {
-          node: (
-            <Button
-              key="create-booking"
-              variant="contained"
-              size="small"
-              startIcon={<AddIcon />}
-              onClick={openNewBooking}
-            >
-              Nouvelle réservation
-            </Button>
-          ),
-        } : {
-          icon: <AddIcon />,
-          tooltip: 'Nouvelle réservation',
-          onClick: openNewBooking,
-          color: 'primary',
-        }] : []}
+        create={resources.length > 0 ? { label: 'Nouvelle séance', onClick: openNewBooking, labelFrom: 'lg' } : undefined}
       />
       {resources.length > 0 && (
         // xs fallback for the bar's hidden `center` — same controls, compact strip.

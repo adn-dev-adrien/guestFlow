@@ -38,6 +38,7 @@ import IcalExportCard from '../IcalExportCard';
 import Slot from '../../plugins/sdk/Slot';
 import { useSlot } from '../../plugins/sdk/useSlot';
 import { useToast } from '../DialogProvider';
+import { formatPercent } from '../../utils/formatters';
 import { DEFAULT_PLATFORM_COLOR, formatPlatformLabel, normalizePlatformKey } from '../../constants/platforms';
 
 const TAX_SHORT = {
@@ -175,7 +176,7 @@ export default function PropertyPlatformsTab({ propertyId, propertyName, canMana
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, flexWrap: 'wrap' }}>
                     <Box sx={{ width: 12, height: 12, borderRadius: '50%', bgcolor: row.color || DEFAULT_PLATFORM_COLOR, flex: '0 0 auto' }} />
                     <Typography variant="subtitle2" sx={{ fontWeight: 700, mr: 0.5 }}>{formatPlatformLabel(row.platformLabel)}</Typography>
-                    {commission != null && <Chip size="small" label={`${commission} %`} />}
+                    {commission != null && <Chip size="small" label={formatPercent(commission, 2)} />}
                     {!row.isDirect && <Chip size="small" label={`Acompte : ${row.platformTakesDeposit ? 'oui' : 'non'}`} />}
                     {!row.isDirect && <Chip size="small" label={TAX_SHORT[row.touristTaxCollection] || TAX_SHORT.platform} />}
                     {!row.isDirectChannel && <Chip size="small" label={`Virement ${row.payoutDueDays ?? 10} j`} />}

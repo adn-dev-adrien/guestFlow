@@ -9,7 +9,7 @@
  * earlier days booked, so a document paid in pieces books exactly the VAT of its whole. Pure: no DB, no clock.
  *
  * `payments[i]` = `{ id, paidAt, tenders: [{ method, amountCents, internal }], allocations: [{ id, lineRef, amountCents, books }] }` in the order they were taken,
- * `lines[i]` = `{ ref, vatClass, vatRate }`. Loop t5 B5-1 (outside-visit rule 57 a): an allocation's `id` (a refund, kept or transfer row's `seq`) is the
+ * `lines[i]` = `{ ref, vatClass, vatRate }`. With `datedCheques` (the journal), a day's dated cheques are entries of their own. Loop t5 B5-1 (outside-visit rule 57 a): an allocation's `id` (a refund, kept or transfer row's `seq`) is the
  * order the money was written in, which the VAT is cut in; rows without one keep the days' order.
  *
  * Loop t1 B-1 (outside-visit rule 49): `refunds[i]` = `{ lineRef, amountCents, books, at }` (the money a « Marquer remboursé » gave back, positive) → one
@@ -23,6 +23,8 @@
  * the line it leaves in that day's avoir and the line it pays in that day's sale, no money received: the earlier days stay as they were booked.
  */
 const { groupVatCents: vatCentsOf } = require('../../../pricing/utils/pricing/vat');
+const { datedChequeOf } = require('../../../pricing/utils/paymentTenders');
+const { shareOut } = require('./chequeCut');
 
 const cardPaymentsOf = (payments, day) => payments.filter((p) => p.paidAt === day)
   .map((p) => ({ id: p.id, cents: p.tenders.filter((t) => t.method === 'card').reduce((sum, t) => sum + Number(t.amountCents || 0), 0) }))
@@ -34,8 +36,58 @@ const salePaymentsOf = (payments, day) => payments.filter((p) => p.paidAt === da
   return { id: p.id, linkId: link ? Number(link[1]) : null };
 });
 
+/**
+ * specs/payments/cheque-planned-bank-date.md rule 28 — the cheque's part of each sale day taken out of it, as entries of their own (`cheque`:
+ * what the journal dates them by). `entry` is the day's sale, cut in place; the two add up to it per (class, rate), TTC and VAT.
+ */
+function cutChequeParts(entry, saleId, payments, lineOf) {
+  const parts = [];
+  for (const payment of payments.filter((p) => p.paidAt === entry.date)) {
+    const tender = datedChequeOf(payment);
+    if (!tender) continue;
+    const allocated = new Map();
+    for (const allocation of payment.allocations || []) addTo(allocated, lineOf.get(allocation.lineRef), allocation);
+    const booked = [...allocated.values()].reduce((sum, group) => sum + group.ttcCents, 0);
+    const share = Math.min(Number(tender.amountCents), booked);
+    if (!(share > 0)) continue;
+    const keys = [...allocated.keys()];
+    const shares = shareOut(keys.map((key) => allocated.get(key).ttcCents), share);
+    const groups = [];
+    keys.forEach((key, i) => {
+      const day = entry.groups.find((g) => `${g.vatClass}|${g.rate}` === key);
+      if (!day || !(shares[i] > 0)) return;
+      const ttcCents = Math.min(shares[i], day.ttcCents);
+      const vatCents = day.ttcCents ? Math.round((day.vatCents * ttcCents) / day.ttcCents) : 0;
+      day.ttcCents -= ttcCents;
+      day.vatCents -= vatCents;
+      groups.push({ ...day, ttcCents, vatCents });
+    });
+    const books = groups.reduce((sum, group) => sum + group.ttcCents, 0);
+    if (!books) continue;
+    entry.booksCents -= books;
+    entry.totalCents -= Number(tender.amountCents);
+    parts.push({
+      ...entry,
+      key: `${entry.key}:cheque-${payment.id}`,
+      totalCents: Number(tender.amountCents),
+      booksCents: books,
+      cardCents: 0,
+      linkCardCents: 0,
+      cardPayments: [],
+      salePayments: [],
+      groups,
+      cheque: {
+        ledgerKey: `sale:standalone:${saleId}:cheque-${payment.id}`, reservationId: 0, amountCents: Number(tender.amountCents),
+        plannedBankDate: tender.plannedBankDate, receivedDate: entry.date,
+      },
+    });
+  }
+  entry.groups = entry.groups.filter((group) => group.ttcCents !== 0 || group.vatCents !== 0);
+  return parts;
+}
+
 function salesOfDocument({
-  sale, lines, payments, refunds = [], transfers = [], kept = [], client, websiteInvoiceNumber = null,
+  sale, lines, payments, refunds = [], transfers = [], kept = [], client, websiteInvoiceNumber = null, datedCheques = false,
 }) {
   const lineOf = new Map(lines.map((line) => [line.ref, line]));
   // Every movement of money on the lines, with the entry it books in (`day`, `role`) and the order it was written in (`seq`, its first allocation's id).
@@ -111,8 +163,8 @@ function salesOfDocument({
   for (const day of [...new Set([...byDay.keys(), ...refundDays])].sort()) {
     const data = byDay.get(day);
     if (data) {
-      const groups = groupsOf(day, 'sale');
-      out.push({
+      const groups = groupsOf(day, 'sale').map((group) => (datedCheques ? { ...group } : group));
+      const entry = {
         key: `standalone:${sale.id}:${day}`,
         date: day,
         totalCents: data.receivedCents,
@@ -128,7 +180,11 @@ function salesOfDocument({
         groups,
         invoiceNumber,
         ...(invoiceNumber || !websiteInvoiceNumber ? {} : { piece: websiteInvoiceNumber }),
-      });
+      };
+      const cheques = datedCheques ? cutChequeParts(entry, sale.id, payments, lineOf) : [];
+      // A day paid wholly by cheque leaves nothing of its own.
+      if (!cheques.length || entry.booksCents !== 0) out.push(entry);
+      out.push(...cheques);
     }
     // Loop t3 B3-1, B3-2 (rule 55) — money that leaves no line (a link surplus given back, or filed on a line) puts nothing in the day's avoir.
     const groups = groupsOf(day, 'refund');

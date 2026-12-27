@@ -1,0 +1,666 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fermetures et absences : deux onglets distincts</title>
+<style>
+  :root{
+    --fir:#2F5D46; --fir-d:#214131; --fir-tint:rgba(47,93,70,.08); --honey:#C99038;
+    --paper:#F8F5EF; --white:#fff; --ink:#27251F; --muted:#6E6A5E; --line:rgba(60,54,36,.1); --line2:rgba(60,54,36,.18);
+    --ok:#3E7D54; --ok-soft:#E5F0E8; --ok-text:#2C5E3D;
+    --warn:#8F6A1D; --warn-soft:#F6EDD7; --warn-text:#6B4F12;
+    --err:#A8433A; --err-soft:#F7E8E5; --err-text:#8A332B;
+    --info:#31556E; --info-soft:#E4ECF2; --info-text:#284759;
+    --neu-soft:#EFECE5;
+    --card:0 3px 16px rgba(60,54,36,.09); --panel:0 1px 2px rgba(39,37,31,.04);
+    --serif:"Source Serif 4","Source Serif Pro",Georgia,serif;
+    --sans:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+    --ease:cubic-bezier(.2,0,0,1);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:#ECE8DF;color:var(--ink);font:16px/1.5 var(--sans)}
+  button,input,select{font:inherit;color:inherit}
+  :focus-visible{outline:2px solid var(--fir);outline-offset:2px}
+  .tab{font-variant-numeric:tabular-nums}
+
+  /* ---------- Résumé ---------- */
+  .doc{max-width:900px;margin:0 auto;padding:32px 16px 8px}
+  .doc h1{font:600 1.6rem/1.2 var(--serif);margin:0 0 6px}
+  .doc h2{font:600 1.25rem/1.25 var(--serif);margin:28px 0 8px}
+  .doc p,.doc li{max-width:75ch}
+  .lede{color:var(--muted);margin:0 0 16px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media(max-width:700px){.grid2{grid-template-columns:1fr}}
+  .box{background:var(--white);border:1px solid var(--line);border-radius:14px;padding:14px 16px;box-shadow:var(--panel)}
+  .doc .box h2{font:600 1rem/1.35 var(--sans);margin:0 0 6px}
+  .box ul{margin:0;padding-left:18px}
+  .box li{margin:2px 0}
+  .compare{width:100%;border-collapse:collapse;background:var(--white);border-radius:14px;overflow:hidden;box-shadow:var(--panel);border:1px solid var(--line);font-size:.95rem}
+  .compare th,.compare td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+  .compare thead th{background:var(--neu-soft);font-weight:600}
+  .compare tr:last-child td{border-bottom:0}
+
+  /* ---------- Contrôles de la maquette ---------- */
+  .stage-ctl{max-width:1240px;margin:8px auto 10px;padding:0 16px;display:flex;flex-wrap:wrap;gap:16px;align-items:center}
+  .seg{display:inline-flex;background:var(--white);border:1px solid var(--line2);border-radius:999px;padding:3px}
+  .seg button{border:0;background:none;padding:0 14px;min-height:38px;border-radius:999px;cursor:pointer;color:var(--muted);font-weight:500;transition:background-color .18s ease-out,color .18s ease-out}
+  .seg button[aria-pressed=true]{background:var(--fir);color:#fff;font-weight:600}
+  .ctl-label{font-size:.85rem;color:var(--muted);margin-right:6px}
+  .stage{max-width:1240px;margin:0 auto 40px;padding:0 16px}
+
+  /* ---------- Application ---------- */
+  .app{background:var(--paper);border-radius:16px;box-shadow:0 10px 40px rgba(60,54,36,.18);overflow:hidden;margin:0 auto;position:relative;display:flex;flex-direction:column;height:760px}
+  .app.desk{max-width:1240px}
+  .app.phone{width:390px;height:780px;border-radius:36px;border:10px solid #27251F}
+  .topbar{height:56px;flex:none;background:var(--white);border-bottom:1px solid var(--line);display:flex;align-items:center;padding:0 16px;gap:10px}
+  .brand{font:700 1.15rem var(--serif);color:var(--fir)}
+  .phone .brand{font:600 1.15rem var(--serif);color:var(--ink);flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .body{flex:1;display:flex;min-height:0}
+  .sidebar{width:256px;flex:none;background:var(--paper);border-right:1px solid var(--line);padding:12px 8px;overflow:auto}
+  .phone .sidebar{display:none}
+  .nav{display:flex;align-items:center;gap:12px;min-height:44px;padding:0 14px;border-radius:28px;color:var(--ink);font-size:.95rem;cursor:pointer;border:0;background:none;width:100%;text-align:left}
+  .nav:hover{background:rgba(60,54,36,.05)}
+  .nav.sel{background:var(--fir-tint);color:var(--fir-d);font-weight:600}
+  .nav.sub{padding-left:48px;font-size:.875rem;min-height:40px}
+  .nav svg{width:20px;height:20px;flex:none;color:var(--muted)}
+  .nav.sel svg{color:var(--fir)}
+  .navgroup{font-size:.74rem;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);font-weight:600;padding:14px 14px 4px}
+  .main{flex:1;min-width:0;overflow:auto;position:relative}
+  .pagebar{position:sticky;top:0;z-index:2;background:var(--white);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px;min-height:60px;padding:8px 24px}
+  .pagebar h1{font:600 1.35rem/1.2 var(--serif);margin:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .phone .pagebar{display:none}
+  .btn{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 16px;border-radius:999px;border:1px solid transparent;cursor:pointer;font-weight:500;white-space:nowrap;transition:background-color .18s ease-out,border-color .18s ease-out}
+  .btn svg{width:18px;height:18px}
+  .btn.fill{background:var(--fir);color:#fff}
+  .btn.fill:hover{background:var(--fir-d)}
+  .btn.fill:disabled{background:rgba(60,54,36,.12);color:rgba(39,37,31,.38);cursor:not-allowed}
+  .btn.text{background:none;color:var(--fir)}
+  .btn.text:hover{background:var(--fir-tint)}
+  .btn.out{background:none;border-color:var(--line2);color:var(--ink)}
+  .icon-btn{width:44px;height:44px;border-radius:50%;border:0;background:none;display:grid;place-items:center;cursor:pointer;color:var(--muted)}
+  .icon-btn:hover{background:rgba(60,54,36,.06)}
+  .icon-btn.err{color:var(--err)}
+  .icon-btn svg{width:20px;height:20px}
+
+  /* sous-menu dans la page */
+  .split{display:flex;gap:24px;padding:24px;max-width:1240px;margin:0 auto;align-items:flex-start}
+  .subnav{width:260px;flex:none;position:sticky;top:84px;display:flex;flex-direction:column;gap:4px}
+  .subitem{display:grid;grid-template-columns:36px 1fr auto;gap:12px;align-items:center;padding:10px 12px;border-radius:14px;border:1px solid transparent;background:none;text-align:left;cursor:pointer;transition:background-color .18s ease-out,border-color .18s ease-out}
+  .subitem:hover{background:rgba(60,54,36,.05)}
+  .subitem.sel{background:var(--white);border-color:var(--line);box-shadow:0 2px 10px rgba(60,54,36,.07)}
+  .glyph{width:36px;height:36px;border-radius:10px;display:grid;place-items:center}
+  .glyph svg{width:20px;height:20px}
+  .g-closure{background:var(--err-soft);color:var(--err)}
+  .g-absence{background:var(--info-soft);color:var(--info)}
+  .g-school{background:var(--warn-soft);color:var(--warn)}
+  .subitem b{display:block;font-weight:600;font-size:.95rem}
+  .subitem.sel b{color:var(--fir-d)}
+  .subitem small{display:block;color:var(--muted);font-size:.8rem;line-height:1.3}
+  .count{min-width:24px;height:22px;border-radius:999px;background:var(--neu-soft);color:var(--muted);font-size:.78rem;font-weight:600;display:grid;place-items:center;padding:0 7px}
+  .content{flex:1;min-width:0;max-width:900px}
+  .phone .split{padding:16px 12px;display:block}
+  .phone .subnav{display:none}
+  .variant-sidebar .subnav{display:none}
+
+  .sec-head{display:flex;gap:14px;align-items:flex-start;margin-bottom:16px}
+  .sec-head .glyph{width:44px;height:44px;border-radius:12px}
+  .sec-head h2{font:600 1.3rem/1.25 var(--serif);margin:0}
+  .sec-head p{margin:2px 0 0;color:var(--muted)}
+  .phone .sec-head h2{font-size:1.2rem}
+  .effects{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:20px}
+  .phone .effects{grid-template-columns:1fr}
+  .eff{background:var(--white);border:1px solid var(--line);border-radius:14px;padding:12px 14px;box-shadow:var(--panel)}
+  .eff h3{font:600 .74rem var(--sans);letter-spacing:.09em;text-transform:uppercase;color:var(--muted);margin:0 0 8px}
+  .eff ul{list-style:none;margin:0;padding:0}
+  .eff li{display:flex;gap:10px;align-items:flex-start;padding:4px 0;font-size:.92rem}
+  .eff li svg{width:18px;height:18px;flex:none;margin-top:2px}
+  .stop svg{color:var(--err)}
+  .go svg{color:var(--ok)}
+
+  .listcard{background:var(--white);border-radius:14px;box-shadow:var(--card);overflow:hidden}
+  .listhead{display:flex;align-items:center;justify-content:space-between;padding:12px 16px 4px}
+  .listhead h3{font:600 1rem/1.35 var(--sans);margin:0}
+  .item{display:grid;grid-template-columns:1fr auto auto;gap:12px;align-items:center;padding:12px 8px 12px 16px;border-top:1px solid var(--line);cursor:pointer;transition:background-color .15s ease-out}
+  .item:first-of-type{border-top:0}
+  .item:hover{background:rgba(60,54,36,.03)}
+  .item .lbl{font-weight:600}
+  .item .period{color:var(--muted);font-size:.9rem;font-variant-numeric:tabular-nums}
+  .item .meta{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
+  .item.past .lbl,.item.past .period{color:var(--muted);font-weight:500}
+  .badge{display:inline-flex;align-items:center;height:24px;padding:0 10px;border-radius:999px;font-size:.78rem;font-weight:600;white-space:nowrap}
+  .b-now{background:var(--ok-soft);color:var(--ok-text)}
+  .b-next{background:var(--neu-soft);color:var(--muted)}
+  .b-scope{background:var(--neu-soft);color:var(--ink);font-weight:500}
+  .b-nights{background:var(--err-soft);color:var(--err-text);font-weight:500}
+  .b-dur{background:var(--info-soft);color:var(--info-text);font-weight:500}
+  .zones{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:6px}
+  .zone{display:flex;align-items:center;gap:6px;white-space:nowrap;font-size:.82rem;color:var(--muted);font-variant-numeric:tabular-nums;min-width:0}
+  .zone i{width:10px;height:10px;border-radius:50%;flex:none}
+  .zone b{color:var(--ink);font-weight:600}
+  .zA i{background:#2196F3}.zB i{background:#4CAF50}.zC i{background:#FF9800}
+  .phone .zones{grid-template-columns:1fr}
+  .b-src{background:var(--info-soft);color:var(--info-text);font-weight:500}
+  .b-lock{background:var(--warn-soft);color:var(--warn-text);font-weight:500}
+  .syncline{display:flex;align-items:center;gap:8px;justify-content:space-between;flex-wrap:wrap;color:var(--muted);font-size:.88rem;padding:0 2px 10px}
+  .zonerow{display:grid;grid-template-columns:70px 1fr 1fr;gap:8px;align-items:start}
+  .zonerow .zone{padding-top:16px}
+  .phone .zonerow{grid-template-columns:1fr 1fr}.phone .zonerow .zone{grid-column:1/-1;padding-top:0}
+  .phone .item{grid-template-columns:1fr auto}
+  .phone .item .st{display:none}
+  .pastToggle{width:100%;border:0;border-top:1px solid var(--line);background:none;display:flex;align-items:center;gap:8px;padding:0 16px;min-height:48px;cursor:pointer;color:var(--muted);font-weight:500}
+  .pastToggle svg{width:18px;height:18px;transition:transform .2s var(--ease)}
+  .pastToggle[aria-expanded=true] svg{transform:rotate(90deg)}
+  .empty{text-align:center;padding:36px 16px;color:var(--muted)}
+  .empty svg{width:44px;height:44px;opacity:.5}
+  .empty h3{font:600 1.2rem var(--serif);color:var(--ink);margin:8px 0 4px}
+  .empty p{margin:0 auto 14px;max-width:420px}
+
+  /* téléphone : liste racine */
+  .root-list{padding:16px 12px}
+  .root-list .subitem{background:var(--white);border:1px solid var(--line);margin-bottom:8px;width:100%;min-height:64px}
+  .chev{width:20px;height:20px;color:var(--muted)}
+  .phone-add{position:sticky;bottom:0;padding:12px 12px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--paper) 30%)}
+  .phone-add .btn{width:100%;justify-content:center;min-height:48px}
+
+  /* dialogue */
+  .scrim{position:absolute;inset:0;background:rgba(39,37,31,.32);display:grid;place-items:center;z-index:10;opacity:0;pointer-events:none;transition:opacity .2s ease-out}
+  .scrim.open{opacity:1;pointer-events:auto}
+  .dialog{background:var(--white);border-radius:14px;box-shadow:0 12px 40px rgba(39,37,31,.25);width:min(560px,92%);max-height:92%;display:flex;flex-direction:column;transform:translateY(12px) scale(.98);transition:transform .22s var(--ease)}
+  .scrim.open .dialog{transform:none}
+  .phone .dialog{width:100%;height:100%;max-height:100%;border-radius:0}
+  .dlg-head{display:flex;align-items:center;gap:12px;padding:16px 20px 8px}
+  .dlg-head h2{font:600 1.25rem var(--serif);margin:0;flex:1}
+  .dlg-body{padding:8px 20px 16px;overflow:auto;display:flex;flex-direction:column;gap:16px}
+  .dlg-foot{display:flex;justify-content:flex-end;gap:8px;padding:12px 20px 16px;border-top:1px solid var(--line)}
+  .phone .dlg-foot{flex-direction:column-reverse}
+  .phone .dlg-foot .btn{width:100%;justify-content:center;min-height:48px}
+  .field{position:relative}
+  .field label{position:absolute;top:-9px;left:10px;background:var(--white);padding:0 4px;font-size:.75rem;color:var(--muted)}
+  .field input,.field select{width:100%;min-height:52px;padding:14px 12px 10px;border:1px solid var(--line2);border-radius:14px;background:var(--white)}
+  .field input:focus,.field select:focus{outline:none;border:2px solid var(--fir);padding:13px 11px 9px}
+  .field.bad input{border:2px solid var(--err)}
+  .field.bad label{color:var(--err)}
+  .helper{font-size:.78rem;color:var(--muted);margin:4px 12px 0}
+  .field.bad .helper{color:var(--err)}
+  .pair{display:grid;grid-template-columns:3fr 2fr;gap:8px}
+  .moments{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .phone .moments{grid-template-columns:1fr}
+  .note{display:flex;gap:10px;padding:10px 12px;border-radius:14px;font-size:.9rem}
+  .note svg{width:20px;height:20px;flex:none;margin-top:1px}
+  .note.err{background:var(--err-soft);color:var(--err-text)}
+  .note.warn{background:var(--warn-soft);color:var(--warn-text)}
+  .note.info{background:var(--neu-soft);color:var(--ink)}
+  .note b{display:block}
+  .note ul{margin:4px 0 0;padding-left:18px}
+  .recap{border:1px solid var(--line);border-radius:14px;padding:10px 14px}
+  .recap h4{font:600 .74rem var(--sans);letter-spacing:.09em;text-transform:uppercase;color:var(--muted);margin:0 0 6px}
+  .recap li{font-size:.9rem;margin:3px 0}
+  .recap ul{margin:0;padding-left:18px}
+
+  /* questions */
+  .q{background:var(--white);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin:10px 0;box-shadow:var(--panel)}
+  .q h3{font:600 1rem var(--sans);margin:0 0 4px}
+  .q p{margin:0 0 8px;color:var(--muted);font-size:.92rem}
+  .q label{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border-radius:10px;cursor:pointer;min-height:44px}
+  .q label:hover{background:rgba(60,54,36,.04)}
+  .q input{margin-top:4px;accent-color:var(--fir);width:18px;height:18px}
+  .rec{font-size:.75rem;font-weight:600;color:var(--ok-text);background:var(--ok-soft);border-radius:999px;padding:1px 8px;margin-left:6px}
+  #copyOut{width:100%;min-height:150px;font:14px/1.5 ui-monospace,Menlo,monospace;border:1px solid var(--line2);border-radius:14px;padding:12px;background:var(--white)}
+  .copyrow{display:flex;gap:10px;align-items:center;margin:10px 0 60px}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<section class="doc">
+  <h1>Fermetures et absences : deux onglets distincts</h1>
+  <p class="lede">Refonte de l'écran Paramètres › Vacances &amp; fermetures. Proposition à valider avant toute ligne de code.</p>
+
+  <div class="grid2">
+    <div class="box"><h2>Le constat</h2>
+      <ul>
+        <li>Fermetures et absences partagent une seule liste et un seul dialogue, départagés par un bouton « Journées entières / À l'heure ».</li>
+        <li>Le choix porte sur la <b>durée</b>, alors que la vraie différence est l'<b>effet</b> : on ferme les logements, ou on s'absente en les laissant ouverts.</li>
+        <li>Rien à l'écran ne dit ce que chacune bloque. Une absence de plusieurs jours (des vacances) se saisit « à l'heure », ce qui est trompeur.</li>
+      </ul></div>
+    <div class="box"><h2>Ce qu'on propose</h2>
+      <ul>
+        <li>Un <b>sous-menu latéral</b> dans la page : Fermetures · Absences · Vacances scolaires, chacun avec son compteur.</li>
+        <li>Les <b>vacances scolaires</b> prennent le même visuel : une ligne par période avec les dates des zones A, B, C côte à côte, l'origine (officielle ou modifiée à la main), et un dialogue qui refuse sur la zone fautive.</li>
+        <li>Chaque onglet commence par ce qu'il <b>arrête</b> et ce qui <b>continue</b>, puis sa liste : à venir d'abord, passées repliées.</li>
+        <li>Un bouton d'ajout et un dialogue propres à chaque onglet, sans bouton à bascule. Le dialogue montre l'effet en direct et refuse sur le champ fautif.</li>
+        <li>Sur téléphone : la liste des trois rubriques, puis la rubrique ouverte en plein écran.</li>
+      </ul></div>
+    <div class="box"><h2>Ce qu'on ne fait pas</h2>
+      <ul>
+        <li>Les règles métier restent celles d'aujourd'hui : mêmes refus, mêmes effets sur le bain, la boutique, l'iCal et les prix.</li>
+        <li>Pas d'absence par logement, pas d'absence récurrente, pas d'affichage sur le planning.</li>
+        <li>Les vacances scolaires gardent leur fonctionnement (import officiel, verrouillage à la main) : seule leur présentation change, sur le même modèle.</li>
+      </ul></div>
+    <div class="box"><h2>Risque</h2>
+      <ul>
+        <li>Faible : écran client surtout. Côté serveur, les deux listes renvoient leur état (en cours, à venir, passée) pour que l'écran n'ait rien à calculer.</li>
+        <li>Les adresses actuelles (/establishment-closures, /school-holidays) continuent d'ouvrir la bonne rubrique.</li>
+      </ul></div>
+  </div>
+
+  <h2>Ce que fait chacune</h2>
+  <table class="compare">
+    <thead><tr><th></th><th>Fermeture</th><th>Absence</th></tr></thead>
+    <tbody>
+      <tr><td><b>Pour</b></td><td>Les logements ne reçoivent personne : fermeture d'hiver, travaux.</td><td>Personne sur place, les logements restent ouverts : un après-midi, des vacances.</td></tr>
+      <tr><td><b>Se saisit</b></td><td>En nuits, par logement ou pour tous</td><td>En date et heure, pour tout l'établissement</td></tr>
+      <tr><td><b>Nuits</b></td><td>Bloquées partout (site, plateformes, iCal)</td><td>Toujours réservables</td></tr>
+      <tr><td><b>Bain</b></td><td>Fermé si tous les logements sont fermés</td><td>Séances refusées pendant, et celles à allumer pendant</td></tr>
+      <tr><td><b>Boutique</b></td><td>—</td><td>Ouverte, livraisons au retour</td></tr>
+      <tr><td><b>Déjà réservé</b></td><td>Refusée s'il y a une réservation</td><td>Honoré, signalé à la saisie</td></tr>
+    </tbody>
+  </table>
+  <p style="color:var(--muted);font-size:.9rem;margin-top:10px">Les PMS hôteliers (Mews, Cloudbeds, Oracle Opera) font la même séparation : « hors inventaire » (la chambre ne se vend plus) et « hors service » (elle se vend, le service est réduit). Les PMS de location (Guesty, Smoobu, Hostaway) n'ont qu'un blocage de dates nommé et n'ont rien pour une absence.</p>
+
+  <h2>La maquette, à manipuler</h2>
+  <p style="margin:0">Changez de rubrique, ajoutez, modifiez, supprimez. Essayez une réouverture avant le début, ou une fermeture du Gîte du 27 au 30 décembre : elle est refusée. Date du jour simulée : vendredi 25 décembre 2026, 14 h.</p>
+</section>
+
+<div class="stage-ctl">
+  <span><span class="ctl-label">Écran</span><span class="seg" id="segView"><button aria-pressed="true" data-v="desk">Ordinateur</button><button aria-pressed="false" data-v="phone">Téléphone</button></span></span>
+  <span id="variantCtl"><span class="ctl-label">Sous-menu</span><span class="seg" id="segVar"><button aria-pressed="true" data-v="page">Dans la page</button><button aria-pressed="false" data-v="sidebar">Dans la barre latérale</button></span></span>
+</div>
+
+<div class="stage"><div class="app desk" id="app">
+  <div class="topbar" id="topbar"></div>
+  <div class="body">
+    <nav class="sidebar" id="sidebar" aria-label="Menu principal"></nav>
+    <div class="main" id="main"></div>
+  </div>
+  <div class="scrim" id="scrim"><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dlgTitle" id="dialog"></div></div>
+</div></div>
+
+<section class="doc">
+  <h2>Arbitrages</h2>
+  <p style="margin:0 0 6px">Cochez, puis copiez le résumé et collez-le dans la conversation.</p>
+  <div id="questions"></div>
+  <textarea id="copyOut" readonly aria-label="Résumé des choix"></textarea>
+  <div class="copyrow"><button class="btn fill" id="copyBtn">Copier</button><span id="copied" style="color:var(--ok-text)" aria-live="polite"></span></div>
+</section>
+
+<script>
+const I = {
+  lock:'<path d="M7 10V8a5 5 0 0 1 10 0v2M6 10h12v10H6z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>',
+  walk:'<circle cx="13" cy="4.5" r="1.8" fill="currentColor"/><path d="M10 21l2-6 3 3v3M9 12l2-4 3 1 2 3 2 1M11 8l-2 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>',
+  school:'<path d="M3 9l9-4 9 4-9 4zM7 11v5c2 2 8 2 10 0v-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>',
+  stop:'<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8.5 8.5l7 7M15.5 8.5l-7 7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
+  ok:'<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8 12.5l2.7 2.7L16 9.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>',
+  add:'<path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+  del:'<path d="M5 7h14M10 7V5h4v2M7 7l1 13h8l1-13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>',
+  close:'<path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+  back:'<path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
+  chev:'<path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
+  menu:'<path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+  cal:'<path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>',
+  home:'<path d="M4 11l8-7 8 7v9H4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>',
+  gear:'<circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
+  warn:'<path d="M12 4l9 16H3z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 10v4M12 17v.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+};
+const svg = (k) => `<svg viewBox="0 0 24 24" aria-hidden="true">${I[k]}</svg>`;
+
+const NOW = '2026-12-25T14:00';
+const PROPS = ['Le Gîte', "L'Annexe", "L'Estiva"];
+const RESAS = [{ prop:'Le Gîte', from:'2026-12-27', to:'2026-12-30', label:'Résa 1402 · Martin · 27 → 30 déc.' }];
+const BOOKED = [{ at:'2026-12-27T20:00', end:'2026-12-27T21:00', label:'Séance de bain 20 h – 21 h · résa 1398' }, { at:'2026-12-27T19:00', end:'2026-12-27T19:00', label:'Planche apéro livrée à 19 h · commande 311' }];
+const HEAT = 5, SERVICE = [8, 19];
+
+let closures = [
+  { id:1, prop:null, label:'Fermeture hivernale', from:'2027-02-01', to:'2027-03-01' },
+  { id:2, prop:"L'Annexe", label:'Travaux salle de bain', from:'2027-03-08', to:'2027-03-13' },
+  { id:3, prop:null, label:'Fermeture annuelle', from:'2026-01-05', to:'2026-02-02' },
+  { id:4, prop:"L'Estiva", label:'Démontage pour l\'hiver', from:'2026-11-02', to:'2027-04-01' },
+];
+let absences = [
+  { id:1, label:'Noël en famille', from:'2026-12-25T11:00', to:'2026-12-25T22:00' },
+  { id:2, label:'Salon du tourisme', from:'2027-01-15T08:00', to:'2027-01-16T20:00' },
+  { id:3, label:'Vacances', from:'2027-01-25T09:00', to:'2027-01-31T18:00' },
+  { id:4, label:'Mariage de Léa', from:'2026-10-17T13:00', to:'2026-10-18T12:00' },
+];
+const ZONES = ['A','B','C'];
+let school = [
+  { id:1, label:'Vacances de Noël', src:'auto', z:{ A:['2026-12-19','2027-01-04'], B:['2026-12-19','2027-01-04'], C:['2026-12-19','2027-01-04'] } },
+  { id:2, label:'Vacances d\'hiver', src:'auto', z:{ A:['2027-02-06','2027-02-22'], B:['2027-02-20','2027-03-08'], C:['2027-02-13','2027-03-01'] } },
+  { id:3, label:'Vacances de printemps', src:'locked', z:{ A:['2027-04-03','2027-04-19'], B:['2027-04-17','2027-05-03'], C:['2027-04-10','2027-04-26'] } },
+  { id:4, label:'Vacances de la Toussaint', src:'auto', z:{ A:['2026-10-17','2026-11-02'], B:['2026-10-17','2026-11-02'], C:['2026-10-17','2026-11-02'] } },
+];
+const SYNC = 'Mise à jour officielle il y a 3 jours · 12 périodes importées';
+
+const S = { view:'desk', variant:'page', section:'closures', phoneRoot:true, showPast:false, dlg:null };
+
+const D = ['dim.','lun.','mar.','mer.','jeu.','ven.','sam.'], M = ['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'];
+const dt = (iso) => new Date(iso.length === 10 ? iso + 'T00:00' : iso);
+const dayLbl = (iso, year) => { const d = dt(iso); return `${D[d.getDay()]} ${d.getDate()} ${M[d.getMonth()]}${year ? ' ' + d.getFullYear() : ''}`; };
+const hLbl = (iso) => { const d = dt(iso); return d.getHours() + ' h' + (d.getMinutes() ? String(d.getMinutes()).padStart(2,'0') : ''); };
+const addDays = (iso, n) => { const d = dt(iso); d.setDate(d.getDate() + n); return d.toISOString().slice(0,10).replace(/.*/, () => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`); };
+const nights = (a, b) => Math.round((dt(b) - dt(a)) / 864e5);
+const shortRange = ([a, b]) => { const l = addDays(b, -1), x = dt(a), y = dt(l); return `${x.getDate()} ${M[x.getMonth()]} → ${y.getDate()} ${M[y.getMonth()]}`; };
+const yr = (iso) => dt(iso).getFullYear() !== 2026;
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;' }[c]));
+
+// shown by the server in the real thing (status), computed here for the mock only
+const cStatus = (c) => c.to <= NOW.slice(0,10) ? 'past' : c.from <= NOW.slice(0,10) ? 'now' : 'next';
+const aStatus = (a) => a.to <= NOW ? 'past' : a.from <= NOW ? 'now' : 'next';
+const cPeriod = (c) => { const last = addDays(c.to, -1); return c.from === last ? dayLbl(c.from, yr(c.from)) : `du ${dayLbl(c.from, yr(c.from) && !yr(last) )} au ${dayLbl(last, yr(last))} inclus`; };
+const aPeriod = (a) => a.from.slice(0,10) === a.to.slice(0,10)
+  ? `${dayLbl(a.from, yr(a.from))}, ${hLbl(a.from)} → ${hLbl(a.to)}`
+  : `${dayLbl(a.from, yr(a.from) && !yr(a.to))} ${hLbl(a.from)} → ${dayLbl(a.to, yr(a.to))} ${hLbl(a.to)}`;
+const aDur = (a) => { const h = Math.round((dt(a.to) - dt(a.from)) / 36e5); return h < 24 ? `${h} h` : `${Math.round(h/24*10)/10} jours`.replace('.', ','); };
+
+const SECTIONS = {
+  closures: { title:'Fermetures', glyph:'g-closure', icon:'lock', short:'Logements fermés à la réservation',
+    lead:'Les logements ne reçoivent personne : les nuits ne se réservent plus nulle part.',
+    stops:['Réservation des nuits : site, plateformes et iCal', 'Séances de bain, quand tous les logements sont fermés', 'Nuits retirées du taux d\'occupation'],
+    goes:['Vente des bons cadeaux', 'Refusée s\'il existe déjà une réservation sur ces dates'],
+    add:'Ajouter une fermeture', empty:'Aucune fermeture', emptyMsg:'Fermez un ou tous les logements pour l\'hiver ou des travaux.' },
+  absences: { title:'Absences', glyph:'g-absence', icon:'walk', short:'Personne sur place, logements ouverts',
+    lead:'Vous n\'êtes pas sur place, les logements restent ouverts et réservables.',
+    stops:['Séances de bain pendant l\'absence, et celles à allumer pendant', 'Livraisons de la boutique : reprises au retour'],
+    goes:['Réservation des nuits, partout', 'Commandes de la boutique, livrées au retour', 'Vente des bons cadeaux', 'Ce qui est déjà réservé est honoré'],
+    add:'Ajouter une absence', empty:'Aucune absence', emptyMsg:'Indiquez quand personne n\'est sur place pour allumer le bain ou livrer.' },
+  school: { title:'Vacances scolaires', glyph:'g-school', icon:'school', short:'Zones A, B, C · repères du calendrier',
+    lead:'Les dates officielles des trois zones, reprises par le calendrier et les saisons.',
+    stops:[], goesTitle:'Ce que ça change',
+    goes:['Repères colorés par zone sur le calendrier', 'Saisons tarifaires calées sur ces dates', 'Aucune nuit bloquée, aucun prix changé ici'],
+    add:'Ajouter une période', empty:'Aucune période', emptyMsg:'Importez les dates officielles ou ajoutez une période.' },
+};
+const sEnd = (s) => ZONES.map((k) => s.z[k] && s.z[k][1]).filter(Boolean).sort().pop() || '';
+const sStart = (s) => ZONES.map((k) => s.z[k] && s.z[k][0]).filter(Boolean).sort()[0] || '';
+const sStatus = (s) => sEnd(s) <= NOW.slice(0,10) ? 'past' : sStart(s) <= NOW.slice(0,10) ? 'now' : 'next';
+const counts = () => ({ closures: closures.filter((c) => cStatus(c) !== 'past').length, absences: absences.filter((a) => aStatus(a) !== 'past').length, school: school.filter((s) => sStatus(s) !== 'past').length });
+
+/* ---------- rendering ---------- */
+const app = document.getElementById('app');
+function render() {
+  app.className = `app ${S.view} variant-${S.variant}`;
+  document.getElementById('variantCtl').style.display = S.view === 'phone' ? 'none' : '';
+  renderTop(); renderSidebar(); renderMain();
+}
+function renderTop() {
+  const t = document.getElementById('topbar');
+  if (S.view === 'desk') { t.innerHTML = `<span class="brand">GuestFlow</span>`; return; }
+  const inSection = !S.phoneRoot;
+  t.innerHTML = `${inSection ? `<button class="icon-btn" aria-label="Retour" data-act="root">${svg('back')}</button>` : `<button class="icon-btn" aria-label="Menu">${svg('menu')}</button>`}
+    <span class="brand">${inSection ? SECTIONS[S.section].title : 'Fermetures & absences'}</span>`;
+}
+function renderSidebar() {
+  const c = counts();
+  const sub = S.variant === 'sidebar'
+    ? Object.keys(SECTIONS).map((k) => `<button class="nav sub ${S.section === k ? 'sel' : ''}" data-sec="${k}">${SECTIONS[k].title}</button>`).join('')
+    : '';
+  document.getElementById('sidebar').innerHTML = `
+    <button class="nav">${svg('home')}Tableau de bord</button>
+    <button class="nav">${svg('cal')}Calendrier</button>
+    <div class="navgroup">Paramètres</div>
+    <button class="nav">${svg('home')}Logements</button>
+    <button class="nav">${svg('gear')}Options &amp; ressources</button>
+    <button class="nav ${S.variant === 'page' ? 'sel' : ''}">${svg('cal')}Fermetures &amp; absences</button>${sub}
+    <button class="nav">${svg('gear')}TVA &amp; exercice</button>`;
+}
+function subItem(k, c) {
+  const s = SECTIONS[k];
+  return `<button class="subitem ${S.section === k && !(S.view === 'phone') ? 'sel' : ''}" data-sec="${k}" ${S.section === k ? 'aria-current="page"' : ''}>
+    <span class="glyph ${s.glyph}">${svg(s.icon)}</span>
+    <span><b>${s.title}</b><small>${s.short}</small></span>
+    ${S.view === 'phone' ? svg('chev').replace('<svg', '<svg class="chev"') : `<span class="count tab" aria-label="${c[k]} à venir">${c[k]}</span>`}
+  </button>`;
+}
+function renderMain() {
+  const m = document.getElementById('main'); const c = counts();
+  if (S.view === 'phone' && S.phoneRoot) {
+    m.innerHTML = `<div class="root-list">${Object.keys(SECTIONS).map((k) => subItem(k, c)).join('')}</div>`;
+    return;
+  }
+  const sec = SECTIONS[S.section];
+  const addBtn = sec.add ? `<button class="btn fill" data-act="add">${svg('add')}${sec.add}</button>` : '';
+  m.innerHTML = `
+    <div class="pagebar"><h1>${S.variant === 'sidebar' ? sec.title : 'Fermetures &amp; absences'}</h1>${addBtn}</div>
+    <div class="split">
+      <nav class="subnav" aria-label="Rubriques">${Object.keys(SECTIONS).map((k) => subItem(k, c)).join('')}</nav>
+      <div class="content">${sectionBody(sec)}</div>
+    </div>
+    ${S.view === 'phone' && sec.add ? `<div class="phone-add"><button class="btn fill" data-act="add">${svg('add')}${sec.add}</button></div>` : ''}`;
+}
+function sectionBody(sec) {
+  const head = `<div class="sec-head"><span class="glyph ${sec.glyph}">${svg(sec.icon)}</span><div><h2>${sec.title}</h2><p>${sec.lead}</p></div></div>`;
+  const effects = `<div class="effects" ${sec.stops.length ? '' : 'style="grid-template-columns:1fr"'}>
+    ${sec.stops.length ? `<div class="eff stop"><h3>Ce qui s'arrête</h3><ul>${sec.stops.map((t) => `<li>${svg('stop')}<span>${t}</span></li>`).join('')}</ul></div>` : ''}
+    <div class="eff go"><h3>${sec.goesTitle || 'Ce qui continue'}</h3><ul>${sec.goes.map((t) => `<li>${svg('ok')}<span>${t}</span></li>`).join('')}</ul></div></div>`;
+  const isC = S.section === 'closures', isS = S.section === 'school';
+  const rows = isS
+    ? school.map((r) => ({ r, st: sStatus(r), k: sStart(r) })).sort((a, b) => a.k.localeCompare(b.k))
+    : (isC ? closures : absences).map((r) => ({ r, st: isC ? cStatus(r) : aStatus(r), k: r.from })).sort((a, b) => a.k.localeCompare(b.k));
+  const live = rows.filter((x) => x.st !== 'past'), past = rows.filter((x) => x.st === 'past').reverse();
+  if (!rows.length) return head + effects + `<div class="listcard"><div class="empty">${svg(sec.icon)}<h3>${sec.empty}</h3><p>${sec.emptyMsg}</p><button class="btn fill" data-act="add">${svg('add')}${sec.add}</button></div></div>`;
+  const item = ({ r, st }) => {
+    const badge = st === 'now' ? '<span class="badge b-now st">En cours</span>' : st === 'next' ? '<span class="badge b-next st">À venir</span>' : '<span class="st"></span>';
+    const meta = isS
+      ? (r.src === 'auto' ? '<span class="badge b-src">Source officielle</span>' : r.src === 'locked' ? '<span class="badge b-lock">Modifiée à la main</span>' : '<span class="badge b-scope">Ajoutée à la main</span>')
+      : isC
+      ? `<span class="badge b-scope">${r.prop ? esc(r.prop) : 'Tous les logements'}</span><span class="badge b-nights tab">${nights(r.from, r.to)} nuit${nights(r.from, r.to) > 1 ? 's' : ''}</span>`
+      : `<span class="badge b-dur tab">${aDur(r)}</span>`;
+    return `<div class="item ${st === 'past' ? 'past' : ''}" data-edit="${r.id}" tabindex="0" role="button" aria-label="Modifier ${esc(r.label)}">
+      <div><div class="lbl">${esc(r.label)}</div>${isS ? `<div class="zones">${ZONES.map((z) => r.z[z] ? `<span class="zone z${z}"><i></i><b>${z}</b> ${shortRange(r.z[z])}</span>` : `<span class="zone z${z}"><i></i><b>${z}</b> —</span>`).join('')}</div>` : `<div class="period">${isC ? cPeriod(r) : aPeriod(r)}</div>`}<div class="meta">${meta}</div></div>
+      ${badge}
+      <button class="icon-btn err" data-del="${r.id}" aria-label="Supprimer ${esc(r.label)}" title="Supprimer">${svg('del')}</button></div>`;
+  };
+  const sync = isS ? `<div class="syncline"><span>${SYNC}</span><button class="btn text" data-act="sync">Mettre à jour maintenant</button></div>` : '';
+  return head + effects + sync + `<div class="listcard">
+    <div class="listhead"><h3>À venir</h3></div>
+    ${live.length ? live.map(item).join('') : `<div class="empty" style="padding:20px">Rien à venir.</div>`}
+    ${past.length ? `<button class="pastToggle" data-act="past" aria-expanded="${S.showPast}">${svg('chev')}Passées <span class="count tab">${past.length}</span></button>${S.showPast ? past.map(item).join('') : ''}` : ''}
+  </div>`;
+}
+
+/* ---------- dialogs ---------- */
+const scrim = document.getElementById('scrim'), dialog = document.getElementById('dialog');
+function openDialog(kind, id) {
+  const isC = kind === 'closures';
+  if (kind === 'school') {
+    const s = id ? school.find((r) => r.id === id) : null;
+    S.dlg = { kind, id, src: s ? s.src : 'manual', label: s ? s.label : '' };
+    ZONES.forEach((z) => { S.dlg[z + 's'] = s && s.z[z] ? s.z[z][0] : ''; S.dlg[z + 'e'] = s && s.z[z] ? s.z[z][1] : ''; });
+    drawDialog(); scrim.classList.add('open');
+    setTimeout(() => { const f = dialog.querySelector('input'); if (f) f.focus(); }, 50);
+    return;
+  }
+  const src = id ? (isC ? closures : absences).find((r) => r.id === id) : null;
+  S.dlg = isC
+    ? { kind, id, prop: src ? (src.prop || '') : '', label: src ? src.label : 'Fermeture', from: src ? src.from : '', to: src ? src.to : '' }
+    : { kind, id, label: src ? src.label : 'Absence', fd: src ? src.from.slice(0,10) : '', ft: src ? src.from.slice(11) : '', td: src ? src.to.slice(0,10) : '', tt: src ? src.to.slice(11) : '' };
+  drawDialog(); scrim.classList.add('open');
+  setTimeout(() => { const f = dialog.querySelector('input,select'); if (f) f.focus(); }, 50);
+}
+function closeDialog() { scrim.classList.remove('open'); S.dlg = null; }
+function field(name, label, type, value, extra = '', err = '', help = '') {
+  return `<div class="field ${err ? 'bad' : ''}"><label for="f-${name}">${label}</label><input id="f-${name}" data-f="${name}" type="${type}" value="${esc(value)}" ${extra} ${err ? 'aria-invalid="true"' : ''}>${err || help ? `<div class="helper">${err || help}</div>` : ''}</div>`;
+}
+function closureCheck(d) {
+  const errTo = d.from && d.to && d.to <= d.from ? 'La réouverture suit le premier jour fermé.' : '';
+  const clash = d.from && d.to && !errTo ? RESAS.filter((r) => (!d.prop || d.prop === r.prop) && r.from < d.to && r.to > d.from) : [];
+  const overlap = d.from && d.to && !errTo ? closures.filter((c) => c.id !== d.id && (c.prop === null || !d.prop || c.prop === (d.prop || null)) && c.from < d.to && c.to > d.from) : [];
+  return { errTo, clash, overlap, ok: d.label && d.from && d.to && !errTo && !clash.length && !overlap.length };
+}
+function absenceCheck(d) {
+  const from = d.fd && d.ft ? `${d.fd}T${d.ft}` : '', to = d.td && d.tt ? `${d.td}T${d.tt}` : '';
+  const errTo = from && to && to <= from ? 'La fin suit le début.' : '';
+  const errPast = to && to <= NOW ? 'Cette fin est déjà passée.' : '';
+  const overlap = from && to && !errTo ? absences.filter((a) => a.id !== d.id && a.from < to && a.to > from) : [];
+  const booked = from && to && !errTo ? BOOKED.filter((b) => b.at < to && b.end >= from) : [];
+  return { from, to, errTo: errTo || errPast, overlap, booked, ok: d.label && from && to && !errTo && !errPast && !overlap.length };
+}
+function schoolCheck(d) {
+  const err = {}; let any = false;
+  ZONES.forEach((z) => {
+    const a = d[z + 's'], b = d[z + 'e'];
+    if (a || b) any = true;
+    if ((a && !b) || (!a && b)) err[z] = 'Les deux dates, ou aucune.';
+    else if (a && b && b < a) err[z] = 'Le dernier jour suit le premier.';
+  });
+  return { err, ok: Boolean(d.label.trim()) && any && !Object.keys(err).length, none: !any };
+}
+function reopenOf(to) {
+  const d = dt(to); const h = d.getHours() + d.getMinutes() / 60;
+  if (h >= SERVICE[0] && h < SERVICE[1]) return to;
+  const n = new Date(d); if (h >= SERVICE[1]) n.setDate(n.getDate() + 1); n.setHours(SERVICE[0], 0, 0, 0);
+  return `${n.getFullYear()}-${String(n.getMonth()+1).padStart(2,'0')}-${String(n.getDate()).padStart(2,'0')}T08:00`;
+}
+function drawDialog() {
+  const d = S.dlg; if (!d) return;
+  const isC = d.kind === 'closures', sec = SECTIONS[d.kind];
+  let body, ok;
+  if (d.kind === 'school') {
+    const k = schoolCheck(d); ok = k.ok;
+    body = `
+      ${d.src !== 'manual' ? `<div class="note info">${svg('school')}<div>${d.src === 'auto' ? 'Source officielle. Une modification la retire de la mise à jour automatique.' : 'Modifiée à la main : la mise à jour automatique ne la touche plus.'}${d.src === 'locked' ? ' <button class="btn text" data-act="unlock" style="min-height:32px;padding:0 8px">Reprendre les dates officielles</button>' : ''}</div></div>` : ''}
+      ${field('label', 'Libellé', 'text', d.label, 'placeholder="Vacances d\'hiver"', d.label.trim() ? '' : 'Un libellé est requis.')}
+      ${ZONES.map((z) => `<div class="zonerow"><span class="zone z${z}"><i></i><b>Zone ${z}</b></span>
+        ${field(z + 's', 'Premier jour', 'date', d[z + 's'])}
+        ${field(z + 'e', 'Dernier jour', 'date', d[z + 'e'], d[z + 's'] ? `min="${d[z + 's']}"` : '', k.err[z] || '')}</div>`).join('')}
+      ${k.none ? '<div class="helper" style="margin:0">Au moins une zone.</div>' : ''}`;
+  } else if (isC) {
+    const k = closureCheck(d); ok = k.ok;
+    const n = d.from && d.to && !k.errTo ? nights(d.from, d.to) : 0;
+    body = `
+      <div class="field"><label for="f-prop">Logement</label><select id="f-prop" data-f="prop"><option value="">Tous les logements</option>${PROPS.map((p) => `<option ${d.prop === p ? 'selected' : ''}>${esc(p)}</option>`).join('')}</select></div>
+      ${field('label', 'Libellé', 'text', d.label, '', d.label ? '' : 'Un libellé est requis.')}
+      <div class="moments">
+        ${field('from', 'Premier jour fermé', 'date', d.from, 'min="2021-12-25" max="2031-12-25"')}
+        ${field('to', 'Réouverture', 'date', d.to, d.from ? `min="${addDays(d.from, 1)}"` : '', k.errTo, 'Premier jour à nouveau réservable.')}
+      </div>
+      ${n ? `<div class="recap"><h4>Effet</h4><ul>
+        <li><b>${n} nuit${n > 1 ? 's' : ''} fermée${n > 1 ? 's' : ''}</b>, ${cPeriod(d)}, ${d.prop ? 'pour ' + esc(d.prop) : 'pour tous les logements'}.</li>
+        <li>Bloquées sur le site, les plateformes et l'iCal dès l'enregistrement.</li>
+        ${d.prop ? '' : '<li>Bain fermé pendant ces jours.</li>'}</ul></div>` : ''}
+      ${k.clash.length ? `<div class="note err">${svg('stop')}<div><b>Réservation sur ces dates : fermeture impossible.</b><ul>${k.clash.map((r) => `<li>${r.label}</li>`).join('')}</ul></div></div>` : ''}
+      ${k.overlap.length ? `<div class="note err">${svg('stop')}<div><b>Ces dates chevauchent une autre fermeture.</b><ul>${k.overlap.map((c) => `<li>${esc(c.label)} · ${cPeriod(c)}</li>`).join('')}</ul></div></div>` : ''}`;
+  } else {
+    const k = absenceCheck(d); ok = k.ok;
+    let recap = '';
+    if (k.from && k.to && !k.errTo) {
+      const bathEnd = new Date(dt(k.to).getTime() + HEAT * 36e5);
+      const be = `${bathEnd.getFullYear()}-${String(bathEnd.getMonth()+1).padStart(2,'0')}-${String(bathEnd.getDate()).padStart(2,'0')}T${String(bathEnd.getHours()).padStart(2,'0')}:00`;
+      const r = reopenOf(k.to);
+      recap = `<div class="recap"><h4>Effet</h4><ul>
+        <li><b>Bain :</b> aucune séance qui commence entre ${dayLbl(k.from)} ${hLbl(k.from)} et ${dayLbl(be)} ${hLbl(be)} (chauffe de ${HEAT} h comprise).</li>
+        <li><b>Boutique :</b> commandes acceptées, livrées à partir du ${dayLbl(r)} à ${hLbl(r)}.</li>
+        <li><b>Nuits :</b> toujours réservables.</li></ul></div>`;
+    }
+    body = `
+      ${field('label', 'Libellé', 'text', d.label, '', d.label ? '' : 'Un libellé est requis.')}
+      <div class="moments">
+        <div class="pair">${field('fd', 'Départ', 'date', d.fd)}${field('ft', 'Heure', 'time', d.ft, 'step="900"')}</div>
+        <div class="pair">${field('td', 'Retour', 'date', d.td, d.fd ? `min="${d.fd}"` : '', k.errTo)}${field('tt', 'Heure', 'time', d.tt, 'step="900"')}</div>
+      </div>
+      ${recap}
+      ${k.overlap.length ? `<div class="note err">${svg('stop')}<div><b>Ces heures chevauchent une autre absence.</b><ul>${k.overlap.map((a) => `<li>${esc(a.label)} · ${aPeriod(a)}</li>`).join('')}</ul></div></div>` : ''}
+      ${k.booked.length ? `<div class="note warn">${svg('warn')}<div><b>Déjà réservé pendant cette absence</b> — maintenu, à assurer ou à déplacer avec le client.<ul>${k.booked.map((b) => `<li>${b.label}</li>`).join('')}</ul></div></div>` : ''}`;
+  }
+  const title = d.id ? (d.kind === 'school' ? 'Modifier la période' : isC ? 'Modifier la fermeture' : "Modifier l'absence") : sec.add;
+  dialog.innerHTML = `<div class="dlg-head"><span class="glyph ${sec.glyph}">${svg(sec.icon)}</span><h2 id="dlgTitle">${title}</h2><button class="icon-btn" data-act="close" aria-label="Fermer">${svg('close')}</button></div>
+    <div class="dlg-body">${body}</div>
+    <div class="dlg-foot"><button class="btn text" data-act="close" style="color:var(--ink)">Annuler</button><button class="btn fill" data-act="save" ${ok ? '' : 'disabled'}>Enregistrer</button></div>`;
+}
+function save() {
+  const d = S.dlg; if (!d) return;
+  if (d.kind === 'school') {
+    if (!schoolCheck(d).ok) return;
+    const z = {}; ZONES.forEach((k) => { if (d[k + 's']) z[k] = [d[k + 's'], d[k + 'e']]; });
+    const row = { id: d.id || Date.now(), label: d.label.trim(), src: d.id ? (d.src === 'manual' ? 'manual' : 'locked') : 'manual', z };
+    school = d.id ? school.map((s) => (s.id === d.id ? row : s)) : [...school, row];
+  } else if (d.kind === 'closures') {
+    if (!closureCheck(d).ok) return;
+    const row = { id: d.id || Date.now(), prop: d.prop || null, label: d.label, from: d.from, to: d.to };
+    closures = d.id ? closures.map((c) => (c.id === d.id ? row : c)) : [...closures, row];
+  } else {
+    const k = absenceCheck(d); if (!k.ok) return;
+    const row = { id: d.id || Date.now(), label: d.label, from: k.from, to: k.to };
+    absences = d.id ? absences.map((a) => (a.id === d.id ? row : a)) : [...absences, row];
+  }
+  closeDialog(); render();
+}
+
+/* ---------- events ---------- */
+app.addEventListener('click', (e) => {
+  const t = e.target.closest('[data-sec],[data-act],[data-edit],[data-del]'); if (!t) return;
+  if (t.dataset.del) { e.stopPropagation(); const id = Number(t.dataset.del);
+    if (S.section === 'closures') closures = closures.filter((c) => c.id !== id);
+    else if (S.section === 'school') school = school.filter((c) => c.id !== id);
+    else absences = absences.filter((a) => a.id !== id);
+    render(); return; }
+  if (t.dataset.sec) { S.section = t.dataset.sec; S.phoneRoot = false; S.showPast = false; render(); document.getElementById('main').scrollTop = 0; return; }
+  if (t.dataset.edit) { openDialog(S.section, Number(t.dataset.edit)); return; }
+  const a = t.dataset.act;
+  if (a === 'root') { S.phoneRoot = true; render(); }
+  if (a === 'add') openDialog(S.section);
+  if (a === 'past') { S.showPast = !S.showPast; render(); }
+  if (a === 'close') closeDialog();
+  if (a === 'save') save();
+  if (a === 'sync') { t.textContent = 'Mise à jour…'; t.disabled = true; setTimeout(render, 900); }
+  if (a === 'unlock') { school = school.map((s) => (s.id === S.dlg.id ? { ...s, src:'auto' } : s)); closeDialog(); render(); }
+});
+app.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && S.dlg) closeDialog();
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.dataset && e.target.dataset.edit) { e.preventDefault(); openDialog(S.section, Number(e.target.dataset.edit)); }
+});
+scrim.addEventListener('click', (e) => { if (e.target === scrim) closeDialog(); });
+dialog.addEventListener('change', (e) => onField(e, true));
+dialog.addEventListener('input', (e) => onField(e, false));
+function onField(e, redraw) {
+  const f = e.target.dataset.f; if (!f || !S.dlg) return;
+  S.dlg[f] = e.target.value;
+  if (f === 'from' && S.dlg.from && (!S.dlg.to || S.dlg.to <= S.dlg.from)) S.dlg.to = addDays(S.dlg.from, 1);
+  if (f === 'fd' && S.dlg.fd && !S.dlg.td) S.dlg.td = S.dlg.fd;
+  if (redraw || e.target.type === 'text') {
+    const id = e.target.id, pos = e.target.selectionStart;
+    drawDialog();
+    const el = document.getElementById(id); if (el) { el.focus(); if (e.target.type === 'text' && pos != null) el.setSelectionRange(pos, pos); }
+  }
+}
+function seg(id, key) {
+  document.getElementById(id).addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    S[key] = b.dataset.v; [...e.currentTarget.children].forEach((x) => x.setAttribute('aria-pressed', x === b));
+    if (key === 'view') S.phoneRoot = true;
+    closeDialog(); render();
+  });
+}
+seg('segView', 'view'); seg('segVar', 'variant');
+render();
+
+/* ---------- questions ---------- */
+const QS = [
+  { id:'name', t:'Nom de la rubrique « personne sur place »', p:'Elle couvre aussi bien un après-midi que deux semaines de vacances.',
+    o:[['Absences', true], ['Congés'], ['Vacances de l\'exploitant']] },
+  { id:'nav', t:'Où s\'affiche le sous-menu', p:'Basculez « Sous-menu » au-dessus de la maquette pour comparer.',
+    o:[['Dans la page, colonne à gauche avec description et compteur', true], ['Dans la barre latérale de l\'appli, en sous-entrées']] },
+  { id:'menu', t:'Nom de l\'entrée dans Paramètres', p:'Elle regroupe les trois rubriques.',
+    o:[['« Fermetures & absences »', true], ['« Ouverture & disponibilités »'], ['Garder « Vacances & fermetures »']] },
+  { id:'order', t:'Ordre des rubriques', p:'',
+    o:[['Fermetures, Absences, Vacances scolaires', true], ['Vacances scolaires en premier, comme aujourd\'hui']] },
+  { id:'past', t:'Entrées passées', p:'',
+    o:[['Repliées sous « Passées », dépliables', true], ['Masquées au-delà de 12 mois'], ['Toutes visibles dans la liste']] },
+  { id:'effects', t:'Bloc « Ce qui s\'arrête / Ce qui continue » en tête de rubrique', p:'',
+    o:[['Toujours visible', true], ['Visible tant que la rubrique est vide, puis replié derrière « Comment ça marche »']] },
+];
+const qBox = document.getElementById('questions');
+qBox.innerHTML = QS.map((q, i) => `<div class="q"><h3>${i + 1}. ${q.t}</h3>${q.p ? `<p>${q.p}</p>` : ''}${q.o.map(([l, rec], j) => `<label><input type="radio" name="${q.id}" value="${esc(l)}" ${rec ? 'checked' : ''}><span>${l}${rec ? '<span class="rec">Recommandé</span>' : ''}</span></label>`).join('')}</div>`).join('');
+const out = document.getElementById('copyOut');
+function summary() {
+  out.value = 'Choix — Fermetures et absences (2026-12-25)\n' + QS.map((q, i) => `${i + 1}. ${q.t} : ${qBox.querySelector(`input[name="${q.id}"]:checked`).value}`).join('\n');
+}
+qBox.addEventListener('change', summary); summary();
+document.getElementById('copyBtn').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText(out.value); } catch { out.select(); document.execCommand('copy'); }
+  document.getElementById('copied').textContent = 'Copié.';
+  setTimeout(() => { document.getElementById('copied').textContent = ''; }, 2500);
+});
+</script>
+</body>
+</html>

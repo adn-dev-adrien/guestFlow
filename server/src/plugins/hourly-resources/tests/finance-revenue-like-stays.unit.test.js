@@ -95,7 +95,7 @@ test('rule 16 — refunded, then a new line owed: the owed amount is « à encai
   await refundTheBeer(id, visit);
   await f.call('commit', { id, body: { extras: [f.extra(f.beer, 1)] } });
   const card = wholeCard(resourceId);
-  const [sale] = card.entries.filter((e) => e.nature === 'Séance de bain');
+  const [sale] = card.entries.filter((e) => e.nature === 'Séance');
   assert.deepEqual([sale.toCollect, sale.date], [6.5, f.DAY], 'owed again: dated the session\'s own day, not the payment day');
   assert.equal(totalOf(card, 'toCollect'), 6.5);
   assert.equal(totalOf(card, 'revenue'), 126.5, 'the beer given back is out of the revenue, the new one in');

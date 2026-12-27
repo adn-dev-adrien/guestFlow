@@ -1,0 +1,4 @@
+- The back of gift vouchers and merchant cards closes on a `backClosingLine` plugin setting (neutral « Savourez votre parenthèse »); an instance that already has vouchers or campaigns keeps its current sentence through a boot step.
+- Default « Lien de l'application » mail names the gate and the shop only when the stay's app shows them (`appHasGate`, `appHasShop`).
+- Default session and gift-voucher confirmations hold no bath sentence: it comes from the resource's own « phrase une fois réservée » (`sessionResourceText`), and « Votre séance est réservée (<activity>) » agrees whatever the activity is called. Stored templates and resource texts are untouched.
+- Example addresses in the guest-app settings are neutral.

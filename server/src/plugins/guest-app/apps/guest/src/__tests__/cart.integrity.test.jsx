@@ -73,7 +73,9 @@ describe('cart — a bath session no longer free (rule 29)', () => {
     }));
     renderApp('/boutique/bain/5');
     expect(await screen.findByRole('alert')).toHaveTextContent('Ce créneau vient d’être pris');
-    await userEvent.setup().click(screen.getByRole('button', { name: /^Ajouter · 30 €/ }));
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'Retirer' }));
+    await user.click(await screen.findByRole('button', { name: /^Confirmer · 30 €/ }));
     await waitFor(() => expect(device()[CART_KEY].lines).toEqual([{ kind: 'resource', id: 5, sessions: [S1] }]));
   });
 });

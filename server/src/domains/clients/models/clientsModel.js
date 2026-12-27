@@ -353,6 +353,8 @@ function createModel(database) {
       .map(({ changesJson, ...row }) => {
         let changes = [];
         try { changes = JSON.parse(changesJson || '[]'); } catch { changes = []; }
+        // The merged record's unsubscribe token is a capability kept for the link lookup only, never shown.
+        changes = changes.filter((change) => change?.field !== 'mergedEmailToken');
         return { ...row, title: clientAudit.titleOf(row.eventType), changes };
       });
   }

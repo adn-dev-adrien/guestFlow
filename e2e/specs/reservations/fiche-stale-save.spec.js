@@ -114,7 +114,7 @@ test('rule 4 — a payment marked from the fiche does not make the next save loo
   });
   await page.goto(`/reservations/${reservation.id}`);
   const deposit = page.locator('[data-row="deposit"]');
-  const markDeposit = deposit.getByRole('button', { name: 'Marquer perçu : Acompte' });
+  const markDeposit = deposit.getByRole('button', { name: 'Encaisser : Acompte' });
   await expect(markDeposit).toBeVisible({ timeout: 15_000 });
   await markDeposit.click();
   await deposit.getByLabel('Perçu le').fill(new Date().toLocaleDateString('sv-SE'));

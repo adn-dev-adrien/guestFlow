@@ -101,6 +101,7 @@ const PLUGIN_ROUTES = {
     'POST /public/v1/guest/shop/resources/:id/shifts',
     'POST /public/v1/guest/stay-code',
     'PUT /api/guest-app/bath-spaces/:resourceId',
+    'PUT /api/guest-app/ev-charging/payer',
     'PUT /api/guest-app/items/:kind/:id',
     'PUT /api/guest-app/lodgings/:propertyId',
     'PUT /api/guest-app/lodgings/:propertyId/home',

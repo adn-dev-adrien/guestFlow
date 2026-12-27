@@ -83,17 +83,16 @@ export function propertyFormData(form, original = {}) {
   return fd;
 }
 
-// The « Arrivée » fields saved with the page (rule 35): plain ones, and the two secrets, sent only
+// The « Arrivée » fields saved with the page (rule 35): plain ones, and the key-box code, sent only
 // when typed.
-const ARRIVAL_PLAIN = ['address', 'mapUrl', 'accessFr', 'accessEn', 'wifiName'];
+const ARRIVAL_PLAIN = ['address', 'mapUrl', 'accessFr', 'accessEn'];
 const arrivalDraftOf = (facts) => ({
   ...Object.fromEntries(ARRIVAL_PLAIN.map((k) => [k, (facts && facts[k]) || ''])),
   accessCode: undefined,
-  wifiPassword: undefined,
 });
 const arrivalChanged = (draft, saved) => Boolean(saved) && (
   ARRIVAL_PLAIN.some((k) => draft[k] !== ((saved && saved[k]) || ''))
-  || draft.accessCode !== undefined || draft.wifiPassword !== undefined
+  || draft.accessCode !== undefined
 );
 
 const SUPPORTED_PHOTO_MIME_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
@@ -490,7 +489,6 @@ export default function PropertyDetail() {
       if (arrivalDirty) {
         const body = Object.fromEntries(ARRIVAL_PLAIN.map((k) => [k, arrival[k]]));
         if (arrival.accessCode !== undefined) body.accessCode = arrival.accessCode;
-        if (arrival.wifiPassword !== undefined) body.wifiPassword = arrival.wifiPassword;
         try {
           await catalogueApi.savePropertyArrivalFacts(id, body);
         } catch (err) {
@@ -575,13 +573,12 @@ export default function PropertyDetail() {
       <PageActionBar
         title={isNew ? 'Nouveau logement' : (property.name || 'Logement')}
         tabs={<PageTabs value={tab} onChange={selectTab} items={tabItems} ariaLabel="Onglets du logement" />}
-        {...(showSaveCancel ? {
-          onSave: handleSaveProperty,
-          saveTooltip: isNew ? 'Créer le logement' : 'Enregistrer',
-          saveDisabled: saving || !form.name?.trim(),
-          saveBusy: saving,
-          onCancel: isNew ? () => navigateBackWithFrom(navigate, from, PROPERTIES_LIST) : handleCancel,
-        } : {})}
+        onSave={handleSaveProperty}
+        saveTooltip={isNew ? 'Créer le logement' : 'Enregistrer'}
+        saveDisabled={saving || !form.name?.trim() || !showSaveCancel}
+        saveBusy={saving}
+        onCancel={isNew ? () => navigateBackWithFrom(navigate, from, PROPERTIES_LIST) : handleCancel}
+        cancelDisabled={!showSaveCancel}
         actionsAfter={!isNew ? [{
           icon: <DeleteIcon />,
           tooltip: 'Supprimer le logement',
@@ -589,7 +586,7 @@ export default function PropertyDetail() {
           color: 'error',
         }] : []}
       />
-      <Box sx={{ maxWidth: 980, mx: 'auto', px: { xs: 0, sm: 1 } }}>
+      <Box sx={{ maxWidth: 900, mx: 'auto', px: { xs: 0, sm: 1 } }}>
         {tab === 'general' && (
           <PropertyGeneralTab
             {...common}

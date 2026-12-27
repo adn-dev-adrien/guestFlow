@@ -13,10 +13,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 test('the booking calendar has no frozen French month names (rule 43)', () => {
-  const view = fs.readFileSync(
-    path.join(__dirname, '..', '..', '..', 'integrations', 'wordpress', 'guestflow-booking', 'blocks', 'booking', 'view.js'),
-    'utf8',
-  );
+  const view = require('./helpers/wordpressBookingSource').bookingViewSource();
   assert.match(view, /Intl\.DateTimeFormat\(GF\.locale/, 'the calendar no longer reads the page locale');
   const frozen = ['janvier', 'février', 'décembre'].filter((m) => new RegExp(`'${m}'\\s*,`).test(view.replace(/fallback = \[[^\]]*\]/g, '')));
   assert.deepStrictEqual(frozen, [], 'French month names are frozen in the calendar again');

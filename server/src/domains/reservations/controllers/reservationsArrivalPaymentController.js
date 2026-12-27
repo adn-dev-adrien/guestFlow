@@ -5,7 +5,7 @@
  */
 const financePort = require('../ports/finance');
 const paymentsPort = require('../ports/payments');
-const { parseGroup, collectibleArrivalBuckets } = require('../../pricing/utils/arrivalPaymentGroup');
+const { groupMeansLabel, parseGroup, collectibleArrivalBuckets } = require('../../pricing/utils/arrivalPaymentGroup');
 const { endOfStayCollectRefusal, isCheckoutDone } = require('../utils/endOfStayCheckout');
 const { validateArrivalPaymentDate } = require('../utils/arrivalPaymentDate');
 const { buildArrivalPaymentDetail } = require('../utils/arrivalPaymentDetail');
@@ -58,7 +58,7 @@ function buildArrivalPaymentView(row) {
       at: group.at,
       total: round2(detail.bucketsTotal - reduction + tip),
       cash: group.cash === 1,
-      means: group.cash === 1 ? 'Caisse interne' : 'CB / Chèque',
+      means: groupMeansLabel(group, paymentsPort.listSettlementsFor(row.id)),
       covers: group.buckets.map((b) => ({
         bucket: b, label: label[b], amount: round2(amountOf[b]),
       })),
@@ -113,14 +113,14 @@ function settleArrivalPayment(req, res) {
     return res.status(409).json({ error: 'Le montant à encaisser a changé. Rechargez la fiche.', code: 'AMOUNT_CHANGED' });
   }
   const prepared = paymentsPort.prepareSettlement({
-    tenders: req.body?.tenders, dueCents, shortfall: req.body?.shortfall,
+    tenders: req.body?.tenders, dueCents, shortfall: req.body?.shortfall, date: req.body?.date || getTodayIsoDate(),
     reservationId: id, target: { kind: 'arrivalGroup', buckets: collectible.map((b) => b.bucket) },
   });
   if (dueCents > 0 && !prepared.ok) return res.status(prepared.status || 400).json({ error: prepared.error, field: prepared.field, ...(prepared.code ? { code: prepared.code } : {}) });
 
   const before = model.getRow(id);
   const capture = captureRes();
-  settleArrivalPaymentCore({ ...req, body: { ...req.body, mode: prepared.allInternal ? 'cash' : 'card' } }, capture);
+  settleArrivalPaymentCore({ ...req, paidWith: prepared.lines, body: { ...req.body, mode: prepared.allInternal ? 'cash' : 'card' } }, capture);
   if (capture.statusCode >= 400) return res.status(capture.statusCode).json(capture.body);
   const after = model.getRow(id);
   const group = parseGroup(after.arrivalPaymentGroup);
@@ -220,7 +220,12 @@ function settleArrivalPaymentCore(req, res) {
         field: 'arrivalPayment',
         label: 'Paiement unique encaissé à l\'arrivée',
         fromText: null,
-        toText: arrivalPaymentText({ total: result.total, cash: mode === 'cash', date, buckets: result.buckets }),
+        toText: arrivalPaymentText({
+          total: result.total, cash: mode === 'cash', date, buckets: result.buckets,
+          // A payment in several methods is recorded as such just after: its methods are the request's.
+          means: groupMeansLabel({ buckets: result.buckets, means: 'card' }, req.paidWith
+            ? [{ parts: result.buckets.map((kind) => ({ kind })), tenders: req.paidWith }] : []),
+        }),
       }]);
   }
   return res.json({ arrivalPayment: buildArrivalPaymentView(detailed || after), reservation: after });

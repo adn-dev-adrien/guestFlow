@@ -31,13 +31,15 @@ function eligible(data) {
     const p = slot.proposal;
     if (!p || seen.has(p.id)) return;
     seen.add(p.id);
-    if (p.confidence !== 'sur' || p.parts || p.needsShares || p.allocations.length === 0) return;
+    if (p.confidence !== 'sur' || p.source === 'cheque-number' || p.parts || p.needsShares || p.allocations.length === 0) return;
     if (p.allocations.length > 1 && (p.source !== 'online-batch' || contested(data, p))) return;
     const tx = data.txById.get(p.transactionId);
     if (!tx) return;
     const certain = p.allocations.every((alloc) => {
       const receipt = data.receiptsByKey.get(`${alloc.reservationId}|${alloc.ledgerKey}`);
       if (!receipt || receipt.unbounded || receipt.alreadyCovered) return false;
+      // cheque-planned-bank-date rule 12 — a transfer naming the stay can pay something else of the cheque's amount: a click decides.
+      if (receipt.cheque && String(tx.operationType || '') !== 'cheque') return false;
       // Automatic only for a credit dated on or after checkout: before it, the stay's own payout is not due yet.
       const checkOut = receipt.reservation && String(receipt.reservation.endDate || '').slice(0, 10);
       if (checkOut && receipt.channel.startsWith('platform:') && day(tx.settledAt) < checkOut) return false;

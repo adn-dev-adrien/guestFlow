@@ -88,7 +88,7 @@ test('a new session: « Nouveau client » refuses an empty e-mail, accepts one, 
   await page.goto(`/passages/nouveau?resource=${visit.resourceId}&date=${day}&time=14:00&from=%2Fplanning`);
   await expect(page.getByRole('heading', { name: 'Nouvelle séance' })).toBeVisible({ timeout: 15_000 });
   await page.getByRole('button', { name: '14h 00' }).first().click();
-  await page.getByRole('button', { name: '14h 30' }).first().click();
+  await page.getByRole('button', { name: '15h 00' }).first().click();
 
   await page.getByRole('button', { name: 'Nouveau client' }).click();
   const dialog = page.getByRole('dialog');

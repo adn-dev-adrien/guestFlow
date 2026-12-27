@@ -18,7 +18,7 @@ const captureBucketSplit = (...args) => paymentsPort.captureBucketSplit(...args)
 const { SAS_UPSELL_NAMES, anyUpsellDecided, clearArrivalPaymentAdjustment, markEndOfStayPaidAtDeparture, retireSettledLinksOf, settledByThisSas, traceGroupDissolved, upsellCountsOf, upsellIdsOf, upsellIntentsOf } = require('./reservationsModelShared');
 
 function build(ctx) {
-  const { applyOfferedComplementExtras, applyUpsell, billedLinesOf, database, frozenRouting, model, moveFinalPriceBy, persistBreakfastTime, persistComplementDeferred, rewriteSasCustomItems, runNamingPaidOffers, sasCustomRowsOf, sasLinesAfter, sasOptionRowsOf, writeArrivalComplement, writeEndOfStayDetail, writeSoldOptions } = ctx;
+  const { applyOfferedComplementExtras, applyOfferedGaps, applyUpsell, billedLinesOf, database, frozenRouting, model, moveFinalPriceBy, persistBreakfastTime, persistComplementDeferred, rewriteSasCustomItems, runNamingPaidOffers, sasCustomRowsOf, sasLinesAfter, sasOptionRowsOf, writeArrivalComplement, writeEndOfStayDetail, writeSoldOptions } = ctx;
 
   return {
     /**
@@ -53,6 +53,9 @@ function build(ctx) {
       // (a last-minute stay arrives unpaid). Tri-state like the caution: `undefined` = the step never
       // ran → the acompte / solde are left exactly as they are.
       stayPaid, stayPaidCash,
+      // specs/payments/cheque-planned-bank-date.md rules 6, 10 — `stayPaidByCheque` marks the installments collected « chèque »;
+      // `keptBuckets`, paid by a recorded cheque, are not written.
+      stayPaidByCheque = false, keptBuckets = [],
       // specs/sas/sas-upsells-activate-catalogue-option.md §3.1 rule 4 — the two upsells are sent as
       // INTENT (booleans); the server resolves the option + its price. Tri-state, like the caution.
       cleaningAdded, bathLinenAdded,
@@ -68,6 +71,8 @@ function build(ctx) {
       // (so the laundry + the linen stock keep counting it), and each `complementItems` entry carries
       // its own `offered` flag.
       offeredExtras, cleaningOffered, bathLinenOffered, bathrobeOffered,
+      // specs/sas/offer-whole-complement.md §4.3 — the gap lines offered by key (`undefined` = leave as is), and the added people taken off the stay.
+      offeredGapKeys, removeAddedGuests,
       // specs/plugins/plugins-phase-3c-hourly-resources.md rule 6 — what the plugins' steps write, each a
       // `(db) => void` already validated by the controller. They run inside this transaction, so a
       // throwing one rolls the whole commit back.
@@ -98,7 +103,7 @@ function build(ctx) {
           cleaningAdded, cleaningOffered, bathLinenAdded, bathLinenOffered, bathLinenPersons, bathrobeAdded, bathrobeOffered, bathrobeCount,
         });
         const plan = model.planArrivalSas(reservationId, {
-          complementItems, cleaningAdded, bathLinenAdded, cleaningOffered, bathLinenOffered, bathLinenPersons, bathrobeAdded, bathrobeOffered, bathrobeCount, soldOptions, offeredExtras,
+          complementItems, cleaningAdded, bathLinenAdded, cleaningOffered, bathLinenOffered, bathLinenPersons, bathrobeAdded, bathrobeOffered, bathrobeCount, soldOptions, offeredExtras, offeredGapKeys, removeAddedGuests,
         }, { withExistingLines: false });
         const billedBefore = billedLinesOf(reservationId);
         const reopened = Boolean(database.prepare('SELECT arrivalSasDoneAt FROM reservations WHERE id = ?').get(reservationId)?.arrivalSasDoneAt);
@@ -187,7 +192,7 @@ function build(ctx) {
           // Rule 90.1 — the very write the plan played and rolled back: the gestes commerciaux on the pre-existing lines
           // (specs/sas/sas-offer-complement-lines.md §3.3), the SAS-origin rows replaced, the complement the engine gives them.
           writeArrivalComplement(reservationId, {
-            items, hosted: plan.hosted, sales, upsells, offeredExtras, intents, arithmetic: plan.engineAfter,
+            items, hosted: plan.hosted, sales, upsells, offeredExtras, intents, arithmetic: plan.engineAfter, offeredGapKeys, removeAddedGuests: removeAddedGuests === true,
           });
         } else if (compRow && (sales || items.length > 0 || anyUpsellDecided(intents)
           || database.prepare('SELECT 1 FROM reservation_custom_options WHERE reservationId = ? AND sasArrivalOrigin = 1').get(reservationId))) {
@@ -298,10 +303,10 @@ function build(ctx) {
           if (stayPaid && Number(row.installmentsUnpaidAmount || 0) > 0) {
             const recordInstallmentPayment = (...args) => paymentsPort.recordInstallmentPayment(...args);
             for (const installment of paymentsPort.listInstallmentsIn(database, reservationId).filter((i) => Number(i.paid) === 0)) {
-              recordInstallmentPayment({ db: database, emit: require('../../settings/ports/pluginHost').emit }, { installmentId: installment.id, paidDate: today, method: stayPaidCash ? 'cash' : 'card' });
+              recordInstallmentPayment({ db: database, emit: require('../../settings/ports/pluginHost').emit }, { installmentId: installment.id, paidDate: today, method: stayPaidByCheque ? 'cheque' : (stayPaidCash ? 'cash' : 'card') });
             }
           }
-          for (const target of targets) {
+          for (const target of targets.filter((t) => !keptBuckets.includes(t.key))) {
             const next = resolveStayPayment({
               bucket: target.bucket, prev: target.prev, stayPaid, stayPaidCash: Boolean(stayPaidCash), today,
             });
@@ -330,8 +335,11 @@ function build(ctx) {
           const after = model.getRow(reservationId);
           const amountOf = { deposit: 'depositAmount', balance: 'balanceAmount', complement: 'complementAmount' };
           const total = settledByThisCommit.reduce((sum, b) => sum + (Number(after[amountOf[b]]) || 0), 0);
+          const previous = parseGroup(after.arrivalPaymentGroup);
           const json = groupArrivalPayment
             ? serialiseGroup({
+              // A check-in committed again keeps what its group could say of the means.
+              means: previous ? previous.means : 'card',
               at: today,
               cash: Boolean(stayPaidCash || complementPaidCash),
               total,
@@ -339,7 +347,6 @@ function build(ctx) {
             })
             : null;
           try {
-            const previous = parseGroup(after.arrivalPaymentGroup);
             database.prepare("UPDATE reservations SET arrivalPaymentGroup = ?, updatedAt = datetime('now') WHERE id = ?")
               .run(json, reservationId);
             // rule 8bis — un SAS re-joué en « Plus tard » retire le paiement unique qu'un passage
@@ -404,12 +411,14 @@ function build(ctx) {
     // amount is the authoritative sum of every line (no client-supplied total is trusted).
     commitDepartureSas(reservationId, {
       cautionReturned, endOfStayComplementDetail = null, extinguisherSealOkAtDeparture, extinguisherCharges,
-      complementsSettled, complementsPaidCash,
+      complementsSettled, complementsPaidCash, keptBuckets = [],
       // specs/sas/sas-offer-complement-lines.md §3.2 rule 6 — the arrival complement is collected at the
       // door when it was never settled, so its lines are offerable here too. Authoritative set, same
       // contract as the arrival `offeredExtras` (every in-complement line is addressable at check-out,
       // including the ones the arrival SAS wrote).
       offeredArrivalExtras,
+      // specs/sas/offer-whole-complement.md §4.3 — the recalled gap lines offered by key, and the added people taken off the stay.
+      offeredGapKeys, removeAddedGuests,
       forceOverpayment = false,
       holdOwedLines = false,
     } = {}) {
@@ -417,8 +426,10 @@ function build(ctx) {
       const tx = database.transaction(() => {
         const today = localTodayIso();
         const plan = model.planDepartureSas(reservationId, {
-          endOfStayComplementDetail, extinguisherSealOkAtDeparture, extinguisherCharges, offeredArrivalExtras,
+          endOfStayComplementDetail, extinguisherSealOkAtDeparture, extinguisherCharges, offeredArrivalExtras, offeredGapKeys, removeAddedGuests,
         }, { withLines: false });
+        // Rules 4-5 — only while the arrival complement is still owed (the plan hands nothing back otherwise); before the lines' own gestures.
+        if (plan.recall) applyOfferedGaps(reservationId, { keys: offeredGapKeys, removeGuests: removeAddedGuests === true });
         // specs/sas/sas-offer-complement-lines.md §3.2 rule 6.ter — the check-out recap only RECALLS the
         // arrival complement when something is still owed on it; when it is not recalled, the recap
         // rendered no arrival line, so it holds no authority over their `offered` flags (the plan
@@ -471,7 +482,7 @@ function build(ctx) {
             // interne reste celle de qui l'a encaissé.
             const was = database.prepare('SELECT endOfStayComplementPaid AS p FROM reservations WHERE id = ?').get(reservationId);
             const paidBefore = Number(was?.p || 0) === 1;
-            if (amount > 0 && (!paidBefore || settledByThisSas(database, reservationId))) {
+            if (amount > 0 && !keptBuckets.includes('endOfStayComplement') && (!paidBefore || settledByThisSas(database, reservationId))) {
               database.prepare("UPDATE reservations SET endOfStayComplementPaid = 1, endOfStayComplementPaidDate = COALESCE(endOfStayComplementPaidDate, ?), endOfStayComplementPaidCash = ?, updatedAt = datetime('now') WHERE id = ?")
                 .run(today, cash, reservationId);
               if (!paidBefore) markEndOfStayPaidAtDeparture(database, reservationId, 1);
@@ -482,7 +493,7 @@ function build(ctx) {
                 .run(today, cash, reservationId);
               stampComplementPaidSplit(database, reservationId);
             }
-          } else if (settledByThisSas(database, reservationId)) {
+          } else if (!keptBuckets.includes('endOfStayComplement') && settledByThisSas(database, reservationId)) {
             // specs/sas/recall-unpaid-arrival-complement-at-checkout.md rule 9bis — « pas maintenant » ne
             // défait QUE ce que ce SAS a encaissé. Le complément de fin de séjour peut avoir été réglé
             // à la porte, dans le paiement unique de l'arrivée : le dé-payer ici effaçait de l'argent

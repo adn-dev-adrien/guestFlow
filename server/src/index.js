@@ -302,6 +302,7 @@ app.use('/api/payments', require('./domains/payments/routes/payments'));
 app.use('/api/translations', require('./domains/emails/routes/translations'));
 app.use('/api/devis', require('./domains/devis/routes/devis'));
 app.use('/api/establishment-closures', require('./domains/calendar/routes/establishmentClosures'));
+app.use('/api/absences', require('./domains/calendar/routes/operatorAbsences'));
 app.use('/api/users', require('./domains/settings/routes/users'));
 app.use('/api/accounting', require('./domains/finance/routes/accounting'));
 app.use('/api/planning', require('./domains/calendar/routes/planning'));

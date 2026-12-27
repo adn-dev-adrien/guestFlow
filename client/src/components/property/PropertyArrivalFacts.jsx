@@ -1,15 +1,15 @@
 /**
  * PropertyArrivalFacts — « Arrivée » block of the property's Séjour tab
  * (specs/emails/guest-email-texts-made-simple.md rules 1–2): address, map link, how to get in (FR/EN), the
- * key-box code and the Wi-Fi. The J-2 composes its arrival paragraphs from them. The code and the
- * Wi-Fi password are secrets: shown masked, sent only when typed. Specific to the property page.
+ * key-box code. The J-2 composes its arrival paragraphs from them. The code is a secret: shown masked,
+ * sent only when typed. The Wi-Fi lives in the guest app's Studio, not here (settings-3). Specific to the property page.
  *
  * Controlled (rule 34): the page holds the draft, so its own Enregistrer / Annuler and its
  * unsaved-changes guard cover these fields like any other of the page.
  *
  * Props:
- *   draft     { address, mapUrl, accessFr, accessEn, wifiName, accessCode?, wifiPassword? }
- *   saved     { hasAccessCode, hasWifiPassword } — what is stored, for the masked fields
+ *   draft     { address, mapUrl, accessFr, accessEn, accessCode? }
+ *   saved     { hasAccessCode } — what is stored, for the masked fields
  *   errors    { [field]: message }
  *   onChange  (field, value) => void
  *   propertyId
@@ -45,15 +45,6 @@ export default function PropertyArrivalFacts({ draft, saved, errors = {}, onChan
             value={draft.accessCode}
             onChange={(v) => onChange('accessCode', v)}
           />
-          <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' }, gap: 2, alignItems: 'start' }}>
-            <TextField label="Réseau Wi-Fi" value={draft.wifiName} onChange={set('wifiName')} size="small" fullWidth />
-            <MaskedTextField
-              label="Mot de passe Wi-Fi"
-              hasValue={saved.hasWifiPassword}
-              value={draft.wifiPassword}
-              onChange={(v) => onChange('wifiPassword', v)}
-            />
-          </Box>
           <Link component={RouterLink} to={`/settings/emails/textes?propertyId=${propertyId}#j2`} state={withReturnTo(location)}>Textes des e-mails</Link>
         </Stack>
       </CardContent>

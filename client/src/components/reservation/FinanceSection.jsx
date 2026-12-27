@@ -11,7 +11,9 @@ import { createPortal } from 'react-dom';
 import RefundDialog from './RefundDialog';
 import TenderLines, { tendersForDue } from '../TenderLines';
 import FocusKeeper from '../FocusKeeper';
-import { TENDER_TEXTS } from '../../constants/tenderMethods';
+import { CHEQUE_TEXTS, TENDER_TEXTS } from '../../constants/tenderMethods';
+import ChequeDateField from '../ChequeDateField';
+import { chequeDateOf, chequeTender, isChequeDateRefusal, isChequeNumberRefusal } from '../../utils/chequeDate';
 import PlatformStatementEditor from './PlatformStatementEditor';
 import PlatformPenaltyDialog from './PlatformPenaltyDialog';
 import DeleteIcon from '@mui/icons-material/Delete';
@@ -19,6 +21,8 @@ import AdjustedPriceBlock from '../fiche/AdjustedPriceBlock';
 import PaymentLedger from '../fiche/PaymentLedger';
 import usePaymentLedgerPanels from '../../hooks/usePaymentLedgerPanels';
 import InstallmentPlanCard from './InstallmentPlanCard';
+import FoldToggle from '../FoldToggle';
+import { OfferButton } from '../fiche/SummaryRows';
 import QuoteSettlementBlock from './QuoteSettlementBlock';
 import { BankScheduleSummary } from './BankTranches';
 import { useAppDialogs, useToast } from '../DialogProvider';
@@ -176,35 +180,65 @@ function ArrivalPaymentCard({ payment, busy, error, readOnly, onCommitTotal, onU
  * Marking it perceived is the row's own action now. Shared by the arrival, end-of-stay and merged
  * complements (specs/sas/defer-arrival-complement-to-checkout.md §3.2), so they can never drift apart.
  *
- * Props: `lines` ([{ label, amount, detail? }] — `detail` is the server's arithmetic of an itemised gap line, « 1 × 25 € × 2 nuits »; one row each: label and detail left, amount right, rule 14 of the gap-lines spec), the adjustment (`overrideValue`, `onOverrideCommit`,
- * `autoAmount`, `allocation`, `floor`, `adjustDisabledReason`) and `extra`.
+ * Props: `lines` ([{ label, amount, detail?, offerable?, offered?, originalAmount? }] — `detail` is the server's arithmetic of an itemised gap line, « 1 × 25 € × 2 nuits »; one row each: label and detail left, amount right, rule 14 of the gap-lines spec;
+ * an `offerable` line carries « Offrir » through `onToggleLine`, specs/sas/offer-whole-complement.md rule 13), `offerAll` (`{ allOffered, onToggle }`, « Tout offrir » beside the total), `removalNote`,
+ * the adjustment (`overrideValue`, `onOverrideCommit`, `autoAmount`, `allocation`, `floor`, `adjustDisabledReason`) and `extra`.
  */
 function ComplementDetail({
   lines = [], overrideValue, onOverrideCommit, autoAmount, allocation = null, floor = null, adjustDisabledReason = '',
-  extra = null,
+  extra = null, onToggleLine = null, offerAll = null, removalNote = '',
 }) {
   const adjusted = overrideValue !== '' && overrideValue != null;
   const adjustable = typeof onOverrideCommit === 'function';
   const atFloor = adjusted && floor != null && Number(floor) > 0
     && Number(overrideValue) <= Number(floor) + 0.005;
+  // Rule 12 — the helper says which of the two gestures holds: an offered line or a typed amount (the last one wins and clears the other).
+  const anyOffered = Boolean(onToggleLine) && lines.some((l) => l.offerable && l.offered && l.origin !== 'endOfStay');
+  const offerToggles = Boolean(onToggleLine) && lines.some((l) => l.offerable && l.origin !== 'endOfStay');
   const helper = adjustDisabledReason
-    || (atFloor
-      ? `Minimum ${formatCurrency(floor)} : taxe de séjour et hébergement ne sont pas ajustables.`
-      : adjusted
-        ? "Montant figé — l'écart est absorbé par le total du séjour."
-        : `Calcul auto (${formatCurrency(autoAmount)})`);
+    || (anyOffered
+      ? 'Lignes offertes : taper un montant les efface.'
+      : atFloor
+        ? `Minimum ${formatCurrency(floor)} : taxe de séjour et hébergement ne sont pas ajustables.`
+        : adjusted
+          ? `${offerToggles ? 'Montant tapé : les lignes offertes sont effacées. ' : ''}Montant figé — l'écart est absorbé par le total du séjour.`
+          : `Calcul auto (${formatCurrency(autoAmount)})`);
   return (
     <Box sx={{ mt: 1, pl: 1.5, borderLeft: '2px solid', borderColor: 'divider', display: 'grid', gap: 1 }}>
       {lines.length > 0 && (
         <Box>
           {lines.map((line, i) => (
-            <Box key={i} sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 1 }}>
-              <Typography variant="body2" sx={{ color: 'text.secondary', minWidth: 0, overflowWrap: 'anywhere' }}>
-                {line.detail ? `${line.label} · ${line.detail}` : line.label}
+            <Box key={i} sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
+              {/* Rule 6 — a tourist tax the added people do not explain has no toggle: the tooltip says why. */}
+              <Tooltip title={!line.offerable && line.reason ? line.reason : ''} disableHoverListener={!(!line.offerable && line.reason)}>
+                <Typography variant="body2" sx={{ color: 'text.secondary', minWidth: 0, flex: 1, overflowWrap: 'anywhere' }}>
+                  {line.detail ? `${line.label} · ${line.detail}` : line.label}
+                </Typography>
+              </Tooltip>
+              <Typography variant="body2" sx={{ color: 'text.secondary', whiteSpace: 'nowrap', textDecoration: line.offered ? 'line-through' : 'none' }}>
+                {formatCurrency(line.offered && line.originalAmount != null ? line.originalAmount : (line.amount || 0))}
               </Typography>
-              <Typography variant="body2" sx={{ color: 'text.secondary', whiteSpace: 'nowrap' }}>{formatCurrency(line.amount || 0)}</Typography>
+              {onToggleLine && line.offerable && (
+                // Rule 14 — an arrival line follows the lock of the « Montant ajusté » field (disabled, its reason as tooltip).
+                <Tooltip title={line.origin !== 'endOfStay' ? adjustDisabledReason : ''} disableHoverListener={line.origin === 'endOfStay' || !adjustDisabledReason}>
+                  <span>
+                    <OfferButton offered={Boolean(line.offered)} onClick={() => onToggleLine(line)} disabled={line.origin !== 'endOfStay' && Boolean(adjustDisabledReason)} />
+                  </span>
+                </Tooltip>
+              )}
+
             </Box>
           ))}
+          {removalNote && <Typography variant="body2" color="text.secondary">{removalNote}</Typography>}
+          {offerAll && (
+            <Box sx={{ mt: 0.5 }}>
+              <Tooltip title={offerAll.disabledReason || ''} disableHoverListener={!offerAll.disabledReason}>
+                <span>
+                  <OfferButton offered={offerAll.allOffered} onClick={offerAll.onToggle} disabled={Boolean(offerAll.disabledReason)} label={offerAll.allOffered ? '✓ Tout offert' : 'Tout offrir'} />
+                </span>
+              </Tooltip>
+            </Box>
+          )}
         </Box>
       )}
       {adjustable && (
@@ -342,7 +376,7 @@ export default function FinanceSection() {
   const {
     formSectionCardSx, formSectionContentSx, sectionGridSx,
     form, updateForm, pricingQuote, accommodationBasePriceDisplay, isPlatformSale,
-    isDevisMode, reservationId, editingReservationId, isReservationLocked, formReadOnly = false, refreshToCurrentPricing,
+    isDevisMode, reservationId, editingReservationId, isReservationLocked, formReadOnly = false, refreshToCurrentPricing, collectRequest = null, clearCollectRequest,
     saveThenRun, reloadReservationFinance,
     midStayNoteOpen, setMidStayNoteOpen, midStayNote,
     refundableLines = [],
@@ -366,6 +400,7 @@ export default function FinanceSection() {
     generalDepositOff = false,
     // guest-app rule 113 a — the notes paid online, which the row neither adjusts nor puts back: { [noteId]: reason }, from the server.
     midStayNoteLocks = {},
+    midStayNoteCheques = {},
     touristTaxInComplementLockedReason = null,
   } = useReservationForm();
   const depositDisabledLockReason = DEPOSIT_DISABLED_LOCK_REASONS[depositDisabledLockedReason] || null;
@@ -379,8 +414,28 @@ export default function FinanceSection() {
   // specs/payments/mixed-method-payments.md rules 21-22 — « Plusieurs moyens » on the single payment, closed by default.
   const [arrivalSplitOpen, setArrivalSplitOpen] = useState(false);
   const [arrivalTenders, setArrivalTenders] = useState(null);
+  // specs/payments/cheque-planned-bank-date.md rules 1, 3 — « Chèque » opens its planned date; null while untouched.
+  const [arrivalCheque, setArrivalCheque] = useState(false);
+  const [arrivalChequeDate, setArrivalChequeDate] = useState(null);
+  const [arrivalChequeError, setArrivalChequeError] = useState('');
+  const [arrivalChequeNumber, setArrivalChequeNumber] = useState('');
+  const [arrivalChequeNumberError, setArrivalChequeNumberError] = useState('');
+  const closeArrivalCheque = () => { setArrivalCheque(false); setArrivalChequeDate(null); setArrivalChequeError(''); setArrivalChequeNumber(''); setArrivalChequeNumberError(''); };
   const panels = usePaymentLedgerPanels();
   const { panel, close, toggleFold } = panels;
+  // specs/reservations/reservation-fiche-declutter.md rule 12 — the summary's « Encaisser » opens the form of the row to collect (its date takes the focus) and
+  // brings it into view; an installment is marked from its plan's card. It records nothing: the form's own button does, as the row's own.
+  const [collectInstallment, setCollectInstallment] = useState(null);
+  useEffect(() => {
+    if (!collectRequest) return;
+    clearCollectRequest();
+    const installment = !collectRequest.remainder && /^installment-(\d+)$/.exec(collectRequest.key);
+    if (installment) setCollectInstallment({ number: Number(installment[1]), nonce: collectRequest.nonce });
+    else panels.setPanel(collectRequest.remainder ? { key: collectRequest.key, kind: 'remainder', target: collectRequest.remainder } : { key: collectRequest.key, kind: 'mark' });
+    const target = installment ? `[data-testid="installment-${installment[1]}"]` : `[data-row="${collectRequest.key}"]`;
+    requestAnimationFrame(() => { const el = document.querySelector(target); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'center' }); });
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- `panels.setPanel` is a state setter; the request is consumed once, by its nonce
+  }, [collectRequest]);
   // Rule 41 — the date of a payment undone in this visit, proposed again when it is redone.
   const [undoneDates, setUndoneDates] = useState({});
 
@@ -399,7 +454,47 @@ export default function FinanceSection() {
   // la fiche l'attend (`complementTypedAmount`) avant d'enregistrer.
   const commitArrivalOverride = (v) => updateForm(v === '' || v == null
     ? { complementAmountOverride: '', complementTypedAmount: null }
-    : { complementTypedAmount: Number(v) });
+    : { complementTypedAmount: Number(v), complementOfferedGaps: [], removeAddedGuests: false });
+  // specs/sas/offer-whole-complement.md rules 3, 5, 12-14 — « Offrir » on the cards: the form holds the keys and the removal, the quote answers. The arrival toggles follow the
+  // adjustment field's lock; offering clears a typed amount, typing clears the keys (the last gesture wins). The end-of-stay lines (rule 13) are their own keys, offered
+  // until the end of stay is collected (the server serves no toggle then).
+  const offeredGapKeys = form.complementOfferedGaps || [];
+  const removingGuests = Boolean(form.removeAddedGuests);
+  const arrivalOfferLines = checkoutComplement && pricingQuote?.checkoutComplement ? checkoutComplement.lines.filter((l) => l.origin === 'arrival') : null;
+  const offerToggles = Boolean(arrivalOfferLines) && !formReadOnly && !isReservationLocked;
+  const clearTyped = { complementAmountOverride: '', complementTypedAmount: null };
+  const keysOfEndOfStay = (lines) => lines.filter((l) => l.origin === 'endOfStay' && l.key && l.offered).map((l) => l.key);
+  const offerPropsFor = (lines, { merged = false } = {}) => {
+    const offerable = lines.filter((l) => l.offerable);
+    if (!offerToggles || offerable.length === 0) return {};
+    const allOffered = offerable.every((l) => l.offered);
+    const arrival = offerable.filter((l) => l.origin !== 'endOfStay');
+    const endOfStay = offerable.filter((l) => l.origin === 'endOfStay');
+    const currentEndOfStay = form.endOfStayOfferedLines || keysOfEndOfStay(merged ? lines : endOfStayCardLines);
+    const toggleLine = (line) => {
+      if (line.origin === 'endOfStay') {
+        updateForm({ endOfStayOfferedLines: currentEndOfStay.includes(line.key) ? currentEndOfStay.filter((k) => k !== line.key) : [...currentEndOfStay, line.key] });
+      } else if (line.addedGuests) {
+        updateForm({ removeAddedGuests: !removingGuests, ...clearTyped });
+      } else {
+        updateForm({ complementOfferedGaps: offeredGapKeys.includes(line.key) ? offeredGapKeys.filter((k) => k !== line.key) : [...offeredGapKeys, line.key], ...clearTyped });
+      }
+    };
+    const toggleAll = () => updateForm({
+      ...(arrival.length ? {
+        complementOfferedGaps: allOffered ? [] : arrival.filter((l) => !l.addedGuests).map((l) => l.key),
+        removeAddedGuests: !allOffered && arrival.some((l) => l.addedGuests),
+        ...clearTyped,
+      } : {}),
+      ...(endOfStay.length ? { endOfStayOfferedLines: allOffered ? [] : endOfStay.map((l) => l.key) } : {}),
+    });
+    return {
+      onToggleLine: toggleLine,
+      offerAll: { allOffered, onToggle: toggleAll, disabledReason: arrival.length ? arrivalAdjustDisabledReason : '' },
+      removalNote: removingGuests && arrival.length && pricingQuote?.addedGuestsRemoval ? `${pricingQuote.addedGuestsRemoval.text} à l'enregistrement` : '',
+    };
+  };
+  const endOfStayCardLines = endOfStayLines.map((l) => (l.key ? { ...l, origin: 'endOfStay' } : l));
   const typedAmount = form.complementTypedAmount;
   const withTyped = (shown) => (typedAmount != null ? typedAmount : shown);
 
@@ -476,6 +571,18 @@ export default function FinanceSection() {
   const legacyDiscountInUse = Number(form.discountPercent || 0) > 0;
   useEffect(() => { if (legacyDiscountInUse) setLegacyDiscountSeen(true); }, [legacyDiscountInUse]);
   const showLegacyDiscount = legacyDiscountInUse || legacyDiscountSeen;
+  // specs/reservations/reservation-fiche-declutter.md rule 21 — on a stored reservation the adjusted price and the discount fold under « Ajuster le prix »;
+  // what is set stays in plain text, and a refusal of the server on the discount unfolds them. A quote, a fiche being created and a platform stay show them as before.
+  const adjustable = Boolean(reservationId) && !isDevisMode && !isPlatform;
+  const [adjustOpen, setAdjustOpen] = useState(false);
+  const adjustRefused = Boolean(pricingQuote?.stayDiscountError?.message);
+  const adjustShown = !adjustable || adjustOpen || adjustRefused;
+  const stayDiscountTyped = String(form.stayDiscountValue ?? '').trim();
+  const adjustedFacts = [
+    form.customPrice !== '' && `Prix hébergement ajusté : ${formatCurrency(Number(form.customPrice))}`,
+    legacyDiscountInUse && `Réduction hébergement : ${Number(form.discountPercent)} %`,
+    stayDiscountTyped !== '' && `Réduction sur le séjour : ${stayDiscountTyped} ${form.stayDiscountMode === 'amount' ? '€' : '%'}${form.stayDiscountLabel ? ` · ${form.stayDiscountLabel}` : ''}`,
+  ].filter(Boolean);
   const midStayNotes = parseEndOfStayDetail(form.midStaySettledNotes);
   const showMidStayNotes = Boolean(midStayNote?.visible);
   const pendingMidStayLines = parseEndOfStayDetail(form.endOfStayComplementDetail)
@@ -488,8 +595,15 @@ export default function FinanceSection() {
     if (mode === 'split' && !(arrivalTendersNow && arrivalTendersNow.canSubmit && arrivalTendersNow.live())) return;
     setArrivalPayBusy(true);
     setArrivalPayError('');
+    setArrivalChequeError('');
+    setArrivalChequeNumberError('');
     try {
-      if (mode === 'split') {
+      if (mode === 'cheque') {
+        const cents = Math.round(Number(form.arrivalPayment?.collectible?.total || 0) * 100);
+        await reservationsApi.settleArrivalPayment(editingReservationId, 'split', arrivalPayDate, {
+          expectedAmountCents: cents, tenders: [chequeTender(cents, arrivalChequeDate, arrivalPayDate, arrivalChequeNumber)],
+        });
+      } else if (mode === 'split') {
         await reservationsApi.settleArrivalPayment(editingReservationId, mode, arrivalPayDate, {
           expectedAmountCents: Math.round(Number(form.arrivalPayment?.collectible?.total || 0) * 100),
           tenders: arrivalTendersNow.tenders,
@@ -499,9 +613,12 @@ export default function FinanceSection() {
         await reservationsApi.settleArrivalPayment(editingReservationId, mode, arrivalPayDate);
       }
       if (mode === 'split') setArrivalSplitOpen(false);
+      closeArrivalCheque();
       await reloadReservationFinance();
     } catch (err) {
-      setArrivalPayError(err?.message || 'L\'encaissement n\'a pas pu être enregistré.');
+      if (isChequeDateRefusal(err)) setArrivalChequeError(err.message);
+      else if (isChequeNumberRefusal(err)) setArrivalChequeNumberError(err.message);
+      else setArrivalPayError(err?.message || 'L\'encaissement n\'a pas pu être enregistré.');
     } finally {
       setArrivalPayBusy(false);
     }
@@ -594,7 +711,10 @@ export default function FinanceSection() {
       const fields = MARK_FIELDS[row.key];
       if (!fields) return;
       try {
-        await reservationsApi.markPayment(editingReservationId, { [fields.flag]: false, ...(fields.cash ? { [fields.cash]: false } : {}) });
+        // specs/payments/mixed-method-payments.md rule 51 — a payment over several rows is taken back whole.
+        if (action.wholePayment) await reservationsApi.settleArrivalPayment(editingReservationId, 'undo');
+        else if (action.unpay) await reservationsApi.markPayment(editingReservationId, action.unpay);
+        else await reservationsApi.markPayment(editingReservationId, { [fields.flag]: false, ...(fields.cash ? { [fields.cash]: false } : {}) });
         if (row.paidDate) setUndoneDates((prev) => ({ ...prev, [row.key]: row.paidDate }));
         await reloadReservationFinance();
       } catch (err) {
@@ -625,8 +745,9 @@ export default function FinanceSection() {
     const body = { [fields.flag]: true, [fields.date]: date };
     // specs/payments/mixed-method-payments.md rules 1-10 — the lines replace the caisse-interne switch.
     if (tenders) {
+      // A cheque recorded by the switch needs no « Plusieurs moyens » on the row (cheque-planned-bank-date rule 7).
       const res = await markFromLedger({
-        ...body, expectedAmountCents: row.action.split.dueCents, tenders, ...(shortfall ? { shortfall } : {}),
+        ...body, expectedAmountCents: (row.action.split || row.action.cheque).dueCents, tenders, ...(shortfall ? { shortfall } : {}),
       });
       if (res && res.ok) close();
       return res;
@@ -739,7 +860,8 @@ export default function FinanceSection() {
       <>
         {slot === 'complement' && (
           <ComplementDetail
-            lines={arrivalComplementLines}
+            lines={arrivalOfferLines || arrivalComplementLines}
+            {...offerPropsFor(arrivalOfferLines || [])}
             overrideValue={withTyped(form.complementAmountOverride)}
             onOverrideCommit={commitArrivalOverride}
             autoAmount={arrivalAutoAmount}
@@ -752,6 +874,7 @@ export default function FinanceSection() {
         {slot === 'checkoutComplement' && (
           <ComplementDetail
             lines={checkoutComplement?.lines || []}
+            {...offerPropsFor(pricingQuote?.checkoutComplement ? (checkoutComplement?.lines || []) : [], { merged: true })}
             overrideValue={withTyped(checkoutComplement?.overrideTotal ?? '')}
             onOverrideCommit={commitArrivalOverride}
             autoAmount={checkoutComplement?.autoAmount}
@@ -763,7 +886,8 @@ export default function FinanceSection() {
         )}
         {slot === 'endOfStayComplement' && (
           <ComplementDetail
-            lines={endOfStayLines}
+            lines={endOfStayCardLines}
+            {...offerPropsFor(endOfStayCardLines)}
             overrideValue={form.endOfStayComplementAmountOverride}
             onOverrideCommit={(v) => updateForm({ endOfStayComplementAmountOverride: v })}
             autoAmount={pricingQuote?.endOfStayComplementAutoTotal != null
@@ -779,6 +903,7 @@ export default function FinanceSection() {
                 note={note}
                 settled={endOfStaySettled}
                 lockedReason={(midStayNoteLocks && midStayNoteLocks[note.id]) || null}
+                cheque={Boolean(midStayNoteCheques && midStayNoteCheques[note.id])}
                 onCancel={() => onCancelNote(note)}
                 onAdjust={(patch) => onAdjustNote(note, patch)}
               />
@@ -937,13 +1062,23 @@ export default function FinanceSection() {
             <Box>
               <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, mb: 2, flexWrap: 'wrap' }}>
                 <Typography variant="sectionHeader" sx={{ mb: 0 }}>Finance</Typography>
-                {(isDevisMode || reservationId) && (
-                  <Button variant="outlined" color="warning" size="small" onClick={refreshToCurrentPricing} disabled={isReservationLocked}>
-                    Actualiser tarifs
-                  </Button>
-                )}
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
+                  {adjustable && !adjustRefused && <FoldToggle expanded={adjustOpen} onToggle={() => setAdjustOpen((v) => !v)}>{adjustOpen ? 'Replier' : 'Ajuster le prix'}</FoldToggle>}
+                  {(isDevisMode || reservationId) && (
+                    <Button variant="outlined" color="warning" size="small" onClick={refreshToCurrentPricing} disabled={isReservationLocked}>
+                      Actualiser tarifs
+                    </Button>
+                  )}
+                </Box>
               </Box>
 
+              {!adjustShown && adjustedFacts.length > 0 && (
+                <Stack spacing={0.25} sx={{ mb: 0.5 }}>
+                  {adjustedFacts.map((fact) => <Typography key={fact} variant="body2" sx={{ fontVariantNumeric: 'tabular-nums' }}>{fact}</Typography>)}
+                </Stack>
+              )}
+
+              {adjustShown && (<>
               <AdjustedPriceBlock
                 grossLabel="Prix hébergement brut"
                 grossValue={accommodationBasePriceDisplay}
@@ -994,6 +1129,7 @@ export default function FinanceSection() {
                   <StayDiscountBlock form={form} updateForm={updateForm} quote={pricingQuote} disabled={formReadOnly || isReservationLocked} />
                 </Box>
               )}
+              </>)}
             </Box>
 
             <Divider />
@@ -1028,6 +1164,9 @@ export default function FinanceSection() {
                         dueCents={Math.round(Number(form.arrivalPayment.collectible.total || 0) * 100)}
                         methods={splitMethodsOf(rows)}
                         onChange={setArrivalTenders}
+                        receivedDate={arrivalPayDate}
+                        chequeError={arrivalChequeError}
+                        chequeNumberError={arrivalChequeNumberError}
                         disabled={arrivalPayBusy}
                         autoFocus
                       />
@@ -1048,7 +1187,16 @@ export default function FinanceSection() {
                     ) : (
                       <>
                         <Button variant="outlined" disabled={arrivalPayBusy || !arrivalPayDate} onClick={() => runArrivalPayment('card')} sx={{ textTransform: 'none', minHeight: 44 }}>
-                          CB / Chèque
+                          CB
+                        </Button>
+                        <Button
+                          variant="outlined"
+                          aria-pressed={arrivalCheque}
+                          disabled={arrivalPayBusy || !arrivalPayDate}
+                          onClick={() => (arrivalCheque ? closeArrivalCheque() : setArrivalCheque(true))}
+                          sx={{ textTransform: 'none', minHeight: 44, ...(arrivalCheque ? { bgcolor: 'action.selected' } : {}) }}
+                        >
+                          {CHEQUE_TEXTS.choice}
                         </Button>
                         <Button variant="outlined" disabled={arrivalPayBusy || !arrivalPayDate} onClick={() => runArrivalPayment('cash')} sx={{ textTransform: 'none', minHeight: 44 }}>
                           Caisse interne
@@ -1058,12 +1206,34 @@ export default function FinanceSection() {
                     <Button
                       variant="text"
                       data-split-toggle="arrival"
-                      onClick={() => { setArrivalSplitOpen((v) => !v); setArrivalTenders(null); setArrivalPayError(''); }}
+                      onClick={() => { setArrivalSplitOpen((v) => !v); setArrivalTenders(null); setArrivalPayError(''); closeArrivalCheque(); }}
                       sx={{ textTransform: 'none', minHeight: 44, color: 'text.secondary', ml: { sm: 'auto !important' } }}
                     >
                       {arrivalSplitOpen ? TENDER_TEXTS.close : TENDER_TEXTS.open}
                     </Button>
                   </Stack>
+                  {arrivalCheque && (
+                    <Box sx={{ mt: 1.5, display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, gap: 1, alignItems: { sm: 'flex-start' } }}>
+                      <ChequeDateField
+                        value={arrivalChequeDate}
+                        receivedDate={arrivalPayDate}
+                        error={arrivalChequeError}
+                        number={arrivalChequeNumber}
+                        numberError={arrivalChequeNumberError}
+                        disabled={arrivalPayBusy}
+                        onChange={setArrivalChequeDate}
+                        onNumberChange={setArrivalChequeNumber}
+                      />
+                      <Button
+                        variant="contained"
+                        disabled={arrivalPayBusy || !arrivalPayDate || !chequeDateOf(arrivalChequeDate, arrivalPayDate)}
+                        onClick={() => runArrivalPayment('cheque')}
+                        sx={{ textTransform: 'none', minHeight: 44, borderRadius: 999 }}
+                      >
+                        {TENDER_TEXTS.collect(formatCurrency(form.arrivalPayment.collectible.total))}
+                      </Button>
+                    </Box>
+                  )}
                   <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5 }}>
                     « Caisse interne » : encaissé hors comptabilité, comme un complément en liquide.
                   </Typography>
@@ -1081,12 +1251,16 @@ export default function FinanceSection() {
                 />
               )}
 
-              {editingReservationId && !isDevisMode && installmentPlan && installmentPlan.eligible && (
+              {/* Rule 23 — no card for a plan that does not exist and cannot be created, nor for one entirely paid: its rows are in the ledger below. */}
+              {editingReservationId && !isDevisMode && installmentPlan && installmentPlan.eligible && (installmentPlan.canCreate || installmentPlan.gap > 0 || installmentPlan.installments.some((i) => i.status !== 'paid')) && (
                 <Box sx={{ mb: 2 }}>
                   <InstallmentPlanCard
                     key={editingReservationId}
                     reservationId={editingReservationId}
                     plan={installmentPlan}
+                    collect={collectInstallment}
+                    onCollected={() => setCollectInstallment(null)}
+                    nextDueKey={ledger?.nextDueKey || null}
                     disabled={!fichePristine}
                     today={localIsoToday()}
                     onPlanChange={setInstallmentPlan}
@@ -1098,6 +1272,7 @@ export default function FinanceSection() {
               <PaymentLedger
                 rows={ledgerRows}
                 closing={ledger?.closing || null}
+                nextDueKey={ledger?.nextDueKey || null}
                 formatAmount={formatCurrency}
                 footer={footer}
                 panels={panels}

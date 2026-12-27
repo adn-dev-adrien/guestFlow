@@ -77,7 +77,7 @@ function createSynthesisModel(database, deps = {}) {
         if (entry.direction === 'penalty') return 'platform';
         if (entry.direction === 'compensation') return platformSale(entry.platform) ? 'platform' : 'recorded';
         if ((entry.kind === 'deposit' || entry.kind === 'balance') && platformSale(entry.platform)) return 'platform';
-        if (entry.reservationId == null) return 'recorded';
+        if (entry.reservationId == null) return (entry.salePayments || []).some((p) => p.linkId) ? 'paymentLink' : 'recorded';
         const paid = paidLinksOf(Number(entry.reservationId));
         if (entry.kind === 'installment' && entry.installment) {
           const id = installmentIdOf(Number(entry.reservationId), entry.installment.number);

@@ -9,8 +9,8 @@ import Icon from './Icon';
 
 export default function MomentCard({ photo, fallback = 'forest', eyebrow, title, text, external, onClick, style }) {
   return (
-    <button type="button" className="moment" onClick={onClick} style={style}>
-      <Photo src={photo} scrim fallback={fallback} imgSizes="92px" />
+    <button type="button" className={photo ? 'moment' : 'moment bare'} onClick={onClick} style={style}>
+      {photo ? <Photo src={photo} scrim fallback={fallback} imgSizes="92px" /> : null}
       <div className="t">
         {eyebrow ? <em>{eyebrow}</em> : null}
         <b>{title}</b>

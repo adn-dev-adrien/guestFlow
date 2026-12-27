@@ -1,0 +1,1 @@
+- A cancelled stay keeps its processor-priced insurance line (premium and margin): the refund dialog offers every other line first and flags it as kept, it stays tickable by hand.

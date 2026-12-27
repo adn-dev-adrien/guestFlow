@@ -28,7 +28,7 @@ function ItemRow({
     : (item.sold ? <StatusBadge status="success" label={labels.isSold} /> : <StatusBadge status="neutral" label={labels.notSold} />);
   return (
     <Paper variant="outlined" sx={{ overflow: 'hidden' }}>
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, p: { xs: 1.5, sm: 2 } }}>
+      <Box sx={{ display: 'flex', alignItems: 'center', flexWrap: { xs: 'wrap', sm: 'nowrap' }, gap: 1.5, p: { xs: 1.5, sm: 2 } }}>
         <Box sx={{ width: 48, height: 48, borderRadius: 2, overflow: 'hidden', bgcolor: 'action.hover', flexShrink: 0 }}>
           {photo ? <Box component="img" src={thumbOf(photo)} alt="" sx={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : null}
         </Box>
@@ -45,7 +45,7 @@ function ItemRow({
           {!sellable && item.sellable.reason ? <Typography variant="body2" sx={{ color: 'text.secondary', mt: 0.5 }}>{item.sellable.reason}</Typography> : null}
           {error ? <Typography variant="body2" color="error">{error}</Typography> : null}
         </Box>
-        <Box sx={{ display: 'flex', gap: 0.75, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+        <Box sx={{ display: 'flex', gap: 0.75, flexWrap: 'wrap', justifyContent: { xs: 'flex-start', sm: 'flex-end' }, flexBasis: { xs: '100%', sm: 'auto' } }}>
           {item.stockBadge ? <StatusBadge status={item.stockBadge.status} label={item.stockBadge.label} /> : null}
           {state}
         </Box>

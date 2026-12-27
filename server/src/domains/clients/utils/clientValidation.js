@@ -34,7 +34,7 @@ function validateClientPayload(payload) {
   const phone = String(payload?.phone || '').trim();
 
   if (!isValidEmail(email)) {
-    return 'Adresse email invalide.';
+    return 'Adresse e-mail invalide.';
   }
 
   if (!isValidPhone(phone)) {

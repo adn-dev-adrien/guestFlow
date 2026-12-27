@@ -14,19 +14,19 @@ test('rule 18 — the start assistant cannot change the sender name, by any spel
   assert.equal(judge('PUT', '/ONBOARDING/Emails/', { senderName: '' }), 'credentials');
 });
 
-test('rule 18 — the start assistant cannot write an access code or a Wi-Fi password', () => {
+test('rule 18 — the start assistant cannot write an access code', () => {
   assert.equal(judge('PUT', '/onboarding/emails', { properties: [{ id: 1, accessCode: '4821' }] }), 'credentials');
-  assert.equal(judge('PUT', '/onboarding/emails', { properties: [{ id: 1 }, { id: 2, wifiPassword: 'soleil' }] }), 'credentials');
+  assert.equal(judge('PUT', '/onboarding/emails', { properties: [{ id: 1 }, { id: 2, accessCode: 'soleil' }] }), 'credentials');
 });
 
 test('rule 18 — the start assistant stays open for the other fields, and an empty secret writes nothing', () => {
-  assert.equal(judge('PUT', '/onboarding/emails', { phone: '06 00 00 00 00', properties: [{ id: 1, wifiName: 'Solio', accessCode: '', wifiPassword: '' }] }), null);
+  assert.equal(judge('PUT', '/onboarding/emails', { phone: '06 00 00 00 00', properties: [{ id: 1, address: 'Solio', accessCode: '' }] }), null);
   assert.equal(judge('GET', '/onboarding', {}), null);
 });
 
-test('rule 18 — the property page cannot set or clear the access code or the Wi-Fi password', () => {
+test('rule 18 — the property page cannot set or clear the access code', () => {
   assert.equal(judge('PUT', '/properties/3/arrival-facts', { accessCode: '1234' }), 'credentials');
-  assert.equal(judge('PUT', '/properties/3/arrival-facts', { wifiPassword: '' }), 'credentials');
-  assert.equal(judge('PUT', '/properties/3/arrival-facts', { address: '1 rue des Pins', wifiName: 'Solio' }), null);
+  assert.equal(judge('PUT', '/properties/3/arrival-facts', { accessCode: '' }), 'credentials');
+  assert.equal(judge('PUT', '/properties/3/arrival-facts', { address: '1 rue des Pins', accessFr: 'Solio' }), null);
   assert.equal(judge('GET', '/properties/3/arrival-facts', {}), null);
 });

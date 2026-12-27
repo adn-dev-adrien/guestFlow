@@ -39,13 +39,15 @@ function bookedNotice({
   resourceName, date, start, end, customer = {}, people = null, tenders = [], bookingId,
 }) {
   const settlement = settlementOf(tenders);
+  const prepaid = tenders.find((t) => t.method === 'prepaid' && t.label);
+  const event = prepaid ? `Réservation via ${prepaid.label.toLowerCase()}` : 'Séance réservée en ligne';
   const party = people ? `${people} pers.` : '';
   return {
     channel: CHANNEL,
-    title: `Séance réservée en ligne · ${resourceName}`,
+    title: `${event} · ${resourceName}`,
     body: [slotOf(date, start, end), [shortName(customer.name), party].filter(Boolean).join(', '), settlement].filter(Boolean).join(' · '),
     url: `/passages/${Number(bookingId)}`,
-    subject: `Séance réservée en ligne : ${resourceName}, ${dayOf(date)}`,
+    subject: `${event} : ${resourceName}, ${dayOf(date)}`,
     lines: [
       resourceName,
       slotOf(date, start, end),
@@ -108,13 +110,13 @@ function requestNotice({
  * Rule 13 of specs/emails/outside-stay-email-log.md — an e-mail the customer was owed did not leave and nothing retries it: told at once, with where to send it again.
  */
 function mailFailedNotice({ label, name, date }) {
-  const sentence = `${label} pour ${name}, ${dayOf(date)} — à renvoyer depuis l’historique des emails.`;
+  const sentence = `${label} pour ${name}, ${dayOf(date)} — à renvoyer depuis l’historique des e-mails.`;
   return {
     channel: CHANNEL,
-    title: 'Mail non envoyé',
+    title: 'E-mail non envoyé',
     body: sentence,
     url: '/emails/historique?status=failed',
-    subject: `Mail non envoyé : ${label}, ${name}`,
+    subject: `E-mail non envoyé : ${label}, ${name}`,
     lines: [sentence],
   };
 }

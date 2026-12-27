@@ -203,6 +203,19 @@ Rules 1-8, 10-26 are unchanged: the engine, the counts and the hosted guests' «
 34. **The card back and the voucher PDF do not change**: they carry the contents (« pour 4 personnes »), never a
     price (rule 14).
 
+### 3.I The site says what the session price covers (amendment 2026-12-25)
+
+Adrien, 2026-12-25: the site's bath FAQ said the price was « pour le bain entier, pas par personne », which is
+wrong — the session price covers the included people, each one beyond pays the equipment. The site must say so,
+with figures read from GuestFlow, never written into the site. This lifts « the included units are never named »
+(rules 9, 27) for the site's descriptive texts only; quote, recap and payment lines keep rules 27-31.
+
+35. **The offer names the party the price covers.** `GET /public/v1/sessions/resources` adds, for a resource with
+    an equipment article and `included` ≥ 1, `includedPeople` (= `included`) and `extraPersonCents` (the engine's
+    price of one unit for an outside customer, the article's VAT included). A resource with no equipment, or
+    `included` = 0, sends neither. The article's name never appears. The site's FAQ, Saint-Valentin answer and
+    `llms.txt` read them (« prix pour 2 personnes, 15 € par personne en plus ») and drop the sentence when absent.
+
 ### 3.G Not in this spec's engine path
 
 25. Stock: the number of bathrobes owned is not checked. Two sessions can each ask for 8.
@@ -216,6 +229,16 @@ Rules 1-8, 10-26 are unchanged: the engine, the counts and the hosted guests' «
 - `people` missing on an outside quote → 400 `PEOPLE_REQUIRED` once the resource has an equipment article; without one, the old call stays valid (old connectors keep working, rule of [wordpress-plugin.md](../site/wordpress-plugin.md) on mixed versions).
   > **Amended 2026-11-29 (implementation, kept by the coordinator):** the two edge cases cannot both hold on the public endpoints, so the old connector wins: on `sessions/quote`, `offer/price` and `use/quote` a missing `people` prices the party the price already includes (no equipment). `PEOPLE_REQUIRED` (400) applies to the team's own surfaces only: a team booking from the planning, and the visit's people.
 - An old connector (≤ 1.27.x) sends no `people` on quote → the server prices for `included` people and confirms with the people sent at confirm; confirm re-prices with the real people and refuses if the amount differs (`PRICE_CHANGED`, existing behaviour).
+
+36. **The guest app offers the equipment only where the lodging sells the article** _(2026-12-25, loop December 3, guest-shop-1; reads rule 21)_. The shop's bath item carries `equipment` only when
+    the stay's lodging sells the equipment article (`catalogue.options` of the lodging, the quote prices nothing else); without it there is no stepper, and an order or a quote
+    that carries `equipment > 0` on a session is refused 400 `INVALID_INPUT` (`invalidEquipment`), never silently left unbilled. The unit price is read from the engine for the stay's property
+    (rule 2 of `specs/linen/bathrobe-stay-option.md`). A quote's session with a count names the article in the guest's language (`equipmentLabel`). Test: `guest-shop-equipment-offered.unit.test.js` (2).
+    The picker's equipment rows are a two-column row (label, stepper) with the page's bottom padding equal to the sticky bar's, at 390 px.
+
+37. **The bath names the party price under « Personnes »** _(2026-12-26, loop December 3, owner decision ux-3; reads rule 35)_. The site's session block builds the hint from the served
+    `includedPeople` and `extraPersonCents`: « 2 personnes comprises, 15 € par personne en plus » (« 1 personne comprise » for one); both figures are the server's, the block only formats
+    them. A resource without them (or a voucher-only activity) keeps « Pour préparer la séance · 8 au plus ». Test: `wordpress-booking-view.travellers-fold.test.jsx`.
 
 ---
 
@@ -281,6 +304,7 @@ Rules 1-8, 10-26 are unchanged: the engine, the counts and the hosted guests' «
 
 | Method | Endpoint | Change |
 |---|---|---|
+| GET | `/public/v1/sessions/resources` | + `includedPeople`, `extraPersonCents` (rule 35) |
 | POST | `/public/v1/sessions/quote` | + `people` (int); the session line already carries the equipment |
 | POST | `/public/v1/gift-vouchers/offer/price`, `…/orders` | + `people` |
 | POST | `/public/v1/gift-vouchers/use` | response + `people`, `peopleLocked` |
@@ -351,11 +375,12 @@ planning card.
 ## 7. Test plan
 
 ### Server unit tests
-`plugins/hourly-resources/tests/per-person-equipment.unit.test.js` (18), `…/per-person-equipment.stay.unit.test.js` (6), `plugins/sas/tests/per-person-equipment.sas.unit.test.js` (3), `plugins/gift-vouchers/tests/per-person-equipment.unit.test.js` (9) and `plugins/guest-app/tests/per-person-equipment.unit.test.js` (2):
+`plugins/hourly-resources/tests/per-person-equipment.unit.test.js` (19), `…/per-person-equipment.stay.unit.test.js` (6), `plugins/sas/tests/per-person-equipment.sas.unit.test.js` (3), `plugins/gift-vouchers/tests/per-person-equipment.unit.test.js` (9) and `plugins/guest-app/tests/per-person-equipment.unit.test.js` (2):
 - [x] Rule 5: outside, 1..8 people, included 2 → 0,0,1..6 units.
 - [x] Rule 6: hosted count billed in full.
 - [x] Rule 2: no article → prices identical to before.
 - [x] Rule 9 (replaced by §3.H): public payloads never say « inclus »; the visit shows the distinct line.
+- [x] Rule 35: the offer sends `includedPeople` and `extraPersonCents`, never the article's name; none for a resource without equipment.
 - [x] Rules 27-34 (§3.H): `plugins/hourly-resources/tests/extra-person-line.unit.test.js` (6) and `plugins/gift-vouchers/tests/extra-person-line.unit.test.js` (8) — label, no detail, order, zero units → no line, one payment-link item per line summing to the total, slot / « Période » price = session alone, use page covered vs owed, sale line label, English sentence, hosted keeps the article's name, stored lines never rewritten; `src/tests/basket-payment-items.unit.test.js` (3) — `saleLink` items.
 - [x] Rules 12-17: voucher price by people, frozen `contents.people`, `contentLines`, use refused with another people count (`PEOPLE_LOCKED`), missing people.
 - [x] Rule 21: guest-app order lines carry the count; the stay's line = Σ, re-synced by every writer (`per-person-equipment.stay.unit.test.js`, guest-app `per-person-equipment.unit.test.js`).

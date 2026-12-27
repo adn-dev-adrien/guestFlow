@@ -380,10 +380,13 @@ test('rule 16 — a manual mark takes the date and the mode, refuses a future da
 
   assert.equal((await at(first.id, { paidDate: '2026-12-01', method: 'transfer' })).status, 400, 'no future date');
   assert.equal((await at(first.id, { paidDate: TODAY, method: 'crypto' })).status, 400);
-  const ok = await at(first.id, { paidDate: '2026-10-25', method: 'cheque' });
+  // specs/payments/cheque-planned-bank-date.md rule 4 — a cheque needs its planned date: it comes as a line, never as a bare mode.
+  const bare = await at(first.id, { paidDate: '2026-10-25', method: 'cheque' }); // date-literal-ok: a day given to the request or the rule, never compared with today
+  assert.deepEqual([bare.status, bare.body.field], [400, 'plannedBankDate']);
+  const ok = await at(first.id, { paidDate: '2026-10-25', method: 'transfer' }); // date-literal-ok: a day given to the request or the rule, never compared with today
   assert.equal(ok.status, 200);
-  assert.deepEqual([ok.body.installmentPlan.installments[0].paidDate, ok.body.installmentPlan.installments[0].method], ['2026-10-25', 'cheque']);
-  assert.equal(ok.body.installmentPlan.installments[0].statusLabel, 'Payée le 25/10 · chèque');
+  assert.deepEqual([ok.body.installmentPlan.installments[0].paidDate, ok.body.installmentPlan.installments[0].method], ['2026-10-25', 'transfer']); // date-literal-ok: a day given to the request or the rule, never compared with today
+  assert.equal(ok.body.installmentPlan.installments[0].statusLabel, 'Payée le 25/10 · virement');
   assert.equal((await at(first.id, { method: 'cash' })).status, 409, 'a replay never re-dates the payment');
   assert.equal((await at(second.id + 99, { method: 'cash' })).status, 404);
   const stay = h.db.prepare('SELECT installmentsPaidAmount, installmentsUnpaidAmount FROM reservations WHERE id = ?').get(h.reservationId);

@@ -1,0 +1,1 @@
+- L'alerte de réservation en attente retrouve l'espace entre ses boutons.

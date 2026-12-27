@@ -3,13 +3,13 @@
 // neither previews nor saves it. A closure already stored past the horizon (a tariff recipe's) opens without it.
 import React from 'react';
 import { vi } from 'vitest';
-import { render, screen, within, waitFor, fireEvent, act } from '@testing-library/react';
+import { render, screen, within, waitFor, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import DialogProvider from '../../components/DialogProvider';
 
 vi.mock('../../services/calendarApi', () => ({
   __esModule: true, calendarApi: {
-    getEstablishmentClosures: vi.fn(),
+    getAbsences: vi.fn(), getEstablishmentClosures: vi.fn(),
     getClosureConflicts: vi.fn(),
     updateEstablishmentClosure: vi.fn(),
     createEstablishmentClosure: vi.fn(),
@@ -19,8 +19,7 @@ vi.mock('../../services/catalogueApi', () => ({ __esModule: true, catalogueApi: 
 
 import { calendarApi } from '../../services/calendarApi';
 import { catalogueApi } from '../../services/catalogueApi';
-import EstablishmentClosuresPage from '../EstablishmentClosuresPage';
-import { NONE, media } from './establishmentClosuresFixtures';
+import { NONE, media, ClosuresSection } from './establishmentClosuresFixtures';
 import { horizonEnd } from '../../utils/dateHorizon';
 import { addIsoDays } from '../../utils/isoDay';
 
@@ -40,7 +39,7 @@ afterEach(() => { window.matchMedia = orig; });
 
 async function openClosure(closure) {
   calendarApi.getEstablishmentClosures.mockResolvedValue([closure]);
-  render(<MemoryRouter><DialogProvider><EstablishmentClosuresPage /></DialogProvider></MemoryRouter>);
+  render(<MemoryRouter><DialogProvider><ClosuresSection /></DialogProvider></MemoryRouter>);
   fireEvent.click(await screen.findByText('Travaux'));
   return screen.findByRole('dialog');
 }
@@ -49,9 +48,7 @@ test('a reopening on the horizon is previewed; moved a year later it is refused 
   const dialog = await openClosure(closureAt(addIsoDays(H, -30), H));
   await waitFor(() => expect(calendarApi.getClosureConflicts).toHaveBeenCalledWith({ propertyId: 1, startDate: addIsoDays(H, -30), endDate: H }));
   expect(within(dialog).queryByText(TOO_FAR)).toBeNull();
-  const year = within(within(dialog).getByRole('group', { name: 'Réouverture' })).getByRole('spinbutton', { name: 'Année' });
-  act(() => year.focus());
-  fireEvent.keyDown(year, { key: 'ArrowUp' });
+  fireEvent.change(within(dialog).getByLabelText('Réouverture'), { target: { value: addIsoDays(H, 365) } });
   expect(await within(dialog).findByText(TOO_FAR)).toBeInTheDocument();
   expect(within(dialog).getByRole('button', { name: 'Enregistrer' })).toBeDisabled();
   expect(calendarApi.getClosureConflicts).toHaveBeenCalledTimes(1);

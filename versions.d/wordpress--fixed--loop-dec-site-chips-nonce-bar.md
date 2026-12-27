@@ -1,0 +1,3 @@
+- Le calendrier du tiroir ne reste plus vide : le défilement des mois n’entraîne plus le corps du tiroir.
+- Une page restée ouverte trop longtemps l’indique (« La page a expiré. Rechargez-la, votre saisie est conservée. ») au lieu d’un message d’erreur sans issue.
+- La barre de la page bain n’affiche plus « Choisissez un créneau » au-dessus du bouton « Choisir un créneau ».

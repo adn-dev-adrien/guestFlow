@@ -80,7 +80,7 @@ test('« CB / Chèque » once: both sides settled, one group, and no amount move
   assert.equal(row.complementPaidAtArrival, 1);
   // The group says what really happened — 200 € of solde + 50 € of complément.
   assert.deepEqual(groupOf(db, id), {
-    at: TODAY, cash: 0, total: 250, buckets: ['balance', 'complement'],
+    at: TODAY, cash: 0, total: 250, buckets: ['balance', 'complement'], means: 'card',
   });
   // The invariant this feature must never break: the buckets keep their own amounts.
   assert.equal(row.balanceAmount, 200);

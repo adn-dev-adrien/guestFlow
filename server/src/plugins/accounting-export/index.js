@@ -70,7 +70,7 @@ function register(ctx) {
       plan,
       // Rule 40 — only a download the app's own page asked for stamps: a GET reached from elsewhere (a link
       // opened from another site, a preview, a probe) writes nothing.
-      onCsvExported: (month, req) => { if (isSameOriginRequest(req)) storeLastCsvExport(ctx.db, month); },
+      onCsvExported: (month, req, entries) => { if (isSameOriginRequest(req)) storeLastCsvExport(ctx.db, month, new Date(), entries); },
     });
     return controller;
   };

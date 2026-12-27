@@ -101,7 +101,7 @@ test('sendTest uses the testEmailBody template and lands as a normal send call',
   await svc.sendTest('admin@example.org');
   assert.equal(calls.sendMail.length, 1);
   assert.equal(calls.sendMail[0].to, 'admin@example.org');
-  assert.equal(calls.sendMail[0].subject, 'Email de test GuestFlow');
+  assert.equal(calls.sendMail[0].subject, 'E-mail de test GuestFlow');
 });
 
 test('transport failure bubbles up to the caller', async () => {

@@ -246,6 +246,7 @@ is declared to the commune. The accommodation no longer pays for it.
     (same brut, same sold party as the stored record) the platform's box is still the frozen SOLD tax (4,80 / 30,48 / 7,20), never the live tax the payment captured while the party was shrunk
     (`restoredSoldTaxTotal`): the paid solde keeps its amount, June its entry (accounting-books rules 20 and 25), and the gap to the captured contribs is the dated rise (Σ 46710000 = declared).
     Test: `tourist-tax-sold-party-shrunk.unit.test.js` (shrink unpaid → pay → restore, percentage and per person, CanalRev and CanalPropre).
+37. **The stored fiche prints the platform's part like the report and the live quote** _(loop dec3, tourist-tax-6, 2026-12-25; reading of rules 3 and 34)_: `touristTaxPlatformAmount` is the withheld amount when stated, else the sold party the row keeps (`touristTaxSoldParty.total`), else the report's reading (the engine's original tax less the added guests; a remitting platform's row keeps a tax of 0, the engine still knows it); `touristTaxPlatformEstimate` is the same sold party reading. Never 0 on a remitting platform with no « Taxe retenue » typed. Test: `stored-summary-platform-tax.unit.test.js`.
 
 **Edge cases:**
 - iCal import with 1 default adult, composition set to 4, then the brut → paid = 4, no added tax.
@@ -349,6 +350,7 @@ Interactive summary: `docs/specs/2026-11-03-platform-added-guests-tourist-tax.ht
 - [x] Rule 15: `touristTaxInComplementAmount` computed on a real stored row by `getById`, not seeded by hand; the stored detail line.
 - [x] Rule 16: the solde's capture succeeds with added guests and books what the platform paid.
 - [x] Rule 17: frozen solde + addition, untrustworthy contribs, and the whole path through the controllers to the journal (46710000 = 4,80 + 2,40).
+- [x] Rule 37: the stored fiche prints the platform's tax from the sold party, else from the report's reading, never 0 on a remitting platform (`stored-summary-platform-tax.unit.test.js`, 3).
 - [x] Rule 18: stored split with a line, booked solde of a cancelled stay, stored summary of the fiche.
 - [x] Rule 19: resolver, comparison against the occupants, supplement against the persons, through a save.
 - [x] Rule 20: tick on the collection day, tick before it, stamp against dates, untick, repeated tick, legacy NULL and its missing paid date.

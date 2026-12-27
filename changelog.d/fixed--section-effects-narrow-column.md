@@ -1,0 +1,1 @@
+- Settings › « Fermetures & absences »: the « Ce qui s'arrête » and « Ce qui continue » blocks stack when the content column is narrow (around 900 px, beside the side menu and the sub-menu) instead of overflowing it in two cramped columns.

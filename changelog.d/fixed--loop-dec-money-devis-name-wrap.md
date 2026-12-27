@@ -1,0 +1,1 @@
+- The Devis list no longer breaks the client's name letter by letter at laptop width.

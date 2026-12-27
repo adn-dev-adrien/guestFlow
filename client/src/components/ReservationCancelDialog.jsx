@@ -103,6 +103,8 @@ export default function ReservationCancelDialog({ open, row, busy, onClose, onCo
               )}
             </Box>
 
+            {ready && preview.figures.chequeNotice && <Alert severity="warning" variant="outlined">{preview.figures.chequeNotice}</Alert>}
+
             <Alert severity="warning" variant="outlined">
               Les dates seront remises à la vente.
               {ready && (retained > 0

@@ -26,14 +26,13 @@ import FlightLandIcon from '@mui/icons-material/FlightLand';
 import PlanningLine, { LineDetails } from './PlanningLine';
 import SasLaunchButton from './SasLaunchButton';
 import Slot from '../plugins/sdk/Slot';
-import { formatCurrency } from '../utils/formatters';
+import { formatCurrency, displayQuantity } from '../utils/formatters';
 import { bedsText, stayMeta } from '../utils/stayLine';
 import { statusLockTooltip } from '../constants/receptionSasLock';
 import { ARRIVAL_COPY } from '../constants/planningCopy';
 
 const formatQty = (item) => {
-  const value = Number(item.billedUnits ?? item.quantity ?? 0);
-  return Number.isInteger(value) ? value : Number(value.toFixed(2));
+  return displayQuantity(Number(item.billedUnits ?? item.quantity ?? 0));
 };
 
 export function arrivalBadges(r, alertInfo) {
@@ -47,9 +46,9 @@ export function arrivalBadges(r, alertInfo) {
       status: 'warning',
     });
   }
-  if (Number(r.complementAmount || 0) > 0) {
-    const label = r.complementDeferredToCheckout && !r.complementPaid ? ARRIVAL_COPY.complementAtCheckout : ARRIVAL_COPY.complement;
-    badges.push({ label: `${label} : ${formatCurrency(r.complementAmount)}${r.complementPaid ? ` ${ARRIVAL_COPY.collected}` : ''}`, status: r.complementPaid ? 'success' : 'error' });
+  // A complement deferred to the check-out is written once, on the departure line (arrival-sas-rework rule 46).
+  if (Number(r.complementAmount || 0) > 0 && (r.complementPaid || !r.complementDeferredToCheckout)) {
+    badges.push({ label: `${r.complementPaid ? ARRIVAL_COPY.complementCollected : ARRIVAL_COPY.complement} : ${formatCurrency(r.complementAmount)}`, status: r.complementPaid ? 'success' : 'error' });
   }
   if (Number(r.cautionAmount || 0) > 0 && !r.cautionReceived) {
     badges.push({ label: `${ARRIVAL_COPY.caution} : ${formatCurrency(r.cautionAmount)}`, status: 'warning' });

@@ -1,0 +1,1 @@
+- Le moyen de paiement prépayé du devis (« Bon cadeau ») se dit en anglais sur une page anglaise.

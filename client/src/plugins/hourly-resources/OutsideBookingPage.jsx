@@ -454,7 +454,7 @@ function FicheScreen({
         open={heatingAsk}
         onClose={() => setHeatingAsk(false)}
         onConfirm={() => { confirmHeatingRef.current = true; setHeatingAsk(false); save(heatingAfterRef.current || undefined); }}
-        title="Le bain est déjà en chauffe"
+        title={`${resource.name} : déjà en chauffe`}
         message="Le déplacer quand même ?"
         confirmLabel="Déplacer quand même"
         confirmColor="warning"
@@ -502,11 +502,10 @@ export default function OutsideBookingPage() {
     if (isNew) {
       if (!(resourceParam > 0)) { setState({ status: 'error', message: 'Ressource introuvable.' }); return () => {}; }
       let current = true;
-      api.getResources()
-        .then((rows) => {
+      api.getResourceForNewBooking(resourceParam)
+        .then((res) => {
           if (!current) return;
-          const raw = (rows || []).find((r) => Number(r.id) === resourceParam);
-          setState(raw ? { status: 'ready', fiche: null, resource: normalizeResource(raw) } : { status: 'error', message: 'Ressource introuvable.' });
+          setState({ status: 'ready', fiche: null, resource: normalizeResource(res.resource) });
         })
         .catch((e) => { if (current) setState({ status: 'error', message: (e && e.message) || 'La ressource n’a pas pu être chargée.' }); });
       return () => { current = false; };

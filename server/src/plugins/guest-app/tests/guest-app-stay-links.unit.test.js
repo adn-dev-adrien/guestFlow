@@ -142,7 +142,7 @@ test('rule 9bis (b): `{{stayAppUrl}}` is the plugin\'s own variable, falling bac
   const stayUrl = `https://${HOST}/s/abc`;
   const gateUrl = 'https://gate.example.test/k';
   const flags = (hasStayApp, shop = false, bath = false) => ({
-    hasStayApp, hasStayAppRoute: false, hasStayAppShop: shop, hasStayAppBath: shop && bath, hasStayAppShopOnly: shop && !bath,
+    hasStayApp, hasStayAppGate: false, hasStayAppRoute: false, hasStayAppShop: shop, hasStayAppBath: shop && bath, hasStayAppShopOnly: shop && !bath,
   });
   assert.deepEqual(stayAppEmailContext({ stayUrl, gateUrl }), { tokens: { stayAppUrl: stayUrl, stayAppRouteUrl: '' }, flags: flags(true) });
   assert.deepEqual(stayAppEmailContext({ stayUrl: '', gateUrl }), { tokens: { stayAppUrl: gateUrl, stayAppRouteUrl: '' }, flags: flags(false) }, 'lodging off or no address');

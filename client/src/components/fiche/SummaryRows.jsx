@@ -67,7 +67,7 @@ export function CoverageFrame({ coverage, captionPrefix = null, children }) {
       {(paid || partial || captionPrefix) && (
         <Typography variant="caption" color="text.secondary" sx={{ display: 'block', overflowWrap: 'anywhere' }}>
           {captionPrefix}
-          {captionPrefix && (paid || partial) ? ' · ' : null}
+          {captionPrefix && (partial || words) ? ' · ' : null}
           {partial ? `${formatCurrency(coverage.settledCents / 100)} sur ${formatCurrency(coverage.totalCents / 100)}` : null}
           {partial && words ? ' · ' : null}
           {words}
@@ -94,13 +94,15 @@ export function SummaryCard({ title = 'Résumé tarifaire', subtitle, held = fal
             // Desktop: the summary becomes its own scroll area so the wheel/trackpad scrolls inside the
             // panel rather than the page when the cursor sits over it. We leave the mobile flow alone
             // (`xs` keeps the natural page scroll).
-            maxHeight: { lg: 'calc(100vh - 148px - 16px)' },
+            // 200px: the panel's top at scroll 0 (action bar + page header), so its footer is in view before the page scrolls.
+            maxHeight: { lg: 'calc(100vh - 200px - 16px)' },
             overflowY: { lg: 'auto' },
             // Hint browsers/scroll-snap engines to keep the inner scroll independent of the page.
             overscrollBehavior: 'contain',
           }}
         >
-          <Card variant="outlined" sx={{ bgcolor: 'background.paper', p: 2 }}>
+          {/* overflow visible: Card's default `hidden` would become the scroll container a sticky footer sticks to */}
+          <Card variant="outlined" sx={{ bgcolor: 'background.paper', p: 2, overflow: 'visible' }}>
             <Typography variant="sectionHeader" sx={{ mb: 2 }}>
               {title}
             </Typography>

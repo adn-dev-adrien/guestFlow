@@ -25,12 +25,12 @@ export default function EndedHome({
   return (
     <div className="endedhome">
       <div className="still" aria-hidden="true" inert>
-        <HeroHeader photo={lodging.heroUrl || DEFAULT_HERO} brand={me.appName || 'Domaine Solio'} brandSub={brandSub} eyebrow={lodging.name} title={heroTitle} />
+        <HeroHeader photo={lodging.heroUrl || DEFAULT_HERO} sizes={lodging.heroUrl ? lodging.heroSizes : undefined} brand={me.appName || lodging.name} brandSub={brandSub} eyebrow={lodging.name} title={heroTitle} />
         <div className="stay"><div className="stay-top"><b>{lodging.name}</b></div></div>
         <HomeTiles tiles={tiles} renderTile={(tile) => <QuickTile key={tile.key} icon={TILE_ICON[tile.key]} label={tile.label} tabIndex={-1} />} wide={false} />
       </div>
       <section className="bye" aria-labelledby="bye-title">
-        <p className="eb">{me.appName || 'Domaine Solio'}</p>
+        <p className="eb">{me.appName || lodging.name}</p>
         {title ? <h2 id="bye-title">{title}</h2> : null}
         {text ? <p id={title ? undefined : 'bye-title'}>{text}</p> : null}
         {note ? <p className="small">{note}</p> : null}

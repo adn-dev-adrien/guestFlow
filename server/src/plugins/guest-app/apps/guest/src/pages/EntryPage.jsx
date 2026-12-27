@@ -26,6 +26,8 @@ export default function EntryPage({ kind }) {
   const { enter } = useSession();
   const started = useRef(false);
   const [offline, setOffline] = useState(null);
+  const [name, setName] = useState(null);
+  useEffect(() => { api.establishmentName().then(setName); }, []);
 
   const onCard = kind === 'stay' && query.get('ouvrir') === 'venir';
 
@@ -35,7 +37,7 @@ export default function EntryPage({ kind }) {
     setOffline(null);
     setRefused(null);
     if (kind === 'code') {
-      api.stayCode(params.code).then(({ stayToken }) => navigate(`/s/${stayToken}`, { replace: true }), (err) => {
+      api.stayCode(params.code.toUpperCase()).then(({ stayToken }) => navigate(`/s/${stayToken}`, { replace: true }), (err) => {
         if (err.code === 'STAY_PENDING') setRefused('pending');
         else if (err.code === 'CODE_NOT_FOUND') setRefused('unknown');
         else setOffline(err);
@@ -59,8 +61,8 @@ export default function EntryPage({ kind }) {
   if (refused === 'unknown') return <UnknownCodeScreen />;
   return (
     <div className="scroll">
-      <Photo src="/img/hero-domaine.jpg" scrim className="hero">
-        <div className="hero-in"><p className="eb">Domaine Solio</p><h1>{t('opening.title')}</h1></div>
+      <Photo src={null} scrim className="hero">
+        <div className="hero-in">{name ? <p className="eb">{name}</p> : null}<h1>{t('opening.title')}</h1></div>
       </Photo>
       {offline ? (
         <div className="pad" style={{ paddingTop: 24 }}><ErrorAlert error={offline} onRetry={open} /></div>

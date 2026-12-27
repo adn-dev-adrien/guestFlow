@@ -1,0 +1,1 @@
+- `ctx.sasCommit(hook)`: new optional member `validateDeparture(reservation)` → `{ ok: false, status, body }` to refuse a departure commit (409), read by `sasCommitHooks.departureRefusal`.

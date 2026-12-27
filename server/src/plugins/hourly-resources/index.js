@@ -30,6 +30,7 @@ const { createSlotAvailability } = require('./slotAvailability');
 const { createBathFulfilment } = require('./bathFulfilment');
 const { createOutsideOffer } = require('./outsideOffer');
 const { createSessionAccess } = require('./sessionAccess');
+const { createAbsenceImpact } = require('./absenceImpactModel');
 const { createHoldsModel } = require('./holdsModel');
 const { createSessionOrdersModel } = require('./sessionOrdersModel');
 const { createPublicSessionService } = require('./publicSessionService');
@@ -46,6 +47,7 @@ const { createFicheModel } = require('./ficheModel');
 const { createDayEvents } = require('./dayEvents');
 const { createEquipmentHandouts } = require('./equipmentHandouts');
 const { createFinanceActivity } = require('./financeActivity');
+const { createClientLinks } = require('./clientLinks');
 const occupancyModel = require('./occupancyModel');
 const { createInvoicing } = require('./invoicing');
 const { createInvoiceMail, KIND: INVOICE_MAIL_KIND } = require('./invoiceMail');
@@ -53,7 +55,7 @@ const { SETTINGS, outsideVatRateOf, ignitionReminderTimeOf } = require('./settin
 const { createSessionList } = require('./sessionList');
 const { createPushLogModel } = require('./pushLogModel');
 const { createSessionPushJob, IGNITION_PREF, START_PREF } = require('./sessionPushRunner');
-const termsSeed = require('./termsSeed');
+const { createTermsSeed } = require('./termsSeed');
 
 const id = 'hourly-resources';
 const SESSION_SOURCE = 'outsideSession';
@@ -113,8 +115,12 @@ function register(ctx) {
   // specs/accounting/finance-internal-cash-and-plugin-activity.md rules 14-22 — the bath as a card of the Suivi financier, beside the logements.
   const financeActivity = lazy(() => createFinanceActivity({ db: ctx.db, occupancy: occupancyModel.create(ctx.db), vatRateFor: (row) => bookings().vatFor(row).rate }));
   ctx.financeActivity((window) => financeActivity()(window));
+  // specs/clients/client-purchases-and-merge.md rules 2-3, 12, 17 — the sessions on the client sheet's « Achats », and their move when two records are merged.
+  const clientLinks = lazy(() => createClientLinks(ctx.db));
+  ctx.clientPurchases((args) => clientLinks().purchases(args));
+  ctx.clientMerge((args) => clientLinks().merge(args));
   // Dashboard « Nouvelles réservations » (specs/planning/dashboard-ical-new-reservations.md rule 11) — the sessions booked outside any stay.
-  ctx.newBookings((window) => createNewBookings(ctx.db).list(window));
+  ctx.newBookings((window) => createNewBookings(ctx.db, { badgesOf: (id) => bookings().findById(id).badges }).list(window));
   // specs/linen/bathrobe-stay-option.md rule 18 (SDK 2.56.0) — the bathrobes (any per-person equipment) the live sessions hand out, for the laundry.
   ctx.equipmentHandouts((window) => createEquipmentHandouts(ctx.db).list(window));
   // The outside-visit spec rule 37 — the resources sold by the hour are the contexts of the generic « Options proposées » lists (kind `resource`); the lists
@@ -130,11 +136,13 @@ function register(ctx) {
     shownOnSite: (id) => hasTable(ctx.db, 'resources') && isOfferedOnline(ctx.db.prepare('SELECT * FROM read_resources WHERE id = ?').get(Number(id))),
   });
   // specs/gift-vouchers/gift-voucher-campaigns.md rule 37 — the bath's own general terms: a draft, versions and a tab of Réglages → Conditions générales, kept like the lodging's. The first draft is seeded, never published.
-  ctx.termsActivity({ key: 'resource', label: 'Bain nordique et activités', seed: termsSeed });
+  ctx.termsActivity({
+    key: 'resource', label: 'Séances et activités', seed: createTermsSeed({ companyName: () => sdk.coreModule('settingsModel').read().companyName }),
+  });
   // specs/site/promo-codes.md rules 2, 14, 19 (SDK 2.78.0) — what a promo code may discount here: the bath sessions outside a stay, per hourly resource (read live: a new resource is in the code form by itself).
   ctx.promoTarget({
     kind: 'session',
-    label: 'Séances de bain',
+    label: 'Séances',
     items: () => ctx.db.prepare("SELECT id, name FROM read_resources WHERE priceType = 'per_hour' AND showsPlanningCard = 1 ORDER BY name, id").all().map((row) => ({ id: Number(row.id), label: String(row.name) })),
     // Rule 9 — a session's use is held while its order holds the slot or is booked; a lapsed order, or one whose money is owed back, gives it back.
     stillHeld: (ref) => {
@@ -198,6 +206,10 @@ function register(ctx) {
   // Rules 48-49 of the pricing components — the planning's availability, and the booking a sale of an hourly resource takes.
   const slotAvailability = createSlotAvailability(scheduler);
   ctx.slotAvailability(slotAvailability);
+  // specs/pricing/hourly-absences.md rule 16 — the sessions already booked that an absence being entered would refuse.
+  const absenceImpact = lazy(() => createAbsenceImpact(ctx.db));
+  ctx.absenceImpact((range) => absenceImpact().impactOf(range));
+  ctx.absenceWording(require('./absenceWording'));
   ctx.articleFulfilment('hourly-slot', createBathFulfilment({ slotAvailability }));
 
   // specs/gift-vouchers/gift-voucher-campaigns.md rules 25, 29, 53 — what another plugin may ask of the outside bookings of an hourly resource: free slots, a 15-minute hold,

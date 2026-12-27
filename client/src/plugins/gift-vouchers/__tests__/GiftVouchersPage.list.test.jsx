@@ -1,4 +1,4 @@
-// specs/gift-vouchers/gift-vouchers.md rules 24, 29, §6 — « Bons cadeaux »: the list with the server's states and outstanding total,
+// specs/gift-vouchers/gift-voucher-campaigns.md rules 42, 67; specs/gift-vouchers/gift-vouchers.md rules 24, 29, §6 — « Bons cadeaux »: the list with the server's states and outstanding total,
 // the search and state filter sent to the server, the empty and error states.
 import React from 'react';
 import { screen, waitFor, within } from '@testing-library/react';
@@ -89,13 +89,13 @@ test('the list reads the campaign, the contents and the day of use; a used vouch
   });
   const original = window.matchMedia;
   window.matchMedia = (query) => ({
-    matches: /min-width/.test(query) && !/1200/.test(query), media: query, addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {},
+    matches: /min-width/.test(query), media: query, addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {},
   });
   renderWithShell(<GiftVouchersPage />);
   expect(await screen.findByText('BC-2026-0001')).toBeInTheDocument();
   window.matchMedia = original;
-  expect(screen.getByText('Bain journée')).toBeInTheDocument();
   expect(screen.getByText('Bain nordique : 2 h en journée')).toBeInTheDocument();
+  expect(screen.queryByRole('columnheader', { name: 'Campagne' })).not.toBeInTheDocument();
   expect(screen.getByRole('columnheader', { name: 'Utilisé le' })).toBeInTheDocument();
   expect(screen.getByRole('link', { name: /20/ })).toHaveAttribute('href', '/passages/77');
 });

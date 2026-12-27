@@ -43,7 +43,7 @@ test('rule 21: saved fields land where the emails read them; the article is then
   const res = await call(controller.saveEmails, { body: {
     phone: '06 00 00 00 01', senderName: 'Claire',
     properties: [
-      { id: 1, nameArticle: 'à la', address: '12 chemin des Prés', access: 'Porte bleue.', wifiName: 'Gite', wifiPassword: 'pres' },
+      { id: 1, nameArticle: 'à la', address: '12 chemin des Prés', access: 'Porte bleue.' },
       { id: 2, address: '1 place du Village', access: 'Clé sous le pot.' },
     ],
   } });
@@ -54,7 +54,6 @@ test('rule 21: saved fields land where the emails read them; the article is then
   const facts = arrivalFactsModel.buildModel(db).forEmail(1);
   assert.equal(facts.address, '12 chemin des Prés');
   assert.equal(facts.accessFr, 'Porte bleue.');
-  assert.equal(facts.wifiPassword, 'pres');
   // The company address left as offered stays derived: not copied onto the property.
   assert.equal(arrivalFactsModel.buildModel(db).forEmail(2).address, '');
   assert.equal(arrivalFactsModel.buildModel(db).forEmail(2).accessFr, 'Clé sous le pot.');

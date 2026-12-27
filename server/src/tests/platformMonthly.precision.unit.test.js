@@ -1,6 +1,9 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
+// The fixture's « today » is pinned (server-test-isolation rule 25): the premises below hold on one calendar, whatever the real month (the group-header test needs a December still running).
+test.mock.timers.enable({ apis: ['Date'], now: new Date('2026-12-15T12:00:00') });
+
 // specs/accounting/platform-monthly-nights-and-revenue.md rules 2, 4, 11, 16, 16b, 18 — the precisions: a month's gross is its
 // net plus its commission to the cent, a stay across the exercise boundary is split exactly, a bath session
 // never counts, a negative channel total has no share, the group header says why it has no change, the

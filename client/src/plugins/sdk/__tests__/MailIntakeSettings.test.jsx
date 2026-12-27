@@ -17,7 +17,7 @@ function setup(extra = {}) {
     title: 'Saisie démo',
     intro: 'Les mails démo remplissent la fiche.',
     mappingKey: 'things',
-    getMailbox: vi.fn().mockResolvedValue({ user: 'me@x.test', host: 'imap.x.test', lastRunAt: null }),
+    getMailbox: vi.fn().mockResolvedValue({ user: 'me@x.test', host: 'imap.x.test', hasPassword: true, lastRunAt: null }),
     testMailbox: vi.fn().mockResolvedValue({ ok: true }),
     runPass: vi.fn().mockResolvedValue({ read: 2, applied: 1 }),
     renderMapping: ({ map, setEntry, properties }) => properties.map((p) => (

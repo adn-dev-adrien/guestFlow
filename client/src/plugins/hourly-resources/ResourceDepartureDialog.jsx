@@ -1,7 +1,7 @@
 /**
  * ResourceDepartureDialog — the departure SAS of an outside session (specs/resources/outside-booking-fiche-page.md rules 39-40): the stay's departure wizard, in its blue « Départ » header,
  * built from the same shared SAS components (SasWizardShell, SasStepBody, SasToggleList, SasAnswerButtons, SasQtyRow, SasSettlementButtons, SasRecapFrame). Steps, in order:
- * Départ (intro) → Pendant la séance (the resource's « Options proposées » + « Autre article », into the end-of-session complement) → Serviettes / peignoirs (« tous rendus ? » Oui / Non)
+ * Départ (intro) → Pendant la séance (the resource's « Options proposées » + « Autre article », into the end-of-session complement) → Éléments remis (« tous rendus ? » Oui / Non)
  * → Éléments manquants (only on « Non ») → Récapitulatif fin de séance (a session or an arrival complement still owed is recalled, the end lines, what is collected, the settlement, « Valider et terminer »).
  *
  * Every figure is the server's (`GET/POST …/departure`, `…/departure/quote`): nothing is priced, summed or rounded here. Props: open, bookingId, onClose, onDone, onOpenFiche.
@@ -15,8 +15,8 @@ import DryCleaningIcon from '@mui/icons-material/DryCleaning';
 import FactCheckIcon from '@mui/icons-material/FactCheck';
 import PeopleIcon from '@mui/icons-material/People';
 import {
-  api, formatCurrency, LoadingState, ErrorAlert, SuggestedArticlesStep, SalePaymentLink, StatusBadge, useSaleComponentsReady, FocusKeeper, useMoneyCommit, SasWizardShell, SasStepBody,
-  SasSettlementButtons, sasLockTooltip, SasToggleList, SasToggleRow, SasRecapFrame, SasAnswerButtons, SasIntroDateRow, SasQtyRow,
+  api, formatCents, LoadingState, ErrorAlert, SuggestedArticlesStep, SalePaymentLink, StatusBadge, useSaleComponentsReady, FocusKeeper, useMoneyCommit, SasWizardShell, SasStepBody,
+  SasSettlementButtons, chequeDateOf, isChequeDateRefusal, isChequeNumberRefusal, sasLockTooltip, SasToggleList, SasToggleRow, SasRecapFrame, SasAnswerButtons, SasIntroDateRow, SasQtyRow,
 } from '../sdk';
 import { paymentBody } from './BookingPaymentFields';
 import { reportOf } from './sasSettlement';
@@ -34,7 +34,7 @@ const TEXTS = Object.freeze({
   proposed: 'Options proposées',
   otherArticles: 'Articles ajoutés',
   addsHint: 'Ajouté au complément de fin de séance.',
-  missingAsk: 'Les serviettes et les peignoirs sont-ils tous rendus ?',
+  missingAsk: 'Tous les éléments remis sont-ils rendus ?',
   missingTitle: 'Éléments manquants',
   missingNone: 'Aucun tarif : à saisir dans la Blanchisserie.',
   missingTotal: 'Total manquant',
@@ -49,7 +49,8 @@ const TEXTS = Object.freeze({
   settlement: 'Règlement de fin de séance',
   later: 'Pas maintenant',
   captions: {
-    card: 'Encaissé par CB ou chèque.',
+    card: 'Encaissé par CB.',
+    cheque: 'Réglé par chèque.',
     cash: 'Encaissé en caisse interne (hors comptabilité).',
     defer: 'Le reste dû reste à percevoir (rien n’est encaissé).',
   },
@@ -61,14 +62,13 @@ const TEXTS = Object.freeze({
   done: 'Départ déjà enregistré.',
 });
 
-const euros = (cents) => formatCurrency((Number(cents) || 0) / 100);
 const dim = (on) => ({ opacity: on ? 0.6 : 1, transition: 'opacity 120ms' });
 const NO_REFUSALS = [];
 const MAX_COUNT = 999;
 const STEP_META = {
   intro: { title: 'Départ', Icon: FlightTakeoffIcon },
   adds: { title: 'Pendant la séance', Icon: LocalOfferIcon },
-  missingAsk: { title: 'Serviettes / peignoirs', Icon: DryCleaningIcon },
+  missingAsk: { title: 'Éléments remis', Icon: DryCleaningIcon },
   missingList: { title: 'Éléments manquants', Icon: DryCleaningIcon },
   recap: { title: 'Récapitulatif', Icon: FactCheckIcon },
 };
@@ -84,6 +84,11 @@ export default function ResourceDepartureDialog({
   const [missingAns, setMissingAns] = useState(null);
   const [missingQty, setMissingQty] = useState({});
   const [settle, setSettle] = useState('defer');
+  // specs/payments/cheque-planned-bank-date.md rules 3-4 — the planned bank date under « Chèque » (null while untouched: today) and the server's refusal of it.
+  const [chequeDate, setChequeDate] = useState(null);
+  const [chequeRefusal, setChequeRefusal] = useState('');
+  const [chequeNumber, setChequeNumber] = useState('');
+  const [chequeNumberRefusal, setChequeNumberRefusal] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   const [link, setLink] = useState({ busy: false, error: null, sentTo: null });
@@ -101,6 +106,10 @@ export default function ResourceDepartureDialog({
     setMissingAns(null);
     setMissingQty({});
     setSettle('defer');
+    setChequeDate(null);
+    setChequeRefusal('');
+    setChequeNumber('');
+    setChequeNumberRefusal('');
     setError(null);
     setLink({ busy: false, error: null, sentTo: null });
     load();
@@ -125,8 +134,9 @@ export default function ResourceDepartureDialog({
   const refusals = dirty ? quote.refusals : NO_REFUSALS;
 
   const dueCents = view && !amountsUnknown ? view.collect.totalCents : 0;
-  const payNow = !readOnly && !markOnly && (settle === 'card' || settle === 'cash') && dueCents > 0;
-  const payment = useMemo(() => (payNow ? reportOf(settle, dueCents) : null), [payNow, settle, dueCents]);
+  const payNow = !readOnly && !markOnly && (settle === 'card' || settle === 'cheque' || settle === 'cash') && dueCents > 0;
+  const planned = chequeDateOf(chequeDate);
+  const payment = useMemo(() => (payNow ? reportOf(settle, dueCents, planned, chequeNumber) : null), [payNow, settle, dueCents, planned, chequeNumber]);
   const quoteReady = !dirty || (!quote.refusal && refusals.length === 0);
   const gate = useMoneyCommit({
     previews: dirty ? [quote] : [],
@@ -187,6 +197,7 @@ export default function ResourceDepartureDialog({
     if (!canValidate || (payNow && paymentNow && paymentNow.live && !paymentNow.live())) return;
     setBusy(true);
     setError(null);
+    setChequeRefusal(''); setChequeNumberRefusal('');
     try {
       await api.commitResourceDeparture(booking.id, {
         ...(draft || {}),
@@ -196,7 +207,9 @@ export default function ResourceDepartureDialog({
       });
       onDone();
     } catch (e) {
-      setError(e.message || TEXTS.saveFailed);
+      if (isChequeDateRefusal(e)) setChequeRefusal(e.message);
+      else if (isChequeNumberRefusal(e)) setChequeNumberRefusal(e.message);
+      else setError(e.message || TEXTS.saveFailed);
     } finally {
       setBusy(false);
     }
@@ -255,7 +268,7 @@ export default function ResourceDepartureDialog({
                 <SasToggleRow
                   key={option.articleRef}
                   title={option.label}
-                  caption={euros(option.unitCents)}
+                  caption={formatCents(option.unitCents)}
                   checked={entryOf(option) >= 0}
                   onChange={(on) => (on ? addExtra(option) : setExtras((prev) => prev.filter((_, i) => i !== entryOf(option))))}
                 />
@@ -292,7 +305,7 @@ export default function ResourceDepartureDialog({
           <SasQtyRow
             key={item.id}
             label={item.label}
-            caption={TEXTS.unit(euros(item.unitCents))}
+            caption={TEXTS.unit(formatCents(item.unitCents))}
             value={missingQty[item.id]}
             max={MAX_COUNT}
             onChange={(count) => setMissingQty((prev) => ({ ...prev, [item.id]: count }))}
@@ -316,13 +329,13 @@ export default function ResourceDepartureDialog({
           {collect.sessionCents > 0 && (
             <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 1.5 }}>
               <Typography variant="body2" sx={{ color: 'error.main', fontWeight: 600 }}>{TEXTS.sessionOwed}</Typography>
-              <Typography variant="body2" sx={{ fontVariantNumeric: 'tabular-nums' }}>{shown ? euros(collect.sessionCents) : '—'}</Typography>
+              <Typography variant="body2" sx={{ fontVariantNumeric: 'tabular-nums' }}>{shown ? formatCents(collect.sessionCents) : '—'}</Typography>
             </Box>
           )}
           {collect.arrivalCents > 0 && (
             <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 1.5 }}>
               <Typography variant="body2" sx={{ color: 'error.main', fontWeight: 600 }}>{TEXTS.arrivalOwed}</Typography>
-              <Typography variant="body2" sx={{ fontVariantNumeric: 'tabular-nums' }}>{shown ? euros(collect.arrivalCents) : '—'}</Typography>
+              <Typography variant="body2" sx={{ fontVariantNumeric: 'tabular-nums' }}>{shown ? formatCents(collect.arrivalCents) : '—'}</Typography>
             </Box>
           )}
           {endLines.map((line) => (
@@ -331,7 +344,7 @@ export default function ResourceDepartureDialog({
                 {line.quantity > 1 ? `${line.label} × ${line.quantity}` : line.label}
                 {line.vatRate != null && <Typography component="span" variant="caption" color="text.secondary" sx={{ ml: 0.75 }}>{TEXTS.vatRate(String(line.vatRate).replace('.', ','))}</Typography>}
               </Typography>
-              <Typography variant="body2" sx={{ fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>{shown ? euros(line.totalCents) : '—'}</Typography>
+              <Typography variant="body2" sx={{ fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>{shown ? formatCents(line.totalCents) : '—'}</Typography>
             </Box>
           ))}
         </Box>
@@ -340,13 +353,13 @@ export default function ResourceDepartureDialog({
           {collect.endCents > 0 && (collect.sessionCents > 0 || collect.arrivalCents > 0) && (
             <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
               <Typography variant="body2">{TEXTS.endComplement}</Typography>
-              <Typography variant="body2" sx={{ fontVariantNumeric: 'tabular-nums' }}>{shown ? euros(collect.endCents) : '—'}</Typography>
+              <Typography variant="body2" sx={{ fontVariantNumeric: 'tabular-nums' }}>{shown ? formatCents(collect.endCents) : '—'}</Typography>
             </Box>
           )}
           <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
             <Typography variant="body1" sx={{ fontWeight: 700 }}>{collect.sessionCents > 0 || collect.arrivalCents > 0 ? TEXTS.toCollect : TEXTS.endComplement}</Typography>
             <Typography data-testid="remaining" sx={{ fontFamily: (t) => t.typography.pageTitle?.fontFamily, fontWeight: 700, fontSize: '1.6rem', fontVariantNumeric: 'tabular-nums' }}>
-              {shown ? euros(collect.totalCents) : '—'}
+              {shown ? formatCents(collect.totalCents) : '—'}
             </Typography>
           </Box>
         </Box>
@@ -359,7 +372,7 @@ export default function ResourceDepartureDialog({
             ) : (
               <>
                 <Typography variant="body2" sx={{ fontWeight: 600 }}>{TEXTS.settlement}</Typography>
-                <SasSettlementButtons value={settle} onChange={(next) => setSettle(next || 'defer')} showDefer deferLabel={TEXTS.later}>{linkBlock}</SasSettlementButtons>
+                <SasSettlementButtons value={settle} onChange={(next) => setSettle(next || 'defer')} cheque={{ value: chequeDate, onChange: setChequeDate, error: chequeRefusal, number: chequeNumber, onNumberChange: setChequeNumber, numberError: chequeNumberRefusal }} showDefer deferLabel={TEXTS.later}>{linkBlock}</SasSettlementButtons>
                 <Typography variant="body2" color="text.secondary">{TEXTS.captions[settle] || TEXTS.captions.defer}</Typography>
               </>
             )}

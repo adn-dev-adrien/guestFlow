@@ -61,8 +61,8 @@ export default function SupportAccessPage() {
 
   return (
     <Box>
-      <PageActionBar title="Accès du support" />
-      <Box sx={{ maxWidth: 980, mx: 'auto', p: { xs: 1.5, sm: 3 } }}>
+      <PageActionBar title="Accès du support" backTo="/settings" />
+      <Box sx={{ maxWidth: 900, mx: 'auto', p: { xs: 1.5, sm: 3 } }}>
         {error && <ErrorAlert message={error} onRetry={load} />}
         {!data && !error && <LoadingState />}
         {data && data.accesses.length === 0 && (

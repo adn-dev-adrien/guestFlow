@@ -1,0 +1,1 @@
+- Mollie and reconciliation cards, the Mollie journal card and the pending-booking alert had no spacing between fields and buttons (`<Stack gap>` is ignored by MUI 9); the guard test now refuses `gap` as a direct Stack prop.

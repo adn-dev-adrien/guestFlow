@@ -2,18 +2,19 @@
  * The money of an outside visit as a ledger, in the row contract of a stay's reservation ledger (specs/payments/reservation-payment-ledger.md rule 3; specs/resources/outside-booking-fiche-page.md
  * rule 27): every row carries `key`, `label`, `amount` (euros, the contract's number; `amountCents` beside it), `state`, `tone`, `stateLabel`, at most one `action`, an `amountEdit` descriptor and
  * an optional `detail`. A visit has one sale document split by the moment its lines were sold (`visitBuckets`, rule 36): one row per non-empty bucket, each with the pencil of « Montant ajusté » (rule 37)
- * and « Marquer payé » while something is left; the payments are listed apart (`payments`), one each with « Modifier ».
+ * and « Encaisser » while something is left; the payments are listed apart (`payments`), one each with « Modifier ».
  * The core's row helpers (`formatEuros`, `shortDate`) and tender words are reused; nothing here adds or allocates money — the document's figures (SETTLEMENT) and its payments are read as they are.
  *
  *   buildVisitLedger({ booking, document, payments, buckets, canAct, reconciliationOf, paymentLink }) → { rows, payments, remaining: { label, amount, tone, settled } }
  */
 const sdk = require('../sdk');
 
-const { formatEuros, shortDate } = sdk.coreModule('reservationLedger');
+const { formatEuros, shortDate, chequeSentence } = sdk.coreModule('reservationLedger');
 const { METHODS, lineLabel } = sdk.coreModule('paymentTenders');
 
 const SPLIT_METHODS = METHODS.map((m) => ({ value: m.value, label: m.label }));
 const NONE = Object.freeze({ editable: false, mode: 'none', min: null, max: null, reason: null });
+const isDatedCheque = (tender) => tender.method === 'cheque' && Boolean(tender.plannedBankDate);
 const tidy = (detail) => (Object.keys(detail).length ? detail : null);
 
 // Where a payment came from, in the words the stay's rows use: the tenders' own labels, « lien de paiement » for a link.
@@ -32,10 +33,15 @@ function paymentRow(payment, { year, canAct, reconciliationOf, remainingCents })
   const edit = canAct && editableOf(payment) && !covered ? {
     // What the document would ask were this payment not there: its reste plus what the payment received.
     dueCents: remainingCents + payment.receivedCents,
-    tenders: payment.tenders.map((t) => ({ method: t.method, amountCents: t.amountCents, internal: Number(t.internal) === 1 || t.internal === true })),
+    tenders: payment.tenders.map((t) => ({
+      method: t.method, amountCents: t.amountCents, internal: Number(t.internal) === 1 || t.internal === true, ...(isDatedCheque(t) ? { plannedBankDate: t.plannedBankDate, chequeNumber: t.chequeNumber || null } : {}),
+    })),
     shortfallKind: payment.shortfallKind || null,
   } : null;
   const reconciliation = reconciliationOf ? reconciliationOf(payment) : null;
+  // cheque-planned-bank-date rules 8-9 — a payment made by one cheque says when it reaches the account.
+  const cheque = (t) => chequeSentence(t, payment.paidAt, (d) => shortDate(d, year));
+  const alone = payment.tenders.length === 1 && isDatedCheque(payment.tenders[0]) ? payment.tenders[0] : null;
   return {
     key: `payment-${payment.id}`,
     label: `Paiement du ${day}`,
@@ -43,7 +49,7 @@ function paymentRow(payment, { year, canAct, reconciliationOf, remainingCents })
     amountCents: payment.receivedCents,
     state: 'paid',
     tone: 'done',
-    stateLabel: `Perçu le ${day} · ${originOf(payment)}`,
+    stateLabel: alone ? cheque(alone) : `Perçu le ${day} · ${originOf(payment)}`,
     action: edit ? { kind: 'modify', label: 'Modifier' } : null,
     amountEdit: { editable: false, mode: 'paid', min: null, max: null, reason: `Paiement perçu le ${day} : montant figé.` },
     paidDate: payment.paidAt,
@@ -54,7 +60,11 @@ function paymentRow(payment, { year, canAct, reconciliationOf, remainingCents })
         id: payment.id,
         paidDate: payment.paidAt,
         label: 'Moyens de paiement',
-        lines: payment.tenders.map((t) => ({ label: `${lineLabel(t)} ${formatEuros(t.amountCents / 100)}`, internal: Number(t.internal) === 1 || t.internal === true })),
+        lines: payment.tenders.map((t) => ({
+          label: isDatedCheque(t) ? `${cheque(t)} · ${formatEuros(t.amountCents / 100)}` : `${lineLabel(t)} ${formatEuros(t.amountCents / 100)}`,
+          internal: Number(t.internal) === 1 || t.internal === true,
+          ...(isDatedCheque(t) ? { plannedBankDate: t.plannedBankDate, bankedOn: t.bankedOn || null } : {}),
+        })),
         shortfall: payment.shortfallKind === 'waived' ? { kind: 'waived', label: `Geste commercial ${formatEuros(payment.shortfallCents / 100)}` } : null,
         edit,
       }],
@@ -67,7 +77,7 @@ function paymentRow(payment, { year, canAct, reconciliationOf, remainingCents })
 
 const STATE_WORDS = Object.freeze({ seance: 'À payer à l’arrivée', arrival: 'À payer à l’arrivée', end: 'À payer en fin de séance' });
 
-// One row per non-empty bucket (rule 36); « Marquer payé » is checked against what is owed up to and including this bucket — the money files in bucket order (Séance, arrival, end): the bucket's total with the pencil of « Montant ajusté » (rule 37), what is paid and what is left, « Marquer payé » while something is left.
+// One row per non-empty bucket (rule 36); « Encaisser » is checked against what is owed up to and including this bucket — the money files in bucket order (Séance, arrival, end): the bucket's total with the pencil of « Montant ajusté » (rule 37), what is paid and what is left, « Encaisser » while something is left.
 function bucketRow(bucket, { booking, canAct, cancelled, dueUpToCents, paymentLink, first }) {
   const base = {
     key: bucket.key,
@@ -102,7 +112,7 @@ function bucketRow(bucket, { booking, canAct, cancelled, dueUpToCents, paymentLi
     state: 'due',
     tone: 'due',
     stateLabel: partial ? `Reste ${formatEuros(bucket.remainingCents / 100)}` : STATE_WORDS[bucket.key],
-    action: canAct ? { kind: 'mark', label: 'Marquer payé', dateLabel: 'Perçu le', split: { dueCents: dueUpToCents, methods: SPLIT_METHODS } } : null,
+    action: canAct ? { kind: 'mark', label: 'Encaisser', dateLabel: 'Perçu le', split: { dueCents: dueUpToCents, methods: SPLIT_METHODS }, cheque: { dueCents: dueUpToCents } } : null,
     amountEdit: editable,
     detail: tidy(link),
   };
@@ -111,7 +121,7 @@ function bucketRow(bucket, { booking, canAct, cancelled, dueUpToCents, paymentLi
 /**
  * `rows`: one per non-empty bucket (« Séance », « Complément d'arrivée », « Complément de fin de séance »). `payments`: the money movements, one row each with « Modifier » and the
  * reconciliation badge (rule 30) — a payment belongs to the document, SETTLEMENT files it on the lines in sale order, so it is not a row of one bucket. A visit with no line yet has one
- * empty « Séance » row. « Marquer payé » carries what is owed up to and including its bucket (the tenders are checked against it).
+ * empty « Séance » row. « Encaisser » carries what is owed up to and including its bucket (the tenders are checked against it).
  */
 function buildVisitLedger({
   booking, document, payments, buckets = [], canAct = true, reconciliationOf = null, paymentLink = null,
@@ -124,13 +134,17 @@ function buildVisitLedger({
   }];
   const firstDue = shown.find((bucket) => bucket.remainingCents > 0);
   let owedSoFar = 0;
+  const rows = shown.map((bucket) => {
+    owedSoFar += bucket.remainingCents;
+    return bucketRow(bucket, {
+      booking, canAct, cancelled, dueUpToCents: owedSoFar, paymentLink, first: bucket === firstDue,
+    });
+  });
+  const nextDue = rows.find((row) => row.action && row.action.kind === 'mark');
   return {
-    rows: shown.map((bucket) => {
-      owedSoFar += bucket.remainingCents;
-      return bucketRow(bucket, {
-        booking, canAct, cancelled, dueUpToCents: owedSoFar, paymentLink, first: bucket === firstDue,
-      });
-    }),
+    rows,
+    // specs/reservations/reservation-fiche-declutter.md rule 11 — the row whose button is filled, as on a stay's ledger.
+    nextDueKey: nextDue ? nextDue.key : null,
     payments: payments.map((payment) => paymentRow(payment, { year, canAct, reconciliationOf, remainingCents })),
     remaining: remainingCents === 0 ? { label: 'Tout est perçu', amount: 0, tone: 'done', settled: true } : { label: 'Reste à percevoir', amount: remainingCents / 100, tone: 'due', settled: false },
   };

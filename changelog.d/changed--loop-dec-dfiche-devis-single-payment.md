@@ -1,0 +1,1 @@
+- Devis offering installments: the single-payment line reads « Paiement en une fois » (ledger and summary), the summary hides « Acompte 0,00 € », and the printed hold sentence is captioned « Mention imprimée sur le devis ».

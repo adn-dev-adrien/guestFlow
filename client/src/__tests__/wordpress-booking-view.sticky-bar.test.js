@@ -32,7 +32,7 @@ test('rule 32: a quoted stay puts the server total in the bar, and the button mo
   await boot();
   await userEvent.click(screen.getByRole('button', { name: days.a.label }));
   await userEvent.click(screen.getByRole('button', { name: days.b.label }));
-  await waitFor(() => expect(bar().querySelector('b').textContent).toMatch(/^310,00\s€$/));
+  await waitFor(() => expect(bar().querySelector('b').textContent).toMatch(/^310\s€$/));
   expect(bar().querySelector('small').textContent).toBe('3 nuits · taxe de séjour incluse');
   expect(barCta().textContent).toBe('Continuer');
   // Never the drawer's « engine submit »: the Solio drawer takes the first `.gf-btn` it finds.

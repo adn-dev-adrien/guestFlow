@@ -41,7 +41,7 @@ const {
   create: createAccountingOutput, buildStandaloneEntry, buildPenaltyEntry, buildCompensationEntry,
 } = sdk.coreModule('accountingOutput');
 const {
-  buildRefundEntry, isAdjustedLine, closeStayBooks: closeBooksOf,
+  buildRefundEntry, isAdjustedLine, closeStayBooks: closeBooksOf, splitInsuranceLines,
 } = sdk.coreModule('refundJournal');
 
 // The entry builders and the sale entries are the core's `AccountingOutput`; this model reads the stored data they need.
@@ -111,6 +111,10 @@ function createAccountingModel(database, { settings = createAccountSettings(data
   // settlement, at each one's date, for its share on the books.
   const settlementsStore = buildSettlementsModel(database);
   const settlementClause = 'OR EXISTS (SELECT 1 FROM read_payment_settlements s WHERE s.reservationId = r.id AND s.paidDate >= ? AND s.paidDate < ?)';
+  // specs/payments/cheque-planned-bank-date.md rule 19 — a dated cheque is read for every month: it is booked on its credit, however long after it
+  // was received, and a downloaded one keeps its day even when its received date is corrected to a later month.
+  const datedChequeClause = `OR EXISTS (SELECT 1 FROM read_payment_settlements s JOIN read_payment_tenders t ON t.settlementId = s.id
+    WHERE s.reservationId = r.id AND t.method = 'cheque' AND t.plannedBankDate IS NOT NULL)`;
   // Tax collected at check-in (→ complement) only when WE charge the guest directly, i.e. a non-direct platform that
   // does NOT collect the tax from the guest (case 3 « owner » of specs/tourist-tax/per-platform-tourist-tax-three-way.md).
   // Mirrors the pricing engine's `isTouristTaxCollectedOnArrival` without recomputing a full quote.
@@ -151,9 +155,10 @@ function createAccountingModel(database, { settings = createAccountSettings(data
 
   // Every encaissement paid in [from, nextMonth): of the month, or (`reservationId`) of one stay over any window — the
   // books a closing refund settles (specs/payments/mixed-method-payments.md rule 56).
-  const encaissementsIn = (from, nextMonth, reservationId = null, monthFrom = from) => {
+  const encaissementsIn = (from, nextMonth, reservationId = null, monthFrom = from, datedCheques = false) => {
       const oneStay = reservationId != null;
-      return saleEntries({ from, nextMonth }, {
+      return saleEntries({ from, nextMonth, datedCheques }, {
+        ttcSplitFrom: datedCheques ? readTtcSplitFrom(database) : undefined,
         reservations: () => database.prepare(`
           SELECT r.id, r.propertyId, r.clientId, r.startDate, r.endDate,
                  r.checkInTime, r.checkOutTime,
@@ -200,6 +205,7 @@ function createAccountingModel(database, { settings = createAccountSettings(data
               ${installmentClause}
               ${midStayNotesClause}
               ${settlementClause}
+              ${datedCheques ? datedChequeClause : ''}
             )`}
           ORDER BY COALESCE(r.depositPaidDate, r.balancePaidDate, r.complementPaidDate, r.endOfStayComplementPaidDate), r.id
         `).all(...(oneStay ? [Number(reservationId)]
@@ -287,8 +293,47 @@ function createAccountingModel(database, { settings = createAccountSettings(data
     };
   };
 
+  // Cancellation-insurance rule 37 — a refund line that names a split insurance line is cut over its premium and its margin. What the cut reads, all derived: the split of
+  // each line (its stored columns, else its last frozen copy), what earlier avoirs gave back on it, and the premium the stay's books still hold on the third-party account.
+  const premiumCentsOf = (entry) => (entry.buckets || []).filter((b) => b.name === 'insurancePremium').reduce((sum, b) => sum + Math.round(Number(b.ht || 0) * 100), 0);
+  const insuranceSplitsOf = (row) => {
+    const splits = new Map();
+    const frozen = [...frozenSplitsOf({ id: row.reservationId }).entries()].sort(([a], [b]) => String(a).localeCompare(String(b)));
+    for (const [, lines] of frozen) {
+      for (const line of lines) {
+        if (line.insurancePremiumCents != null && /^reservation_options:\d+$/.test(String(line.ref || ''))) {
+          splits.set(`line:${line.ref}`, { totalCents: Number(line.totalCents), premiumCents: Number(line.insurancePremiumCents), marginVatRate: Number(line.insuranceMarginVatRate) || 0 });
+        }
+      }
+    }
+    for (const line of database.prepare('SELECT lineId, totalPrice, insurancePremiumCents, insuranceMarginVatRate FROM read_reservation_options WHERE reservationId = ? AND insurancePremiumCents IS NOT NULL AND offered = 0').all(Number(row.reservationId))) {
+      splits.set(`line:reservation_options:${line.lineId}`, { totalCents: Math.round(Number(line.totalPrice) * 100), premiumCents: Number(line.insurancePremiumCents), marginVatRate: Number(line.insuranceMarginVatRate) || 0 });
+    }
+    return splits;
+  };
+  const named = (register) => {
+    const refs = refunds.lineRefsOf(register.id);
+    return { ...register, lines: (register.lines || []).map((line) => ({ ...line, lineRef: refs.get(line.id) || null })) };
+  };
+  const withInsuranceSplit = (register) => {
+    if (register.method === 'retained' || !(register.lines || []).some((line) => line.bucket === 'options')) return register;
+    const row = named(register);
+    if (!row.lines.some((line) => line.bucket === 'options' && line.lineRef)) return register;
+    const splits = insuranceSplitsOf(row);
+    if (![...splits.keys()].some((ref) => row.lines.some((line) => line.bucket === 'options' && line.lineRef === ref))) return register;
+    const earlier = earlierRefundsOf(row).map(named);
+    const refundedBefore = new Map();
+    for (const other of earlier.filter((o) => o.method !== 'retained')) {
+      for (const line of other.lines || []) if (line.lineRef && line.bucket === 'options') refundedBefore.set(line.lineRef, (refundedBefore.get(line.lineRef) || 0) + Math.round(Number(line.amountTtc || 0) * 100));
+    }
+    const booked = encaissementsIn('0000-01-01', '9999-12-31', row.reservationId).filter((e) => String(e.paidDate || '') <= row.refundDate).reduce((sum, e) => sum + premiumCentsOf(e), 0);
+    const given = earlier.reduce((sum, other) => { const e = refundEntry(other); return sum + (e ? premiumCentsOf(e) : 0); }, 0);
+    return splitInsuranceLines(row, { splits, refundedBefore, leftCents: Math.max(0, booked - given) });
+  };
+
   // One refund's avoir (specs/payments/reservation-refunds.md §3.4).
-  const refundEntry = (row) => {
+  const refundEntry = (register) => {
+    const row = withInsuranceSplit(register);
     // Rule 48 — the share a cancelled stay gives back from its indemnity debits the account the indemnity was credited
     // on, at its rate: read only when such a share exists, so a minimal test schema without settings never needs them.
     const indemnity = (row.lines || []).some((line) => line.bucket === 'indemnity') ? compensationSettings(settings.read()) : null;
@@ -364,7 +409,8 @@ function createAccountingModel(database, { settings = createAccountSettings(data
       const from = windowFrom || monthFrom;
       // SQLite quirk: 'YYYY-MM-DD' compares lexicographically; build an exclusive upper bound.
       const nextMonth = Number(mm) === 12 ? `${Number(yyyy) + 1}-01-01` : `${yyyy}-${String(Number(mm) + 1).padStart(2, '0')}-01`;
-      return encaissementsIn(from, nextMonth, null, monthFrom);
+      // Only the journal widens its reads (`windowFrom`): it dates each entry on its bank day, so it also takes the dated cheques.
+      return encaissementsIn(from, nextMonth, null, monthFrom, Boolean(windowFrom));
     },
 
     // Remboursements of the month (specs/payments/reservation-refunds.md §3.4): one REVERSED entry per
@@ -435,7 +481,7 @@ function createAccountingModel(database, { settings = createAccountSettings(data
       const last = new Date(Date.UTC(Number(yyyy), Number(mm), 0)).getUTCDate();
       // Outside-visit rule 50 — a kept link surplus lands on the plan's tip account, named like a stay's tip.
       const tipAccount = String(settings.read().tipAccount || accountPlan.TIP_ACCOUNT);
-      return sdk.coreModule('standaloneSales').list({ from: windowFrom || `${yyyy}-${mm}-01`, to: `${yyyy}-${mm}-${String(last).padStart(2, '0')}` })
+      return sdk.coreModule('standaloneSales').list({ from: windowFrom || `${yyyy}-${mm}-01`, to: `${yyyy}-${mm}-${String(last).padStart(2, '0')}`, datedCheques: Boolean(windowFrom) })
         .filter((sale) => sale.booksCents > 0)
         .map(buildStandaloneEntry)
         .map((entry) => (entry.standaloneRole === 'tip' ? { ...entry, tipAccount, accountLabels: { [tipAccount]: 'Pourboire' } } : entry));

@@ -50,18 +50,18 @@ test('rules 5-6 — total percentage and the worked example for 1 000 €', () =
 
 test('rule 9 — an insured amount of 0 gives 0 without any call', async () => {
   const { processor, calls } = setup();
-  assert.deepEqual(await processor.priceLive(snap(0)), { cancellationInsurancePrice: 0 });
+  assert.deepEqual(await processor.priceLive(snap(0)), { cancellationInsurancePrice: 0, cancellationInsurancePremium: 0, cancellationInsuranceMarginVatRate: 20 });
   assert.equal(calls.length, 0);
 });
 
 test('rule 10 — live call, then the fresh cache serves, keyed by environment, product and amount in cents', async () => {
   const { processor, calls, model } = setup();
-  assert.deepEqual(await processor.priceLive(snap(1000)), { cancellationInsurancePrice: 65 });
+  assert.deepEqual(await processor.priceLive(snap(1000)), { cancellationInsurancePrice: 65, cancellationInsurancePremium: 50, cancellationInsuranceMarginVatRate: 20 });
   assert.deepEqual(calls, [{ productId: 'prod_1', amount: 1000 }]);
   assert.equal(model.getCachedPremium('preprod', 'prod_1', 100000).premium, 50);
-  assert.deepEqual(await processor.priceLive(snap(1000)), { cancellationInsurancePrice: 65 });
+  assert.deepEqual(await processor.priceLive(snap(1000)), { cancellationInsurancePrice: 65, cancellationInsurancePremium: 50, cancellationInsuranceMarginVatRate: 20 });
   assert.equal(calls.length, 1);
-  assert.deepEqual(processor.priceSync(snap(1000)), { cancellationInsurancePrice: 65 });
+  assert.deepEqual(processor.priceSync(snap(1000)), { cancellationInsurancePrice: 65, cancellationInsurancePremium: 50, cancellationInsuranceMarginVatRate: 20 });
 });
 
 test('rule 10 — priceSync reads the cache only: a cold cache is null', () => {
@@ -74,7 +74,7 @@ test('rule 10 — a stale cache serves when Meetch fails; an outage opens the 60
   const outage = Object.assign(new Error('down'), { status: 503 });
   const a = setup({}, { error: outage });
   a.model.storePremium('preprod', 'prod_1', 100000, 40, new Date(NOW.getTime() - CACHE_FRESH_MS - 1000).toISOString());
-  assert.deepEqual(await a.processor.priceLive(snap(1000)), { cancellationInsurancePrice: 55 });
+  assert.deepEqual(await a.processor.priceLive(snap(1000)), { cancellationInsurancePrice: 55, cancellationInsurancePremium: 40, cancellationInsuranceMarginVatRate: 20 });
   await a.processor.priceLive(snap(1000));
   assert.equal(a.calls.length, 1, 'breaker open: Meetch is not asked again');
 

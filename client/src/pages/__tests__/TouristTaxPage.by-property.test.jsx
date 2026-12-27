@@ -55,6 +55,8 @@ test('rule 58: a section for each logement — its card, then its own table with
   const estiva = section('Estiva');
   expect(within(estiva).getByTestId('property-total-2')).toHaveTextContent('9,40 €');
   expect(within(estiva).getByText(/reste/)).toHaveTextContent('2,40 €');
+  // specs/tourist-tax/tourist-tax-list-readable-columns.md rule 12 (tourist-tax-7) — the count says « n séjour(s) » only: what remains is the line under the amount
+  expect(within(granja).queryByText(/séjours? à déclarer/)).toBeNull();
   expect(within(estiva).getByText(/1 séjour dont la plateforme reverse la taxe \(3,00 €\) : rien à déclarer\./)).toBeInTheDocument();
   // one table per logement: each holds only its own stays
   const tables = screen.getAllByRole('table');

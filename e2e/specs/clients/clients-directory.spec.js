@@ -66,12 +66,14 @@ test('the view survives a trip to a fiche and « Retour »; « Sans séjour » o
   await page.getByRole('searchbox', { name: /Rechercher un client/ }).fill(`Passe${tag}`);
   await page.getByRole('button', { name: new RegExp(past.lastName) }).click();
   await expect(page.getByText('Modifier le client')).toBeVisible();
+  await page.getByRole('dialog').getByRole('button', { name: 'Achats du client' }).click();
   await page.getByRole('dialog').getByText(/E2E annuaire/).first().click();
   await expect(page).toHaveURL(/\/reservations\/\d+/);
 
   await page.goBack();
   await expect(page).toHaveURL(/vue=passes/);
   const sheet = page.getByRole('dialog');
+  await sheet.getByRole('button', { name: 'Achats du client' }).click();
   await expect(sheet.getByText(/E2E annuaire/).first()).toBeVisible();
   await sheet.getByRole('button', { name: 'Annuler' }).click();
   await expect(page.getByRole('tab', { name: /^Passés/ })).toHaveAttribute('aria-selected', 'true');

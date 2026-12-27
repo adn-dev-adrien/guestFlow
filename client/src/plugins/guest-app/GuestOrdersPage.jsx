@@ -16,13 +16,13 @@ import React, {
 import {
   Box, Button, Card, CardContent, CircularProgress, Stack, Typography,
 } from '@mui/material';
-import RefreshIcon from '@mui/icons-material/Refresh';
+import SyncIcon from '@mui/icons-material/Sync';
 import OpenInNewIcon from '@mui/icons-material/OpenInNew';
 import CheckIcon from '@mui/icons-material/Check';
 import RoomServiceOutlinedIcon from '@mui/icons-material/RoomServiceOutlined';
 import { Link as RouterLink, useSearchParams } from 'react-router';
 import {
-  ConfirmDialog, EmptyState, ErrorAlert, LoadingState, PageActionBar, PageTabs, StatusBadge, useToast, withFrom,
+  ConfirmDialog, EmptyState, ErrorAlert, LoadingState, PageActionBar, PageTabs, StatusBadge, getFromParam, useToast, withFrom,
 } from '../sdk';
 import guestAppApi from './guestAppApi';
 
@@ -236,9 +236,10 @@ export default function GuestOrdersPage() {
     <Box>
       <PageActionBar
         title="Commandes clients"
+        backTo={getFromParam(params) || undefined}
         tabs={<PageTabs value={status} onChange={setStatus} items={FILTERS} ariaLabel="Commandes à afficher" />}
         actionsBefore={[{
-          icon: <RefreshIcon />, tooltip: 'Actualiser', color: 'info', onClick: () => load(status),
+          icon: <SyncIcon />, tooltip: 'Actualiser', color: 'info', onClick: () => load(status),
         }]}
       />
       <Box sx={{ mt: 2 }}>{body}</Box>

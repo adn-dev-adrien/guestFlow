@@ -19,6 +19,7 @@ import PlanningPropertyFilter from '../components/PlanningPropertyFilter';
 import Slot from '../plugins/sdk/Slot';
 import { readBreakfastDeepLink } from '../utils/sasDeepLink';
 import useSasDeepLink from '../hooks/useSasDeepLink';
+import { isRealIsoDay } from '../utils/isoDay';
 import { orderDayEntries } from '../utils/planningDayOrder';
 import { buildTimeline } from '../utils/planningTimeline';
 import { withFrom } from '../utils/navigation';
@@ -75,8 +76,7 @@ const PAST_LOADING = 'Chargement des jours précédents';
 const barBottom = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--gf-page-bar-bottom')) || 0;
 const todayKey = (today) => `day-${today}`;
 
-const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
-const validDay = (value) => (value && ISO_DAY.test(value) && !Number.isNaN(Date.parse(`${value}T00:00:00Z`)) ? value : null);
+const validDay = (value) => (isRealIsoDay(value) ? value : null);
 // What the other view's address carried, which this one must not inherit.
 const OCCUPATION_PARAMS = ['year', 'month', 'focusStartDate', 'focusEndDate', 'reservationId'];
 
@@ -573,6 +573,7 @@ export default function PlanningPage() {
 
   const changeView = (next) => {
     setKeptDate(null);
+
     setSearchParams((current) => {
       const params = new URLSearchParams(current);
       params.delete('date');
@@ -586,6 +587,10 @@ export default function PlanningPage() {
     if (id) params.set('logement', String(id)); else params.delete('logement');
     return params;
   }, { replace: true });
+
+  // When « Occupation » is drawn (its chunk may load after the click, the « À faire » feed still pinning today meanwhile): the
+  // feed's scroll position would leave its « Aujourd'hui » / « Légende » row under the sticky bar.
+  useLayoutEffect(() => { if (view === 'occupation') window.scrollTo({ top: 0 }); }, [view]);
 
   const bar = {
     tabs: reception ? undefined : (

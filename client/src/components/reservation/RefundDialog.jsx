@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import {
   Dialog, DialogTitle, DialogContent, Box, Typography, Stack, Divider, Button,
   Checkbox, FormControlLabel, TextField, MenuItem, RadioGroup, Radio, FormControl, FormLabel,
-  IconButton, Alert, useMediaQuery,
+  Alert, useMediaQuery,
 } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
 import DeleteIcon from '@mui/icons-material/Delete';
@@ -16,6 +16,7 @@ import { evaluateArithmetic } from '../../utils/arithmetic';
 import { reservationsApi } from '../../services/reservationsApi';
 import useLatestPreview from '../../hooks/useLatestPreview';
 import useMoneyCommit, { MoneyActions, PreviewFailure } from '../../hooks/useMoneyCommit';
+import IconAction from '../IconAction';
 
 /**
  * « Nouveau remboursement » — specs/payments/reservation-refunds.md §6.
@@ -31,7 +32,7 @@ import useMoneyCommit, { MoneyActions, PreviewFailure } from '../../hooks/useMon
  * Props:
  *  - `open`, `onClose()`, `reservationId` — the stay the preview and the save are asked for
  *  - `refundableLines` — `[{ key, label, bucket, quantity, unitPrice, billedTtc, refundedTtc, requalifiedTtc, refundableTtc, availableTtc }]`
- *    (`requalifiedTtc`: what a cancellation kept as an indemnity, never given back; `capByMethod`: the ceiling of the line for each
+ *    (`requalifiedTtc`: what a cancellation kept as an indemnity, never given back; `acquired`: a cancelled stay's insurance line, kept by the establishment (cancellation-insurance rule 38), tickable by hand; `capByMethod`: the ceiling of the line for each
  *    means, rule 51 — « Max X » reads it)
  *  - `overpaymentTtc` — the server's trop-perçu (rule 34); when > 0 the dialog opens with a free line
  *    « Trop-perçu » set to it, which the operator may change.
@@ -245,6 +246,7 @@ export default function RefundDialog({
                               && ` · ${line.quantity} ${line.unitLabel}${line.quantity > 1 ? 's' : ''} à ${formatCurrency(line.unitPrice)}`}
                             {line.refundedTtc > 0 && ` · déjà remboursé ${formatCurrency(line.refundedTtc)}`}
                             {line.requalifiedTtc > 0 && ` · requalifié ${formatCurrency(line.requalifiedTtc)}`}
+                            {line.acquired && ' · conservée par l’établissement'}
                             {cap <= 0 && ` · ${NOTHING_COLLECTED}`}
                           </Typography>
                         </Box>
@@ -314,12 +316,12 @@ export default function RefundDialog({
                   slotProps={DECIMAL_INPUT}
                   sx={{ width: { xs: '100%', sm: 130 } }}
                 />
-                <IconButton
-                  aria-label="Retirer la ligne"
+                <IconAction
+                  label="Retirer la ligne"
                   onClick={() => setFreeLines((prev) => prev.filter((_, i) => i !== index))}
                 >
                   <DeleteIcon fontSize="small" />
-                </IconButton>
+                </IconAction>
               </Box>
             ))}
             <Button

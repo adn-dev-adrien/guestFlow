@@ -308,6 +308,11 @@ remaining the single source of truth for prices, availability, and validation.
     times (`409 DATES_UNAVAILABLE` / `STAY_TIMES_UNAVAILABLE`, nothing persisted) and so does the public `pay` before any
     payment link is minted. Tests: `client/src/__tests__/wordpress-booking-view.taken-dates.test.js`,
     `server/src/tests/public-payment-pay-taken-nights.unit.test.js`.
+37. **A stale page says so** (Adrien 2026-12-26, loop dec3 site-3). `GF.api` answers a WordPress `403` with code `rest_cookie_invalid_nonce` (a tab kept past the nonce's life) with « La page a expiré. Rechargez-la, votre saisie est conservée. » (English translated in the `.po`), never the generic retry sentence: retrying cannot work without a reload, and the form is kept by `GF.keepForm`. No nonce refresh route. Test: `wordpress-loop-site-fixes.unit.test.js`.
+
+38. **One money format and one primary button across the three purchase paths** _(2026-12-26, loop December 3, owner decision ux-6)_. `GF.euro` (and `GF.voucherMoney`, which now calls it)
+    prints a whole amount without decimals (« 50 € ») and any other with two (« 7,50 € »), in French and English alike (rule 10 of `site-english-version.md` keeps the French convention).
+    The gift voucher's « Payer » button takes the drawer's height and type (`.gfb-cta` / `.gf-btn`), only its width stays the form's. Test: `wordpress-booking-view.travellers-fold.test.jsx`.
 
 ---
 
@@ -339,6 +344,7 @@ This is a standalone PHP/JS codebase, not part of GuestFlow's Node app. Layout:
 | `integrations/wordpress/guestflow-booking/assets/runtime.js` | C | Shared helpers and `GF.proof()`, `GF.query`, `GF.isoOf`, `GF.addMonths`, `GF.ok`, `GF.httpsUrl`, `GF.EMAIL_RE`, `GF.scrollTo`, `GF.monthGrid`, `GF.poll` (lean-pass rules 5-6); since 2026-10-18 `GF.weekdays()` (rule 19), `GF.dayLabel()` and `GF.uid()` (rule 15), string-error → « unavailable » (rule 18). |
 | `integrations/wordpress/guestflow-booking/assets/style.css` | C | Shared styles; scoped `box-sizing` (rule 17), container query for narrow blocks (rule 23). Since 2026-10-19: the colour tokens (rule 29), field errors (rule 28), hover gated to fine pointers, day states, sticky bar and wide summary card (widget spec rules 29–33). |
 | `integrations/wordpress/guestflow-booking/blocks/booking/view.js` | T (2026-10-19) | `refuseMissing()` / `refuseFromServer()` / `contactField()` (rule 28); calendar states, next availability, sticky bar, summary card (widget spec rules 29–33). |
+| `integrations/wordpress/guestflow-booking/assets/booking-start-parts.js`, `integrations/wordpress/guestflow-booking/assets/booking-options-parts.js`, `integrations/wordpress/guestflow-booking/assets/booking-extras-parts.js` | C (2026-12-26) | The booking block's start (month names, date helpers, `init`, payment success page), option rows and supplements, and insurance / voucher / promo / contact inputs, moved out of the booking block's script unchanged so no file passes 1 500 lines (architecture-boundaries rule 16); registered as `gf-booking-start`, `gf-booking-options`, `gf-booking-extras`, dependencies of the block's view script. |
 | `integrations/wordpress/guestflow-booking/includes/class-gf-blocks.php` + `languages/guestflow-booking-en_GB.po/.mo` | T (2026-10-19) | 9 strings added (`legendFree`, `legendTaken`, `nextAvailable`, `nextAvailableGo`, `fieldRequired`, `emailInvalid`, `barPickDates`, `barContinue`, `taxIncluded`), `requiredFields` removed. |
 | `integrations/wordpress/guestflow-booking/bin/make-zip.sh` | C | Zips the plugin folder into `guestflow-booking.zip` (no build; excludes VCS/OS cruft). |
 | `.gitignore` | C | Ignores `*.zip` + OS cruft. |

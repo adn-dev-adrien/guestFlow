@@ -23,6 +23,7 @@ const PAGES = [
   [/^\/properties$/, () => 'Logements'],
   [/^\/(options|resources)$/, () => 'Options & ressources'],
   [/^\/establishment-closures$/, () => 'Fermetures'],
+  [/^\/absences$/, () => 'Absences'],
   [/^\/mon-compte$/, () => 'Mon compte'],
   [/^\/settings\/etablissement$/, () => 'Paramètres › Établissement'],
   [/^\/settings\/plateformes$/, () => 'Paramètres › Plateformes'],
@@ -49,6 +50,7 @@ const ENTITIES = {
   devis: { name: 'Devis', plural: 'Devis' },
   'calendar-notes': { name: 'Note du calendrier', plural: 'Notes du calendrier', f: true },
   'establishment-closures': { name: 'Fermeture', plural: 'Fermetures', f: true },
+  absences: { name: 'Absence', plural: 'Absences', f: true },
   'email-templates': { name: 'Modèle d’email', plural: 'Modèles d’email' },
   'resource-bookings': { name: 'Réservation de ressource', plural: 'Réservations de ressources', f: true },
 };

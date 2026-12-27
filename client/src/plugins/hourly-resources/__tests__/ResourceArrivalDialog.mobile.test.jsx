@@ -49,7 +49,7 @@ test('on a phone: full screen, « Commencer » / « Suivant » last under the th
   expect(getComputedStyle(await screen.findByRole('button', { name: 'Autre article' })).minHeight).toBe('44px');
   await goToStep('Récapitulatif');
   expect(footerLast()).toHaveTextContent('Valider et terminer');
-  expect(getComputedStyle(screen.getByRole('button', { name: 'CB / Chèque' })).minHeight).toBe('44px');
+  expect(getComputedStyle(screen.getByRole('button', { name: 'CB' })).minHeight).toBe('44px');
 });
 
 test('a centred dialog from sm up, with no sticky bar needed', async () => {
@@ -64,7 +64,7 @@ test('a caller the server does not let write sees the visit read-only with the s
   expect(await screen.findByText('Arrivée : le jour de la séance seulement.')).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'Plus 15 minutes' })).toBeNull();
   await goToStep('Récapitulatif');
-  expect(screen.queryByRole('button', { name: 'CB / Chèque' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'CB' })).toBeNull();
   expect(screen.getByRole('button', { name: 'Fermer' })).toBeEnabled();
   expect(screen.queryByRole('button', { name: 'Valider et terminer' })).toBeNull();
 });

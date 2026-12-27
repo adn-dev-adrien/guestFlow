@@ -1,5 +1,5 @@
 /**
- * The departure recap payload (specs/sas-departure-recap-server-side.md §4.3) — what the dialog
+ * The departure recap payload (specs/sas/sas-departure-recap-server-side.md §4.3) — what the dialog
  * renders, shaped from a plan of `reservationsModel.planDepartureSas`. Pure: every input is handed in.
  *
  *   plan             — the plan (lines, totals, recall, adjusted)
@@ -23,6 +23,7 @@ function shapeDepartureRecap(plan, { nothingToCollect = false } = {}) {
     endOfStayPaid: plan.endOfStayPaid,
     midStaySettled: round2(plan.midStaySettled),
     adjusted: plan.adjusted,
+    ...(plan.addedGuestsRemoval ? { addedGuestsRemoval: plan.addedGuestsRemoval } : {}),
   };
 }
 

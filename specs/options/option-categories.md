@@ -8,6 +8,8 @@
 | **Author** | Adrien |
 | **Related PR** | (link once opened) |
 
+> **Amended 2026-12-25 ([reservation-fiche-declutter.md](../reservations/reservation-fiche-declutter.md), rules 1-9).** On a STORED reservation, rules 7-11 give way: the card shows the options and resources it takes (an option enabled, included, mandatory or forced, a line the quote bills) and ONE button for everything else — « Voir les N autres » / « Voir l’autre », « Voir les N options » / « Voir l’option » when nothing is taken, « Réduire » — covering the ungrouped options, the categories, the `alwaysVisible` options and the resources. Unfolded, the card is one list in the catalogue order; the categories keep their title but no fold of their own, so a row switched on keeps its place. A fiche being created and a stored quote are unchanged (this spec as written); a composed stay folds each property card and « Options du séjour » on its own. The public site is unchanged.
+
 > **Reviewed 2026-11-26 (spec reorganization).** Code paths refreshed (client pages are .jsx); `PricedItemsPage` no longer exists — the catalogue UI is `client/src/pages/options/` (specs/options/options-resources-ux.md).
 
 > **Updated 2026-10-27 (spec review — drift only).** The **Boissons + Restauration catering seed is

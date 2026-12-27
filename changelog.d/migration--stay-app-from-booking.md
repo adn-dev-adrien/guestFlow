@@ -1,1 +1,0 @@
-- Guest app: new column `guest_orders.preorderCheckedAt` (plugin migration, idempotent); existing orders are marked as already converted, so nothing is held or announced twice.

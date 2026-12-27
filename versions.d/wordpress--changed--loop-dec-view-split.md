@@ -1,0 +1,1 @@
+- Le script du tiroir de réservation est réparti en quatre fichiers (même comportement) pour tenir sous le plafond de 1 500 lignes.

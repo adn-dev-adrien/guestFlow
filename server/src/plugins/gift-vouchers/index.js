@@ -24,6 +24,7 @@ const { createProof } = require('./proof');
 const { createReceipt } = require('./receipt');
 const { createBooks } = require('./books');
 const { createFinanceActivity } = require('./financeActivity');
+const { createClientPurchases } = require('./clientPurchases');
 const { createVoucherInvoicing } = require('./invoicing');
 const { createVoucherInvoiceMail, KIND: INVOICE_MAIL_KIND } = require('./invoiceMail');
 const { createOrderPaid, SOURCE, USE_SOURCE } = require('./orderPaid');
@@ -203,7 +204,7 @@ function buildGiftVouchersApi({
     offerService, terms, available: onlineSaleAvailable, brand: companyName, respond, orders, vouchers, proof, pepper, ipOf, payments, siteOrigin,
     decrypt, documents, campaigns, siteVisual: createSiteVisual({ campaigns, visuals, filesDir }),
     cardBack: createCardBack({
-      company, linkBase, baseContents: offerService.baseContents, now,
+      company, linkBase, baseContents: offerService.baseContents, now, closingLine: () => String(settingsStore().get('backClosingLine') || ''),
     }),
     pageUrl, now,
   });
@@ -258,6 +259,7 @@ function buildGiftVouchersApi({
 function register(ctx) {
   assertPepperKept({ hasVouchers: () => tableHasRows(ctx.db) });
   ctx.migrations([...MIGRATIONS]);
+  ctx.absenceWording(require('./absenceWording'));
   ctx.pushChannel({ key: PUSH_CHANNEL, label: 'Bons cadeaux : vérifications suspendues' });
   ctx.pushChannel({ key: ONLINE_SALES_CHANNEL, label: ONLINE_SALES_LABEL, shared: true });
   // specs/gift-vouchers/gift-voucher-titles-translated.md rule 6 — the campaign names, translated in the core's catalogue file.
@@ -282,6 +284,7 @@ function register(ctx) {
       email: String(stored.companyEmail || '').trim(),
       website: siteOrigin(),
       logo: await logoOf(stored.companyLogoPath, sdk.coreModule('instancePaths').uploadsDir()),
+      closingLine: String(ctx.settings.get('backClosingLine') || ''),
     };
   };
 
@@ -383,12 +386,14 @@ function register(ctx) {
   ctx.paymentBasket({
     source: USE_SOURCE,
     paid: (event) => api().useService.paid(event),
-    labels: { refundOne: 'Séance de bain à rembourser', refundMany: 'Séances de bain à rembourser' },
+    labels: { refundOne: 'Séance à rembourser', refundMany: 'Séances à rembourser' },
   });
   // Rules 43-44 — each voucher sold is a sale of the books, HT + VAT at its frozen rate.
   ctx.standaloneSales((window) => (tableHasRows(ctx.db) ? api().salesBetween(window) : []));
   // Rules 23-25 of specs/accounting/finance-internal-cash-and-plugin-activity.md — the vouchers sold, as a card beside the logements in the Suivi financier.
   ctx.financeActivity((window) => (tableHasRows(ctx.db) ? api().financeActivity(window) : []));
+  // specs/clients/client-purchases-and-merge.md rules 2, 17 — the vouchers a client bought, matched by e-mail, on the client sheet's « Achats ».
+  ctx.clientPurchases((args) => createClientPurchases(ctx.db)(args), { afterOthers: true });
   // Rules 36-39 — the voucher as a means of payment on a booking: the core holds, prices and settles through these four calls.
   ctx.prepaid({
     source: PREPAID_SOURCE,

@@ -104,7 +104,7 @@ export default function TermsSettingsPage() {
   if (!overview) {
     return (
       <Box>
-        <PageActionBar title="Conditions générales" />
+        <PageActionBar title="Conditions générales" backTo="/settings" />
         <Box sx={{ p: { xs: 1.5, sm: 3 } }}>
           {loadError ? <ErrorAlert message={loadError} onRetry={() => window.location.reload()} /> : <LoadingState />}
         </Box>
@@ -190,6 +190,7 @@ export default function TermsSettingsPage() {
     <Box>
       <PageActionBar
         title="Conditions générales"
+        backTo="/settings"
         subtitle={overview.current
           ? <Chip size="small" color="success" variant="outlined" label={`v${overview.current.version} en vigueur`} />
           : <Chip size="small" color="warning" variant="outlined" label="Aucune version publiée" />}
@@ -208,7 +209,7 @@ export default function TermsSettingsPage() {
           disabled: dirty || !overview.canPublish || saving,
         }]}
       />
-      <Box sx={{ p: { xs: 1.5, sm: 3 }, display: 'flex', flexDirection: 'column', gap: 2, maxWidth: 1280, mx: 'auto' }}>
+      <Box sx={{ p: { xs: 1.5, sm: 3 }, display: 'flex', flexDirection: 'column', gap: 2, maxWidth: 1240, mx: 'auto' }}>
         {activities.length > 1 && (
           <PageTabs
             value={activity}

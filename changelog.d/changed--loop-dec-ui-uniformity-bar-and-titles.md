@@ -1,0 +1,5 @@
+- The page bar is 64 px tall from `sm` whatever it holds, so titles no longer jump between pages.
+- Raw `h6` section titles use the shared serif section header (Linge, Mon compte, Système, Messages Airbnb, Plugins, SAS bath, promo-code cards, update overlay).
+- Icon-only buttons gain a French tooltip through the new `IconAction` (and the copy button of the iCal card gains its accessible name); the Sync, Delete (error), Edit, Download and Close icons are the same on every screen; « Rafraîchir la liste » reads « Actualiser ».
+- The selected segment of every toggle group is filled fir, defined once in the theme.
+- A refused client e-mail reads « Adresse e-mail invalide. ».

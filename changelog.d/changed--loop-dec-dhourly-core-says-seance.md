@@ -1,0 +1,1 @@
+- The core's texts call the hourly resource « séance » instead of « bain » (quote refusals, heating lock, closure and absence lists, e-mail section and token labels, preview samples). The guest app's brand « Mon bain » and every stored template, mail or sale line are untouched.

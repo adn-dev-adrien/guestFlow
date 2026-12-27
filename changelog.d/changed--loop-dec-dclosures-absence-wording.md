@@ -1,0 +1,1 @@
+- « Fermetures & absences » : the core no longer names a plugin's words. Each plugin declares its own « stops / goes on » lines, empty-state purpose and dialog group titles through `ctx.absenceWording`; the core words the nights only, and « Absences » is listed only while a live plugin answers. With every plugin on the screen reads as before.

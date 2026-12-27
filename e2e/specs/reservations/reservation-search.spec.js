@@ -5,6 +5,7 @@
 import { test, expect } from '@playwright/test';
 import { createClient, createProperty, createReservation } from '../../fixtures/apiSeed.js';
 import { FAR_YEAR } from '../../fixtures/farYear.js';
+import { openStay } from '../../fixtures/ficheFolds.js';
 
 // Distinctive name so the seeded reservation is unambiguous in the results; every result line also
 // carries the (globally-unique) reservation number, which is what the assertions filter on.
@@ -66,5 +67,7 @@ test('selecting a result opens the reservation fiche, whose number field carries
 
   await option.click();
   await expect(page).toHaveURL(new RegExp(`/reservations/${reservation.id}(\\?|$)`));
+  await expect(page.getByText(reservation.reservationNumber).first()).toBeVisible();
+  await openStay(page);
   await expect(page.getByLabel('Numéro de réservation')).toHaveValue(reservation.reservationNumber);
 });

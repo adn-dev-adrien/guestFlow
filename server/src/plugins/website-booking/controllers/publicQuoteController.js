@@ -11,6 +11,7 @@ const db = sdk.coreModule('database');
 const { calculateReservationQuote, computePercentOfStayAmount } = sdk.coreModule('pricing');
 const articles = sdk.coreModule('articles');
 const { getTodayIsoDate } = sdk.coreModule('reservationHelpers');
+const { dayReached } = sdk.coreModule('stayClock');
 const optionsModel = sdk.coreModule('optionsModel');
 const resourcesModel = sdk.coreModule('resourcesModel');
 const { hideUnoffered } = sdk.coreModule('resourceOffer');
@@ -22,7 +23,7 @@ const {
 } = require('../publicProjections');
 const { computeBlockedDates, rangeHasBlockedNight } = require('./publicCatalogController');
 const { stayTimesRefused } = sdk.coreModule('blockedDates');
-const { publicSelectableOptions } = require('../publicSelectableOptions');
+const { publicSelectableOptions, dropInsuranceFromArrivalDay } = require('../publicSelectableOptions');
 const { resolvePublicPaymentMode } = sdk.coreModule('publicPaymentMode');
 const { mergePropertyDefaultsIntoPayload } = sdk.coreModule('propertyDefaultOptions');
 const propertyOptionDefaultsModel = sdk.coreModule('propertyOptionDefaultsModel');
@@ -116,6 +117,8 @@ function fixedInsuranceAmount(option, engineQuote) {
 
 function buildCancellationInsurance(input, engineQuote, insurancePrice, { lang = 'fr', translate = null } = {}) {
   const dynamicPrice = quotePostProcessors.dynamicInsurance();
+  // A policy is bought before the arrival day (meetch rule 14): from that day the site offers none.
+  if (dayReached(input.startDate, getTodayIsoDate())) return null;
   const option = optionsModel.getCancellationInsurance(Number(input.propertyId), { dynamicPrice });
   if (!option) return null;
   const optionId = Number(option.id);
@@ -125,7 +128,7 @@ function buildCancellationInsurance(input, engineQuote, insurancePrice, { lang =
   const amount = line
     ? Number(line.totalPrice || 0)
     : (insurancePrice !== null
-      ? Number(insurancePrice)
+      ? Number(insurancePrice.price)
       : (String(option.priceType) === 'percent_of_stay'
         ? computePercentOfStayAmount(option.price, engineQuote.cancellationInsuranceBase)
         : fixedInsuranceAmount(option, engineQuote)));
@@ -171,6 +174,7 @@ async function quote(req, res) {
   const resErrors = checkResourceApplicability(v.value.propertyId, v.value.resources);
   if (resErrors) return failT(res, req, 422, 'VALIDATION_FAILED', 'resourceUnavailable', resErrors);
 
+  dropInsuranceFromArrivalDay(v.value, { optionsModel, todayIso: getTodayIsoDate() });
   const babyBedsAvailable = clampBabyBeds(v.value);
 
   let engineQuote = buildEngineQuote(v.value);
@@ -187,29 +191,33 @@ async function quote(req, res) {
     return failT(res, req, 409, 'OVER_CAPACITY', 'overCapacity');
   }
 
-  // The insurance price a plugin sets for this stay (specs/plugins/plugins-phase-3b-neat.md rule 2), priced
-  // whether or not the visitor ticked it: the engine re-runs with it, so a selected line is billed at
-  // that price and the engine stays the single pricing authority.
-  const insurancePrice = await quotePostProcessors.livePrice({ engineInput: { db, ...v.value }, quote: engineQuote });
-  if (insurancePrice !== null) {
-    engineQuote = buildEngineQuote({ ...v.value, cancellationInsurancePriceOverride: insurancePrice });
-  }
-
   // specs/site/promo-codes.md rules 5-8, 12 — a typed code is judged on this stay's discountable base and fills the stay's discount line; a refused code never fails the quote:
   // the stay stays priced without it and the refusal travels in `promoRefusal`, for the field to say.
-  const promoInput = { ...v.value, ...(insurancePrice !== null ? { cancellationInsurancePriceOverride: insurancePrice } : {}) };
   const judgedPromo = publicPromo.judge({
-    code: publicPromo.read(req.body), engineInput: promoInput, buildEngineQuote, visitor: req.visitor, lang,
+    code: publicPromo.read(req.body), engineInput: v.value, buildEngineQuote, visitor: req.visitor, lang, ref: publicPromo.ownRefOf(db, req.body.publicToken, v.value),
   });
+  let stayInput = v.value;
+  let discounted = null;
   if (judgedPromo.stayDiscount) {
-    const discounted = buildEngineQuote({ ...promoInput, stayDiscount: judgedPromo.stayDiscount });
-    if (!discounted.error && !discounted.stayDiscountError && discounted.stayDiscount) {
-      engineQuote = discounted;
-      judgedPromo.answer.discountCents = Math.round(Number(discounted.stayDiscount.amount) * 100);
-    } else {
+    stayInput = { ...v.value, stayDiscount: judgedPromo.stayDiscount };
+    discounted = buildEngineQuote(stayInput);
+    if (discounted.error || discounted.stayDiscountError || !discounted.stayDiscount) {
+      stayInput = v.value;
+      discounted = null;
       judgedPromo.answer = promoCodes.unavailable(lang);
     }
   }
+  // The insurance price a plugin sets for this stay (specs/plugins/plugins-phase-3b-neat.md rule 2), priced on what the guest really pays once the code is off
+  // (specs/payments/cancellation-insurance.md rule 30), whether or not the visitor ticked it: the engine re-runs with it, so a selected line is billed at that
+  // price and the engine stays the single pricing authority.
+  const insurancePrice = await quotePostProcessors.livePrice({ engineInput: { db, ...stayInput }, quote: discounted || engineQuote });
+  if (insurancePrice !== null) {
+    stayInput = { ...stayInput, cancellationInsurancePriceOverride: insurancePrice.price, cancellationInsuranceSplit: insurancePrice.split };
+    engineQuote = buildEngineQuote(stayInput);
+  } else if (discounted) {
+    engineQuote = discounted;
+  }
+  if (discounted && engineQuote.stayDiscount) judgedPromo.answer.discountCents = Math.round(Number(engineQuote.stayDiscount.amount) * 100);
 
   const blocked = computeBlockedDates(v.value.propertyId, v.value.startDate, v.value.endDate);
   // A night no season prices is not for sale (specs/site/booking-drawer-friction.md rule 10), whatever the
@@ -258,7 +266,10 @@ async function quote(req, res) {
   publicQuote.promoCodeTargets = promoCodes.targets();
   if (prepaid) publicQuote.payment.prepaid = prepaid;
   // The means of payment a plugin lets the page offer beside the card, while it is live (the field the page shows).
-  const kinds = prepaidSources.liveSources().map((source) => ({ kind: source.source, label: source.label }));
+  // A label the plugin wrote in French and this table does not know stays as written (site-english-version rule 60).
+  // shortcut: keyed on gift-vouchers' French label (redemption.js LABEL), a rename there goes back to French; upgrade when a second prepaid kind needs an English twin.
+  const PREPAID_LABEL_EN = { 'Bon cadeau': 'Gift voucher' };
+  const kinds = prepaidSources.liveSources().map((source) => ({ kind: source.source, label: lang === 'en' ? (PREPAID_LABEL_EN[source.label] || source.label) : source.label }));
   if (kinds.length) publicQuote.payment.prepaidKinds = kinds;
   return ok(res, publicQuote);
 }

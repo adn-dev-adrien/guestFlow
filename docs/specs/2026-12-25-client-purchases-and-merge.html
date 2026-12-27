@@ -1,0 +1,360 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fiche client : achats et fusion</title>
+<style>
+  :root { --fir:#2F5D46; --fir-tint:#E8EFEA; --ink:#27251F; --muted:#6E6A5E; --paper:#F8F5EF; --line:#ddd8cc; --err:#A8433A; --err-soft:#F7E8E5; --honey:#7A5814; --honey-soft:#F6EDD7; --info:#31556E; --info-soft:#E4ECF2; --neutral-soft:#EEEBE4; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--paper); color:var(--ink); font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; }
+  main { max-width:860px; margin:0 auto; padding:24px 16px 96px; }
+  h1 { font:600 26px/1.2 Georgia,serif; margin:0 0 8px; }
+  h2 { font:600 20px/1.3 Georgia,serif; margin:36px 0 10px; }
+  h3 { font:600 16px/1.35 inherit; margin:0 0 8px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:14px; padding:16px; box-shadow:0 3px 16px rgba(60,54,36,.09); }
+  .muted { color:var(--muted); }
+  .small { font-size:14px; }
+  ul { padding-left:20px; }
+  .summary li { margin:4px 0; }
+  .tabs { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px; }
+  button { font:inherit; cursor:pointer; min-height:44px; border-radius:10px; padding:0 14px; border:1px solid var(--line); background:#fff; color:var(--ink); }
+  button.primary { background:var(--fir); border-color:var(--fir); color:#fff; font-weight:500; }
+  button.outlined-err { color:var(--err); border-color:var(--err); }
+  button.sel { background:var(--fir-tint); border-color:var(--fir); color:var(--fir); font-weight:600; }
+  button:disabled { opacity:.5; cursor:not-allowed; }
+  :focus-visible { outline:2px solid var(--fir); outline-offset:2px; }
+  .fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px 16px; margin:8px 0 4px; }
+  .fields div { border:1px solid var(--line); border-radius:10px; padding:6px 10px; min-height:44px; }
+  .fields span { display:block; font-size:12px; color:var(--muted); }
+  .fold { border-top:1px solid var(--line); margin-top:16px; padding-top:4px; }
+  .fold summary { display:flex; align-items:center; gap:12px; min-height:48px; cursor:pointer; list-style:none; }
+  .fold summary::-webkit-details-marker { display:none; }
+  .fold summary::after { content:'⌄'; margin-left:auto; color:var(--muted); transition:transform .2s cubic-bezier(.2,0,0,1); }
+  .fold[open] summary::after { transform:rotate(180deg); }
+  .ftitle { font-weight:600; }
+  .head { display:flex; align-items:baseline; justify-content:space-between; gap:8px; flex-wrap:wrap; margin:20px 0 10px; }
+  .head h3 { font:600 20px/1.25 Georgia,serif; margin:0; }
+  .total { font-variant-numeric:tabular-nums; font-weight:600; }
+  .line { display:grid; grid-template-columns:auto 1fr auto auto; align-items:center; gap:4px 12px; width:100%; text-align:left; padding:10px 12px; min-height:56px; margin:0 0 8px; border:1px solid var(--line); border-radius:14px; background:#fff; transition:background-color .15s ease-out; }
+  .line:hover { background:#FBFAF7; }
+  .line.child { margin-left:28px; width:calc(100% - 28px); min-height:48px; font-size:14px; }
+  .line.cancelled .title, .line.cancelled .amt { text-decoration:line-through; color:var(--muted); }
+  .kind { font-size:12px; font-weight:600; padding:2px 8px; border-radius:999px; background:var(--neutral-soft); color:var(--muted); white-space:nowrap; }
+  .title { font-weight:600; }
+  .date { display:block; font-size:13px; color:var(--muted); font-weight:400; font-variant-numeric:tabular-nums; }
+  .amt { font-variant-numeric:tabular-nums; font-weight:600; text-align:right; white-space:nowrap; }
+  .amt small { display:block; font-weight:400; font-size:12px; color:var(--muted); }
+  .chev { color:var(--muted); font-size:20px; }
+  .badge { display:inline-block; font-size:12px; font-weight:600; padding:1px 8px; border-radius:999px; margin-left:6px; vertical-align:1px; }
+  .b-up { background:var(--honey-soft); color:var(--honey); }
+  .b-cancel { background:var(--err-soft); color:var(--err); }
+  .b-noshow { background:var(--neutral-soft); color:var(--muted); }
+  .b-mail { background:var(--info-soft); color:var(--info); }
+  .footer { display:flex; gap:8px; justify-content:space-between; flex-wrap:wrap; margin-top:16px; border-top:1px solid var(--line); padding-top:12px; }
+  .footer .left { display:flex; gap:8px; flex-wrap:wrap; }
+  .toast { position:fixed; left:50%; bottom:20px; transform:translateX(-50%); background:var(--fir-tint); color:var(--fir); border:1px solid var(--fir); border-radius:12px; padding:10px 16px; max-width:calc(100% - 32px); font-size:14px; opacity:0; transition:opacity .2s ease-out; pointer-events:none; }
+  .toast.on { opacity:1; }
+  .overlay { position:fixed; inset:0; background:rgba(39,37,31,.35); display:none; align-items:center; justify-content:center; padding:16px; }
+  .overlay.on { display:flex; }
+  .dialog { background:#fff; border-radius:14px; max-width:560px; width:100%; max-height:calc(100vh - 32px); overflow:auto; padding:20px; }
+  .dialog h3 { font:600 20px/1.25 Georgia,serif; }
+  .picker input { width:100%; font:inherit; min-height:44px; padding:8px 10px; border:1px solid var(--line); border-radius:10px; }
+  .opts { list-style:none; padding:0; margin:6px 0 0; border:1px solid var(--line); border-radius:10px; }
+  .opts li button { width:100%; text-align:left; border:0; border-bottom:1px solid var(--line); border-radius:0; }
+  .opts li:last-child button { border-bottom:0; }
+  .err { background:var(--err-soft); color:var(--err); border-radius:10px; padding:10px 12px; margin:12px 0 0; font-size:14px; }
+  .preview { margin-top:14px; }
+  .preview table { width:100%; border-collapse:collapse; font-size:14px; }
+  .preview td { padding:6px 4px; border-bottom:1px solid var(--line); vertical-align:top; }
+  .preview td.n { text-align:right; font-variant-numeric:tabular-nums; }
+  .choice label { display:flex; align-items:center; gap:6px; min-height:36px; }
+  .dlg-actions { display:flex; gap:8px; justify-content:flex-end; margin-top:16px; }
+  .q { margin:0 0 18px; }
+  .q p { margin:0 0 6px; font-weight:600; }
+  .q label { display:flex; gap:8px; align-items:flex-start; min-height:44px; padding:10px 12px; border:1px solid var(--line); border-radius:10px; margin:0 0 6px; background:#fff; cursor:pointer; }
+  .q label:has(input:checked) { border-color:var(--fir); background:var(--fir-tint); }
+  .q input { margin-top:4px; }
+  .rec { color:var(--fir); font-size:13px; font-weight:600; }
+  textarea { width:100%; min-height:120px; font:13px/1.4 ui-monospace,Menlo,monospace; border:1px solid var(--line); border-radius:10px; padding:8px; }
+  .hist { font-size:14px; border-left:2px solid var(--line); padding-left:10px; margin-top:8px; }
+  @media (max-width:600px) {
+    .fields { grid-template-columns:1fr; }
+    .line { grid-template-columns:1fr auto; }
+    .line .kind { grid-column:1 / -1; justify-self:start; }
+    .line .chev { display:none; }
+    .line.child { margin-left:14px; width:calc(100% - 14px); }
+    .overlay { padding:0; }
+    .dialog { max-height:100vh; height:100vh; border-radius:0; display:flex; flex-direction:column; }
+    .dlg-actions { flex-direction:column; margin-top:auto; padding-top:16px; }
+    .dlg-actions button { width:100%; }
+  }
+  @media (prefers-reduced-motion:reduce) { .toast, .line { transition:none; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Fiche client : tout ce qu'il a acheté, et la fusion des doublons</h1>
+
+  <h2>En bref</h2>
+  <ul class="summary">
+    <li><b>Constat.</b> La fiche client montre seulement les séjours. Les bains de Charlotte, ses ventes, ses commandes boutique et ses bons cadeaux n'y figurent pas. Elle a aussi <b>deux fiches</b> : « Kieiffer » (les séjours) et « Kieffer » (le bain).</li>
+    <li><b>Ce qui est proposé.</b> La section « Réservations » est remplacée par une liste <b>« Achats »</b>, de la plus récente à la plus ancienne : séjours, bains, ventes, commandes boutique, bons cadeaux. Le total dépensé est en tête et chaque ligne ouvre sa fiche. Un bouton <b>« Fusionner »</b> verse une fiche en double dans celle qui est ouverte, après un aperçu.</li>
+    <li><b>Ce qui n'est pas fait.</b> Pas de détection des doublons par ressemblance des noms, pas d'annulation d'une fusion, et les factures déjà émises ne sont pas réécrites.</li>
+    <li><b>Risque.</b> La fusion est définitive : tout bascule dans une seule opération ou rien ne bascule, et un aperçu est montré avant. Les bons cadeaux ne sont reliés au client que par l'e-mail de l'acheteur, ce qui est indiqué sur la ligne.</li>
+  </ul>
+
+  <h2>À essayer</h2>
+  <p class="muted small">Données d'exemple. Ouvre « Achats » (replié par défaut, juste au-dessus de l'historique), clique une ligne, change de fiche, lance « Fusionner ». Les choix du bas modifient aussi cet écran.</p>
+  <div class="tabs" role="group" aria-label="Fiche ouverte">
+    <button type="button" data-open="162">Fiche « Charlotte Kieiffer »</button>
+    <button type="button" data-open="169">Fiche « Charlotte Kieffer »</button>
+    <button type="button" id="reset">Recommencer</button>
+  </div>
+
+  <div class="card" id="sheet" aria-live="polite"></div>
+
+  <h2>Choix à trancher</h2>
+  <form id="decisions"></form>
+  <h3>Résumé de tes choix</h3>
+  <textarea id="out" readonly aria-label="Résumé des choix"></textarea>
+  <p><button type="button" class="primary" id="copy">Copier</button> <span class="muted small" id="copied"></span></p>
+</main>
+
+<div class="overlay" id="overlay"><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dlgTitle" id="dialog"></div></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+const EUR = (n) => n.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' });
+const QUESTIONS = [
+  { id: 'fields', q: 'Fusion : une information renseignée sur les deux fiches', opts: [
+    ['keep', 'La fiche ouverte garde la sienne, ses champs vides sont complétés', true],
+    ['pick', 'Je choisis champ par champ dans l\'aperçu'] ] },
+  { id: 'cancel', q: 'Achats annulés', opts: [
+    ['strike', 'Affichés barrés, avec « Annulé », hors du total', true],
+    ['hide', 'Masqués'] ] },
+  { id: 'nest', q: 'Bain ou commande boutique pris pendant un séjour', opts: [
+    ['nest', 'Sous la ligne du séjour, en retrait', true],
+    ['flat', 'Ligne à part dans la liste'] ] },
+  { id: 'kept', q: 'Quelle fiche est conservée lors d\'une fusion', opts: [
+    ['open', 'Celle qui est ouverte', true],
+    ['oldest', 'La plus ancienne des deux, quelle que soit celle ouverte'] ] },
+  { id: 'total', q: 'Ce que compte le total en tête', opts: [
+    ['all', 'Tous les achats non annulés, y compris ceux à venir', true],
+    ['past', 'Seulement les achats passés'] ] },
+];
+const choice = {};
+QUESTIONS.forEach((q) => { choice[q.id] = q.opts.find((o) => o[2])[0]; });
+
+const START = () => ({
+  open: 162,
+  clients: {
+    162: { id: 162, name: 'Charlotte Kieiffer', created: '2026-09-02', email: 'c.kieiffer@exemple.fr', phone: '', city: '', lang: 'Français', notes: 'Arrive tard', optout: false, merged: [] },
+    169: { id: 169, name: 'Charlotte Kieffer', created: '2026-11-30', email: 'charlotte@exemple.fr', phone: '06 12 34 56 78', city: 'Privas', lang: 'Français', notes: '', optout: true, merged: [] },
+    201: { id: 201, name: 'Paul Martin', created: '2026-12-02', email: 'paul.martin@exemple.fr', phone: '06 98 76 54 32', city: 'Aubenas', lang: 'Français', notes: '', optout: false, merged: [] },
+    1: { id: 1, name: 'Passage', passage: true, created: '2026-06-01', email: '', phone: '', city: '', lang: 'Français', notes: '', optout: false, merged: [] },
+  },
+  purchases: {
+    162: [
+      { key: 'r22348', kind: 'Séjour', title: 'Granja', date: '2027-09-17', dateLabel: '17 → 20 sept. 2027 · 3 nuits', amount: 1953.92, upcoming: true, href: '/reservations/22348', children: [
+        { key: 'b31', kind: 'Bain', title: 'Bain nordique', date: '2027-09-18', dateLabel: 'sam. 18 sept. 2027 · 18 h', amount: 50, inParent: true, upcoming: true, href: '/reservations/22348' } ] },
+      { key: 'r22343', kind: 'Séjour', title: 'Estiva', date: '2027-09-16', dateLabel: '16 → 17 sept. 2027 · 1 nuit', amount: 428.79, cancelled: true, href: '/reservations/22343' },
+    ],
+    169: [
+      { key: 'b7', kind: 'Bain', title: 'Bain nordique', date: '2026-12-23', dateLabel: 'mer. 23 déc. 2026 · 17 h', amount: 50, href: '/passages/7', children: [
+        { key: 'o12', kind: 'Boutique', title: 'Commande n° 12 · planche apéro', date: '2026-12-23', dateLabel: 'mer. 23 déc. 2026', amount: 18, href: '/commandes-app?order=12' } ] },
+      { key: 'b5', kind: 'Bain', title: 'Bain nordique', date: '2026-12-12', dateLabel: 'sam. 12 déc. 2026 · 20 h', amount: 50, noshow: true, href: '/passages/5' },
+      { key: 'v4', kind: 'Bon cadeau', title: 'Bon pour Paul Martin', date: '2026-12-02', dateLabel: 'acheté le 2 déc. 2026', amount: 90, byEmail: 'charlotte@exemple.fr', href: '/bons-cadeaux?bon=4' },
+      { key: 'b2', kind: 'Bain', title: 'Bain nordique', date: '2026-11-30', dateLabel: 'lun. 30 nov. 2026 · 19 h', amount: 50, href: '/passages/2' },
+    ],
+    201: [], 1: [],
+  },
+  history: {},
+});
+let S = START();
+let dlg = null;
+
+const today = '2026-12-25';
+function listFor(id) {
+  let items = S.purchases[id].map((p) => ({ ...p, children: (p.children || []).map((c) => ({ ...c })) }));
+  if (choice.nest === 'flat') items = items.flatMap((p) => [{ ...p, children: [] }, ...p.children]);
+  if (choice.cancel === 'hide') items = items.filter((p) => !p.cancelled);
+  items.sort((a, b) => b.date.localeCompare(a.date));
+  let n = 0, total = 0;
+  const count = (p) => {
+    n += 1;
+    if (p.cancelled || p.inParent) return;
+    if (choice.total === 'past' && p.date > today) return;
+    total += p.amount;
+  };
+  items.forEach((p) => { count(p); p.children.forEach(count); });
+  return { items, n, total };
+}
+
+function lineHtml(p, child) {
+  const badges = [];
+  if (p.upcoming && !p.cancelled) badges.push('<span class="badge b-up">À venir</span>');
+  if (p.cancelled) badges.push('<span class="badge b-cancel">Annulé</span>');
+  if (p.noshow) badges.push('<span class="badge b-noshow">Absent</span>');
+  if (p.byEmail) badges.push('<span class="badge b-mail">rapproché par e-mail</span>');
+  const note = p.inParent ? '<small>dans le prix du séjour</small>' : '';
+  return `<button type="button" class="line${child ? ' child' : ''}${p.cancelled ? ' cancelled' : ''}" data-href="${p.href}">
+    <span class="kind">${p.kind}</span>
+    <span><span class="title">${p.title}</span>${badges.join('')}<span class="date">${p.dateLabel}</span></span>
+    <span class="amt">${EUR(p.amount)}${note}</span><span class="chev" aria-hidden="true">›</span></button>`;
+}
+
+function renderSheet() {
+  const wasOpen = document.querySelector('.fold')?.open;
+  const c = S.clients[S.open];
+  const sheet = document.getElementById('sheet');
+  document.querySelectorAll('[data-open]').forEach((b) => {
+    const exists = Boolean(S.clients[b.dataset.open]);
+    b.disabled = !exists;
+    b.classList.toggle('sel', Number(b.dataset.open) === S.open);
+    if (!exists) b.textContent = `Fiche #${b.dataset.open} fusionnée`;
+  });
+  if (!c) { sheet.innerHTML = ''; return; }
+  const { items, n, total } = listFor(c.id);
+  const lines = items.map((p) => lineHtml(p, false) + p.children.map((ch) => lineHtml(ch, true)).join('')).join('');
+  const hist = (S.history[c.id] || []).map((h) => `<div>${h}</div>`).join('');
+  sheet.innerHTML = `
+    <h3 style="font:600 20px/1.25 Georgia,serif">Modifier le client</h3>
+    <div class="fields">
+      <div><span>Nom</span>${c.name}</div><div><span>E-mail</span>${c.email || '—'}</div>
+      <div><span>Téléphone</span>${c.phone || '—'}</div><div><span>Ville</span>${c.city || '—'}</div>
+      <div><span>Notes</span>${c.notes || '—'}</div><div><span>E-mails après séjour</span>${c.optout ? 'Désabonné' : 'Oui'}</div>
+    </div>
+    <details class="fold"><summary><span class="ftitle">Achats</span><span class="total">${n} achat${n > 1 ? 's' : ''} · ${EUR(total)}</span></summary>
+    ${n === 0 ? '<p class="muted">Aucun achat.</p>' : lines}</details>
+    ${hist ? `<div class="head"><h3>Historique</h3></div><div class="hist">${hist}</div>` : ''}
+    <div class="footer"><div class="left">
+      <button type="button" class="outlined-err">Supprimer</button>
+      <button type="button" id="mergeBtn">Fusionner</button></div>
+      <button type="button" class="primary">Enregistrer</button></div>`;
+  if (wasOpen) sheet.querySelector('.fold').open = true;
+  sheet.querySelectorAll('.line').forEach((b) => b.addEventListener('click', () => toast(`Ouvre ${b.dataset.href} (retour à cette fiche)`)));
+  document.getElementById('mergeBtn').addEventListener('click', openMerge);
+}
+
+let toastTimer;
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('on');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('on'), 3000);
+}
+
+const FIELDS = [['email', 'E-mail'], ['phone', 'Téléphone'], ['city', 'Ville'], ['notes', 'Notes']];
+function plan(openId, otherId) {
+  let keep = S.clients[openId], from = S.clients[otherId];
+  if (choice.kept === 'oldest' && from.created < keep.created) [keep, from] = [from, keep];
+  const taken = [], dropped = [], conflicts = [];
+  FIELDS.forEach(([k, label]) => {
+    if (!from[k]) return;
+    if (!keep[k]) taken.push({ k, label, value: from[k] });
+    else if (keep[k] !== from[k]) {
+      if (k === 'notes') taken.push({ k, label, value: `${keep[k]} / ${from[k]}`, append: true });
+      else conflicts.push({ k, label, keepV: keep[k], fromV: from[k] });
+    }
+  });
+  const moves = {};
+  const add = (p) => { moves[p.kind] = (moves[p.kind] || 0) + 1; (p.children || []).forEach(add); };
+  S.purchases[from.id].forEach(add);
+  return { keep, from, taken, conflicts, moves };
+}
+
+function openMerge() {
+  dlg = { query: '', picked: null, error: '', pickChoice: {} };
+  document.getElementById('overlay').classList.add('on');
+  renderDialog();
+  document.querySelector('#dialog input')?.focus();
+}
+function closeMerge() { document.getElementById('overlay').classList.remove('on'); dlg = null; document.getElementById('mergeBtn')?.focus(); }
+
+function renderDialog() {
+  const d = document.getElementById('dialog');
+  const others = Object.values(S.clients).filter((c) => c.id !== S.open && c.name.toLowerCase().includes(dlg.query.toLowerCase()));
+  let body = `<h3 id="dlgTitle">Fusionner une autre fiche dans celle-ci</h3>
+    <div class="picker"><label class="small muted" for="q">Client à fusionner</label>
+    <input id="q" placeholder="Nom, e-mail ou téléphone" value="${dlg.query}" autocomplete="off">
+    ${dlg.picked ? '' : `<ul class="opts">${others.map((c) => `<li><button type="button" data-pick="${c.id}">${c.name}${c.passage ? ' <span class="muted small">(client partagé des ventes au comptoir)</span>' : ` <span class="muted small">#${c.id} · ${c.email}</span>`}</button></li>`).join('') || '<li class="muted small" style="padding:10px">Aucun client.</li>'}</ul>`}</div>`;
+  if (dlg.error) body += `<div class="err" role="alert">${dlg.error}</div>`;
+  let canMerge = false;
+  if (dlg.picked && !dlg.error) {
+    const p = plan(S.open, dlg.picked);
+    canMerge = true;
+    const moveRows = Object.entries(p.moves).map(([k, v]) => `<tr><td>${k}</td><td class="n">${v}</td></tr>`).join('') || '<tr><td class="muted">Aucun achat</td><td></td></tr>';
+    const takenRows = p.taken.map((t) => `<tr><td>${t.label}</td><td>${t.value}</td></tr>`).join('');
+    let conflictRows = '';
+    p.conflicts.forEach((c) => {
+      if (choice.fields === 'pick') {
+        const v = dlg.pickChoice[c.k] || 'keep';
+        conflictRows += `<tr><td>${c.label}</td><td class="choice">
+          <label><input type="radio" name="f-${c.k}" value="keep" ${v === 'keep' ? 'checked' : ''}> ${c.keepV}</label>
+          <label><input type="radio" name="f-${c.k}" value="from" ${v === 'from' ? 'checked' : ''}> ${c.fromV}</label></td></tr>`;
+      } else conflictRows += `<tr><td>${c.label}</td><td>garde <b>${c.keepV}</b>, abandonne <span class="muted">${c.fromV}</span></td></tr>`;
+    });
+    body += `<div class="preview">
+      <p><b>${p.from.name}</b> (#${p.from.id}) sera versée dans <b>${p.keep.name}</b> (#${p.keep.id}), puis disparaîtra.</p>
+      <table><tr><td colspan="2"><b>Achats déplacés</b></td></tr>${moveRows}
+      ${takenRows ? `<tr><td colspan="2"><b>Repris de l'autre fiche</b></td></tr>${takenRows}` : ''}
+      ${conflictRows ? `<tr><td colspan="2"><b>Renseignés sur les deux</b></td></tr>${conflictRows}` : ''}
+      ${p.from.optout || p.keep.optout ? '<tr><td colspan="2">Désabonnement des e-mails après séjour conservé.</td></tr>' : ''}
+      </table>
+      <p class="muted small">Les factures déjà émises gardent le nom et l'adresse imprimés. Les bons cadeaux achetés avec l'e-mail de l'autre fiche restent rattachés.</p></div>`;
+  }
+  body += `<div class="dlg-actions"><button type="button" id="cancelDlg">Annuler</button>
+    ${dlg.picked ? '<button type="button" id="changePick">Choisir un autre client</button>' : ''}
+    <button type="button" class="primary" id="doMerge" ${canMerge ? '' : 'disabled'}>Fusionner</button></div>`;
+  d.innerHTML = body;
+  const q = d.querySelector('#q');
+  q.addEventListener('input', (e) => { dlg.query = e.target.value; dlg.picked = null; dlg.error = ''; renderDialog(); const i = document.querySelector('#q'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); });
+  d.querySelectorAll('[data-pick]').forEach((b) => b.addEventListener('click', () => {
+    const c = S.clients[b.dataset.pick];
+    dlg.picked = c.id; dlg.query = c.name;
+    dlg.error = c.passage ? 'Le client « Passage » regroupe les ventes au comptoir : il ne peut pas être fusionné.' : '';
+    renderDialog();
+  }));
+  d.querySelectorAll('.choice input').forEach((r) => r.addEventListener('change', () => { dlg.pickChoice[r.name.slice(2)] = r.value; }));
+  d.querySelector('#cancelDlg').addEventListener('click', closeMerge);
+  d.querySelector('#changePick')?.addEventListener('click', () => { dlg.picked = null; dlg.query = ''; dlg.error = ''; renderDialog(); });
+  d.querySelector('#doMerge').addEventListener('click', doMerge);
+}
+
+function doMerge() {
+  const p = plan(S.open, dlg.picked);
+  const { keep, from } = p;
+  p.taken.forEach((t) => { keep[t.k] = t.value; });
+  if (choice.fields === 'pick') p.conflicts.forEach((c) => { if (dlg.pickChoice[c.k] === 'from') keep[c.k] = c.fromV; });
+  keep.optout = keep.optout || from.optout;
+  keep.merged.push(from.email);
+  S.purchases[keep.id] = [...S.purchases[keep.id], ...S.purchases[from.id]];
+  delete S.purchases[from.id];
+  S.history[keep.id] = [`25 déc. 2026 · Fusion de la fiche #${from.id} ${from.name}${p.taken.length ? ` (repris : ${p.taken.map((t) => t.label.toLowerCase()).join(', ')})` : ''}`, ...(S.history[keep.id] || [])];
+  delete S.clients[from.id];
+  S.open = keep.id;
+  closeMerge();
+  renderSheet();
+  toast(`Fiche #${from.id} fusionnée dans #${keep.id}`);
+}
+
+document.getElementById('overlay').addEventListener('keydown', (e) => { if (e.key === 'Escape') closeMerge(); });
+document.querySelectorAll('[data-open]').forEach((b) => b.addEventListener('click', () => { S.open = Number(b.dataset.open); renderSheet(); }));
+document.getElementById('reset').addEventListener('click', () => { S = START(); renderSheet(); });
+
+const form = document.getElementById('decisions');
+form.innerHTML = QUESTIONS.map((q) => `<fieldset class="q" style="border:0;padding:0"><p>${q.q}</p>${q.opts.map(([v, label, rec]) =>
+  `<label><input type="radio" name="${q.id}" value="${v}" ${choice[q.id] === v ? 'checked' : ''}><span>${label}${rec ? ' <span class="rec">(recommandé)</span>' : ''}</span></label>`).join('')}</fieldset>`).join('');
+form.addEventListener('change', (e) => { choice[e.target.name] = e.target.value; renderSheet(); if (dlg) renderDialog(); renderOut(); });
+function renderOut() {
+  document.getElementById('out').value = 'Choix — fiche client : achats et fusion\n' + QUESTIONS.map((q) => `- ${q.q} : ${q.opts.find((o) => o[0] === choice[q.id])[1]}`).join('\n');
+}
+document.getElementById('copy').addEventListener('click', async () => {
+  const ta = document.getElementById('out');
+  try { await navigator.clipboard.writeText(ta.value); } catch { ta.select(); document.execCommand('copy'); }
+  document.getElementById('copied').textContent = 'Copié. Colle-le dans la conversation.';
+});
+renderSheet(); renderOut();
+</script>
+</body>
+</html>

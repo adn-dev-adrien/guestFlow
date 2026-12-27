@@ -70,7 +70,7 @@ test('rule 17 — `sendTemplate` renders the stored template with the facts of t
   });
   assert.equal(out.sent, true);
   assert.equal(sentMessages[0].subject, 'Votre bain nordique du samedi 12 décembre');
-  assert.match(sentMessages[0].text, /^Bonjour Marie,\n\nMerci pour votre réservation\. Votre bain nordique est réservé : nous vous attendons le samedi 12 décembre, de 18 h à 20 h\./);
+  assert.match(sentMessages[0].text, /^Bonjour Marie,\n\nMerci pour votre réservation\. Votre séance est réservée \(bain nordique\) : nous vous attendons le samedi 12 décembre, de 18 h à 20 h\./);
   assert.match(sentMessages[0].text, /- Réglé en ligne : 80,00 €/);
   assert.ok(sentMessages[0].html, 'a letter: the HTML is derived from the text');
   assert.deepEqual([recorded[0].templateId, recorded[0].status, recorded[0].text === sentMessages[0].text], [5, 'sent', true]);

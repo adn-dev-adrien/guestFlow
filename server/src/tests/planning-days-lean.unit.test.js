@@ -11,7 +11,7 @@ const { testDb, insertRow } = require('./testDb');
 
 const FICHE = {
   id: 7, startDate: '2026-10-28', endDate: '2026-10-30', clientId: 1, firstName: 'Jean', lastName: 'Dupont', propertyName: 'Gite',
-  propertyId: 1, platform: 'Booking', checkInTime: '16:00', checkOutTime: '10:00', past: false, checkInReady: 0, checkOutDone: 1, adults: 2,
+  propertyId: 1, platform: 'Booking', checkInTime: '16:00', checkOutTime: '10:00', blocksPreviousNight: 0, blocksNextNight: 0, past: false, checkInReady: 0, checkOutDone: 1, adults: 2,
   departureHandoverNote: 'Clés', departureSasDoneAt: null, arrivalSasDoneAt: null, options: [{ title: 'Linge', billedUnits: 1, quantity: 1, price: 7 }], resources: [],
   // the rest of the fiche
   email: 'j@x.fr', phone: '06', totalPrice: 90, finalPrice: 90, depositAmount: 10, sourceIcalEventUid: 'u', icalOriginalSummary: 'x',
@@ -46,7 +46,7 @@ test('rule 22: a Planning arrival carries the card fields only, a departure the 
     assert.equal(field in day.departures[0], false, `departure ${field}`);
   }
   for (const key of Object.keys(day.arrivals[0])) assert.ok([...CARD_FIELDS, 'options', 'resources'].includes(key), `arrival key ${key}`);
-  for (const key of Object.keys(day.departures[0])) assert.ok(DEPARTURE_FIELDS.includes(key), `departure key ${key}`);
+  for (const key of Object.keys(day.departures[0])) assert.ok([...DEPARTURE_FIELDS, 'departureDue'].includes(key), `departure key ${key}`);
   assert.equal(day.departures[0].departureHandoverNote, 'Clés');
   assert.equal(day.departures[0].checkOutDone, 1);
 });

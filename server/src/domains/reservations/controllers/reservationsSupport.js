@@ -4,6 +4,7 @@
  * single file; `reservationsController.js` re-exports the endpoints.
  */
 const financePort = require('../ports/finance');
+const { isDatedCheque } = require('../utils/chequeWording');
 const paymentsPort = require('../ports/payments');
 const db = require('../../../database');
 const { cautionDefaultOf } = require('../../catalogue/utils/stayComposers');
@@ -30,18 +31,22 @@ const { buildLedger } = require('../utils/reservationLedger');
 const decorateLedger = (...args) => paymentsPort.decorateLedger(...args);
 const { isDirectChannel } = require('../../catalogue/utils/platformNameFormat');
 const { buildStoredSummary } = require('../utils/storedSummary');
+const { touristTaxFigureOfStoredReservation } = require('../utils/storedReservationQuote');
 const { parseNotes: parseMidStayNotes } = require('../../pricing/utils/midStayExtras');
 const { roundMoneyOrZero: round2 } = require('../../../shared/money');
 const { isGeneralDepositOff } = require('../../settings/utils/directPaymentPolicy');
 const stayRepository = require('../ports/stayRepository').create(db);
 const model = reservationsModel;
 
+// cheque-planned-bank-date rule 9 — the day the bank credited a dated cheque, read from the reconciliation, never stored on the payment.
+const withBankDays = (settlements) => (settlements.some((x) => (x.tenders || []).some(isDatedCheque)) ? financePort.withChequeBankDays(db, settlements) : settlements);
+
 // specs/plugins/plugins-phase-3b-neat.md rule 5 — while no plugin offers the cancellation insurance, a booking
 // keeps the line it carries exactly as stored and cannot gain one. Applies the gate to the engine
 // input; answers 422 and returns false when the payload adds the insurance.
 function gateInsurance(res, engineInput, bookingId) {
   const gate = insuranceOffer.gateSelection({
-    db, bookingId, selectedOptions: engineInput.selectedOptions, lockedOptionLines: engineInput.lockedOptionLines,
+    db, bookingId, selectedOptions: engineInput.selectedOptions, lockedOptionLines: engineInput.lockedOptionLines, platform: engineInput.platform,
   });
   if (gate.error) {
     res.status(gate.error.status).json({ error: gate.error.error, code: gate.error.code });
@@ -106,7 +111,7 @@ function ledgerFor({ row, quote = null, live = {}, propertyId = null, overpaymen
     providerLabel: (paymentsPort.declaredPaymentProvider() || {}).label || null,
     endOfStayCollectible: isCheckoutDone(row, { today: getTodayIsoDate() }),
     // specs/payments/mixed-method-payments.md rules 30-33 — the stay's split payments, shown on the rows they paid.
-    settlements: id ? paymentsPort.listSettlementsFor(id) : [],
+    settlements: id ? withBankDays(paymentsPort.listSettlementsFor(id)) : [],
     today: getTodayIsoDate(),
   });
   // specs/payments/mollie-rolling-reserve-and-incoming-payments.md rules 18-19 — the dated bank tranches of a paid row, on the
@@ -404,6 +409,7 @@ function storedSummaryOf(row) {
   return buildStoredSummary({
     row,
     db,
+    touristTaxFigureOf: touristTaxFigureOfStoredReservation,
     vatRegime: vatRegimeModel.forRow(db, row),
     headline: storedHeadlineOf(row),
     refundsTotal,

@@ -1,5 +1,5 @@
 /**
- * IntakeBanner — what the Booking page did to this fiche (specs/booking-extranet-intake.md rules 17–18),
+ * IntakeBanner — what the Booking page did to this fiche (specs/platforms/booking-extranet-intake.md rules 17–18),
  * at the top of the reservation page (slot `reservation.banners`).
  *
  * States, all decided server-side: `applied` (the fiche was filled; can be hidden) and `proposed` (the
@@ -44,11 +44,12 @@ export default function IntakeBanner({ reservationId, onReservationChanged }) {
 
   if (!intake) return null;
 
+  const link = intake.bookingUrl ? { href: intake.bookingUrl, label: 'Voir sur Booking' } : null;
   const guestWaiting = intake.guestMessagePending ? 'Message client sans réponse sur Booking.' : null;
 
   if (intake.status === 'applied') {
     return (
-      <Banner severity="success" busy={busy} notes={[guestWaiting]} onClose={() => run(() => api.hideBookingIntake(intake.id), false)}>
+      <Banner severity="success" busy={busy} link={link} notes={[guestWaiting]} onClose={() => run(() => api.hideBookingIntake(intake.id), false)}>
         Rempli depuis l’extranet Booking le {intake.appliedLabel}.
       </Banner>
     );
@@ -60,6 +61,7 @@ export default function IntakeBanner({ reservationId, onReservationChanged }) {
       <Banner
         severity="info"
         busy={busy}
+        link={link}
         error={error}
         details={intake.differences.map((d) => ({ key: d.field, text: `${d.label} : ${show(d.from)} → ${show(d.to)}` }))}
         notes={[guestWaiting]}

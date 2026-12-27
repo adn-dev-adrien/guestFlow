@@ -1,5 +1,5 @@
 import {
-  Box, Chip, Typography, Alert, Button, Link, Tooltip, FormControl, InputLabel, Select, MenuItem, TextField
+  Box, Chip, Typography, Alert, Button, Link, Tooltip, TextField
 } from '@mui/material';
 import SearchOffIcon from '@mui/icons-material/SearchOff';
 import LanguageIcon from '@mui/icons-material/Language';
@@ -14,6 +14,7 @@ import EmailManualSendDialog from '../components/EmailManualSendDialog';
 import FicheLayout from '../components/fiche/FicheLayout';
 import FicheSectionCard from '../components/fiche/FicheSectionCard';
 import ClientSectionCard from '../components/fiche/ClientSectionCard';
+import FoldableClientCard from '../components/reservation/FoldableClientCard';
 import ClientDialog from '../components/fiche/ClientDialog';
 import ChoiceDialog from '../components/ChoiceDialog';
 import ManualPriceReviewContent, {
@@ -28,7 +29,6 @@ import FinanceSection from '../components/reservation/FinanceSection';
 import Slot, { Contribution } from '../plugins/sdk/Slot';
 import HistoryPanel from '../components/HistoryPanel';
 import TermsAcceptanceLine, { ActivityTermsAcceptanceLines } from '../components/reservation/TermsAcceptanceLine';
-import { formatPlatformLabel } from '../constants/platforms';
 import PluginGate from '../components/PluginGate';
 import { WEBSITE_BOOKING } from '../constants/plugins';
 import ReservationCancelDialog from '../components/ReservationCancelDialog';
@@ -110,20 +110,20 @@ export default function ReservationPage() {
     stayIdentity, selectedClient, actionBarBefore, isClosedFiche, handleSaveClick, saving, saveBlocked, isDirty,
     touristTaxRefreshRequested, rereading, switchingProperty, panelWriting, manualPriceReviewAwaited, actionBarAfter,
     barActions, barDialogKey, reservationId, setBarDialogKey, pluginDrafts, shownQuote, stayRefusal, pricingSummary,
-    headline, editingReservationId, historyEntries, historyLoading, historyOpen, toggleHistory, setReloadToken,
+    editingReservationId, historyEntries, historyLoading, historyOpen, toggleHistory, setReloadToken,
     isSupersededReservation, isAdmin, restoring, handleRestoreSuperseded, settingAside, setConfirmSetAside,
     confirmSetAside, handleSetAsideAsDuplicate, isReservationLocked, extrasWindowOpen, unlockFiche, rereadFailed,
     rereadFiche, pastUnlocked, pastNewReservation, formReadOnly, formContextValue, formSectionCardSx,
     formSectionContentSx, updateForm, setPluginDraft, properties, compositionRequest, editingDevisId, clients,
     clientSearchOpen, setClientSearchOpen, setClientSearch, setPendingClient, setSelectedClient, openEditClient,
-    openCreateClient, cgvBlock, stayComposed, platformOptions, hasExtrasSection, salesPanelLocked, storedSaleDetail,
+    openCreateClient, cgvBlock, stayComposed, hasExtrasSection, salesPanelLocked, storedSaleDetail,
     setPanelWriting, propertyOptions, quoteFailed, quoteFailure, setQuoteRetry, pluginBlocks, reloadReservationFinance,
     lockedSectionSx, setRefundHost, createClientOpen, clientDialogMode, newClient, setNewClient, closeCreateClient,
     handleSaveClient, manualPriceReview, miniSelectionAnchor, handleManualPriceReviewConfirm,
-    handleManualPriceReviewCancel, unsavedDialog, emailSendOpen, setEmailSendOpen, cancelDialogOpen, cancelBusy,
+    handleManualPriceReviewCancel, unsavedDialog, stickyHeadline, collect, emailSendOpen, setEmailSendOpen, cancelDialogOpen, cancelBusy,
     pricingQuote, heldQuote, setCancelDialogOpen, handleCancelReservation, showSuccess,
   } = ctx;
-
+  const ClientCard = editingReservationId && !isDevisMode ? FoldableClientCard : ClientSectionCard;
 
   return (
     // Below lg the sticky total bar closes the page, flush with the bottom of the screen.
@@ -178,7 +178,7 @@ export default function ReservationPage() {
 
       {/* specs/reservations/domain-privatization.md rule 24 — a thin strip stuck under the page bar, drawn by the plugin that
           composes the stay (the sleeping counter); nothing is drawn, nor reserved, without one. */}
-      <Box sx={{ position: 'sticky', top: 'var(--gf-page-bar-bottom, 64px)', zIndex: (t) => t.zIndex.appBar - 2 }}>
+      <Box sx={{ position: { xs: 'static', sm: 'sticky' }, top: 'var(--gf-page-bar-bottom, 64px)', zIndex: (t) => t.zIndex.appBar - 2 }}>
         <Slot
           name="reservation.stickyStrip"
           pluginDrafts={pluginDrafts}
@@ -191,7 +191,9 @@ export default function ReservationPage() {
 
       <FicheLayout
         summary={pricingSummary}
-        headline={headline}
+        headline={stickyHeadline}
+        action={collect}
+        pinTotalOnPhone={!stayComposed}
         history={editingReservationId ? (
           <HistoryPanel
             entries={historyEntries}
@@ -315,7 +317,7 @@ export default function ReservationPage() {
             bookingId={editingReservationId || editingDevisId || null}
           />
 
-          <ClientSectionCard
+          <ClientCard
             client={selectedClient}
             clients={clients}
             clientId={form.clientId}
@@ -361,18 +363,6 @@ export default function ReservationPage() {
           />
 
           {!stayComposed && <GuestsBedsSection />}
-
-          {/* multi-property-stays rule 4 — a composed fiche is a direct stay; devis-extras-parity-and-price-lock rule 23 — so is a devis: no channel to choose. */}
-          {!stayComposed && !isDevisMode && (
-          <FicheSectionCard title="Plateforme">
-              <FormControl fullWidth disabled={formReadOnly}>
-                <InputLabel id="reservation-platform-label">Plateforme</InputLabel>
-                <Select labelId="reservation-platform-label" value={form.platform} label="Plateforme" onChange={(e) => updateForm({ platform: e.target.value })}>
-                  {platformOptions.map(p => <MenuItem key={p} value={p}>{formatPlatformLabel(p)}</MenuItem>)}
-                </Select>
-              </FormControl>
-          </FicheSectionCard>
-          )}
 
           {hasExtrasSection && <ExtrasSection />}
 

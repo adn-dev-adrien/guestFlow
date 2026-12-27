@@ -23,6 +23,7 @@ import {
   Divider, useMediaQuery, useTheme,
 } from '@mui/material';
 import DeleteSweepIcon from '@mui/icons-material/DeleteSweep';
+import { STACKED_ACTIONS_SX } from './FormDialog';
 
 export default function ClientCleanupDialog({ open, orphans, onClose, onConfirm, busy }) {
   const theme = useTheme();
@@ -140,7 +141,7 @@ export default function ClientCleanupDialog({ open, orphans, onClose, onConfirm,
           </>
         )}
       </DialogContent>
-      <DialogActions>
+      <DialogActions sx={STACKED_ACTIONS_SX}>
         <Button onClick={onClose} disabled={busy}>Annuler</Button>
         <Button
           variant="contained"

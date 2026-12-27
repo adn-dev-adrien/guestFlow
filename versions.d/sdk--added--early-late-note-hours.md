@@ -1,1 +1,0 @@
-- Core module `arrivalTimeChange` exposes `noteHours`: the stay's booked early/late lines still on the note, for the guest app's hours order.

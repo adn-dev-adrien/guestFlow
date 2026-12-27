@@ -1,0 +1,4 @@
+- Fiche reservation: « Reste à percevoir » and « Encaisser » stay in view at the foot of the summary; no dangling « · » under « Prix hébergement »; « Dates » / « Composition » facts and « Modifier » on the title line of both reading cards; a plugin's bar action reads its own tooltip in the phone menu.
+- Planning and arrival cards read « Complément perçu : X » once the complement is collected.
+- A single cheque covering a whole row is no longer written twice on the ledger row.
+- Clients: « Fiches fusionnées. » confirms a merge.

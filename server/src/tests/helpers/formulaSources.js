@@ -17,4 +17,17 @@ function sources(dir = SRC, out = {}, root = dir) {
   return out;
 }
 
-module.exports = { sources };
+const CLIENT_SRC = path.join(SRC, '..', '..', 'client', 'src');
+
+/** The hand-written `.js` / `.jsx` of `client/src`, keyed `client/src/<path>`; never a test, a dependency or a build output. */
+function clientSources(dir = CLIENT_SRC, out = {}, root = CLIENT_SRC) {
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      if (!SKIPPED.has(entry.name)) clientSources(full, out, root);
+    } else if (/\.jsx?$/.test(entry.name) && !/\.(test|spec)\./.test(entry.name)) out[`client/src/${path.relative(root, full).split(path.sep).join('/')}`] = fs.readFileSync(full, 'utf8');
+  }
+  return out;
+}
+
+module.exports = { sources, clientSources };

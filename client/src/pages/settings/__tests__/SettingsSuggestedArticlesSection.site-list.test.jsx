@@ -60,8 +60,8 @@ test('rule 36 — each row shows its unit price under the name, as the server ga
   const bath = await card('Ressources à l’heure · Bain nordique');
   const rows = within(bath).getAllByRole('listitem').map((li) => li.textContent);
   expect(rows[0]).toContain('Jus de pomme');
-  expect(rows[0]).toContain('6,00 € l’unité');
-  expect(rows[1]).toContain('55,00 € l’unité');
+  expect(rows[0]).toContain('6 € l’unité');
+  expect(rows[1]).toContain('55 € l’unité');
 });
 
 test('rule 36 — « Ajouter des articles » opens a checklist asked for this context with `all`; it stays open while several articles are ticked, then « Fermer »', async () => {

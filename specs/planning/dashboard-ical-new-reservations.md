@@ -89,7 +89,8 @@ reservation stays visible for exactly 24 hours after its arrival.
     (rule 3). Origin: `Site` when a website order (`resource_session_orders`, state `booked`) produced
     it; else the channel the session's terms were accepted on (`terms_acceptances`, `subjectType =
     'outsideBooking'`): `site` → `Site`, `mon-bain` → `Mon bain` — a session booked online with a gift
-    voucher has no website order; else `Direct`.
+    voucher has no website order; else `Direct`. *(Added 2026-12-25.)* What paid it in advance follows the
+    origin, in the instrument's own label: « Source : Site · Bon cadeau ».
 14. *(Added 2026-12-01.)* Clicking a session row opens its passage, `/passages/:bookingId`; a stay row
     still opens `/reservations/:id` (rule 4). The server writes the path of every row.
 15. *(Added 2026-12-01.)* A plugin that is switched off contributes nothing: the card is then exactly the

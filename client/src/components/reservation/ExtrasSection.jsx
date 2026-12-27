@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   Box, Card, CardContent, Typography, Stack, Divider, Button, TextField, Chip,
   FormControlLabel, Switch, Tooltip
@@ -11,6 +11,7 @@ import StatusBadge from '../StatusBadge';
 import { formatCurrency } from '../../utils/formatters';
 import OptionRow, { ComposedBedCounters } from './OptionRow';
 import OptionCategorySection from './OptionCategorySection';
+import FoldToggle from '../FoldToggle';
 import { COMPLEMENT_TOOLTIP, PRICE_TYPE_LABELS } from './extrasLabels';
 import { useSlot } from '../../plugins/sdk/useSlot';
 import { Contribution } from '../../plugins/sdk/Slot';
@@ -39,56 +40,126 @@ const visibleOptionsOf = (propertyOptions, pricingQuote) => {
     .filter((o) => !isDormant(o));
 };
 
+// The lists of one catalogue, as the form context scopes them: the flat list, then the server's category sections
+// (specs/options/option-categories.md §3 rule 4). Falls back to the flat list when the payload predates the feature.
+function optionLists(ctx) {
+  const { propertyOptions, propertyOptionGroups, pricingQuote } = ctx;
+  const isDormant = dormantBabyBedTest(propertyOptions, pricingQuote);
+  const visible = visibleOptionsOf(propertyOptions, pricingQuote);
+  return {
+    visible,
+    ungrouped: (propertyOptionGroups?.ungrouped || visible).filter((o) => !isDormant(o)),
+    groups: (propertyOptionGroups?.groups || [])
+      .map((group) => ({ ...group, options: (group.options || []).filter((o) => !isDormant(o)) }))
+      .filter((group) => group.options.length > 0),
+  };
+}
+
+// "Enabled" here mirrors OptionRow's own rule: an explicit quantity, a bed-linen option forced on by a property default
+// (specs/linen/bed-config-in-linen-card.md §3 rule 4.bis), a service included in the rate
+// (specs/tourist-tax/tourist-tax-included-services-deduction.md rule 4) or a mandatory line of a composed property.
+const isOptionEnabled = (ctx, opt) => {
+  const selected = ctx.form.selectedOptions.find((so) => so.optionId === opt.id);
+  return Boolean(selected && Number(selected.quantity) > 0)
+    || Boolean(ctx.bedLinenForcedOptionIds?.has(opt.id))
+    || Boolean(ctx.lockedIncludedOptionIds?.has(opt.id))
+    || Boolean(ctx.mandatoryOptionIds?.has(Number(opt.id)));
+};
+// What a fold never hides (specs/reservations/reservation-fiche-declutter.md rule 5): an enabled option, one the quote bills, or one a plugin has
+// something to say about (an insurance still active although its line was removed).
+const isOptionTaken = (ctx, opt) => isOptionEnabled(ctx, opt)
+  || (ctx.pricingQuote?.optionLines || []).some((line) => !line.isCustom && Number(line.optionId) === Number(opt.id))
+  || (ctx.lineContributions || []).some((c) => ctx.pluginBlocks?.[c.pluginId] && c.appliesTo(opt));
+
+// A resource's state on the stay. A line the stay carries read-only, or one in conflict on the dates, is never folded.
+function resourceState(resource, form) {
+  const selected = form.selectedResources.find((sr) => sr.resourceId === resource.id);
+  const enabled = Boolean(selected && Number(selected.quantity) > 0);
+  const isPerHour = resource.priceType === 'per_hour';
+  const readOnly = Boolean(resource.readOnly);
+  // A read-only line is already on the stay: it is never « Indispo ».
+  const unavailable = !readOnly && Number(resource.available || 0) <= 0;
+  const requestedTooMuch = selected && Number(selected.quantity || 0) > Number(resource.available || 0);
+  const conflict = Boolean(selected) && !isPerHour && (unavailable || requestedTooMuch);
+  return { selected, enabled, isPerHour, readOnly, unavailable, conflict, taken: enabled || readOnly || conflict };
+}
+
+// How many options and resources the fold of a card hides (`others`), and whether something is shown beside the button.
+function foldCounts(ctx, resources = []) {
+  const { ungrouped, groups } = optionLists(ctx);
+  const all = [...ungrouped, ...groups.flatMap((group) => group.options)];
+  const takenOptions = all.filter((opt) => isOptionTaken(ctx, opt)).length;
+  const takenResources = resources.filter((resource) => resourceState(resource, ctx.form).taken).length;
+  return { others: all.length - takenOptions + resources.length - takenResources, anyTaken: takenOptions + takenResources > 0 };
+}
+
+// The wording of the options fold on the bath fiche too: « Voir les N autres », « Voir l’autre », « Voir les N options », « Voir l’option ».
+const foldLabel = (count, anyTaken) => (count === 1 ? (anyTaken ? 'Voir l’autre' : 'Voir l’option') : `Voir les ${count} ${anyTaken ? 'autres' : 'options'}`);
+
+function OptionsFoldToggle({ counts, expanded, onToggle }) {
+  if (counts.others <= 0) return null;
+  return <FoldToggle expanded={expanded} onToggle={onToggle}>{expanded ? 'Réduire' : foldLabel(counts.others, counts.anyTaken)}</FoldToggle>;
+}
+
+// The form context plus what live plugins draw under an option line: `isOptionTaken` reads both.
+const useExtrasContext = () => {
+  const form = useReservationForm();
+  const lineContributions = useSlot('reservation.optionLine');
+  return useMemo(() => ({ ...form, lineContributions }), [form, lineContributions]);
+};
+
+// A stored reservation folds what is not taken; a fiche being created, and a quote, show every option as before (rule 6).
+const useFoldable = () => {
+  const { reservationId, isDevisMode } = useReservationForm();
+  return Boolean(reservationId) && !isDevisMode;
+};
+
 /**
  * The « Options » list of one catalogue — the fiche's property, or (inside a property group) that property's own catalogue: the flat list, then the
  * server's category sections. Reads `propertyOptions`, `propertyOptionGroups`, `form` and the quote from the form context it stands in.
+ *
+ * Props: heading, expanded — `undefined` shows everything with the category folds (creation, quote); `false` only the taken options in one list;
+ * `true` every option in the catalogue order, categories without a fold of their own.
  */
-function OptionsBlock({ heading = 'Options' }) {
-  const {
-    form, propertyOptions, propertyOptionGroups, pricingQuote, bedLinenForcedOptionIds, lockedIncludedOptionIds,
-  } = useReservationForm();
-  const isDormantBabyBedOption = dormantBabyBedTest(propertyOptions, pricingQuote);
-  const visiblePropertyOptions = visibleOptionsOf(propertyOptions, pricingQuote);
-  if (visiblePropertyOptions.length === 0) return null;
-  // Server-computed grouping (specs/options/option-categories.md §3 rule 4). Falls back to the flat list
-  // when the payload predates the feature, so an older cached property detail still renders.
-  const ungroupedOptions = (propertyOptionGroups?.ungrouped || visiblePropertyOptions)
-    .filter((o) => !isDormantBabyBedOption(o));
-  const optionGroups = (propertyOptionGroups?.groups || [])
-    .map((group) => ({ ...group, options: (group.options || []).filter((o) => !isDormantBabyBedOption(o)) }))
-    .filter((group) => group.options.length > 0);
-  // "Enabled" here mirrors OptionRow's own rule: an explicit quantity, a bed-linen option forced on
-  // by a property default (specs/linen/bed-config-in-linen-card.md §3 rule 4.bis), or a service included in
-  // the rate (specs/tourist-tax/tourist-tax-included-services-deduction.md rule 4).
-  const isOptionEnabled = (opt) => {
-    const selected = form.selectedOptions.find((so) => so.optionId === opt.id);
-    return Boolean(selected && Number(selected.quantity) > 0)
-      || Boolean(bedLinenForcedOptionIds?.has(opt.id))
-      || Boolean(lockedIncludedOptionIds?.has(opt.id));
-  };
+function OptionsBlock({ heading = 'Options', expanded }) {
+  const ctx = useExtrasContext();
+  const { visible, ungrouped, groups } = optionLists(ctx);
+  if (visible.length === 0) return null;
   // Rendered outside the collapse: what's selected, plus the options flagged `alwaysVisible`
   // (specs/options/option-categories.md §3 rule 9bis) — that's how « Petit déjeuner » keeps showing on every
   // fiche now that it lives under « Restauration ». Mirrors `isPinnedOption` server-side.
-  const isOptionPinned = (opt) => Boolean(opt.alwaysVisible) || isOptionEnabled(opt);
+  const isOptionPinned = (opt) => Boolean(opt.alwaysVisible) || isOptionEnabled(ctx, opt);
+  const heading3 = heading && <Typography variant="subsectionHeader" sx={{ mb: 1.5 }}>{heading}</Typography>;
+  if (expanded === false) {
+    const taken = [...ungrouped, ...groups.flatMap((group) => group.options)].filter((opt) => isOptionTaken(ctx, opt));
+    if (taken.length === 0) return null;
+    return (
+      <Box>
+        {heading3}
+        <Stack spacing={1.25}>{taken.map((opt) => <OptionRow key={opt.id} opt={opt} />)}</Stack>
+      </Box>
+    );
+  }
   return (
     <Box>
-      {heading && <Typography variant="subsectionHeader" sx={{ mb: 1.5 }}>{heading}</Typography>}
+      {heading3}
       <Stack spacing={1.25}>
-        {ungroupedOptions.map((opt) => <OptionRow key={opt.id} opt={opt} />)}
+        {ungrouped.map((opt) => <OptionRow key={opt.id} opt={opt} />)}
       </Stack>
       {/* Categories (specs/options/option-categories.md §3 rules 7-11): collapsed sections after the
           flat list. The enabled/remaining split is the only client-side derivation here —
           it reads the operator's CURRENT, unsaved selection, which by definition can't come
-          from the server. Membership and order do come from the server (`optionGroups`). */}
-      {optionGroups.length > 0 && (
-        <Stack spacing={2} sx={{ mt: heading || ungroupedOptions.length ? 2 : 0 }}>
-          {optionGroups.map((group) => (
+          from the server. Membership and order do come from the server (`groups`). */}
+      {groups.length > 0 && (
+        <Stack spacing={2} sx={{ mt: heading || ungrouped.length ? 2 : 0 }}>
+          {groups.map((group) => (
             <OptionCategorySection
               key={group.category}
               category={group.category}
               pinned={group.options.filter((o) => isOptionPinned(o))}
               foldable={group.options.filter((o) => !isOptionPinned(o))}
-              enabledCount={group.options.filter((o) => isOptionEnabled(o)).length}
+              enabledCount={group.options.filter((o) => isOptionEnabled(ctx, o)).length}
+              flat={expanded ? group.options : null}
             />
           ))}
         </Stack>
@@ -123,7 +194,7 @@ const peopleText = (n) => `${n} personne${n > 1 ? 's' : ''}`;
  * Props: group { propertyId, name, persons, defaults, beds, catalogue: { options, optionGroups } | null }, lead (the property that leads the stay)
  */
 function PropertyOptionsCard({ group, lead }) {
-  const ctx = useReservationForm();
+  const ctx = useExtrasContext();
   const {
     formSectionCardSx, lockedSectionSx, formSectionContentSx, extrasWindowOpen,
   } = ctx;
@@ -163,19 +234,35 @@ function PropertyOptionsCard({ group, lead }) {
     };
   }, [ctx, group]);
   const hasRows = Boolean(group.catalogue) && ((scoped.propertyOptions || []).length > 0);
+  const foldable = useFoldable();
+  const [expanded, setExpanded] = useState(false);
+  const counts = foldCounts(scoped);
+  // Loop dec3 hourly-gift-9 — on a quote or a fiche being created each property's card shows one line and « Modifier »; only the lead property's opens at once.
+  const [cardOpen, setCardOpen] = useState(lead);
+  const oneLine = !foldable && !cardOpen && Boolean(group.catalogue) && hasRows;
+  const takenTitles = useMemo(() => {
+    const { ungrouped, groups } = optionLists(scoped);
+    return [...ungrouped, ...groups.flatMap((g) => g.options)].filter((opt) => isOptionTaken(scoped, opt)).map((opt) => opt.title || opt.name).filter(Boolean);
+  }, [scoped]);
   return (
     <Card variant="outlined" data-testid="option-property-card" role="group" aria-label={group.name} sx={{ ...formSectionCardSx, ...(extrasWindowOpen ? null : lockedSectionSx) }}>
       <CardContent sx={formSectionContentSx}>
-        <Typography variant="sectionHeader" component="h2" sx={{ overflowWrap: 'anywhere' }}>{group.name}</Typography>
-        <Typography variant="body2" color="text.secondary" sx={{ mb: 2, fontVariantNumeric: 'tabular-nums' }}>
-          {peopleText(group.persons)}{lead ? ' · logement principal' : ''}
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
+          <Typography variant="sectionHeader" component="h2" sx={{ overflowWrap: 'anywhere', minWidth: 0 }}>{group.name}</Typography>
+          {!foldable && group.catalogue && hasRows && <FoldToggle expanded={cardOpen} onToggle={() => setCardOpen((v) => !v)}>{cardOpen ? 'Replier' : 'Modifier'}</FoldToggle>}
+        </Box>
+        <Typography variant="body2" color="text.secondary" sx={{ mb: oneLine ? 0 : 2, fontVariantNumeric: 'tabular-nums', overflowWrap: 'anywhere' }}>
+          {peopleText(group.persons)}{lead ? ' · logement principal' : ''}{oneLine && takenTitles.length > 0 ? ` · ${takenTitles.join(', ')}` : ''}
         </Typography>
+        {!oneLine && (
         <ReservationFormProvider value={scoped}>
           {!group.catalogue && <Typography variant="body2" color="text.secondary">Chargement des options…</Typography>}
-          {group.catalogue && hasRows && <OptionsBlock />}
+          {group.catalogue && hasRows && <OptionsBlock expanded={foldable ? expanded : undefined} />}
+          {group.catalogue && hasRows && foldable && <OptionsFoldToggle counts={counts} expanded={expanded} onToggle={() => setExpanded((v) => !v)} />}
           {group.catalogue && !hasRows && <Typography variant="body2" color="text.secondary">Aucune option propre à ce logement.</Typography>}
           {group.catalogue && scoped.composedBeds && !scoped.composedBeds.hasLinen && <ComposedBedCounters />}
         </ReservationFormProvider>
+        )}
       </CardContent>
     </Card>
   );
@@ -185,11 +272,14 @@ function PropertyOptionsCard({ group, lead }) {
  * The articles bought for the whole stay, once (rule 3): the server's catalogue of them (`quote.composedStayOptions`: priced at the highest of the properties that
  * offer them, free units summed), read through a form context scoped to the stay — every toggle names the whole stay, not a property.
  *
+ * `useStayWideScope(catalogue)` is that context (null without a catalogue); `StayWideOptions` draws it.
+ *
  * Props: catalogue { options, optionGroups, includedOptionIds, persons }
  */
-function StayWideOptions({ catalogue }) {
-  const ctx = useReservationForm();
-  const scoped = useMemo(() => {
+function useStayWideScope(catalogue) {
+  const ctx = useExtrasContext();
+  return useMemo(() => {
+    if (!catalogue) return null;
     const { form, pricingQuote } = ctx;
     const lines = form.selectedOptions.filter((line) => line.stayWide);
     const carried = new Set(lines.map((so) => Number(so.optionId)));
@@ -216,9 +306,12 @@ function StayWideOptions({ catalogue }) {
       setOptionFollowsParty: (optionId) => ctx.setOptionFollowsParty(optionId, STAY_SCOPE),
     };
   }, [ctx, catalogue]);
+}
+
+function StayWideOptions({ scoped, expanded }) {
   return (
     <ReservationFormProvider value={scoped}>
-      <OptionsBlock heading={null} />
+      <OptionsBlock heading={null} expanded={expanded} />
     </ReservationFormProvider>
   );
 }
@@ -253,10 +346,11 @@ function MandatoryOptionRow({ line }) {
  * Reads everything from the reservation form context — no props.
  */
 export default function ExtrasSection() {
+  const ctx = useExtrasContext();
   const {
     formSectionCardSx, lockedSectionSx, formSectionContentSx,
-    form, propertyOptions, displayableResources, pricingQuote, storedSummary,
-    quantityPersons, quantityNights, toDisplayedQuantity, toBaseQuantity, getQuantityMultiplier,
+    form, propertyOptions, displayableResources, pricingQuote, pricingQuotePending, storedSummary,
+    quantityPersons, quantityNights, toDisplayedQuantity, toBaseQuantity,
     setResourceEnabled, setResourceQuantity, setResourceSessions,
     addCustomOption, updateCustomOption, removeCustomOption, isReservationLocked,
     // specs/sas/mid-stay-extras-on-locked-fiche.md — the server-decided window and the floor of each line
@@ -265,7 +359,11 @@ export default function ExtrasSection() {
     setResourceInComplement,
     isDevisMode, isPlatformSale, selectedProp,
     optionPropertyGroups, mandatoryOptionLines, composedStayCatalogue,
-  } = useReservationForm();
+  } = ctx;
+  // One fold for everything this card does not take (rules 1-5), local and closed at each opening.
+  const foldable = useFoldable();
+  const [expanded, setExpanded] = useState(false);
+  const stayScope = useStayWideScope(composedStayCatalogue);
   // multi-property-stays rule 15 — a composed fiche sells its options property by property, then the stay's own articles in a « Séjour » group.
   const composed = Array.isArray(optionPropertyGroups);
   const hasOptions = composed || visibleOptionsOf(propertyOptions, pricingQuote).length > 0;
@@ -295,6 +393,17 @@ export default function ExtrasSection() {
   // laundry/stock only. `displayToClient` absent → visible (back-compat).
   // composed-stay-shared-options rules 9, 11 — a composed fiche reads one card per property, then the card of the stay, at the level of « Client » and « Finance ».
   const stayPersons = composedStayCatalogue ? composedStayCatalogue.persons : 0;
+  const folded = foldable && !expanded;
+  const hasStayWideRows = Boolean(stayScope) && composedStayCatalogue.options.length > 0;
+  const shownResources = folded ? offerableResources.filter((resource) => resourceState(resource, form).taken) : offerableResources;
+  const customLines = form.customOptions || [];
+  const counts = foldCounts(composed ? (stayScope || { ...ctx, propertyOptions: [], propertyOptionGroups: null }) : ctx, offerableResources);
+  const addLineButton = (
+    <Button size="small" variant="outlined" onClick={addCustomOption} disabled={extrasLocked}>
+      Ajouter une ligne
+    </Button>
+  );
+  const foldToggle = foldable ? <OptionsFoldToggle counts={counts} expanded={expanded} onToggle={() => setExpanded((v) => !v)} /> : null;
   return (
     <>
     {composed && optionPropertyGroups.map((group, index) => <PropertyOptionsCard key={group.propertyId} group={group} lead={index === 0} />)}
@@ -319,29 +428,32 @@ export default function ExtrasSection() {
                   {mandatoryOptionLines.map((line) => <MandatoryOptionRow key={`${line.optionId}`} line={line} />)}
                 </Stack>
               )}
-              {composedStayCatalogue && composedStayCatalogue.options.length > 0 && <StayWideOptions catalogue={composedStayCatalogue} />}
+              {hasStayWideRows && <StayWideOptions scoped={stayScope} expanded={foldable ? expanded : undefined} />}
               {optionPropertyGroups.length === 0 && (
                 <Typography variant="body2" color="text.secondary">Les logements du séjour donnent leurs options.</Typography>
               )}
             </>
-          ) : <OptionsBlock />}
+          ) : <OptionsBlock expanded={foldable ? expanded : undefined} />}
 
           <>
             {hasOptions && !composed && <Divider />}
             <Box>
-              <Stack direction="row" sx={{ mb: 1.5, alignItems: 'center', justifyContent: 'space-between' }}>
-                <Typography variant="subsectionHeader">Options personnalisées</Typography>
-                <Button size="small" variant="outlined" onClick={addCustomOption} disabled={extrasLocked}>
-                  Ajouter une ligne
-                </Button>
-              </Stack>
-              {(form.customOptions || []).length === 0 ? (
-                <Typography variant="body2" color="text.secondary">
-                  Aucune option personnalisée.
-                </Typography>
+              {!foldable && (
+                <Stack direction="row" sx={{ mb: 1.5, alignItems: 'center', justifyContent: 'space-between' }}>
+                  <Typography variant="subsectionHeader">Options personnalisées</Typography>
+                  {addLineButton}
+                </Stack>
+              )}
+              {foldable && customLines.length > 0 && <Typography variant="subsectionHeader" sx={{ mb: 1.5 }}>Options personnalisées</Typography>}
+              {customLines.length === 0 ? (
+                !foldable && (
+                  <Typography variant="body2" color="text.secondary">
+                    Aucune option personnalisée.
+                  </Typography>
+                )
               ) : (
                 <Stack spacing={1.25}>
-                  {(form.customOptions || []).map((line) => {
+                  {customLines.map((line) => {
                     const soldAtArrival = line.customOptionId != null && (frozenCustomOptionIds || []).includes(Number(line.customOptionId));
                     const lineLocked = extrasLocked || soldAtArrival;
                     // Rule 123 — a free line already paid is named by its label: the server refuses its renaming, the field says so first.
@@ -411,28 +523,34 @@ export default function ExtrasSection() {
                   })}
                 </Stack>
               )}
+              {foldable && (
+                <Stack direction="row" sx={{ mt: customLines.length > 0 ? 1.25 : 0, alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap' }}>
+                  {foldToggle || <span />}
+                  {addLineButton}
+                </Stack>
+              )}
             </Box>
           </>
 
-          {offerableResources.length > 0 && (
+          {shownResources.length > 0 && (
             <>
               {hasOptions && !composed && <Divider />}
               <Box>
                 <Typography variant="subsectionHeader" gutterBottom>Ressources</Typography>
                 <Stack spacing={1.25}>
-                  {offerableResources.map(resource => {
-                    const selected = form.selectedResources.find(sr => sr.resourceId === resource.id);
-                    const enabled = Boolean(selected && Number(selected.quantity) > 0);
+                  {shownResources.map(resource => {
                     // specs/plugins/plugins-phase-3c-hourly-resources.md rule 4 — hours for `per_hour` only.
-                    const isPerHour = resource.priceType === 'per_hour';
+                    const {
+                      selected, enabled, isPerHour, readOnly, unavailable, conflict: resourceConflict,
+                    } = resourceState(resource, form);
                     const isHourlyScheduled = Boolean(resource.showsPlanningCard) && isPerHour;
-                    const readOnly = Boolean(resource.readOnly);
                     const hasFreeFirstHour = isPerHour && Number(resource.freeMinutes || 0) >= 60;
-                    // A read-only line is already on the stay: it is never « Indispo ».
-                    const unavailable = !readOnly && Number(resource.available || 0) <= 0;
-                    const requestedTooMuch = selected && Number(selected.quantity || 0) > Number(resource.available || 0);
-                    const resourceConflict = Boolean(selected) && !isPerHour && (unavailable || requestedTooMuch);
                     const arrivalLine = arrivalLines[resourceLineKey(resource.id)];
+                    // The server's figure for this line (billed units of one quantity); 1 until the quote has priced it.
+                    const servedLine = pricingQuote?.resourceLines?.find((l) => Number(l.resourceId) === Number(resource.id));
+                    const unitMultiplier = Number(servedLine?.unitMultiplier) || 1;
+                    // A figure typed against a multiplier the server has not re-served (persons/dates just changed, resource just enabled) would store a wrong base quantity.
+                    const multiplierStale = Boolean(selected) && ['per_person', 'per_night', 'per_person_per_night'].includes(resource.priceType) && (Boolean(pricingQuotePending) || !servedLine);
                     let factorHint = '';
                     if (resource.priceType === 'per_person') factorHint = `×${quantityPersons} pers.`;
                     else if (resource.priceType === 'per_night') factorHint = `×${quantityNights} j.`;
@@ -504,17 +622,17 @@ export default function ExtrasSection() {
                               <QuantityField
                                 size="small"
                                 label={isPerHour ? 'Heures' : 'Qté'}
-                                min={arrivalLine ? displayedFloor(toDisplayedQuantity(arrivalLine.minQuantity, resource.priceType), isPerHour) : 1}
-                                max={isPerHour ? undefined : (resource.available || 0) * getQuantityMultiplier(resource.priceType)}
-                                value={selected ? toDisplayedQuantity(selected.quantity, resource.priceType) : getQuantityMultiplier(resource.priceType)}
-                                onCommit={(v) => setResourceQuantity(resource.id, toBaseQuantity(v, resource.priceType))}
+                                min={arrivalLine ? displayedFloor(toDisplayedQuantity(arrivalLine.minQuantity, unitMultiplier), isPerHour) : 1}
+                                max={isPerHour ? undefined : (resource.available || 0) * unitMultiplier}
+                                value={selected ? toDisplayedQuantity(selected.quantity, unitMultiplier) : unitMultiplier}
+                                onCommit={(v) => setResourceQuantity(resource.id, toBaseQuantity(v, unitMultiplier))}
                                 error={resourceConflict}
                                 helperText={
                                   resourceConflict ? 'Ressource non dispo sur ces dates'
                                     : isHourlyScheduled ? 'Heures vendues — planifiées au check-in.'
                                       : isPerHour ? 'La quantité correspond au nombre d\'heures.' : ''
                                 }
-                                disabled={extrasLocked}
+                                disabled={extrasLocked || multiplierStale}
                                 sx={{ width: { xs: '100%', sm: 200 } }}
                               />
                               <Stack direction="row" spacing={1} sx={{ width: { xs: '100%', sm: 'auto' }, alignItems: 'center', justifyContent: 'flex-end' }}>

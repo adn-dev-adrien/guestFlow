@@ -1,1 +1,0 @@
-- La bande « Séance » distingue la remise en état (rouge doux pointillé) des heures déjà réservées, et affiche celle de la séance modifiée.

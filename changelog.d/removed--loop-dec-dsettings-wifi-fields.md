@@ -1,0 +1,1 @@
+- The Wi-Fi name and password are no longer asked on the lodging sheet nor in the start assistant: nothing read them since the e-mails dropped the Wi-Fi; the guest app takes it from the Studio. The two stored columns stay untouched until the next release.

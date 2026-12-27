@@ -12,15 +12,17 @@ const { landingUrlTemplate } = optionalPlugin(() => require('../plugins/google-v
 
 const PLUGIN = path.join(__dirname, '..', '..', '..', 'integrations', 'wordpress', 'guestflow-booking');
 const view = fs.readFileSync(path.join(PLUGIN, 'blocks', 'booking', 'view.js'), 'utf8');
+// The two URL readers moved with the block's start into assets/booking-start-parts.js, unchanged.
+const startPart = fs.readFileSync(path.join(PLUGIN, 'assets', 'booking-start-parts.js'), 'utf8');
 
-function slice(from, to) {
-  const start = view.indexOf(from);
-  const end = view.indexOf(to, start);
+function slice(from, to, source = view) {
+  const start = source.indexOf(from);
+  const end = source.indexOf(to, start);
   assert.ok(start >= 0 && end > start, `${from} … ${to} is in view.js`);
-  return view.slice(start, end);
+  return source.slice(start, end);
 }
-const helpers = slice('  var pad = GF.pad', '  function addDaysIso');
-const readers = slice('  function frDateParam(name)', '  function init(container)');
+const helpers = slice('  var pad = GF.pad', '  function addDaysIso', startPart);
+const readers = slice('  function frDateParam(name)', '  function init(container)', startPart);
 const runtime = fs.readFileSync(path.join(PLUGIN, 'assets', 'runtime.js'), 'utf8');
 
 /** stayFromUrl() as the block runs it, on `search`, with today pinned. */

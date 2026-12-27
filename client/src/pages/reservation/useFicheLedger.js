@@ -1,4 +1,4 @@
-import { useRef, useCallback } from 'react';
+import { useRef, useCallback, useState } from 'react';
 import { isLinkAlreadyPaid } from '../../constants/paymentLinks';
 import { paymentsApi } from '../../services/paymentsApi';
 import { reservationsApi } from '../../services/reservationsApi';
@@ -12,6 +12,11 @@ export function useFicheLedger(ctx) {
     setRefundsVersion, setRefundRegister, alert, setHistoryLoading, setHistoryEntries, historyOpen, historyEntries,
     setHistoryOpen,
   } = ctx;
+
+  // specs/reservations/reservation-fiche-declutter.md rule 12 — « Encaisser » of the summary asks « Finance » to open the form of the row to collect: `{ key, remainder, nonce }`
+  // (`remainder`: the target of the reste of a row paid in part, else null), cleared once taken.
+  const [collectRequest, setCollectRequest] = useState(null);
+  const requestCollect = useCallback((key, remainder = null) => setCollectRequest({ key, remainder, nonce: Date.now() }), []);
 
   // ── specs/payments/reservation-payment-ledger.md — the ledger's round-trips ───────────────────────────────
   // Rule 21 — the amount editor asks the live quote; the server answers the refusal or the effects.
@@ -155,6 +160,6 @@ export function useFicheLedger(ctx) {
 
   return {
     createRefund, deleteRefund, checkLedgerEdit, applyLedgerPatch, markFromLedger, resendPaymentRequest,
-    withdrawPaymentLink, settlePaymentLink, previewStatementDraft, toggleHistory,
+    withdrawPaymentLink, settlePaymentLink, previewStatementDraft, toggleHistory, collectRequest, setCollectRequest, requestCollect,
   };
 }

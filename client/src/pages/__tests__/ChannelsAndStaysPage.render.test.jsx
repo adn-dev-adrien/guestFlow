@@ -157,8 +157,8 @@ test('rule 18 — months × platforms, the share of the month under each value, 
   expect(text(row)).toContain('16');
   expect(text(row)).toContain('12');
   expect(text(row)).toContain('+20,0 %');
-  expect(text(screen.getByTestId('month-row-2026-12'))).toContain('à venir');
-  expect(text(screen.getByTestId('month-row-2026-10'))).not.toContain('à venir');
+  expect(text(screen.getByTestId('month-row-2026-12'))).toContain('en cours');
+  expect(text(screen.getByTestId('month-row-2026-10'))).not.toContain('en cours');
   // A month with no comparable twin reads « — », never an invented change.
   expect(text(screen.getByTestId('month-row-2026-11'))).toContain('—');
 });
@@ -228,5 +228,5 @@ test('rule 19 — on a phone the table is one card per month and the detail open
   fireEvent.click(within(card).getByTestId('cell-2026-10-platform:airbnb'));
   expect(within(card).getByTestId('cell-detail')).toBeInTheDocument();
   expect(screen.getAllByTestId('cell-detail')).toHaveLength(1);
-  expect(text(screen.getByTestId('month-card-2026-12'))).toContain('à venir');
+  expect(text(screen.getByTestId('month-card-2026-12'))).toContain('en cours');
 });

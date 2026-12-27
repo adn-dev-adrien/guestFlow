@@ -1,0 +1,1 @@
+- Adds `platforms.babyBedFree` and ticks it for the Booking platform (any spelling), so no stay changes price; an operator's later choice is kept.

@@ -71,7 +71,7 @@ test('« CB / Chèque » from the fiche settles every collectible bucket at the 
   assert.equal(row.balancePaidAtArrival, 1);
   assert.equal(row.complementPaidAtArrival, 1);
   assert.deepEqual(groupOf(db, id), {
-    at: YESTERDAY, cash: 0, total: 250, buckets: ['balance', 'complement'],
+    at: YESTERDAY, cash: 0, total: 250, buckets: ['balance', 'complement'], means: 'card',
   });
   // The invariant: no amount moved.
   assert.equal(row.balanceAmount, 200);

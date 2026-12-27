@@ -1,0 +1,1 @@
+- « Ajouter une indemnité d'annulation »: the platform and the lodging are picked from the configured lists, free typing stays possible.

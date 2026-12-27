@@ -1,0 +1,1 @@
+- Reservation fiche: below the large breakpoint « Reste à percevoir » is no longer repeated in the summary when the bottom bar already carries it, and the « Client » card keeps « Changer le client » / « Nouveau client » behind « Modifier » on a stored reservation.

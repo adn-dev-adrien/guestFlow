@@ -22,7 +22,7 @@
 const sdk = require('../../sdk');
 const { parisDate } = require('../currentStay');
 const { remainingMornings } = require('../sellable');
-const { deliveryAfterPayment: deliveryMoment, deliveryTimes, ignitionInHours, outsideStay } = require('../serviceHours');
+const { deliveryAfterPayment: deliveryMoment, deliveryTimes, ignitionInHours, outsideStay, absenceNotice, breakfastServed } = require('../serviceHours');
 const { languageOf } = require('../language');
 const { fail: failGuest, refusal } = require('../refusals');
 const { isStaffItem, shopState } = require('./shopController');
@@ -175,7 +175,7 @@ function buildOrdersController({
   function judge(guest, body, at, lang) {
     const { stay, lodging } = guest;
     const T = labels.textOf(lang);
-    const { sold, extras } = shop.soldFor(guest);
+    const { sold, extras, catalogue } = shop.soldFor(guest);
     const party = Math.max(1, Number(stay.adults || 0) + Number(stay.teens || 0) + Number(stay.children || 0));
     const today = parisDate(at);
     const clock = (toParisIso(at) || '').slice(11, 16);
@@ -188,6 +188,7 @@ function buildOrdersController({
       };
       if (!item) return { ...base, asked, unavailable: true, unavailableReason: T.unavailable };
       if (item.alreadyTaken) return { ...base, asked, item, unavailable: true, unavailableReason: T.alreadyTaken };
+      if (item.personsLeft === 0) return { ...base, asked, item, unavailable: true, unavailableReason: T.allServed };
       const maxQuantity = shop.quantityBoundOf(item, stay);
       if (asked.kind === 'breakfast') {
         if (asked.persons > party) throw invalid('personsOverParty');
@@ -197,7 +198,8 @@ function buildOrdersController({
         const times = Number(item.item.needsStaff) === 1
           ? new Set(deliveryInstants({ stay, lodging, leadMinutes: item.item.leadMinutes, at }))
           : null;
-        const fits = (date) => possible.has(date) && (!times || times.has(wallClockToDate(date, asked.time).getTime()));
+        const served = breakfastServed(shop.scheduleOf(lodging, at));
+        const fits = (date) => possible.has(date) && served(date, asked.time) && (!times || times.has(wallClockToDate(date, asked.time).getTime()));
         const mornings = asked.mornings.slice().sort();
         const off = mornings.filter((d) => !fits(d));
         return {
@@ -215,12 +217,19 @@ function buildOrdersController({
         if (!verdict) return { ...base, asked, item, unavailable: true, unavailableReason: T.unavailable };
         // A start before the check-in is not « passé »: it lies outside the stay (a crafted request, the day before).
         const checkIn = `${stay.startDate}T${stay.checkInTime || '15:00'}`;
-        const reasonOf = (r) => (r.reason === 'past' && `${r.date}T${r.start}` < checkIn ? 'outside' : r.reason);
+        // specs/pricing/hourly-absences.md rule 9 — a slot an absence refuses is told exactly as a taken one.
+        const reasonOf = (r) => {
+          if (r.reason === 'absent') return 'taken';
+          return r.reason === 'past' && `${r.date}T${r.start}` < checkIn ? 'outside' : r.reason;
+        };
         const cap = equipmentCapOf(asked.id);
         if (asked.sessions.some((x) => Number(x.equipment) > cap)) throw invalid('invalidEquipment');
+        // The lodging that does not sell the article bills nothing for it: a count is refused, never silently dropped.
+        if (asked.sessions.some((x) => Number(x.equipment) > 0) && !shop.equipmentSoldBy(item.row, catalogue.options)) throw invalid('invalidEquipment');
         const equipmentOf = (r) => {
           const asked_ = asked.sessions.find((x) => x.date === r.date && x.start === r.start && x.end === r.end);
-          return asked_ && Number(asked_.equipment) > 0 ? { equipment: Number(asked_.equipment) } : {};
+          return asked_ && Number(asked_.equipment) > 0
+            ? { equipment: Number(asked_.equipment), equipmentLabel: shop.equipmentTitle(item.row, catalogue.options, lang) } : {};
         };
         const sessions = verdict.results.map((r) => ({
           date: r.date, start: r.start, end: r.end, ...equipmentOf(r), ...(r.ok ? {} : { unavailable: true, reason: reasonOf(r), reasonLabel: T.slot[reasonOf(r)] || T.unavailable }),
@@ -564,6 +573,14 @@ function buildOrdersController({
   /** Rules 27, 65, 104 — orders are taken while the stay clock says they are collected at the arrival or the departure. */
   const shopOpen = (guest) => shopState(shop.collectionOf(guest.stay)).open;
 
+  const SHOP_AWAY = Object.freeze(refusal(409, 'SHOP_CLOSED', 'shopClosedUntilDeparture'));
+
+  /** specs/pricing/hourly-absences.md rule 12ter — an article (anything but bath sessions) while the shop is closed to this guest. */
+  const articleClosed = ({ stay, lodging }, lines, at) => lines.some((l) => !(l.kind === 'resource' && l.sessions))
+    && Boolean((absenceNotice({
+      now: at, stay, schedule: shop.scheduleOf(lodging, at), lang: 'fr',
+    }) || {}).closed);
+
   /** `POST /orders/quote` — rule 32: the cart's total is always this answer. */
   const quote = guarded((req, res) => {
     const error = orderInputError(req.body, { withPayment: false });
@@ -571,6 +588,7 @@ function buildOrdersController({
     const lang = languageOf(req, req.guest.stay);
     const at = now();
     if (!shopOpen(req.guest)) return fail(res, SHOP_CLOSED);
+    if (articleClosed(req.guest, req.body.lines, at)) return fail(res, SHOP_AWAY);
     const out = quoteOf(req.guest, req.body, at, lang);
     if (out.refusal) return fail(res, out.refusal);
     return publicHttp.ok(res, out.quote);
@@ -652,13 +670,14 @@ function buildOrdersController({
     const lang = languageOf(req, stay);
     const at = now();
     if (!shopOpen(req.guest)) return fail(res, SHOP_CLOSED);
+    if (articleClosed(req.guest, req.body.lines, at)) return fail(res, SHOP_AWAY);
     const out = quoteOf(req.guest, req.body, at, lang, { early: craftedSession });
     if (out.refusal) return fail(res, out.refusal);
     const { judged, priced, quote: answer } = out;
     const gone = judged.lines.filter((l) => l.unavailable || (l.sessions || []).some((s) => s.unavailable) || l.unavailableMornings);
     const short = gone.find((l) => l.outOfStock);
     if (short) {
-      return fail(res, { ...refusal(409, 'OUT_OF_STOCK'), message: short.outOfStock.label }, {
+      return fail(res, { ...refusal(409, 'OUT_OF_STOCK'), message: `${short.shownTitle || short.title} — ${short.outOfStock.label}` }, {
         itemKey: `${short.kind}:${short.id}`, left: short.outOfStock.left, quote: answer,
       });
     }
@@ -777,8 +796,10 @@ function buildOrdersController({
   }
 
   /** Rules 38, 41ter — what a guest reads of an order. */
-  function orderView(order, { lang, resourceLines = null, demoStay = null }) {
+  function orderView(stored, { lang, resourceLines = null, demoStay = null }) {
     const T = labels.textOf(lang);
+    // The guest reads the article titles in their language; the stored French lines stay the team's (rule 61).
+    const order = labels.inLanguage(stored, translator ? translator(lang) : null);
     const chip = labels.deliveryChip(order, lang);
     const stay = demoStay || stays().byId(order.reservationId) || {};
     const composed = composedNameOf(demoStay ? null : stay, lang);

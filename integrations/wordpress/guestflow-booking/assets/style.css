@@ -86,7 +86,7 @@
 .gf-cal-nav { background: none; border: 1px solid var(--gfb-border); border-radius: 8px; padding: .25rem .6rem; cursor: pointer; min-width: 44px; min-height: 44px; font-size: 1.1rem; color: inherit; transition: transform .1s ease-out; }
 .gf-cal-nav:active:not(:disabled) { transform: scale(.96); }
 .gf-cal-nav:disabled { opacity: .35; cursor: default; }
-.gf-cal-chips { display: flex; gap: .4rem; overflow-x: auto; padding-bottom: .4rem; margin-bottom: .6rem; scroll-snap-type: x proximity; -webkit-overflow-scrolling: touch; }
+.gf-cal-chips { position: relative; display: flex; gap: .4rem; overflow-x: auto; padding-bottom: .4rem; margin-bottom: .6rem; scroll-snap-type: x proximity; -webkit-overflow-scrolling: touch; }
 .gf-cal-chips:empty { display: none; }
 .gf-cal-chip { flex: 0 0 auto; scroll-snap-align: center; min-height: 44px; padding: .25rem .8rem; border: 1px solid var(--gfb-border); border-radius: 999px; background: none; color: inherit; font: inherit; font-size: .85rem; text-transform: capitalize; cursor: pointer; }
 .gf-cal-chip.gf-on { background: var(--gfb-fill); border-color: var(--gfb-fill); color: var(--gfb-on-accent); font-weight: 700; }
@@ -175,6 +175,13 @@ button.gf-cal-day.gf-shake { animation: gf-shake .32s cubic-bezier(.36, .07, .19
 /* Sections (Voyageurs / Options & suppléments) */
 /* Scoped: the Solio site has a `.gf-section` of its own. */
 .gf-section.gf-engine, .gf-block .gf-section { margin: 1.1rem 0; }
+/* The travellers, folded on one line (booking-drawer-friction rule 23). */
+.gf-travelers-toggle { display: flex; justify-content: space-between; align-items: center; gap: .5rem; width: 100%; min-height: 44px; padding: .5rem .9rem; font: inherit; font-weight: 600; text-align: left; color: inherit; background: #fff; border: 1px solid var(--gfb-border); border-radius: 12px; cursor: pointer; }
+.gf-travelers-caret { transition: transform .15s ease; }
+.gf-travelers-toggle[aria-expanded="true"] .gf-travelers-caret { transform: rotate(180deg); }
+.gf-travelers-body { padding-top: .5rem; }
+.gf-travelers-body[hidden] { display: none; }
+@media (prefers-reduced-motion: reduce) { .gf-travelers-caret { transition: none; } }
 .gf-section-title { font-weight: 700; font-size: 1.05rem; margin-bottom: .3rem; }
 .gf-lines { display: flex; flex-direction: column; }
 .gf-line { border-bottom: 1px solid var(--gfb-border); padding: .55rem 0; }
@@ -446,7 +453,8 @@ button.gf-cal-day.gf-shake { animation: gf-shake .32s cubic-bezier(.36, .07, .19
 .gf-gv .gf-cgv-accept { margin: 0; }
 .gf-gv .gf-cgv-accept input { width: 24px; height: 24px; }
 .gf-gv-alert { padding: .7rem .9rem; border-radius: 8px; background: var(--gfb-error-soft); color: var(--gfb-error); font-size: .95rem; }
-.gf-block .gf-gv .gf-btn.gf-gv-pay { width: 100%; min-height: 52px; font-size: 1.05rem; font-variant-numeric: tabular-nums; }
+/* The drawer's primary button (same height and type): only the width is the form's own. */
+.gf-block .gf-gv .gf-btn.gf-gv-pay { width: 100%; font-variant-numeric: tabular-nums; }
 .gf-block .gf-gv a.gf-btn { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
 .gf-gv-soon { margin: 0; }
 .gf-gv-actions { display: flex; flex-wrap: wrap; gap: .6rem; }

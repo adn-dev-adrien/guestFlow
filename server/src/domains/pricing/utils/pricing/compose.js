@@ -33,13 +33,25 @@ const freeUnitsKeyOf = (line) => {
   return line.propertyId != null ? `${line.propertyId}:${line.optionId}` : String(line.optionId);
 };
 
+// The net total of the cancellation-insurance lines (null without one; one per property on a composed stay): their sold price less their part of the stay discount.
+function insuredLineTotalOf({ finalOptionLines, optionsById, stayDiscountShares }) {
+  const shares = (stayDiscountShares && stayDiscountShares.optionLineShareCents) || [];
+  let total = null;
+  (finalOptionLines || []).forEach((line, index) => {
+    const option = optionsById && optionsById.get(Number(line.optionId));
+    if (!line.processorPriced && !(option && Number(option.isCancellationInsurance || 0) === 1)) return;
+    total = roundMoney((total || 0) + Number(line.totalPrice || 0) - (shares[index] || 0) / 100);
+  });
+  return total;
+}
+
 function shape(ctx) {
   const {
-    accommodationAdjustedPrice, accommodationDeltaAmount, accommodationDeltaType, accommodationDiscountAmount,
+    accommodationAdjustedPrice, accommodationDiscountShareCents, accommodationDeltaAmount, accommodationDeltaType, accommodationDiscountAmount,
     accommodationNetPrice, accommodationPreArrival, accommodationVatAmount, acompteCommissionAmount,
     autoComplementAmount, autoDepositAmount, balanceDueDate, baseAccommodationAdjustedPrice,
     baseAccommodationPrice, cancellationInsuranceBase, changeover, channel, complementCollectedExcess,
-    complementDetailLines, complementSplit, consumedMap, depositDueDate, discountAmount,
+    complementDetailLines, complementSplit, consumedMap, degressiveSaving, depositDueDate, discountAmount,
     endOfStayComplementAutoTotal, endOfStayComplementTotal, engineFinalPrice, extraGuestCalc,
     extraGuestComplementCount, extraGuestComplementOriginal, extraGuestComplementSurcharge, extraGuestCount,
     extraGuestInBrutSurcharge, extraGuestPriceUnit, extraGuestSurcharge, extraGuestSurchargeOriginal,
@@ -48,7 +60,7 @@ function shape(ctx) {
     isTouristTaxCollectedOnArrival, isTouristTaxForcedToComplement, isTouristTaxOfferedByPlatform,
     isTouristTaxRemittedByOwnerFlag, lockedTariff, maxNightsBreached, maxNightsRules, mergedNightly,
     midStayLinesWithExcess, midStayRemainingDue, midStaySettledAll, midStayTotal, minNightsBreached, noteCreditCuts,
-    minNightsRules, nightlyBreakdown, nights, typedDiscountPercent, optionsNetPrice, optionsTotal,
+    minNightsRules, nightlyBreakdown, nights, typedDiscountPercent, insuranceVat, optionsNetPrice, optionsTotal,
     optionsVatAmount, overCollectedTtc, persons, platformCommissionAmount, platformGrossPin,
     platformIsNonDirect, platformNetReceivedAmount, platformPaidAdults, platformTakesDeposit, preArrivalAmount,
     priceOverridden, property, rawComplement, requiredMaxNights, requiredMinNights, resolvedArrivalReduction,
@@ -78,6 +90,8 @@ function shape(ctx) {
     // Rule 59 — named whether or not the night is locked: a stay saved on the default price keeps it
     // in its lock, and the fiche must keep saying that no season covers it.
     unpricedNights: freshUnpricedNights,
+    // What the degressive nights save against the full nightly price (0 without a progressive season).
+    degressiveSaving: Number(degressiveSaving || 0),
     changeoverBreached: changeover.breached,
     changeoverArrivalBreached: changeover.arrivalBreached,
     changeoverDepartureBreached: changeover.departureBreached,
@@ -245,6 +259,11 @@ function shape(ctx) {
     // Assiette of a `percent_of_stay` option (specs/payments/cancellation-insurance.md §3.1 rule 3). Returned
     // so the public quote can price the insurance PREVIEW with the same helper as the billed line.
     cancellationInsuranceBase,
+    // What the guest really pays once every discount is off, for the insurer (specs/payments/cancellation-insurance.md rule 30): the accommodation, the insurance
+    // line excluded, is the amount declared and the base of the premium; the line is what the guest owes for it (a stay discount keeps a sold line's price and shares).
+    cancellationInsuredAmount: roundMoney(Math.max(0, Number(cancellationInsuranceBase || 0) - Number(accommodationDiscountShareCents || 0) / 100
+      - Number(stayDiscount && stayDiscount.shares ? stayDiscount.shares.accommodation : 0))),
+    cancellationInsuredLineTotal: insuredLineTotalOf(ctx),
     totalStayPrice,
     // specs/platforms/fiche-total-sejour-net-of-commission.md — the « total du séjour » shown on the fiche
     // (and, later, in the finance displays) = net perçu + compléments. Net of the platform commission.
@@ -298,6 +317,8 @@ function shape(ctx) {
     accommodationVatAmount,
     optionsNetPrice,
     optionsVatAmount,
+    // Cancellation-insurance rule 36 — the two parts of the processor-priced line, cut apart (null without one): read by the recap by rate.
+    ...(insuranceVat ? { insuranceVat } : {}),
     resourcesNetPrice,
     resourcesVatAmount,
     totalNetPrice,

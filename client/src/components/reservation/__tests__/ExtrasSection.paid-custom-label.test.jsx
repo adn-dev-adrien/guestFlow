@@ -35,7 +35,6 @@ function buildContext({ paidCustomOptionIds }) {
     quantityNights: 2,
     toDisplayedQuantity: (q) => q,
     toBaseQuantity: (q) => q,
-    getQuantityMultiplier: () => 1,
     setOptionEnabled: vi.fn(),
     setOptionQuantity: vi.fn(),
     setResourceEnabled: vi.fn(),

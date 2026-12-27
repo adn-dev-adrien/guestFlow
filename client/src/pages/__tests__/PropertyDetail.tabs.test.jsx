@@ -21,7 +21,7 @@ vi.mock('../../services/catalogueApi', () => ({
     getProperty: vi.fn(),
     getPropertyLimits: vi.fn(),
     getOptions: vi.fn(),
-    getPropertyArrivalFacts: vi.fn(() => Promise.resolve({ address: "", mapUrl: "", accessFr: "", accessEn: "", wifiName: "", hasAccessCode: false, hasWifiPassword: false })),
+    getPropertyArrivalFacts: vi.fn(() => Promise.resolve({ address: "", mapUrl: "", accessFr: "", accessEn: "", hasAccessCode: false })),
     savePropertyArrivalFacts: vi.fn(() => Promise.resolve({})),
     updateProperty: vi.fn(),
     createProperty: vi.fn(),
@@ -102,7 +102,7 @@ test('rule 22: with a tariff recipe, the extra-guest price is read-only and each
   renderAt('/properties/5?tab=tarifs');
   expect(await screen.findByText(/Fixé saison par saison/)).toBeInTheDocument();
   expect(screen.queryByLabelText(/Supplément par personne/)).toBeNull();
-  expect(screen.getByText('Voyageur suppl.')).toBeInTheDocument();
+  expect(screen.getByText(/voyageur suppl\. 15/)).toBeInTheDocument();
 });
 
 test('rule 22: without a recipe, the extra-guest fields stay editable', async () => {

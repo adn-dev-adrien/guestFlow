@@ -746,11 +746,55 @@
       }
     },
     {
+      "version": "2.95.0",
+      "modules": [
+        "pendingChequesModel",
+        "accountingDownloadsModel"
+      ],
+      "names": {
+        "arrivalPaymentGroup": [
+          "groupMeansLabel"
+        ],
+        "paymentSettlementService": [
+          "collectRemainder",
+          "datedChequeRefusal",
+          "listFor",
+          "recordInstallmentCheques",
+          "unpaidInstallmentIds",
+          "remainderDue"
+        ],
+        "paymentTenders": [
+          "plannedBankDateError"
+        ],
+        "reservationLedger": [
+          "chequeSentence"
+        ],
+        "arrivalTimeChange": [
+          "noteHours"
+        ]
+      }
+    },
+    {
+      "version": "2.96.0",
+      "modules": [],
+      "names": {
+        "paymentTenders": [
+          "normalizeChequeNumber"
+        ]
+      }
+    },
+    {
       "version": "next",
       "modules": [],
       "names": {
-        "arrivalTimeChange": [
-          "noteHours"
+        "refundJournal": [
+          "splitInsuranceLines"
+        ],
+        "reservationsModel": [
+          "getStayCleaningPrice"
+        ],
+        "sasCommitHooks": [
+          "departureRefusal"
         ]
       }
     }

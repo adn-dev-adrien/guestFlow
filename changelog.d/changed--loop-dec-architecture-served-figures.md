@@ -1,0 +1,1 @@
+- The reservation quote serves each resource line's unit multiplier and the occupancy view serves the night-block flags, so the fiche no longer recounts persons × nights nor the 10 h / 17 h thresholds; the fiche reads today from the server's day; the default e-mail template bodies move into one data file per family (no change to the shipped texts).

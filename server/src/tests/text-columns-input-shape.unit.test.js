@@ -55,7 +55,7 @@ test('rule 68 — no route of the auditor\'s table stores a wrong type as text',
     ['POST', '/api/resources', { name: 'R', quantity: 1, price: 1, priceType: 'per_stay' }, ['name', 'note', 'priceType', 'openTime', 'closeTime', 'openDays', 'hourlyEveningStart', 'emailBookedText', 'emailBookedTextEn']],
     ['PUT', `/api/resources/${resource}`, { name: 'R', quantity: 1, price: 1, priceType: 'per_stay' }, ['name', 'note', 'priceType', 'openTime', 'closeTime', 'openDays', 'hourlyEveningStart', 'emailBookedText', 'emailBookedTextEn']],
     ['PUT', `/api/stay-texts/${stayKey}`, { fr: 'Texte', en: 'Text' }, ['fr', 'en']],
-    ['PUT', `/api/properties/${property}/arrival-facts`, {}, ['address', 'mapUrl', 'accessFr', 'accessEn', 'wifiName', 'accessCode', 'wifiPassword']],
+    ['PUT', `/api/properties/${property}/arrival-facts`, {}, ['address', 'mapUrl', 'accessFr', 'accessEn', 'accessCode']],
     ['POST', `/api/properties/${property}/ical-sources`, { platformKey: 'pitchup', platformLabel: 'Pitchup' }, ['url', 'name', 'platformKey', 'platformLabel', 'platformColor']],
   ];
   const failures = [];
@@ -82,7 +82,7 @@ test('rule 68 — the assistant keeps phone and sender name on a null, and store
   const [row] = app.readDb(`SELECT companyPhone, smtpFromName FROM ${CONFIG}`);
   assert.equal(row.companyPhone, '0102030405');
   assert.equal(row.smtpFromName, 'Ombre');
-  for (const key of ['address', 'access', 'wifiName', 'accessCode', 'wifiPassword']) {
+  for (const key of ['address', 'access', 'accessCode']) {
     const res = await app.call(admin, 'PUT', '/api/onboarding/emails', { properties: [{ id: app.ids.property, [key]: { a: 1 } }] });
     assert.equal(res.status, 422, key);
     assert.equal(res.json.errors[`properties.0.${key}`], 'Texte attendu.');

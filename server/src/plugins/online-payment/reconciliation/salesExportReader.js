@@ -14,9 +14,9 @@ const { createReceiptsExportReader, SALE_KEY } = require('./receiptsExportReader
 const parseJson = (raw, fallback) => { try { return raw ? JSON.parse(raw) : fallback; } catch { return fallback; } };
 
 // The keys `/receipts` gives a stay's receipt (`expectedReceipts.js`): the rows of the ledger, an instalment, the single arrival payment, a guest-note
-// basket, a split payment (and its card tranche).
-const STAY_KEYS = /^(deposit|balance|complement|checkoutComplement|endOfStayComplement|installment-\d+|group|basket-\d+|settlement-\d+(?:-card)?)$/;
-const STAND_ALONE_KEY = /^(standalone|resource-booking):(\d+)(?::(\d{4}-\d{2}-\d{2}))?(:refund|:tip:\d+)?$/;
+// basket, a split payment (and its card tranche, and its dated cheque).
+const STAY_KEYS = /^(deposit|balance|complement|checkoutComplement|endOfStayComplement|installment-\d+|group|basket-\d+|settlement-\d+(?:-card|-cheque)?)$/;
+const STAND_ALONE_KEY = /^(standalone|resource-booking):(\d+)(?::(\d{4}-\d{2}-\d{2}))?(:refund|:tip:\d+|:cheque-\d+)?$/;
 // A voucher's sale: `giftVoucher:<id>[:<rate>]`, its refund `giftVoucher:<id>:refund[:<rate>]` (plugins/gift-vouchers/books.js).
 const VOUCHER_KEY = /^giftVoucher:(\d+)(?::refund)?(?::[\d.]+)?$/;
 const KIND_KEY = { deposit: 'deposit', balance: 'balance', complement: 'complement', endOfStayComplement: 'endOfStayComplement' };
@@ -76,6 +76,7 @@ function createSalesExportReader({ db, settings, core, journal }) {
   function stayKeyOf(identity) {
     const id = identity.reservationId;
     if (!(id > 0)) return null;
+    if (identity.cheque) return `settlement-${identity.settlementId}-cheque`;
     if (identity.settlementId != null) {
       const card = `settlement-${identity.settlementId}-card`;
       return stayPaymentId(id, card) ? card : `settlement-${identity.settlementId}`;
@@ -126,12 +127,14 @@ function createSalesExportReader({ db, settings, core, journal }) {
     if (voucher) return resolveVoucher(identity, voucher);
     const found = STAND_ALONE_KEY.exec(String(identity.standaloneKey || ''));
     const facts = found ? documentFacts(found[1], Number(found[2]), found[3] || null) : {};
+    // A sale's cheque is a payment of the document like another: the same key, no card or link tranche.
+    const cheque = Boolean(found && found[4] && found[4].startsWith(':cheque-'));
     const plain = found && !found[4];
     return {
       documentCode: facts.documentCode || null,
       invoiceNumber: facts.invoiceNumber || identity.piece || null,
       documentOrdinal: facts.documentOrdinal || 1,
-      ledgerKey: plain ? facts.ledgerKey : null,
+      ledgerKey: plain || cheque ? facts.ledgerKey : null,
       paymentIds: plain ? salePaymentIds(found[1], Number(found[2]), found[3] || null) : [],
     };
   }

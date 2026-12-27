@@ -11,8 +11,12 @@
  *
  * Props:
  *   dueCents:        number — the amount due, in cents                                            (required)
+ *   receivedDate:    `YYYY-MM-DD` — the day the payment is received (default: today); a « Chèque » line's planned bank date follows it
+ *                    until typed (specs/payments/cheque-planned-bank-date.md rule 4)
+ *   chequeError:     the server's refusal of a planned bank date, shown on the cheque lines
+ *   chequeNumberError: the server's refusal of a cheque number (field `chequeNumber`), shown on the cheque lines
  *   methods:         [{ value, label }] — the server's list (falls back to constants/tenderMethods)
- *   initialTenders:  [{ method, amountCents, internal }] | null — prefill (a correction); null = two lines
+ *   initialTenders:  [{ method, amountCents, internal, plannedBankDate?, chequeNumber? }] | null — prefill (a correction); null = two lines
  *                    Espèces (caisse interne) + CB, or one cash line with `single`
  *   initialShortfallKind: 'due' | 'waived' | null — prefill of the shortfall choice, for the `dueCents` of the mount
  *   defaultLine:     boolean — `initialTenders` is the screen's proposal of one line of the whole due, not a correction: that line reads
@@ -38,13 +42,17 @@
  * An untyped last line left at 0 (the others cover the amount) is not a line: it is not sent and blocks nothing.
  */
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Box, Button, ButtonBase, FormControlLabel, IconButton, InputAdornment, Switch, TextField, Typography } from '@mui/material';
+import { Box, Button, ButtonBase, FormControlLabel, InputAdornment, Switch, TextField, Typography } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import CloseIcon from '@mui/icons-material/Close';
 import { evaluateArithmetic } from '../utils/arithmetic';
 import { formatAmountInput, formatCurrency } from '../utils/formatters';
 import { TENDER_METHODS, TENDER_TEXTS as T } from '../constants/tenderMethods';
 import FocusKeeper from './FocusKeeper';
+import ChequeDateField from './ChequeDateField';
+import { chequeDateOf } from '../utils/chequeDate';
+import { localIsoToday } from '../utils/isoDay';
+import IconAction from './IconAction';
 
 const MAX_LINES = 4;
 const DEFAULT_SHORTFALL_KINDS = ['due', 'waived'];
@@ -62,6 +70,10 @@ function seedLines(initialTenders, single, cashInternal, dueCents, defaultLine) 
     const whole = defaultLine && initialTenders.length === 1 && Number(initialTenders[0].amountCents) === Number(dueCents);
     return initialTenders.map((t) => ({
       method: t.method, amount: formatAmountInput(Number(t.amountCents) / 100), internal: Boolean(t.internal), typed: true, ...(whole ? { seeded: true } : {}),
+      ...(t.plannedBankDate ? { plannedBankDate: t.plannedBankDate } : {}),
+      ...(t.chequeNumber ? { chequeNumber: t.chequeNumber, hadChequeNumber: true } : {}),
+      // A cheque recorded before planned dates existed is corrected as it is (cheque-planned-bank-date rule 23): no field, no date sent.
+      ...(t.method === 'cheque' && !t.plannedBankDate ? { undatedCheque: true } : {}),
     }));
   }
   if (single) return [{ method: 'cash', amount: '', internal: cashInternal, typed: false }];
@@ -97,8 +109,9 @@ export function tenderFigures(lines, dueCents) {
 
 export default function TenderLines({
   dueCents, methods, initialTenders = null, initialShortfallKind = null, initialDraft = null, single = false, onChange, disabled = false, autoFocus = false,
-  whole = false, noCaisse = false, shortfallKinds = DEFAULT_SHORTFALL_KINDS, defaultLine = false,
+  whole = false, noCaisse = false, shortfallKinds = DEFAULT_SHORTFALL_KINDS, defaultLine = false, receivedDate, chequeError = '', chequeNumberError = '',
 }) {
+  const received = receivedDate ?? localIsoToday();
   const list = methods && methods.length ? methods : TENDER_METHODS;
   const labelOf = (value) => (list.find((m) => m.value === value) || { label: value }).label;
   // D2 — cash goes to the caisse interne by default; not where the amount is paid whole (rule 44).
@@ -124,7 +137,7 @@ export default function TenderLines({
   const { autoIndex, autoCents, gapCents, receivedCents, unreadable, amounts } = figures;
   // Loop t25 — the lines on screen, as of the latest render: a report answers them only while its signature is this one (`live()`), so a
   // click that lands before the report of the lines just typed sends nothing.
-  const signature = JSON.stringify([stored, shortKind, dueCents]);
+  const signature = JSON.stringify([stored, shortKind, dueCents, received]);
   const onScreen = useRef(null);
   onScreen.current = signature;
   // Lines no longer drawn describe nothing on screen: once this block is unmounted its reports are dead (loop t26 verifier — reopened, a
@@ -145,10 +158,18 @@ export default function TenderLines({
     // An untyped last line the others already cover (0) is no line at all (audit R34-C-L2).
     const sent = lines.map((l, i) => i).filter((i) => !(i === autoIndex && autoCents === 0 && lines.length > 1));
     const everyAmount = sent.every((i) => amounts[i] != null && amounts[i] > 0);
+    const everyDate = sent.every((i) => lines[i].method !== 'cheque' || lines[i].undatedCheque || Boolean(chequeDateOf(lines[i].plannedBankDate, received)));
     const short = gapCents > 0;
-    const canSubmit = !unreadable && everyAmount && receivedCents > 0 && gapCents >= 0 && (!short || (!whole && Boolean(shortKind)));
+    const canSubmit = !unreadable && everyAmount && everyDate && receivedCents > 0 && gapCents >= 0 && (!short || (!whole && Boolean(shortKind)));
     onChange({
-      tenders: sent.map((i) => ({ method: lines[i].method, amountCents: amounts[i] || 0, internal: lines[i].method === 'cash' && lines[i].internal && !noCaisse })),
+      tenders: sent.map((i) => ({
+        method: lines[i].method,
+        amountCents: amounts[i] || 0,
+        internal: lines[i].method === 'cash' && lines[i].internal && !noCaisse,
+        ...(lines[i].method === 'cheque' && !lines[i].undatedCheque ? { plannedBankDate: chequeDateOf(lines[i].plannedBankDate, received) } : {}),
+        // A number the correction cleared is sent as null: a body that does not mention it keeps the stored one.
+        ...(lines[i].method === 'cheque' && (lines[i].chequeNumber || lines[i].hadChequeNumber) ? { chequeNumber: lines[i].chequeNumber || null } : {}),
+      })),
       shortfall: short && shortKind && !whole ? { kind: shortKind } : null,
       canSubmit,
       receivedCents,
@@ -161,7 +182,7 @@ export default function TenderLines({
       live: () => alive.current && onScreen.current === signature,
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [stored, shortKind, dueCents, shortChoice]);
+  }, [stored, shortKind, dueCents, shortChoice, received]);
 
   // Every gesture works on the lines as drawn: a seeded line the operator touches becomes an ordinary typed one.
   const settle = (prev) => prev.map((l) => (l.seeded ? { ...l, amount: formatAmountInput(dueCents / 100), seeded: undefined } : l));
@@ -210,7 +231,7 @@ export default function TenderLines({
               size="small"
               value={line.method}
               disabled={disabled}
-              onChange={(e) => update(index, { method: e.target.value, internal: e.target.value === 'cash' && cashInternal })}
+              onChange={(e) => update(index, { method: e.target.value, internal: e.target.value === 'cash' && cashInternal, plannedBankDate: undefined, undatedCheque: undefined, chequeNumber: undefined })}
               slotProps={{ select: { native: true }, htmlInput: { 'aria-label': T.methodAria(index + 1) } }}
             >
               {list.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
@@ -245,14 +266,14 @@ export default function TenderLines({
                 }}
               />
               {lines.length > 1 && (
-                <IconButton
-                  aria-label={T.remove}
+                <IconAction
+                  label={T.remove}
                   disabled={disabled}
                   onClick={() => remove(index)}
                   sx={{ width: 44, height: 44, gridColumn: { xs: 2 }, '@container (min-width: 560px)': { gridColumn: 3 } }}
                 >
                   <CloseIcon fontSize="small" />
-                </IconButton>
+                </IconAction>
               )}
               {line.method === 'cash' && !noCaisse && (
                 <FormControlLabel
@@ -265,6 +286,20 @@ export default function TenderLines({
                 />
               )}
             </Box>
+            {line.method === 'cheque' && !line.undatedCheque && (
+              <Box sx={{ gridColumn: '1 / -1' }}>
+                <ChequeDateField
+                  value={line.plannedBankDate}
+                  receivedDate={received}
+                  error={chequeError}
+                  number={line.chequeNumber || ''}
+                  numberError={chequeNumberError}
+                  disabled={disabled}
+                  onChange={(plannedBankDate) => update(index, { plannedBankDate })}
+                  onNumberChange={(chequeNumber) => update(index, { chequeNumber })}
+                />
+              </Box>
+            )}
           </Box>
         );
       })}

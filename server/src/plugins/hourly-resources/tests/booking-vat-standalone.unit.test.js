@@ -70,7 +70,7 @@ test('rule 35 — paid at 20 %, the setting then at 10 %: journal, invoice and p
 test('rule 35 — a VAT period moved out of VAT later never re-books a sale paid under it', () => {
   setting = 20;
   const id = book({ startTime: '14:00', endTime: '15:00' });
-  model.recordPayment(id, { tenders: [{ method: 'cheque', amountCents: 5000 }], paidAt: DAY });
+  model.recordPayment(id, { tenders: [{ method: 'cheque', amountCents: 5000, plannedBankDate: DAY }], paidAt: DAY });
   notSubject();
   try {
     assert.equal(salesOf().find((s) => s.key === `resource-booking:${id}`).vatRate, 20);

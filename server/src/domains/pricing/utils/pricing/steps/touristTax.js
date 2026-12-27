@@ -24,7 +24,7 @@ const step = {
     'extraGuestInBrutSurcharge', 'finalOptionLines', 'freezeTouristTax', 'frozenTouristTaxBaseHt',
     'frozenTouristTaxOccupants', 'frozenTouristTaxRate', 'frozenTouristTaxTotal', 'includedGuests', 'nights',
     'normalizedDiscountPercent', 'persons', 'platform', 'platformGrossPin', 'platformPaidAdults',
-    'paidSoldeTaxTtc', 'soldPartyAdults', 'soldPartyOccupants', 'platformPaidOccupants', 'platformTouristTaxAmountInput', 'preArrivalOptionsResources',
+    'paidSoldeTaxTtc', 'paidTaxHeld', 'soldPartyAdults', 'soldPartyOccupants', 'platformPaidOccupants', 'platformTouristTaxAmountInput', 'preArrivalOptionsResources',
     'resolvedPlatformPaidGuests', 'settings', 'storedTouristTaxAddedGuests', 'storedTouristTaxAddedGuestsAdults', 'storedTouristTaxSoldParty',
     'teens', 'touristTaxInComplement', 'vatRate',
     'accommodationBaseTotal', 'accommodationDiscountShareCents', 'discountFixedAmount', 'extraGuestSurcharge', 'lineFacts', 'nightsFixedAmount', 'resourceLines', 'stayDiscountRequest',
@@ -43,7 +43,7 @@ const step = {
       extraGuestInBrutSurcharge, finalOptionLines, freezeTouristTax, frozenTouristTaxBaseHt,
       frozenTouristTaxOccupants, frozenTouristTaxRate, frozenTouristTaxTotal, includedGuests, nights,
       normalizedDiscountPercent, persons, platform, platformGrossPin, platformPaidAdults,
-      paidSoldeTaxTtc, soldPartyAdults, soldPartyOccupants, platformPaidOccupants, platformTouristTaxAmountInput, preArrivalOptionsResources,
+      paidSoldeTaxTtc, paidTaxHeld, soldPartyAdults, soldPartyOccupants, platformPaidOccupants, platformTouristTaxAmountInput, preArrivalOptionsResources,
       resolvedPlatformPaidGuests, settings, storedTouristTaxAddedGuests,
       storedTouristTaxAddedGuestsAdults, storedTouristTaxSoldParty, teens, touristTaxInComplement, vatRate,
       accommodationBaseTotal, accommodationDiscountShareCents, discountFixedAmount, extraGuestSurcharge, lineFacts, nightsFixedAmount, resourceLines, stayDiscountRequest,
@@ -180,6 +180,15 @@ const step = {
         touristTaxBreakdown.touristTaxUnitAmount = Number(frozenTouristTaxRate || 0);
       }
     }
+    // tourist-tax-matches-the-office-calculation rule 22 — a fall of the tax under 1 € with nobody fewer (nor a night) is not given back: the paid solde keeps what it collected.
+    if (!freezeTouristTax && !composedStay && !channel.platformSale && paidTaxHeld && Number(paidTaxHeld.total) > 0) {
+      const held = roundMoney(Number(paidTaxHeld.total));
+      const fall = roundMoney(held - touristTaxBreakdown.touristTaxTotal);
+      const occupants = Number(adults || 0) + Number(children || 0) + Number(teens || 0);
+      if (fall > 0 && fall < 1 && Number(adults || 0) >= paidTaxHeld.adults && occupants >= paidTaxHeld.occupants && nights >= paidTaxHeld.nights) {
+        touristTaxBreakdown.touristTaxTotal = held;
+      }
+    }
     // specs/reservations/domain-privatization.md rule 18 — the tax of a composed stay is the sum of its occupied properties', each with its own mode and
     // rate, computed by the composer: the one-property arithmetic above has no meaning across mixed rates. A frozen stay keeps its frozen total.
     // `composedTax` rides the context beyond `provides`: a computed composition for the quote's `composition`, never a stored sale figure (storedSaleFigures keeps what `provides` names).
@@ -262,8 +271,9 @@ const step = {
       })();
       const recordIsThisSale = record && Number.isFinite(Number(record.total)) && Number(record.adults) === soldKey.adults
         && Number(record.occupants) === soldKey.occupants && (record.brut == null ? null : roundMoney(Number(record.brut))) === soldKey.brut;
-      if (liveHoldsSoldParty) touristTaxSoldParty = { total: roundMoney(paidTotal), ...soldKey };
-      else if (recordIsThisSale) touristTaxSoldParty = { total: roundMoney(Number(record.total)), ...soldKey };
+      // The age split of the sold party rides the record (offer-whole-complement rule 5: the people added after payment leave, the minors paid stay as they were).
+      if (liveHoldsSoldParty) touristTaxSoldParty = { total: roundMoney(paidTotal), ...soldKey, teens: Number(teens || 0), children: Number(children || 0) };
+      else if (recordIsThisSale) touristTaxSoldParty = { total: roundMoney(Number(record.total)), ...soldKey, ...(record.teens != null && record.children != null ? { teens: Number(record.teens), children: Number(record.children) } : {}) };
       frozenSoldTaxTotal = !liveHoldsSoldParty && recordIsThisSale ? roundMoney(Number(record.total)) : null;
       touristTaxSoldPartyTotal = frozenSoldTaxTotal != null ? frozenSoldTaxTotal : paidTotal;
       // After the solde was paid on a shrunk party, the payment captured the live (shrunk) tax, never what the platform reverses: whether the live party is

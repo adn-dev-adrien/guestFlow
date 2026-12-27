@@ -7,15 +7,16 @@ const express = require('express');
 const { requireModule } = require('../middleware/guestSession');
 
 const { webManifest } = require('../webManifest');
+const { languageOf } = require('../language');
 
 function buildPublicRouter({
-  controller, shop, orders, arrivalTime, booklet, guestSession, limiters, appName = () => null, home, places, note, bath, arrivalSignal, babyBed, bedPlan, party, stayCode,
+  controller, shop, orders, arrivalTime, booklet, guestSession, limiters, appName = () => null, manifestModules = () => [], home, places, note, bath, arrivalSignal, babyBed, bedPlan, party, stayCode, evCharge,
 }) {
   const router = express.Router();
   // Rule 52 — the install manifest: the same for every guest, readable before any session, revalidated on each read.
   router.get('/manifest.webmanifest', limiters.read, (req, res) => {
     res.set({ 'Content-Type': 'application/manifest+json; charset=utf-8', 'Cache-Control': 'no-cache' });
-    res.send(JSON.stringify(webManifest({ appName: appName() })));
+    res.send(JSON.stringify(webManifest({ appName: appName(), modules: manifestModules(), lang: languageOf(req, null) })));
   });
   router.use((req, res, next) => {
     res.set('Cache-Control', 'no-store');
@@ -116,6 +117,8 @@ function buildPublicRouter({
   // specs/guest-app/guest-app-heating-control.md rules 1, 8, 10 — a bedroom's heating, once the house pre-heated.
   router.post('/home/heating/:roomId', ...homeRoute, limiters.homeHeating, home.switchHeating);
   router.get('/home/commands/:id', limiters.read, ...homeRoute.slice(1), limiters.homeStatus, home.command);
+  // specs/guest-app/guest-app-ev-charging.md rules 14-16 — the « Recharge » page, a stay session only.
+  router.get('/ev-charging', limiters.read, guestSession.requireSession, requireModule('evCharging', controller.shownKeysOf), guestSession.requireStayGuest, evCharge.readGuest);
   return router;
 }
 

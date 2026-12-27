@@ -27,8 +27,10 @@
   // « €1,234.56 » and disagree with the document the guest receives minutes later.
   GF.euro = function (n) {
     var v = Number(n || 0);
+    // Whole euros print without decimals (« 50 € »), every other amount with two (« 7,50 € »).
+    var digits = Math.round(v * 100) % 100 === 0 ? 0 : 2;
     try {
-      return new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' }).format(v);
+      return new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR', minimumFractionDigits: digits, maximumFractionDigits: digits }).format(v);
     } catch (e) {
       return v.toFixed(2) + ' €';
     }
@@ -114,8 +116,11 @@
     }
     var url = GF.restUrl + path + (path.indexOf('?') === -1 ? '?' : '&') + 'lang=' + encodeURIComponent(GF.lang || 'fr');
     return fetch(url, opts).then(function (r) {
-      return r.json().then(function (j) { return { status: r.status, body: j }; })
-        .catch(function () { return { status: r.status, body: {} }; });
+      return r.json().then(function (j) {
+        // A page left open past the nonce's life: retrying cannot work, only a reload (wordpress-plugin rule 37).
+        if (r.status === 403 && j && j.code === 'rest_cookie_invalid_nonce') return { status: 403, body: { error: { code: 'PAGE_EXPIRED', message: GF.t('pageExpired') } } };
+        return { status: r.status, body: j };
+      }).catch(function () { return { status: r.status, body: {} }; });
     }).catch(function () {
       return { status: 0, body: { error: { code: 'NETWORK', message: GF.t('genericError') } } };
     });

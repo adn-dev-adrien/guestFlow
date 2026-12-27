@@ -15,6 +15,7 @@
  *   updateRow(id, { dueDate?, dateEdited?, amountCents?, amountEdited? })
  *   applyAmounts(reservationId, amounts, { clearPins, unpin, added }) → amounts: Map number → cents; `unpin`: numbers whose pin goes
  *   markPaid(id, { paidDate, method })            → flips unpaid→paid (idempotent), returns { flipped, row }
+ *   setPaidMethod(id, method)                     → the method of a collected installment, after its lines were corrected
  *   markUnpaid(id)                                → takes a payment back (the bank reconciliation's « Défaire »), returns { flipped, row }
  *   markRequested(id, at)
  *   paidSplitOf(id)                               → that frozen split (parsed), or null — none stored / older schema
@@ -134,6 +135,10 @@ function buildModel(database) {
     return { flipped: Number(info.changes) > 0, row: findById(id) };
   }
 
+  function setPaidMethod(id, method) {
+    database.prepare('UPDATE reservation_installments SET paidMethod = ? WHERE id = ? AND paid = 1').run(method, Number(id));
+  }
+
   function markUnpaid(id) {
     const row = findById(id);
     if (!row) return { flipped: false, row: null };
@@ -185,7 +190,7 @@ function buildModel(database) {
   }
 
   return {
-    listFor, findById, replacePlan, deletePlan, updateRow, applyAmounts, markPaid, markUnpaid, markRequested, paidSplitOf, setPaidSplit, setTarget, listLate,
+    listFor, findById, replacePlan, deletePlan, updateRow, applyAmounts, markPaid, setPaidMethod, markUnpaid, markRequested, paidSplitOf, setPaidSplit, setTarget, listLate,
   };
 }
 

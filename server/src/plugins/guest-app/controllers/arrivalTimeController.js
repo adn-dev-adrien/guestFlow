@@ -163,8 +163,10 @@ function buildArrivalTimeController({
    * greyed with their reason (arrival-sas-rework rule 23); the guest's list holds the bookable ones only.
    */
   function slotDays({ stay, lodging }, {
-    resourceId, duration, ignoreSessions = [], notBefore = null, nextSessions, operator = false, skip = null, viewOnly = false,
+    resourceId, duration, ignoreSessions = [], notBefore = null, nextSessions, operator = false, skip = null, viewOnly = false, atPayment = false,
   }, at, lang) {
+    // specs/pricing/hourly-absences.md rules 7, 10, 11 — the guest's own choice only: not the operator's page, not a payment.
+    const honourAbsences = !operator && !atPayment;
     const scheduleOf = shop.scheduleOf(lodging, at);
     const canIgnite = ignitionInHours(scheduleOf);
     const bounded = notBefore ? { ...stay, checkInTime: notBefore } : stay;
@@ -195,7 +197,7 @@ function buildArrivalTimeController({
     };
     if (viewOnly) return { days: [], view };
     const found = scheduler() && scheduler().slotsForStay({
-      resourceId: Number(resourceId), propertyId: stay.propertyId, stay: bounded, now: at, heatFrom: at, canIgnite, ignoreSessions,
+      resourceId: Number(resourceId), propertyId: stay.propertyId, stay: bounded, now: at, heatFrom: at, canIgnite, ignoreSessions, honourAbsences,
     });
     const endOf = (start) => bathShift.clockOf(minutes(start) + duration);
     const off = (date, slot, reasonLabel) => ({
@@ -204,7 +206,7 @@ function buildArrivalTimeController({
     const judged = (date, candidate) => {
       const verdict = scheduler().validateSessions({
         resourceId: Number(resourceId), propertyId: stay.propertyId, stay: bounded, sessions: [{ date, start: candidate.start, end: candidate.end }],
-        now: at, heatFrom: at, canIgnite, ignoreSessions,
+        now: at, heatFrom: at, canIgnite, ignoreSessions, honourAbsences,
       });
       return Boolean(verdict && verdict.ok);
     };
@@ -235,7 +237,7 @@ function buildArrivalTimeController({
   }
 
   function shiftsOf({ stay, lodging }, {
-    resourceId, date, start, notBefore = null, operator = false,
+    resourceId, date, start, notBefore = null, operator = false, atPayment = false,
   }, at, lang) {
     const W = bathShift.wordsOf(lang);
     const session = sessionsOfResource(stay, resourceId).find((s) => s.date === date && s.start === start);
@@ -272,14 +274,14 @@ function buildArrivalTimeController({
       const slots = candidates.filter((candidate) => {
         const verdict = scheduler() && scheduler().validateSessions({
           resourceId: Number(resourceId), propertyId: stay.propertyId, stay: bounded, sessions: [{ date, start: candidate.start, end: candidate.end }],
-          now: at, heatFrom: at, canIgnite, ignoreSessions, alreadyHeating: true,
+          now: at, heatFrom: at, canIgnite, ignoreSessions, alreadyHeating: true, honourAbsences: !operator && !atPayment,
         });
         return verdict && verdict.ok;
       }).map((candidate) => view({ date, ...candidate }));
       days = [{ date, label: morningLabel(date, lang), available: slots.length > 0, ...(slots.length ? {} : { reasonLabel: L.bathFull }), slots }];
     } else {
       days = slotDays(guest, {
-        resourceId, duration: minutes(session.end) - minutes(start), ignoreSessions: [{ date, start }], notBefore, nextSessions: moved, operator, skip: { date, start },
+        resourceId, duration: minutes(session.end) - minutes(start), ignoreSessions: [{ date, start }], notBefore, nextSessions: moved, operator, skip: { date, start }, atPayment,
       }, at, lang).days;
     }
     const targets = days.flatMap((day) => day.slots).filter((slot) => !slot.unavailable);
@@ -1178,7 +1180,7 @@ function buildArrivalTimeController({
     // Guest-bath-session-move rule 9 — the right to move is judged again at the payment: a session that has started since, or a target no longer offered, is a conflict.
     const guest = { stay, lodging: { propertyId: stay.propertyId, ...(lodgings().findEnabled(stay.propertyId) || {}) } };
     const regimeNow = bathShifts.map((m) => shiftsOf(guest, {
-      resourceId: m.resourceId, date: m.date, start: m.start, notBefore: bathOnly ? null : time,
+      resourceId: m.resourceId, date: m.date, start: m.start, notBefore: bathOnly ? null : time, atPayment: true,
     }, at, 'fr'));
     const stillOffered = bathShifts.every((m, i) => {
       const found = regimeNow[i];

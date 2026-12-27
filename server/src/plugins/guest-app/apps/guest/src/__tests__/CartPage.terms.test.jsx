@@ -26,8 +26,12 @@ describe('cart — the terms of the activity', () => {
     renderApp('/panier');
     const box = await screen.findByRole('checkbox', { name: /J'accepte les conditions générales — Bain nordique et activités/ });
     expect(box).not.toBeChecked();
-    expect(screen.getByRole('button', { name: 'Payer 9 €' })).toBeDisabled();
-    expect(screen.getByText('Acceptez les conditions générales pour commander.')).toBeInTheDocument();
+    // guest-shop-7: the button stays open; the hint is quiet until a tap without the box turns it red.
+    const hint = screen.getByText('Acceptez les conditions générales pour commander.');
+    expect(hint).not.toHaveClass('bad');
+    fireEvent.click(screen.getByRole('button', { name: 'Payer 9 €' }));
+    expect(hint).toHaveClass('bad');
+    expect(calls.some((c) => c.method === 'POST' && c.path === '/orders')).toBe(false);
     fireEvent.click(box);
     const pay = screen.getByRole('button', { name: 'Payer 9 €' });
     await waitFor(() => expect(pay).toBeEnabled());

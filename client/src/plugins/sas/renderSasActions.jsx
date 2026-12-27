@@ -13,7 +13,7 @@ export default function renderSasActions({
   mode, setCleaningOk, setCleaningAdded, setMissingAsk, setMissingDep, setKeysReceived,
   setCautionReturned, setExtinguisherOk, setExtinguisherQty, commitWarning, onDone, preview,
   departureSplitActive, departureTendersNow, arrivalSplitActive, arrivalTendersNow, recap, commit,
-  committing, pluginStepFor,
+  committing, pluginStepFor, chequeMissing,
 }) {
   if (sasWaiting || !data) return null;
   if (sasLock) return <Button variant="contained" onClick={onClose}>Fermer</Button>;
@@ -118,7 +118,7 @@ export default function renderSasActions({
         <Button
           variant="contained"
           onClick={commit}
-          disabled={committing || waiting || (splitting && !(tenders && tenders.canSubmit))}
+          disabled={committing || waiting || chequeMissing || (splitting && !(tenders && tenders.canSubmit))}
           startIcon={committing ? <CircularProgress size={16} color="inherit" /> : null}
         >
           {waiting && preview.pending ? 'Calcul du total…' : (splitting ? splitLabel : 'Valider et terminer')}

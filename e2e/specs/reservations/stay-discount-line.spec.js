@@ -4,6 +4,7 @@
 import { test, expect } from '@playwright/test';
 import { createClient, createProperty, createReservation } from '../../fixtures/apiSeed.js';
 import { FAR_YEAR } from '../../fixtures/farYear.js';
+import { openPriceFields } from '../../fixtures/ficheFolds.js';
 
 for (const [name, size] of [['mobile', { width: 390, height: 844 }], ['desktop', { width: 1280, height: 900 }]]) {
   test(`stay discount line on a saved stay (${name})`, async ({ page }) => {
@@ -12,6 +13,7 @@ for (const [name, size] of [['mobile', { width: 390, height: 844 }], ['desktop',
     const client = await createClient({ firstName: 'Remise', lastName: name });
     const stay = await createReservation({ propertyId: property.id, clientId: client.id, startDate: `${FAR_YEAR}-10-${name === 'mobile' ? '06' : '13'}`, endDate: `${FAR_YEAR}-10-${name === 'mobile' ? '09' : '16'}` });
     await page.goto(`/reservations/${stay.id}`);
+    await openPriceFields(page);
 
     await expect(page.getByLabel('Réduction (%)')).toBeVisible();
     await expect(page.getByLabel('Libellé (facultatif)')).toBeVisible();
@@ -38,6 +40,8 @@ for (const [name, size] of [['mobile', { width: 390, height: 844 }], ['desktop',
     await page.waitForURL((url) => url.pathname !== `/reservations/${stay.id}`, { timeout: 15_000 });
 
     await page.goto(`/reservations/${stay.id}`);
+    await expect(page.getByText('Réduction sur le séjour : 5 € · Remise fidélité')).toBeVisible({ timeout: 15_000 });
+    await openPriceFields(page);
     await expect(page.getByLabel('Réduction (€)')).toHaveValue('5', { timeout: 15_000 });
     await expect(page.getByLabel('Libellé (facultatif)')).toHaveValue('Remise fidélité');
     await expect(page.getByText(/^−\s5,00\s€$/)).toBeVisible({ timeout: 15_000 });

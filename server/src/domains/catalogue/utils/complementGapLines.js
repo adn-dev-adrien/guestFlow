@@ -22,6 +22,7 @@ const RESIDUE_TOLERANCE_CENTS = 2;
 
 const GAP_TAX_LABEL = 'Complément de taxe de séjour';
 const ARRIVAL_COMPLEMENT_LABEL = 'Complément d\'arrivée';
+const EXTRA_GUEST_GAP_LABEL = 'Voyageur supplémentaire';
 const GAP_KINDS = Object.freeze(['gapAccommodation', 'gapOption', 'gapResource', 'gapTax']);
 
 const nz = (value) => (value == null ? 0 : Number(value));
@@ -34,8 +35,10 @@ const nz = (value) => (value == null ? 0 : Number(value));
  * `accommodation` is `{ currentTtc, acompteContribTtc, soldeContribTtc }`.
  * @returns {{ accommodationCents: number, items: Array<{ key: string, label: string, bucket: string, cents: number, forced: boolean, unitPrice: (number|null) }> }}
  */
-function gapParts({ lines, midStayByKey, keyOf, accommodation }) {
+function gapParts({ lines, midStayByKey, keyOf, accommodation, refundedBack = null }) {
   const midStayLeft = { ...(midStayByKey || {}) };
+  // Loop dec3 tourist-tax-1 — what a refund on the trop-perçu gave back of a poste is no longer held by the acompte and the solde: it leaves their contribs.
+  const refundLeft = { options: nz(refundedBack && refundedBack.options), resources: nz(refundedBack && refundedBack.resources) };
   const items = [];
   for (const line of lines) {
     if (Number(line.offered || 0) === 1) continue;
@@ -46,10 +49,13 @@ function gapParts({ lines, midStayByKey, keyOf, accommodation }) {
     if (midStay > 0) midStayLeft[key] = nz(midStayLeft[key]) - midStay;
     const net = Math.max(0, total - midStay);
     const forced = Number(line.inComplement || 0) === 1;
-    const amount = toCents(forced ? net : Math.max(0, net - nz(line.acompteContribTtc) - nz(line.soldeContribTtc)));
+    const contrib = nz(line.acompteContribTtc) + nz(line.soldeContribTtc);
+    const given = forced || !(refundLeft[line.bucket] > 0) ? 0 : Math.min(refundLeft[line.bucket], contrib);
+    if (given > 0) refundLeft[line.bucket] -= given;
+    const amount = toCents(forced ? net : Math.max(0, net - (contrib - given)));
     if (amount > 0) items.push({ key, label: String(line.label || ''), bucket: line.bucket, cents: amount, forced, unitPrice: line.unitPrice == null ? null : Number(line.unitPrice) });
   }
-  const accommodationCents = toCents(Math.max(0, nz(accommodation.currentTtc) - nz(accommodation.acompteContribTtc) - nz(accommodation.soldeContribTtc)));
+  const accommodationCents = toCents(Math.max(0, nz(accommodation.currentTtc) - Math.max(0, nz(accommodation.acompteContribTtc) + nz(accommodation.soldeContribTtc) - nz(refundedBack && refundedBack.accommodation))));
   return { accommodationCents, items };
 }
 
@@ -81,11 +87,11 @@ function extraGuestFactsOf({ tariff, persons }) {
  *   nights       the stay's nights
  *   hasContribs  whether anything was captured at payment: without it no line has a gap to name
  */
-function gapBasis({ lines, midStayByKey, keyOf, accommodation, tax = null, extraGuest = null, nights = 0, hasContribs = false }) {
+function gapBasis({ lines, midStayByKey, keyOf, accommodation, tax = null, extraGuest = null, nights = 0, hasContribs = false, refundedBack = null }) {
   return {
     hasContribs: Boolean(hasContribs),
-    parts: gapParts({ lines, midStayByKey, keyOf, accommodation }),
-    tax: tax && tax.currentCents > 0 ? { currentCents: tax.currentCents, contribCents: tax.contribCents, rateCents: tax.rateCents } : null,
+    parts: gapParts({ lines, midStayByKey, keyOf, accommodation, refundedBack }),
+    tax: tax && tax.currentCents > 0 ? { currentCents: tax.currentCents, contribCents: Math.max(0, tax.contribCents - toCents(nz(refundedBack && refundedBack.touristTax))), rateCents: tax.rateCents } : null,
     extraGuest,
     nights: Math.max(0, Number(nights || 0)),
   };
@@ -107,7 +113,7 @@ function accommodationLine(cents, basis) {
     if (Number.isInteger(count) && count >= 1 && count <= extraGuest.count) {
       const text = (lang) => `${count} × ${eurosText(extraGuest.unitCents, lang)} × ${nightsText(nights, lang)}`;
       return {
-        kind: 'gapAccommodation', key: 'gap:accommodation', label: 'Voyageur supplémentaire', labelEn: 'Additional guest', detail: text('fr'), detailEn: text('en'),
+        kind: 'gapAccommodation', key: 'gap:accommodation', label: EXTRA_GUEST_GAP_LABEL, labelEn: 'Additional guest', detail: text('fr'), detailEn: text('en'),
         qty: count, unitPrice: perGuest / 100, amount: cents / 100, bucket: 'accommodation',
       };
     }
@@ -225,4 +231,4 @@ function itemiseGap({ gapCents, basis }) {
   return lines;
 }
 
-module.exports = { planRestLines, ARRIVAL_COMPLEMENT_LABEL, GAP_KINDS, GAP_TAX_LABEL, RESIDUE_TOLERANCE_CENTS, eurosText, nightsText, extraGuestFactsOf, gapBasis, gapParts, itemiseGap };
+module.exports = { planRestLines, ARRIVAL_COMPLEMENT_LABEL, EXTRA_GUEST_GAP_LABEL, GAP_KINDS, GAP_TAX_LABEL, RESIDUE_TOLERANCE_CENTS, eurosText, nightsText, extraGuestFactsOf, gapBasis, gapParts, itemiseGap };

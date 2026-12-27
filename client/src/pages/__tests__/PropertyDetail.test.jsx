@@ -31,7 +31,7 @@ vi.mock('../../services/catalogueApi', () => ({
     getProperty: vi.fn(),
     getPropertyLimits: vi.fn(),
     getOptions: vi.fn(),
-    getPropertyArrivalFacts: vi.fn(() => Promise.resolve({ address: "", mapUrl: "", accessFr: "", accessEn: "", wifiName: "", hasAccessCode: false, hasWifiPassword: false })),
+    getPropertyArrivalFacts: vi.fn(() => Promise.resolve({ address: "", mapUrl: "", accessFr: "", accessEn: "", hasAccessCode: false })),
     savePropertyArrivalFacts: vi.fn(() => Promise.resolve({})),
     createProperty: vi.fn(),
     updateProperty: vi.fn(),
@@ -113,8 +113,8 @@ test('existing property: loads via api.getProperty and populates the form', asyn
   expect(screen.getByLabelText(/jours avant l'arrivée/)).toHaveValue('30');
   expect(screen.getByLabelText(/Annulation \(jours après échéance du solde\)/)).toHaveValue('7');
   expect(screen.queryByLabelText(/Acompte \(jours avant\)/)).toBeNull();
-  // Not dirty → Save/Cancel hidden; the destructive action is always available.
-  expect(screen.queryByRole('button', { name: 'Enregistrer' })).toBeNull();
+  // Not dirty → Save/Cancel drawn but disabled (ui-uniformity-5); the destructive action is always available.
+  expect(screen.getByRole('button', { name: 'Enregistrer' })).toBeDisabled();
   expect(screen.getByRole('button', { name: 'Supprimer le logement' })).toBeInTheDocument();
 });
 
@@ -148,7 +148,7 @@ test('Cancel reverts the edits and clears the dirty actions', async () => {
 
   fireEvent.click(await screen.findByRole('button', { name: 'Annuler' }));
   expect(screen.getByLabelText(/Caution par défaut/)).toHaveValue(500);
-  expect(screen.queryByRole('button', { name: 'Enregistrer' })).toBeNull();
+  expect(screen.getByRole('button', { name: 'Enregistrer' })).toBeDisabled();
   expect(catalogueApi.updateProperty).not.toHaveBeenCalled();
 });
 

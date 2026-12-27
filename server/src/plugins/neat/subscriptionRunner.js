@@ -50,10 +50,12 @@ function buildStaySnapshot(db, reservation) {
   const { buildReservationEngineInput } = sdk.coreModule('reservationEngineInput');
   const quote = calculateReservationQuote(buildReservationEngineInput(db, reservation));
   if (quote.error) throw new Error(`quote failed: ${quote.error}`);
-  const insuranceLine = (quote.optionLines || []).find((line) => {
+  const insuranceLines = (quote.optionLines || []).filter((line) => {
     const opt = db.prepare('SELECT isCancellationInsurance FROM read_options WHERE id = ?').get(line.optionId);
     return opt && Number(opt.isCancellationInsurance) === 1;
-  }) || null;
+  });
+  // What the guest really pays for the line(s), every property's of a composed stay, net of their share of a stay discount.
+  const insuranceAmount = insuranceLines.length ? Number(quote.cancellationInsuredLineTotal ?? insuranceLines.reduce((sum, line) => sum + Number(line.totalPrice || 0), 0)) : 0;
   const property = db.prepare('SELECT name FROM read_properties WHERE id = ?').get(reservation.propertyId);
   const nights = Math.max(1, Math.round(
     (new Date(`${reservation.endDate}T00:00:00Z`) - new Date(`${reservation.startDate}T00:00:00Z`)) / 86400000
@@ -63,10 +65,10 @@ function buildStaySnapshot(db, reservation) {
     endDate: reservation.endDate,
     nights,
     guests: Number(reservation.adults || 0) + Number(reservation.children || 0) + Number(reservation.teens || 0),
-    accommodationAmount: Number(quote.cancellationInsuranceBase || 0),
-    insuranceAmount: insuranceLine ? Number(insuranceLine.totalPrice || 0) : 0,
+    accommodationAmount: Number(quote.cancellationInsuredAmount || 0),
+    insuranceAmount,
     // Excludes the insurance line itself, matching the quote-time snapshot (no circularity).
-    totalAmount: Math.max(0, Number(quote.totalStayPrice || 0) - (insuranceLine ? Number(insuranceLine.totalPrice || 0) : 0)),
+    totalAmount: Math.max(0, Number(quote.totalStayPrice || 0) - insuranceAmount),
     propertyName: property ? String(property.name || '') : '',
     reservationRef: `GF-${reservation.id}`,
   };

@@ -1,7 +1,7 @@
 /**
  * « Ma note » — what the stay owes and has paid, and « Régler ma note » (specs/sas/arrival-sas-rework.md rules 14, 30-34, 36).
  *
- *   GET  /public/v1/guest/note      `{ due: { lines, total }, paid: { lines, total }, departure: { lines }, payable }`, every figure the server's
+ *   GET  /public/v1/guest/note      `{ due: { lines, total }, paid: { lines, total }, payable }`, every figure the server's
  *   POST /public/v1/guest/note/pay  `{ paymentUrl }` — a card link for exactly what `payable` says, once the arrival SAS is done
  *
  * The money lives in the core (`stayNoteSettlement`: what is payable, what a paid link settles); this file words it for the guest and keeps the
@@ -28,12 +28,14 @@ const NOTE_REFUND_LABELS = Object.freeze({ refundOne: 'Note en ligne à rembours
 const TEXT = {
   fr: {
     arrivalComplement: 'Complément d’arrivée',
+    purchases: 'Achats du séjour',
     note: (date) => `Note du ${date}`,
     cancelled: 'Annulée',
     title: (id) => `Note #${id}`,
   },
   en: {
     arrivalComplement: 'Arrival balance',
+    purchases: 'Purchases during the stay',
     note: (date) => `Bill of ${date}`,
     cancelled: 'Cancelled',
     title: (id) => `Bill #${id}`,
@@ -44,14 +46,37 @@ const parseList = (text) => { try { const list = JSON.parse(text); return Array.
 
 function buildNoteController({
   db, orders, stays, payments, reservations = () => sdk.coreModule('reservationsModel'), settlement = () => sdk.coreModule('stayNoteSettlement'),
-  notePayments, guestHost = () => null, now = () => new Date(),
+  notePayments, guestHost = () => null, now = () => new Date(), translator = null,
 }) {
   const money = (amount, lang) => emailAmount(amount, lang);
   const lineOf = (lang, label, amount, extra = {}) => ({
     label, amount, amountLabel: money(amount, lang), ...extra,
   });
-  const itemsOf = (order) => order.lines.filter((l) => Number(l.total) > 0)
+  const itemsOf = (order, lang) => labels.inLanguage(order, translator ? translator(lang) : null).lines.filter((l) => Number(l.total) > 0)
     .map((l) => (l.kind === 'option' ? `${Number(l.quantity)} × ${l.title}` : l.title)).join(', ');
+
+  /**
+   * A sale line's words in the guest's language: its article (read from the line key, the stored French title kept for the team) goes through the shop's translation lookup.
+   * A label that does not hold the article's French title (a custom line) is left as stored.
+   */
+  function saleLabel(stayId, sale, lang) {
+    const tr = lang !== 'fr' && translator ? translator(lang) : null;
+    if (!tr) return sale.label;
+    const key = String(sale.key || '');
+    const id = (table, column) => {
+      const found = /^line:[a-z_]+:(\d+)$/.exec(key);
+      const row = found && db().prepare(`SELECT ${column} AS id FROM ${table} WHERE reservationId = ? AND lineId = ?`).get(Number(stayId), Number(found[1]));
+      return row ? Number(row.id) : null;
+    };
+    const direct = /^(opt|res):(\d+)$/.exec(key);
+    const isResource = key.startsWith('line:reservation_resources:') || (direct && direct[1] === 'res');
+    const articleId = direct ? Number(direct[2]) : id(isResource ? 'read_reservation_resources' : 'read_reservation_options', isResource ? 'resourceId' : 'optionId');
+    if (!articleId) return sale.label;
+    const french = db().prepare(isResource ? 'SELECT name AS title FROM read_resources WHERE id = ?' : 'SELECT title FROM read_options WHERE id = ?').get(articleId);
+    if (!french || !french.title || !String(sale.label).includes(french.title)) return sale.label;
+    const shown = isResource ? tr.resourceName(articleId, french.title) : tr.optionTitle(articleId, french.title);
+    return shown ? String(sale.label).replace(french.title, shown) : sale.label;
+  }
 
   /** The page's payload for a stay. */
   function noteOf(stayId, lang = 'fr') {
@@ -61,20 +86,20 @@ function buildNoteController({
     const payable = settlement().payableOf(model, stayId);
     const due = [];
     if (payable.complement) {
-      payable.complement.lines.forEach((l) => due.push(lineOf(lang, l.label, l.amount, { quantity: l.quantity })));
+      payable.complement.lines.forEach((l) => due.push(lineOf(lang, (lang === 'en' && l.labelEn) || l.label, l.amount, { quantity: l.quantity })));
       if (!payable.complement.lines.length) due.push(lineOf(lang, T.arrivalComplement, payable.complement.amount));
     }
-    payable.sales.forEach((l) => due.push(lineOf(lang, l.label, l.amount, { quantity: l.quantity })));
+    payable.sales.forEach((l) => due.push(lineOf(lang, saleLabel(stayId, l, lang), l.amount, { quantity: l.quantity })));
+    if (!payable.sales.length && payable.note > 0) due.push(lineOf(lang, T.purchases, payable.note));
     const paid = [];
-    const departure = [];
     const standing = orders().listForStay(stayId);
     standing.filter((o) => o.status === 'cancelled' && Number(o.total) > 0).forEach((o) => {
-      const line = lineOf(lang, itemsOf(o), Number(o.total), { cancelled: true, cancelledLabel: T.cancelled });
+      const line = lineOf(lang, itemsOf(o, lang), Number(o.total), { cancelled: true, cancelledLabel: T.cancelled });
       (o.payment === 'card' && o.paidAt ? paid : due).push(line);
     });
     // The travellers a card paid are the arrival complement paid, listed below: never twice.
     standing.filter((o) => ['paid', 'delivered'].includes(o.status) && o.payment === 'card' && Number(o.total) > 0 && !isPartyOrder(o)).forEach((o) => {
-      paid.push(lineOf(lang, itemsOf(o), Number(o.total), { dateLabel: o.deliverAt ? labels.momentLabel(o.deliverAt, lang) : null }));
+      paid.push(lineOf(lang, itemsOf(o, lang), Number(o.total), { dateLabel: o.deliverAt ? labels.momentLabel(o.deliverAt, lang) : null }));
     });
     if (row) {
       const collected = Number(row.complementPaid || 0) === 1 || Number(row.complementPaidCash || 0) === 1;
@@ -85,15 +110,11 @@ function buildNoteController({
       parseList(row.midStaySettledNotes).filter((n) => n.source !== ORDER_SOURCE).forEach((n) => {
         paid.push(lineOf(lang, T.note(n.paidDate ? formatDateNumeric(n.paidDate) : ''), Number(n.total), { dateLabel: n.paidDate ? formatDateNumeric(n.paidDate) : null }));
       });
-      if (Number(row.complementDeferredToCheckout || 0) === 1 && !collected && Number(row.complementAmount) > 0) {
-        departure.push(lineOf(lang, T.arrivalComplement, Number(row.complementAmount)));
-      }
     }
     const sum = (lines) => roundMoney(lines.filter((l) => !l.cancelled).reduce((total, l) => total + Number(l.amount), 0));
     return {
       due: { lines: due, total: sum(due), totalLabel: money(sum(due), lang) },
       paid: { lines: paid, total: sum(paid), totalLabel: money(sum(paid), lang) },
-      departure: { lines: departure, total: sum(departure), totalLabel: money(sum(departure), lang) },
       payable: payable.total > 0 ? { amount: payable.total, amountLabel: money(payable.total, lang) } : null,
     };
   }
@@ -105,7 +126,7 @@ function buildNoteController({
   /** `GET /note`. */
   async function read(req, res) {
     const { stay } = req.guest;
-    if (stay.demo) return publicHttp.ok(res, { due: { lines: [], total: 0, totalLabel: money(0, 'fr') }, paid: { lines: [], total: 0, totalLabel: money(0, 'fr') }, departure: { lines: [], total: 0, totalLabel: money(0, 'fr') }, payable: null });
+    if (stay.demo) return publicHttp.ok(res, { due: { lines: [], total: 0, totalLabel: money(0, 'fr') }, paid: { lines: [], total: 0, totalLabel: money(0, 'fr') }, payable: null });
     const at = now().getTime();
     for (const open of notePayments().openFor(stay.id)) {
       if (at - (refreshedAt.get(open.paymentLinkId) || -Infinity) < REFRESH_MS) continue;
@@ -118,7 +139,11 @@ function buildNoteController({
   /** What a link is minted for: the pending complement and the sales lines, by key. A line moving between them changes it though the total stays. */
   function snapshotOf(due) {
     return {
-      complement: due.complement ? { amount: due.complement.amount, lines: due.complement.lines } : null,
+      // Only what a link was minted for: the words added to the lines since must not make an open link look stale.
+      complement: due.complement ? {
+        amount: due.complement.amount,
+        lines: due.complement.lines.map((l) => ({ label: l.label, quantity: l.quantity, amount: l.amount })),
+      } : null,
       sales: due.sales.map((l) => ({ key: l.key, label: l.label, amount: l.amount })),
     };
   }

@@ -3,13 +3,13 @@
 // dialog neither previews nor saves it. A closure already stored before the window opens without it.
 import React from 'react';
 import { vi } from 'vitest';
-import { render, screen, within, waitFor, fireEvent, act } from '@testing-library/react';
+import { render, screen, within, waitFor, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import DialogProvider from '../../components/DialogProvider';
 
 vi.mock('../../services/calendarApi', () => ({
   __esModule: true, calendarApi: {
-    getEstablishmentClosures: vi.fn(),
+    getAbsences: vi.fn(), getEstablishmentClosures: vi.fn(),
     getClosureConflicts: vi.fn(),
     updateEstablishmentClosure: vi.fn(),
     createEstablishmentClosure: vi.fn(),
@@ -19,8 +19,7 @@ vi.mock('../../services/catalogueApi', () => ({ __esModule: true, catalogueApi: 
 
 import { calendarApi } from '../../services/calendarApi';
 import { catalogueApi } from '../../services/catalogueApi';
-import EstablishmentClosuresPage from '../EstablishmentClosuresPage';
-import { NONE, media } from './establishmentClosuresFixtures';
+import { NONE, media, ClosuresSection } from './establishmentClosuresFixtures';
 import { horizonStart } from '../../utils/dateHorizon';
 import { addIsoDays } from '../../utils/isoDay';
 
@@ -40,7 +39,7 @@ afterEach(() => { window.matchMedia = orig; });
 
 async function openClosure(closure) {
   calendarApi.getEstablishmentClosures.mockResolvedValue([closure]);
-  render(<MemoryRouter><DialogProvider><EstablishmentClosuresPage /></DialogProvider></MemoryRouter>);
+  render(<MemoryRouter><DialogProvider><ClosuresSection /></DialogProvider></MemoryRouter>);
   fireEvent.click(await screen.findByText('Travaux'));
   return screen.findByRole('dialog');
 }
@@ -49,12 +48,9 @@ test('a closure starting on today − 5 years is previewed; moved a year earlier
   const dialog = await openClosure(closureAt(S, addIsoDays(S, 30)));
   await waitFor(() => expect(calendarApi.getClosureConflicts).toHaveBeenCalledWith({ propertyId: 1, startDate: S, endDate: addIsoDays(S, 30) }));
   expect(within(dialog).queryByText(TOO_OLD)).toBeNull();
-  const year = within(within(dialog).getByRole('group', { name: 'Début de fermeture' })).getByRole('spinbutton', { name: 'Année' });
-  act(() => year.focus());
-  fireEvent.keyDown(year, { key: 'ArrowDown' });
+  fireEvent.change(within(dialog).getByLabelText('Premier jour fermé'), { target: { value: addIsoDays(S, -365) } });
   expect(await within(dialog).findByText(TOO_OLD)).toBeInTheDocument();
-  // The start picker keeps its calendar open after the keystroke, so the dialog's buttons are read hidden.
-  expect(within(dialog).getByRole('button', { name: 'Enregistrer', hidden: true })).toBeDisabled();
+  expect(within(dialog).getByRole('button', { name: 'Enregistrer' })).toBeDisabled();
   expect(calendarApi.getClosureConflicts).toHaveBeenCalledTimes(1);
   expect(calendarApi.updateEstablishmentClosure).not.toHaveBeenCalled();
 });

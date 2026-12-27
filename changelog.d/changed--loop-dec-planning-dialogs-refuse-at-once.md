@@ -1,0 +1,2 @@
+- The closure dialog disables Save and hides its effect while a reservation or an open payment request stands on the dates; the absence dialog says under « Retour » the refusal a save would give (period over, overlap) and disables Save (`GET /api/absences/conflicts` answers `refusal`).
+- The closure and absence dialogs use the house native date input.

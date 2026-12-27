@@ -12,7 +12,6 @@ const { getAppVersion } = require('../domains/settings/utils/appVersion');
 const { isValidVersion } = require('../shared/semver');
 const { thisReleaseAwaitsVerification } = require('../domains/settings/utils/updateVerification');
 const { classifyOptions } = require('../domains/emails/utils/stayContentContext');
-const arrivalFactsModel = require('../domains/reservations/models/propertyArrivalFactsModel');
 
 const COLUMNS_DROPPED = 'settings_fewer_fields_columns_dropped_v1';
 
@@ -72,14 +71,13 @@ function retireOutsideVatSetting(db) {
   return { kept: true, resources };
 }
 
-/** Rule 16 — the name and password of the network of a property without Wi-Fi are cleared through the arrival-facts model, once. → properties cleared. */
+/** Rule 16 — the name and password of the network of a property without Wi-Fi are cleared, once (direct SQL: the model no longer carries them). → properties cleared. */
 function clearWifiOfSwitchedOff(db) {
   if (!columnsOf(db, 'properties').includes('hasWifi') || !hasTable(db, 'property_arrival_facts') || migrationLedger.isRecorded(db, WIFI_CLEARED)) return 0;
-  const facts = arrivalFactsModel.buildModel(db);
   const rows = db.prepare(`SELECT p.id, p.name FROM properties p JOIN property_arrival_facts f ON f.propertyId = p.id
     WHERE p.hasWifi = 0 AND (COALESCE(f.wifiName, '') != '' OR COALESCE(f.wifiPasswordEncrypted, '') != '')`).all();
   for (const row of rows) {
-    facts.save(row.id, { wifiName: '', wifiPassword: '' });
+    db.prepare("UPDATE property_arrival_facts SET wifiName = '', wifiPasswordEncrypted = '' WHERE propertyId = ?").run(row.id);
     console.log(`[migration:settings-fewer-fields] ${row.name}: no Wi-Fi in the property, its network name and password are cleared`);
   }
   migrationLedger.record(db, WIFI_CLEARED);

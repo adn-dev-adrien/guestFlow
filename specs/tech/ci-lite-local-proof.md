@@ -49,6 +49,7 @@ and refuses a pull request whose last commit carries no green local proof. Actio
    1. everything `npm run prepush` runs today (gates, lockfile, burn-in of added tests), except its meta-test and touched-plugin-test steps: those files all sit under the globs of the server suite (`server/src/tests/**/*.test.js`, `server/src/plugins/**/tests/*.test.js`), which step 2 runs whole;
    2. the full server suite (one run of every file, 8 at a time — `GUESTFLOW_TEST_CONCURRENCY=8 node ../scripts/test-runner/run-test-shard.mjs 1/1`; the two shards stay for GitHub's weekly run, server-test-isolation rules 19 and 24; amended 2026-12-18), the full client suite (the three shards), the guest app
       (Vitest + bundle budget), the studio app (Vitest + build), the control-plane server and client;
+      **amended 2026-12-26 (loop dec3 tests-ci-5): the guest, studio and control-plane suites and the four builds run in a second lane beside the server suite** (one step at a time, Vitest at 4 workers, joined before the isolated pass; server-test-isolation rule 24);
    3. the E2E the branch touches (rule 2; the three jobs whole only with `--full-e2e`, at the release), then the burn-in of the E2E specs
       the branch adds (`node scripts/test-runner/burn-in.mjs --base <base> --suite e2e`, only when it adds some).
    `npm run prepush` stays as the fast subset (no full suites) for intermediate local checks; it publishes nothing.
@@ -57,7 +58,7 @@ and refuses a pull request whose last commit carries no green local proof. Actio
    `node scripts/build-plugin-packages.mjs`, `npm run test:e2e:prod`). Only with `--full-e2e` do all three run **whole**:
    that is the release's run (`/guestflow-release`, which fixes any red itself before tagging). A feature or fix branch,
    pull request open or not, runs only what it touches *(amended 2026-12-17, Adrien: the whole E2E took too long on every
-   branch)*: `smoke` runs only the specs the branch modifies (the `prepush` selection); a spec it adds is left to the burn-in (rule 1), which already replays it twice, `bare` runs (whole) only
+   branch)*: `smoke` runs only the specs the branch modifies (the `prepush` selection), through `npx playwright test --no-deps` — without the flag Playwright also runs every project a touched spec's project depends on, i.e. nearly the whole suite (2026-12-26; the burn-in's E2E replay carries it too); a spec it adds is left to the burn-in (rule 1), which already replays it twice, `bare` runs (whole) only
    when the branch touches `e2e/bare/`, `e2e/fixtures/`, `e2e/global-setup.js`, `e2e/wipe-db.js`, `e2e/projects.js`,
    `e2e/clientUrl.js` or `playwright.bare.config.js`, and `production-build` runs (whole) only when it touches `e2e/prod/`,
    `playwright.prod.config.js`, `scripts/build-plugin-packages.mjs` or a plugin's `manifest.json` / `package.json`; a job

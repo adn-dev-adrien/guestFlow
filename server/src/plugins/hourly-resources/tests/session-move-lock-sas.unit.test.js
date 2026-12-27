@@ -29,7 +29,7 @@ test('rule 9 — from the ignition time on, moving it is refused 409 SESSION_MOV
     assert.equal(verdict.ok, false);
     assert.equal(verdict.status, 409);
     assert.equal(verdict.body.error, 'SESSION_MOVE_LOCKED');
-    assert.equal(verdict.body.message, 'Le bain est déjà en chauffe : l’heure ne peut plus être changée.');
+    assert.equal(verdict.body.message, 'La séance est déjà en chauffe : l’heure ne peut plus être changée.');
   }
 });
 

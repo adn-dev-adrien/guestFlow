@@ -419,7 +419,7 @@ function cardBatchProposals(tx, date, receipts, standalone = []) {
   // Rule 30 (outside-booking-fiche-page) — the payments the credit counts, so that confirming it can record them.
   const payments = outside.flatMap((s) => s.cardPayments || []);
   const extra = outside.length === 0 ? {} : { standalone: { count: outside.length, cents: outsideCents, ...(payments.length ? { payments } : {}) } };
-  const paidThatDay = receipts.filter((r) => r.channel === 'direct' && r.paid && r.paidDate === date && r.openCents > 0);
+  const paidThatDay = receipts.filter((r) => r.channel === 'direct' && r.paid && r.paidDate === date && r.openCents > 0 && !r.cheque);
   const total = paidThatDay.reduce((s, r) => s + r.openCents, 0);
   // The day's outside sales account for the whole credit: nothing for a fiche to claim, confirming records the payments only (rule 31).
   if (payments.length > 0 && payments.reduce((sum, x) => sum + x.cents, 0) === tx.remainingCents) return [proposal(tx, [], 'probable', 'card-batch', reason, extra)];
@@ -497,6 +497,11 @@ function directProposals(tx, receipts) {
         Math.abs(match.openCents - tx.remainingCents) <= 1 ? 'sur' : 'probable', 'identifier', 'Numéro de réservation dans le virement',
         { exact: Math.abs(match.openCents - tx.remainingCents) <= 1 }));
     }
+    // specs/reservations/reservation-fiche-declutter.md rule 18 — a cheque's printed number, whole, in the credit's words and its exact amount.
+    // Never confirmed alone (autoConfirm): the only cheque credit examined carried the drawer's name and no reference. After the
+    // reservation number, which may be confirmed alone and wins at equal confidence.
+    list.filter((r) => r.cheque && r.chequeNumber && text.includes(` ${r.chequeNumber} `) && Math.abs(r.openCents - tx.remainingCents) <= 1)
+      .forEach((r) => out.push(proposal(tx, [{ receipt: r, allocCents: tx.remainingCents }], 'sur', 'cheque-number', 'Numéro de chèque dans le libellé', { exact: true })));
   });
   if (out.length > 0) return out;
 

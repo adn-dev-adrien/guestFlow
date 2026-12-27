@@ -41,7 +41,7 @@ test('rule 9 — from the ignition time on, the same save is refused 409 SESSION
   assert.equal(result.ok, false);
   assert.equal(result.status, 409);
   assert.equal(result.body.code, 'SESSION_MOVE_LOCKED');
-  assert.equal(result.body.error, 'Le bain est déjà en chauffe : l’heure ne peut plus être changée.');
+  assert.equal(result.body.error, 'La séance est déjà en chauffe : l’heure ne peut plus être changée.');
   assert.deepEqual(result.body.session, { resourceId: BATH, date: DAY, start: '17:00' });
 });
 

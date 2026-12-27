@@ -20,7 +20,7 @@ const path = require('node:path');
 
 const PLUGIN = path.join(__dirname, '..', '..', '..', 'integrations', 'wordpress', 'guestflow-booking');
 
-const view = fs.readFileSync(path.join(PLUGIN, 'blocks', 'booking', 'view.js'), 'utf8');
+const view = require('./helpers/wordpressBookingSource').bookingViewSource();
 const blocks = fs.readFileSync(path.join(PLUGIN, 'includes', 'class-gf-blocks.php'), 'utf8');
 const settings = fs.readFileSync(path.join(PLUGIN, 'includes', 'class-gf-settings.php'), 'utf8');
 const po = fs.readFileSync(path.join(PLUGIN, 'languages', 'guestflow-booking-en_GB.po'), 'utf8');

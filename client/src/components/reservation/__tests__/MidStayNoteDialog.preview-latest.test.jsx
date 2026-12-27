@@ -63,7 +63,7 @@ test('before the first answer the total is « — » and nothing settles; then t
   hold();
   renderNote();
   expect(total()).toHaveTextContent('—');
-  expect(screen.getByRole('button', { name: 'CB / Chèque' })).toBeDisabled();
+  expect(screen.getByRole('button', { name: 'CB' })).toBeDisabled();
   expect(screen.getByRole('button', { name: 'Caisse interne' })).toBeDisabled();
   await release();
   await waitFor(() => expect(total()).toHaveTextContent('0,00 €'));
@@ -72,15 +72,15 @@ test('before the first answer the total is « — » and nothing settles; then t
 test('while a recompute is asked the latest total stays and no settle button acts on it', async () => {
   renderNote();
   tick(0);
-  await waitFor(() => expect(screen.getByRole('button', { name: 'CB / Chèque' })).toBeEnabled());
+  await waitFor(() => expect(screen.getByRole('button', { name: 'CB' })).toBeEnabled());
   hold();
   tick(1);
   expect(total()).toHaveTextContent('24,00 €');
-  expect(screen.getByRole('button', { name: 'CB / Chèque' })).toBeDisabled();
+  expect(screen.getByRole('button', { name: 'CB' })).toBeDisabled();
   expect(screen.getByRole('button', { name: 'Caisse interne' })).toBeDisabled();
   await release();
   await waitFor(() => expect(total()).toHaveTextContent('48,00 €'));
-  expect(screen.getByRole('button', { name: 'CB / Chèque' })).toBeEnabled();
+  expect(screen.getByRole('button', { name: 'CB' })).toBeEnabled();
 });
 
 test('while the fiche re-prices a prestation just added (its live quote on its way), nothing settles on the note', async () => {
@@ -91,13 +91,13 @@ test('while the fiche re-prices a prestation just added (its live quote on its w
   );
   const view = render(note(false));
   tick(0);
-  await waitFor(() => expect(screen.getByRole('button', { name: 'CB / Chèque' })).toBeEnabled());
+  await waitFor(() => expect(screen.getByRole('button', { name: 'CB' })).toBeEnabled());
   view.rerender(note(true));
   expect(total()).toHaveTextContent('24,00 €');
-  expect(screen.getByRole('button', { name: 'CB / Chèque' })).toBeDisabled();
+  expect(screen.getByRole('button', { name: 'CB' })).toBeDisabled();
   expect(screen.getByRole('button', { name: 'Caisse interne' })).toBeDisabled();
   view.rerender(note(false));
-  expect(screen.getByRole('button', { name: 'CB / Chèque' })).toBeEnabled();
+  expect(screen.getByRole('button', { name: 'CB' })).toBeEnabled();
 });
 
 test('« Plusieurs moyens » opened by the operator takes the focus on its first amount', async () => {

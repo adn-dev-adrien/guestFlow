@@ -36,7 +36,7 @@ The operator sees when each devis was created, and opens a website request strai
    time** in Paris time (decided 2026-11-28, A2–A3), on two lines like the « Séjour » column: the date
    (`28/11/2026`), the time (`10:04`) in a caption under it. Two lines keep the table inside its card at
    ~1280 px next to the sidebar; the client, lodging and « Message du client après envoi » cells wrap
-   (client and lodging capped at 160 px, `overflowWrap: anywhere`) instead of truncating.
+   (client and lodging capped at 160 px, `overflowWrap: break-word`: `anywhere` crushed the column to one letter per line at 1280 px, loop dec3 money-7) instead of truncating.
 2. On cards (below `lg`), the same value on its own caption line: « Créé le 28/11/2026 10:04 ».
 3. The Paris date and time are computed by the server and sent ready to format
    (`createdAtParis`, local ISO `YYYY-MM-DDTHH:MM`); the client only formats it through

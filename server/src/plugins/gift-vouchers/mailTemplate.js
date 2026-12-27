@@ -84,8 +84,10 @@ function voucherMailFacts({
 }
 
 /** Rule 41 — the facts of the mail an operator sends with the one-hour payment link of a voucher sold by telephone. → `{ vars, flags }`. */
-function paymentLinkFacts({ url, label, termsUrl = '' }) {
-  return { vars: { voucherLabel: label, paymentLink: url, termsLink: termsUrl }, flags: { hasTermsLink: Boolean(termsUrl) } };
+function paymentLinkFacts({ url, label, termsUrl = '', language = 'fr', validityMinutes = 60 }) {
+  const hours = Math.round(validityMinutes / 60);
+  const linkValidity = language === 'en' ? (hours === 1 ? 'one hour' : `${hours} hours`) : (hours === 1 ? 'une heure' : `${hours} heures`);
+  return { vars: { voucherLabel: label, paymentLink: url, termsLink: termsUrl, linkValidity }, flags: { hasTermsLink: Boolean(termsUrl) } };
 }
 
 module.exports = { voucherMailFacts, paymentLinkFacts };

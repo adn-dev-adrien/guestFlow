@@ -26,6 +26,7 @@
  *   disabled:       the fiche is dirty: nothing here may be changed until it is saved
  *   onPlanChange:   (plan) → void — the server's answer, to keep
  *   onMoneyChanged: () → void — the plan moved the stay's money: re-read the ledger
+ *   collect:        { number, nonce } | null — the fiche's summary asks to mark installment `number` paid: its form opens (reservation-fiche-declutter rule 12)
  */
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Box, Button, IconButton, InputAdornment, Stack, TextField, Tooltip, Typography } from '@mui/material';
@@ -43,6 +44,7 @@ import { useToast } from '../DialogProvider';
 import { formatAmountInput, formatCurrency, displayDate } from '../../utils/formatters';
 import * as t from '../../constants/installmentStrings';
 import { isLinkAlreadyPaid } from '../../constants/paymentLinks';
+import IconAction from '../IconAction';
 
 const COUNT_DEBOUNCE_MS = 300;
 const DEFAULT_COUNT = 3;
@@ -139,7 +141,7 @@ function SettlementHeader({ plan, title = null }) {
   );
 }
 
-function InstallmentRow({ installment, arrivalDate, dateError, amountError, busy, locked, canRequest, onDate, onAmount, onSend, onCopy, onPay, onRelease }) {
+function InstallmentRow({ installment, arrivalDate, dateError, amountError, busy, locked, canRequest, onDate, onAmount, onSend, onCopy, onPay, onRelease, nextDue }) {
   const paid = installment.status === 'paid';
   const [dateDraft, setDateDraft] = useState(installment.dueDate);
   const [amountDraft, setAmountDraft] = useState(amountText(installment.amount));
@@ -270,7 +272,7 @@ function InstallmentRow({ installment, arrivalDate, dateError, amountError, busy
           {!installment.requestedAt && canRequest && (
             <RowAction label={t.ACTION_SEND} icon={<SendIcon fontSize="small" />} disabled={busy || locked} onClick={() => onSend(installment)} />
           )}
-          <RowAction label={t.ACTION_PAY} icon={<CheckIcon fontSize="small" />} disabled={busy || locked} onClick={() => onPay(installment)} filled />
+          <RowAction label={t.ACTION_PAY} icon={<CheckIcon fontSize="small" />} disabled={busy || locked} onClick={() => onPay(installment)} filled={nextDue} />
         </Stack>
       )}
 
@@ -289,7 +291,7 @@ function InstallmentRow({ installment, arrivalDate, dateError, amountError, busy
   );
 }
 
-export default function InstallmentPlanCard({ reservationId, plan, today, disabled = false, onPlanChange, onMoneyChanged }) {
+export default function InstallmentPlanCard({ reservationId, plan, today, disabled = false, collect = null, onCollected = () => {}, nextDueKey = null, onPlanChange, onMoneyChanged }) {
   const { showError, showSuccess } = useToast();
   const [busy, setBusy] = useState(false);
   const [errors, setErrors] = useState({});
@@ -462,6 +464,12 @@ export default function InstallmentPlanCard({ reservationId, plan, today, disabl
   };
 
   const frozenOut = disabled || busy;
+  useEffect(() => {
+    const target = collect && planRef.current.installments.find((i) => i.number === collect.number && i.status !== 'paid');
+    if (target && !disabled) setMarkingId(target.id);
+    if (collect) onCollected();
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- one request, one opening: only a new request opens the form
+  }, [collect]);
 
   // ── No plan yet ───────────────────────────────────────────────────────────
   if (plan.installments.length === 0) {
@@ -499,15 +507,15 @@ export default function InstallmentPlanCard({ reservationId, plan, today, disabl
           aria-label={t.STEPPER_LABEL}
           sx={{ display: 'inline-flex', alignItems: 'center', border: '1px solid', borderColor: 'divider', borderRadius: 2, overflow: 'hidden', userSelect: 'none', alignSelf: 'flex-start', [HEADER_WIDE]: { alignSelf: 'auto' } }}
         >
-          <IconButton aria-label={t.STEPPER_LESS} disabled={plan.countLocked || atMin || disabled || busy} onClick={() => step(-1)} sx={{ width: 44, height: 44, borderRadius: 0, touchAction: 'manipulation' }}>
+          <IconAction label={t.STEPPER_LESS} disabled={plan.countLocked || atMin || disabled || busy} onClick={() => step(-1)} sx={{ width: 44, height: 44, borderRadius: 0, touchAction: 'manipulation' }}>
             <RemoveIcon />
-          </IconButton>
+          </IconAction>
           <Typography component="output" aria-live="polite" sx={{ minWidth: 118, textAlign: 'center', fontVariantNumeric: 'tabular-nums' }}>
             {t.countLabel(shown)}
           </Typography>
-          <IconButton aria-label={t.STEPPER_MORE} disabled={plan.countLocked || atMax || disabled || busy} onClick={() => step(1)} sx={{ width: 44, height: 44, borderRadius: 0, touchAction: 'manipulation' }}>
+          <IconAction label={t.STEPPER_MORE} disabled={plan.countLocked || atMax || disabled || busy} onClick={() => step(1)} sx={{ width: 44, height: 44, borderRadius: 0, touchAction: 'manipulation' }}>
             <AddIcon />
-          </IconButton>
+          </IconAction>
         </Box>
         {plan.countLocked
           ? <Typography variant="caption" color="text.secondary">{t.PLAN_FROZEN}</Typography>
@@ -553,6 +561,7 @@ export default function InstallmentPlanCard({ reservationId, plan, today, disabl
               onCopy={onCopy}
               onPay={(i) => setMarkingId(i.id)}
               onRelease={onRelease}
+              nextDue={nextDueKey === `installment-${installment.number}`}
             />
             {marking && marking.id === installment.id && (
               <PaymentMarkForm

@@ -51,6 +51,7 @@ vi.mock('../../hooks/usePlugins', () => ({ usePlugin: () => false, usePlugins: (
 import { settingsApi as api } from '../../services/settingsApi';
 import ReservationPage from '../ReservationPage';
 import { horizonStart } from '../../utils/dateHorizon';
+import { openFolds, findFolded } from './ficheFolds';
 
 const TOO_OLD = 'Date trop ancienne : 5 ans au plus.';
 const S = horizonStart(localIsoToday());
@@ -81,7 +82,8 @@ test('rule 13 — an arrival inside the device\'s window but before the server\'
       </ThemeProvider>
     </MemoryRouter>,
   );
-  const arrival = await screen.findByLabelText("Date d'arrivée");
+  await openFolds();
+  const arrival = await findFolded("Date d'arrivée");
   await waitFor(() => expect(arrival).toHaveValue(STORED_ARRIVAL));
   expect(screen.queryByText(TOO_OLD)).not.toBeInTheDocument();
   const typed = addIsoDays(STORED_ARRIVAL, 1);

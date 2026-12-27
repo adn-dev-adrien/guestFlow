@@ -1,0 +1,4 @@
+- The release skill cuts the release branch first, opens its PR at once and runs the removal matrix and the full proof once on that tree; an open `release:` PR tells every session not to merge into `master`. An urgent-fix path (last published release, full proof, no matrix) is documented.
+- The release workflow creates the GitHub release as a draft; `sign-release.mjs` checks the archive hash against the CI log, signs and publishes it, so an unsigned release is never offered to an installation.
+- `npm run removal:all -- --redo "<jobs>" --fix-from <ref>` reruns only the red jobs after a fix that holds test files alone.
+- `CLAUDE.md` §5.1 step 7: the merge command waits for `ci lite` and requires both `ci lite` and `local/verify` in `pass`.

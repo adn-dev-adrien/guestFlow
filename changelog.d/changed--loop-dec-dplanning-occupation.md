@@ -1,0 +1,1 @@
+- Planning « Occupation »: a closure bar opens the closure, the two views share one toolbar and day cell, and the property filter shows its name on a phone.

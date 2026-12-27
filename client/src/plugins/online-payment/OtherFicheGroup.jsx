@@ -17,7 +17,7 @@ export default function OtherFicheGroup({ fiches, renderRow }) {
         const r = fiche.reservation;
         return (
           <Box key={r.id} sx={{ mt: 1.5 }}>
-            <Stack direction="row" gap={1} sx={{ justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap' }}>
+            <Stack direction="row" sx={{ gap: 1, justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap' }}>
               <Box sx={{ minWidth: 0 }}>
                 <Typography component="div" variant="body2" sx={{ fontWeight: 600, overflowWrap: 'anywhere' }}>
                   {r.clientName || 'Client'}{r.reservationNumber ? ` · ${r.reservationNumber}` : ''}
