@@ -1,5 +1,5 @@
-// specs/reservations/multi-property-stays.md rule 4 (amended 2026-12-09, loop Dec r2 round 2 privatization-c2) — a composed fiche is a direct stay: the SERVER refuses a save whose
-// channel is not the own-channel default (reservation create + update, devis create + update, devis conversion) with 400 COMPOSED_STAY_DIRECT_ONLY; « direct » is accepted.
+// specs/reservations/multi-property-stays.md rule 4 (amended 2026-12-27, specs/platforms/grouped-platform-listings.md rule 14) — a composed DEVIS is a direct stay: the SERVER refuses a
+// save whose channel is not the own-channel default (devis create + update, devis conversion) with 400 COMPOSED_STAY_DIRECT_ONLY; « direct » is accepted. A composed RESERVATION may carry a platform.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { requirePlugins } = require('../../sdk/testing');
@@ -11,7 +11,6 @@ if (requirePlugins(['domain-privatization'])) {
   const { refreshDirectChannels } = require('../../../domains/catalogue/utils/platformNameFormat');
 
   const { db } = fx;
-  const MESSAGE = 'Un séjour de plusieurs logements se réserve en direct.';
   const CHANNELS = [
     ['reversed', 'CanalRev', 1, 0, 0],
     ['remitted', 'CanalPlat', 1, 1, 0],
@@ -34,13 +33,10 @@ if (requirePlugins(['domain-privatization'])) {
   };
 
   for (const [label, name] of CHANNELS) {
-    test(`rule 4 — a composed reservation on ${label} is refused with COMPOSED_STAY_DIRECT_ONLY, nothing stored`, () => {
-      const before = db.prepare('SELECT COUNT(*) n FROM reservations').get().n;
+    test(`rule 14 — a composed reservation on ${label} is accepted and keeps its channel`, () => {
       const res = createReservation({ platform: name });
-      assert.equal(res.statusCode, 400, JSON.stringify(res.body));
-      assert.equal(res.body.code, 'COMPOSED_STAY_DIRECT_ONLY');
-      assert.equal(res.body.error, MESSAGE);
-      assert.equal(db.prepare('SELECT COUNT(*) n FROM reservations').get().n, before);
+      assert.equal(res.statusCode, 200, JSON.stringify(res.body));
+      assert.equal(db.prepare('SELECT platform FROM reservations WHERE id = ?').get(res.body.id).platform, name);
     });
     test(`rule 4 — a composed devis on ${label} is refused`, () => {
       const result = devisModel.create(fx.body({ kind: 'devis', ...range(), platform: name }));
@@ -55,18 +51,18 @@ if (requirePlugins(['domain-privatization'])) {
     assert.equal(devisModel.create(fx.body({ kind: 'devis', ...range(), platform: 'direct' })).status, 201);
   });
 
-  test('rule 4 — moving a stored composed reservation to a platform is refused, with or without the composition in the body', async () => {
+  test('rule 14 — moving a stored composed reservation to a platform is accepted, with or without the composition in the body', async () => {
     const created = createReservation({});
     const id = created.body.id;
-    const body = { ...fx.body({ startDate: created.body.startDate, endDate: created.body.endDate }), id };
+    const stored = db.prepare('SELECT startDate, endDate FROM reservations WHERE id = ?').get(id);
+    const body = { ...fx.body({ startDate: stored.startDate, endDate: stored.endDate }), id };
     const { stayComposition, ...bare } = body;
-    for (const sent of [{ ...body, platform: 'CanalRev' }, { ...bare, propertyId: 1, platform: 'CanalRev' }]) {
+    for (const sent of [{ ...body, platform: 'CanalRev' }, { ...bare, propertyId: 1, platform: 'CanalPlat' }]) {
       const res = fx.fakeRes();
       await reservationsController.update({ params: { id: String(id) }, body: sent, user, query: {} }, res);
-      assert.equal(res.statusCode, 400, JSON.stringify(res.body));
-      assert.equal(res.body.code, 'COMPOSED_STAY_DIRECT_ONLY');
+      assert.equal(res.statusCode, 200, JSON.stringify(res.body));
+      assert.equal(db.prepare('SELECT platform FROM reservations WHERE id = ?').get(id).platform, sent.platform);
     }
-    assert.equal(db.prepare('SELECT platform FROM reservations WHERE id = ?').get(id).platform, 'direct');
   });
 
   test('rule 4 — a composed devis moved to a platform is refused on update', () => {
