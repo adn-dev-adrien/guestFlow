@@ -89,8 +89,13 @@ function createIntakeService(deps) {
     let linesTotal = 0;
     let cleaningSet = false;
 
+    // Grouped-platform-listings rule 22 — on a composed fiche the centrale's cleaning is no stay-level line: each property bills its own, the supplement stays in the
+    // statement's options amount (`platformOptionsAmount`, settled against the lines on save).
+    const composed = core.composesStay?.(reservation.id);
     booking.supplements.forEach((s, i) => {
-      if (cleaning && /ménage/i.test(s.label) && Number(cleaning.price) === s.amount) {
+      if (composed && /ménage/i.test(s.label)) {
+        linesTotal += s.amount;
+      } else if (cleaning && /ménage/i.test(s.label) && Number(cleaning.price) === s.amount) {
         if (!cleaningSet) linesTotal += s.amount;
         cleaningSet = true;
         const existing = options.find((o) => Number(o.optionId) === Number(cleaning.id));

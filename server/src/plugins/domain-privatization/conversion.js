@@ -100,7 +100,7 @@ function createConversion({ db, model, resourceBookings = () => sdk.core.resourc
     const stored = model.stored(devisRow.id);
     if (!stored) return null;
     if (channelOnly) {
-      const [channelProblem] = channelRefusal(devisRow.platform);
+      const [channelProblem] = channelRefusal(devisRow.platform, 'devis');
       return channelProblem ? { status: 400, code: channelProblem.code, error: channelProblem.message } : null;
     }
     return judge(

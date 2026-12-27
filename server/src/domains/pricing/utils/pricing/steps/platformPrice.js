@@ -37,7 +37,10 @@ const step = {
         : directAccommodationPrice({ accommodationBaseTotal, normalizedDiscountPercent, nightsFixedAmount, customFinalPrice, accommodationDiscountShareCents, composedStay })
     );
 
-    return { ...ctx, accommodationAdjustedPrice, pinnedAccommodation };
+    // Grouped-platform-listings rule 15 — a composed stay's properties share the pinned rent: the composition (lines, stored parts, nights) follows it.
+    const composedTax = composedStay && pinnedAccommodation != null && typeof composedStay.withPinnedRent === 'function'
+      ? composedStay.withPinnedRent(pinnedAccommodation, ctx.composedTax, ctx.resolvedPlatformPaidGuests) : ctx.composedTax;
+    return { ...ctx, accommodationAdjustedPrice, pinnedAccommodation, composedTax };
   },
 };
 

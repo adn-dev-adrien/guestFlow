@@ -70,7 +70,9 @@ function createIntakeService(deps) {
     const customOptions = stored.customOptions.map((o) => ({ ...o }));
     let offered = stored.offeredOptionIds.map(Number);
 
-    if (booking.cleaningFee > 0) {
+    // Grouped-platform-listings rule 22 — a composed fiche already bills each property's own cleaning: the platform's cleaning fee adds no stay-level line there, it is
+    // part of the statement's options amount (`platformOptionsAmount`, which the save settles against the lines).
+    if (booking.cleaningFee > 0 && !core.composesStay?.(reservation.id)) {
       if (cleaning && Number(cleaning.price) === booking.cleaningFee) {
         const existing = options.find((o) => Number(o.optionId) === Number(cleaning.id));
         if (existing) Object.assign(existing, { quantity: 1, inComplement: 0 });

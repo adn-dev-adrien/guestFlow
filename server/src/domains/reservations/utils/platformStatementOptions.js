@@ -39,6 +39,7 @@ function settleStatementOptions(engineInput, optionsAmount) {
     lines,
     catalogue: getApplicableOptions(engineInput.db, engineInput.propertyId),
     platformLabel: platformDisplayName(engineInput.platform),
+    leadPropertyId: quote.composition ? engineInput.propertyId : null,
     requote: (next) => calculateReservationQuote({
       ...engineInput, selectedOptions: next.options, customOptions: next.customOptions, offeredOptionIds: next.offeredOptionIds,
     }),

@@ -32,6 +32,8 @@ test('rule 71: the SDK surface of reservations.update is unchanged — name, arg
     'setBedsFromPlan',
     // SDK (guest-app-party-and-beds) — the travellers a guest adds, and the overflow lodging booked beside the stay.
     'addTravellers', 'travellersFacts', 'bookOverflow', 'overflowFacts',
+    // SDK (grouped-platform-listings rule 22) — whether a stored fiche is a stay composed from several properties.
+    'composesStay',
   ].sort());
   assert.equal(typeof core.reservations.update, 'function');
   assert.ok(Object.isFrozen(core.reservations));

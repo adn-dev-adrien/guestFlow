@@ -1,0 +1,2 @@
+- Un séjour de plusieurs logements peut être vendu sur une plateforme : le loyer du relevé est réparti entre les logements, la taxe de séjour et les voyageurs ajoutés suivent.
+- Une fiche composée dont le groupe change sans nouvelle répartition place les voyageurs de nouveau, les ados comptent comme enfants.
