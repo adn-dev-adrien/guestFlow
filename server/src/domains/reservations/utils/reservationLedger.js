@@ -937,7 +937,8 @@ function buildLedger({
       : { label: 'Reste à percevoir', amount: remaining, tone: 'due' },
     settled: remaining === 0,
     // voucher-paid-badge rules 1-2 — what paid the stay in advance; none on a devis (a devis holds a voucher, it has not been paid by it).
-    prepaid: isDevis ? [] : prepaidBadges((settlements || []).flatMap((s) => s.tenders)),
+    // voucher-paid-badge rules 1-2 — none on a quote; none on a cancelled stay, whose « Recréditer le bon » leaves the tender in place.
+    prepaid: isDevis || cancelled ? [] : prepaidBadges((settlements || []).flatMap((s) => s.tenders)),
   };
 }
 

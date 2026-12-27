@@ -46,7 +46,7 @@ voucher paid it, and for how much.
 
 **Edge cases:**
 - Voucher payment undone → the badge disappears on the next read.
-- Cancelled stay re-credited to the voucher (« Recréditer le bon ») → the prepaid tender is removed, no badge.
+- Cancelled stay → no badge: « Recréditer le bon » only writes a `refund` on the voucher and leaves the stay's prepaid tender, so the ledger drops the badge for any cancelled stay; the « Annulée » chip says the rest. The new-bookings card lists confirmed stays only.
 - Stay paid partly by voucher, partly by card → the badge shows the voucher part only.
 - Reception role (no finance read) → the stay fiche's ledger is not served; no badge, no error.
 - Narrow screen (xs) → the subtitle wraps under the title as the other chips do; the badge never truncates its amount.
@@ -103,7 +103,7 @@ None.
 ## 7. Test plan
 
 ### Server unit tests
-- [x] `server/src/tests/prepaidBadges.unit.test.js` — grouping by label, sum, text, other methods ignored, no prepaid → `[]`, label fallback (6 tests).
+- [x] `server/src/tests/prepaidBadges.unit.test.js` — grouping by label, sum, text, other methods ignored, no prepaid → `[]`, label fallback, the ledger's badge on a confirmed stay and none on a cancelled one (8 tests).
 - [x] `server/src/tests/newReservationsPrepaid.unit.test.js` — stay alert carries `prepaid`; session alert keeps its own; the model reads the tenders in one statement; the ledger of a devis has none (4 tests). The hourly-resources suite pins the session: `voucher-paid-badge.unit.test.js` (fiche `prepaid`, planning badge label-only, 2 tests), `dashboard-voucher-badge` and `new-bookings` (the row: `platformLabel` without the voucher, `prepaid` set).
 
 ### Client
