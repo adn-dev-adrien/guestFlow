@@ -72,7 +72,7 @@ test('rule 13 — a stay deleted while it is the payer frees the socket, nothing
   assert.equal(charges.byId(1).energyDeciKwh, 0);
 });
 
-test('rule 2 — the socket’s three readings are part of what the house is asked to send', () => {
+test('rule 2 — the socket’s readings are part of what the house is asked to send', () => {
   const { evCharging } = build();
-  assert.deepEqual(evCharging.selection().map((p) => `${p.equipmentId}:${p.alias}`).sort(), ['ev1:energy', 'ev1:power', 'ev1:vehicle']);
+  assert.deepEqual(evCharging.selection().map((p) => `${p.equipmentId}:${p.alias}`).sort(), ['ev1:energy', 'ev1:energy_forward', 'ev1:power', 'ev1:vehicle']);
 });

@@ -25,6 +25,7 @@ function build({ price = 0.35, stays = [1, 2] } = {}) {
     gone: false,
     noEnergy: false,
     noVehicle: false,
+    forward: null,
     stays,
     price,
     refuseSale: null,
@@ -38,6 +39,7 @@ function build({ price = 0.35, stays = [1, 2] } = {}) {
     catalog: () => [{ id: 'ev1', type: 'ev_charger', name: 'Prise garage', zonePath: 'Garage', goneAt: house.gone ? iso() : null }],
     readings: (pairs) => pairs.map(({ alias }) => {
       if (alias === 'energy' && !house.noEnergy) return { equipmentId: 'ev1', alias, value: house.energy, unit: house.unit, measuredAt: iso(), receivedAt: iso() };
+      if (alias === 'energy_forward' && house.forward !== null) return { equipmentId: 'ev1', alias, value: house.forward, unit: 'Wh', measuredAt: iso(), receivedAt: iso() };
       if (alias === 'vehicle' && !house.noVehicle) return { equipmentId: 'ev1', alias, value: house.vehicle, unit: null, measuredAt: iso(), receivedAt: iso() };
       if (alias === 'power') return { equipmentId: 'ev1', alias, value: house.watts, unit: 'W', measuredAt: iso(), receivedAt: iso() };
       return null;
@@ -72,6 +74,7 @@ function build({ price = 0.35, stays = [1, 2] } = {}) {
   const tick = (minutes = 10, kwh = 0) => {
     house.clock = new Date(house.clock.getTime() + minutes * 60 * 1000);
     house.energy = Math.round((house.energy + kwh) * 10) / 10;
+    if (house.forward !== null) house.forward += Math.round(kwh * 1000);
     house.pollAt = house.clock;
   };
   return {

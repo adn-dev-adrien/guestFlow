@@ -2,12 +2,15 @@
  * The plug-in session of the garage socket (specs/guest-app/guest-app-ev-charging.md rules 13a-13d): it starts when the `vehicle` reading leaves
  * `disconnected`, ends when it returns to it, and a pause inside it is the same session. GuestFlow keeps the index at its start and tells the staff
  * once, at the first `charging`, while a guest is the payer. Observed on a timer: the house sends a changed reading at most once a minute.
+ * A socket that only meters (no `vehicle` reading) has its session read from its power: it starts at the first reading of 500 W or more and ends
+ * after 30 minutes in a row under it, as Sowel's own metered charger does.
  */
 
 const { parisTime } = require('./homeView');
 
 const PUSH_CHANNEL = 'ev-charging';
 const PUSH_URL = '/recharge-ve';
+const METERED_END_MS = 30 * 60 * 1000;
 
 /** Rule 13b — the words of the push: the payer's name and lodging. */
 const pushOf = ({ guestName, lodgingName }) => ({
@@ -22,7 +25,7 @@ function createEvSessions({
   /** Reads the socket once: opens, closes or pushes. → the session row, or null. */
   function observe() {
     const state = socket();
-    if (!state || !state.vehicle) return charges.session();
+    if (!state || (state.metered ? state.powerW === null : !state.vehicle)) return charges.session();
     let session = charges.session();
     if (session && session.chargerId !== state.chargerId) {
       charges.endSession();
@@ -32,6 +35,13 @@ function createEvSessions({
       if (session) charges.endSession();
       return null;
     }
+    if (state.metered && state.vehicle !== 'charging') {
+      if (!session) return null;
+      if (!session.idleSince) charges.markIdle(now().toISOString());
+      else if (now().getTime() - Date.parse(session.idleSince) >= METERED_END_MS) charges.endSession();
+      return charges.session();
+    }
+    if (session && session.idleSince) charges.markIdle(null);
     if (!session) {
       if (!state.energy) return null;
       charges.startSession({ chargerId: state.chargerId, startedAt: state.vehicleReadAt || now().toISOString(), startIndex: state.energy.index });
@@ -60,5 +70,5 @@ function createEvSessions({
 }
 
 module.exports = {
-  createEvSessions, pushOf, PUSH_CHANNEL, PUSH_URL,
+  createEvSessions, pushOf, PUSH_CHANNEL, PUSH_URL, METERED_END_MS,
 };

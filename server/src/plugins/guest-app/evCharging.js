@@ -12,7 +12,9 @@ const { number, power, parisTime } = require('./homeView');
 const MINUTE = 60 * 1000;
 const HOUSE_SILENT_MS = 5 * MINUTE;
 const OWNER = 'Votre véhicule';
-const ALIASES = Object.freeze({ energy: 'energy', power: 'power', vehicle: 'vehicle' });
+const ALIASES = Object.freeze({ energy: 'energy', energyForward: 'energy_forward', power: 'power', vehicle: 'vehicle' });
+// Rule 13a — a socket that only meters: charging from this power on (Sowel's own threshold for a metered charger).
+const METERED_CHARGING_W = 500;
 const VEHICLE_STATES = Object.freeze(['disconnected', 'connected', 'charging']);
 const MAX_PRICE = 2;
 const MIN_PRICE = 0.01;
@@ -27,6 +29,7 @@ const WORDS = Object.freeze({
     charging: (kw) => `En charge · ${kw}`,
     connected: 'Branché, en attente',
     disconnected: 'Débranché',
+    idle: 'Pas de charge en cours',
     unknown: 'État inconnu',
     cardTitle: 'Recharge en cours',
     line: (kwh, price) => `Recharge véhicule électrique · ${kwh} kWh × ${price}`,
@@ -40,6 +43,7 @@ const WORDS = Object.freeze({
     charging: (kw) => `Charging · ${kw}`,
     connected: 'Plugged in, waiting',
     disconnected: 'Unplugged',
+    idle: 'Not charging',
     unknown: 'Unknown',
     cardTitle: 'Charging now',
     line: (kwh, price) => `Electric vehicle charge · ${kwh} kWh × ${price}`,
@@ -111,9 +115,14 @@ function createEvCharging({
     if (!entry) return null;
     const read = data.readings(Object.values(ALIASES).map((alias) => ({ equipmentId: cfg.chargerId, alias })));
     const of = (alias) => read.find((r) => r.alias === alias) || null;
-    const energy = of(ALIASES.energy);
+    // Rule 5 — the index is the meter's cumulative counter: `energy_forward` when the socket has one (its `energy` is then a per-period figure), else `energy`.
+    const forward = of(ALIASES.energyForward);
+    const energy = forward && isNumber(forward.value) ? forward : of(ALIASES.energy);
     const vehicle = of(ALIASES.vehicle);
     const watts = of(ALIASES.power);
+    const powerW = watts && isNumber(watts.value) ? (String(watts.unit || '').toLowerCase() === 'kw' ? watts.value * 1000 : watts.value) : null;
+    const metered = !vehicle || !VEHICLE_STATES.includes(vehicle.value);
+    const charging = powerW !== null && powerW >= METERED_CHARGING_W;
     const { lastPollAt } = data.channel();
     const silent = !lastPollAt || now().getTime() - Date.parse(lastPollAt) > HOUSE_SILENT_MS;
     return {
@@ -122,15 +131,16 @@ function createEvCharging({
       lastPollAt: lastPollAt || null,
       silent,
       energy: energy && isNumber(energy.value) ? { index: indexKwh(energy.value, energy.unit), unit: energy.unit || 'kWh', readAt: energy.measuredAt } : null,
-      vehicle: vehicle && VEHICLE_STATES.includes(vehicle.value) ? vehicle.value : null,
-      vehicleReadAt: vehicle ? vehicle.measuredAt : null,
-      powerW: watts && isNumber(watts.value) ? (String(watts.unit || '').toLowerCase() === 'kw' ? watts.value * 1000 : watts.value) : null,
+      metered,
+      vehicle: metered ? (charging ? 'charging' : null) : vehicle.value,
+      vehicleReadAt: metered ? (charging ? watts.measuredAt : null) : vehicle.measuredAt,
+      powerW,
     };
   }
 
   const stateLabel = (s, lang) => {
     const w = T(lang);
-    if (!s || !s.vehicle) return w.unknown;
+    if (!s || !s.vehicle) return s && s.metered && s.powerW !== null ? w.idle : w.unknown;
     if (s.vehicle === 'charging') return w.charging(s.powerW === null ? '' : power(s.powerW, lang)).replace(/ · $/, '');
     return s.vehicle === 'connected' ? w.connected : w.disconnected;
   };

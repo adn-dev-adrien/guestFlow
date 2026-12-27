@@ -40,12 +40,12 @@ kWh charged and what they cost.
 ### 3.A Setting it up
 
 1. **The socket leaves the house like any shared sensor.** The Sowel recipe `guest-home` offers `ev_charger`
-   equipments in « Capteurs partagés » and describes their `energy`, `power` and `vehicle` readings; GuestFlow's
+   equipments in « Capteurs partagés » and describes their `energy`, `energy_forward`, `power` and `vehicle` readings; GuestFlow's
    catalogue accepts the type `ev_charger`. No new channel, no new credential, no command: GuestFlow never switches
    the socket.
 2. **Studio › Établissement › « Recharge VE »** holds two fields: the socket (one `ev_charger` of the catalogue, or
    none) and the price per kWh, VAT included (0,01 € to 2,00 €, two decimals). Both empty = the feature is off
-   everywhere. While a socket is chosen, its three readings are part of the selection GuestFlow answers to the house
+   everywhere. While a socket is chosen, its readings are part of the selection GuestFlow answers to the house
    (home-automation rule 4), whatever the lodgings show.
 3. **Per lodging**, the Studio module list gains « Recharge », off by default: only the guests of a lodging that has
    it see anything about charging. Baths (« Mon bain ») never do.
@@ -61,6 +61,8 @@ kWh charged and what they cost.
    choose: one button « Facturer à Jean Martin · Le Gîte ». No stay in residence → the page says so.
 5. **Billing a guest** records a **charge** for the stay: the instant, the socket's `energy` index at that instant and
    the Studio price, **frozen** for this charge (a later price change never touches a charge already started).
+   **The index is the meter's cumulative counter** (amended 2026-12-27, read on the real house): `energy_forward` when the socket
+   reports one — its `energy` is then a per-period figure, 0 Wh at rest on the garage charger, and would bill nothing — else `energy`.
 6. **One payer at a time.** Choosing another payer closes the current charge (rule 8) and opens the next one at the
    same index: no kWh is lost or billed twice.
 7. **No trustworthy index, no switch to a guest.** The house silent for more than 5 min (home-automation rule 27), or no
@@ -101,6 +103,11 @@ kWh charged and what they cost.
 13a. **A plug-in session** starts when the socket's `vehicle` reading leaves `disconnected`, and ends when it returns
      to it. Pauses inside it (solar surplus, a full battery) are the same session. GuestFlow notes the `energy`
      index at the session's start; it keeps nothing else of it.
+     **A socket that only meters** (no `vehicle` reading — the garage charger, amended 2026-12-27) has its session read from its
+     `power`, as Sowel's own metered charger (sowel-core spec 193): it starts at the first reading of 500 W or more and ends after
+     30 minutes in a row under 500 W; a shorter pause is the same session. Its start index is the one held when the 500 W are
+     first seen, so up to a minute or so of that charge stays with the payer of before. Its state reads « En charge · 7,2 kW »
+     or « Pas de charge en cours ».
 13b. **Push at the first `charging` of a session while a guest is the payer**: « Recharge VE démarrée · facturée à Jean
      Martin · Le Gîte », on a new staff channel « Recharge VE » (per-device and per-user preferences as the other
      channels), opening the page. One push per session. No push while « Votre véhicule » is the payer. When the operator himself makes a guest the
@@ -148,7 +155,7 @@ kWh charged and what they cost.
 - The guest unplugs and plugs again while he is the payer → same charge, one line (the payer decides, not the
   plug); each new session pushes the staff again (rule 13b).
 - The owner plugs his car while a guest is the payer → the push of rule 13b, and rule 13c takes the session back.
-- A socket that reports no `vehicle` state → no session, no push, no rule 13c; the rest works.
+- A socket that reports neither `vehicle` nor `power` → no session, no push, no rule 13c; the rest works.
 - `energy` reported in Wh → converted from the reading's unit.
 
 ## 4. Architecture
@@ -188,7 +195,7 @@ Nothing else: the guest app merges the socket's pairs into its own home selectio
   Its VAT is not stored per line (the engine derives it from the stay's options rate): see Open questions.
 
 **Sowel (its own repositories, its own PRs):** `sowel-recipe-guest-home` — `ev_charger` in `SENSOR_TYPES`, aliases
-`energy`, `power`, `vehicle` described and sent under the existing sending policy. Nothing in `sowel-core`.
+`energy`, `energy_forward`, `power`, `vehicle` described and sent under the existing sending policy (0.4.1 for `energy_forward`). Nothing in `sowel-core`.
 
 ### 4.2 Client side
 
@@ -218,8 +225,9 @@ Nothing else: the guest app merges the socket's pairs into its own home selectio
 `sas`), `energyDeciKwh`, `amountCents`, `lineId` and `lineLabel` (the custom line written and its label; NULL when nothing billed — the guest's state of the line is read from the core by `lineId`, never from the label), `flag`
 (`null` | `stale-index` | `meter-reset` | `no-index` | `sale-refused`). A partial unique index on `endedAt IS NULL` enforces rule 6.
 
-`guest_ev_session` (plugin table, one row): `chargerId`, `startedAt`, `startIndex`, `pushedAt` — the plug-in session
-in progress (rule 13a), deleted when the vehicle is disconnected.
+`guest_ev_session` (plugin table, one row): `chargerId`, `startedAt`, `startIndex`, `pushedAt`, `idleSince` (metered socket: since when
+it is under its charging power; part of `guest_ev_charging_v1`, which no installed instance had run when the column was added) — the plug-in session in progress (rule 13a), deleted when the
+vehicle is disconnected or, metered, after 30 minutes idle.
 
 No change to the core schema: the line is a `reservation_custom_options` row with the existing columns
 (`description`, `amount`, `source`, `fulfilmentRef`). No migration of existing data.
@@ -250,6 +258,8 @@ Read `DESIGN.md` first. Interactive summary: `docs/specs/guest-app-ev-charging.h
 - `server/src/plugins/guest-app/tests/guest-ev-charging-hand-over.unit.test.js` (4 tests) — a stay already the payer stays the payer past its dates, the cancelled stay's history entry,
   the session marked pushed when the operator chooses a payer while the car is plugged.
 - `server/src/plugins/guest-app/tests/guest-ev-charging-atomic.unit.test.js` (1 test) — rule 11a: a failure while the next charge opens undoes the close.
+- `server/src/plugins/guest-app/tests/guest-ev-charging-metered.unit.test.js` (4 tests) — the index read from `energy_forward`, a metered
+  socket's session from its power (start, pause, end, next push), the take-back from its start, its state in words.
 - `server/src/plugins/guest-app/tests/guest-ev-charging-session.unit.test.js` (11 tests) — session start and end from `vehicle`,
   one push per session and none for the owner's car, moving a session to the owner or to another guest, the switch
   as boundary.
@@ -311,3 +321,5 @@ Read `DESIGN.md` first. Interactive summary: `docs/specs/guest-app-ev-charging.h
 - 2026-12-26 — the tile shows before any charge, with the price and « demandez-nous »; the departure SAS step
   « Arrêter et facturer » is mandatory; energy billed to 0,1 kWh; admin and « Accueil » roles.
 - 2026-12-26 (review) — a list click never takes the session back; only « Ce n'est pas X » does, towards the owner or any other stay in residence. A charge is never stuck: « Votre véhicule » always closes it (`no-index`), a refused line closes it (`sale-refused`). The charge's state is its own line's.
+- 2026-12-27 — read on the real house before the first use: the garage charger's `energy` is not a cumulative counter and it reports no plug
+  state. The index is `energy_forward` when present; a metered socket's session is read from its power (500 W, 30 minutes).

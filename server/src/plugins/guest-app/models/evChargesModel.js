@@ -69,6 +69,10 @@ function createEvChargesModel(db) {
       db.prepare('UPDATE guest_ev_session SET pushedAt = ? WHERE id = 1').run(at);
     },
 
+    markIdle(at) {
+      db.prepare('UPDATE guest_ev_session SET idleSince = ? WHERE id = 1').run(at);
+    },
+
     endSession() {
       db.prepare('DELETE FROM guest_ev_session WHERE id = 1').run();
     },

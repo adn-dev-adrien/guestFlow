@@ -312,7 +312,8 @@ const EV_TABLES_SQL = `
     chargerId  TEXT NOT NULL,
     startedAt  TEXT NOT NULL,
     startIndex REAL,
-    pushedAt   TEXT
+    pushedAt   TEXT,
+    idleSince  TEXT
   );
 `;
 
