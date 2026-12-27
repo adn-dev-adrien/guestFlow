@@ -1,4 +1,4 @@
-// specs/platforms/grouped-platform-listings.md rules 7-9, 12 — a booking of a grouped listing's calendar becomes the composed fiche of the listing, pristine, holding every member.
+// specs/platforms/grouped-platform-listings.md rules 7-10, 12 — a booking of a grouped listing's calendar becomes the composed fiche of the listing, pristine, holding every member.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { requirePlugins } = require('../plugins/sdk/testing');
@@ -66,6 +66,18 @@ if (requirePlugins(['domain-privatization'])) {
     assert.equal(stay.startDate, start);
     assert.equal(stay.icalSyncLocked, 0);
     assert.ok(heldStays({ propertyId: 1, from: start, to: end }).some((h) => h.id === stay.id && h.startDate === start));
+  });
+
+  test('rule 10 — a body cannot claim the import\'s exemption: a composed save over the held nights is still refused', () => {
+    const staySeams = require('../domains/reservations/utils/staySeams');
+    const held = db.prepare('SELECT startDate, endDate FROM reservations WHERE sourceIcalSourceId = ?').get(source.id);
+    const body = {
+      propertyId: 1, startDate: held.startDate, endDate: held.endDate, checkInTime: '16:00', checkOutTime: '10:00', adults: 4, platform: 'direct',
+      stayComposition: { plugin: fx.ID, mode: 'multi', fromImport: true, syncOwned: true, properties: [{ propertyId: 1, occupied: true, adults: 2 }, { propertyId: 3, occupied: true, adults: 2 }] },
+    };
+    const refused = staySeams.availabilityRefusal(body, null);
+    assert.ok(refused, 'the overlap is refused whatever the body says');
+    assert.equal(refused.code, 'PRIVATIZATION_CONFLICTS');
   });
 
   test('rule 7 — a listing calendar imports nothing while the privatization module is off', async () => {

@@ -13,8 +13,14 @@ function run(db) {
   if (!columns.some((c) => c.name === 'listingId')) db.exec('ALTER TABLE ical_sources ADD COLUMN listingId INTEGER REFERENCES ical_listings(id) ON DELETE CASCADE');
   const index = db.prepare("SELECT sql FROM sqlite_master WHERE type = 'index' AND name = ?").get(INDEX);
   if (index && /listingId/.test(index.sql || '')) return;
+  // As the former hygiene entry did: duplicates already stored leave the index out with a warning rather than stop the boot.
+  const duplicates = db.prepare('SELECT COUNT(*) AS n FROM (SELECT 1 FROM ical_sources GROUP BY propertyId, platformKey, ifnull(listingId, 0) HAVING COUNT(*) > 1)').get().n;
+  if (duplicates > 0) {
+    console.warn(`[migration:ical-listings] ${INDEX} not created: ${duplicates} duplicated (propertyId, platformKey) pair(s) in ical_sources`); // eslint-disable-line no-console
+    return;
+  }
   db.exec(`DROP INDEX IF EXISTS ${INDEX}`);
-  db.exec(`CREATE UNIQUE INDEX IF NOT EXISTS ${INDEX} ON ical_sources(propertyId, platformKey, ifnull(listingId, 0))`);
+  db.exec(`CREATE UNIQUE INDEX ${INDEX} ON ical_sources(propertyId, platformKey, ifnull(listingId, 0))`);
 }
 
 module.exports = { run };

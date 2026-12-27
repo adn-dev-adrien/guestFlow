@@ -41,10 +41,16 @@ function createIcalListingSyncModel(database) {
       const body = {
         ...toUpdateBody(current, autoEnabled),
         stayComposition: {
-          plugin: PLUGIN_ID, mode: 'multi', autoPlace: true, fromImport: true, properties: memberIdsOfListing(listingId).map((propertyId) => ({ propertyId, occupied: true })),
+          plugin: PLUGIN_ID, mode: 'multi', autoPlace: true, properties: memberIdsOfListing(listingId).map((propertyId) => ({ propertyId, occupied: true })),
         },
       };
-      const result = performUpdate(Number(reservationId), body, { syncOwned: true, unlockPast: true });
+      let result;
+      // A save that throws must not undo the whole sync (its transaction holds every other event): the stay stays on the lead, flagged, like a refusal.
+      try {
+        result = performUpdate(Number(reservationId), body, { syncOwned: true, unlockPast: true });
+      } catch (err) {
+        return { ok: false, message: (err && err.message) || 'Composition refusée' };
+      }
       return result.status === 200 ? { ok: true } : { ok: false, message: (result.body && result.body.error) || 'Composition refusée' };
     },
   };

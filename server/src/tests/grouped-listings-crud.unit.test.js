@@ -40,6 +40,9 @@ test('rule 6 — every refusal names its code and its field', () => {
   assert.deepEqual([refused({ propertyIds: [1] }).code, refused({ propertyIds: [1] }).error], ['LISTING_TOO_FEW_PROPERTIES', 'Une annonce groupée réunit au moins deux logements.']);
   assert.equal(refused({ propertyIds: [1, 99] }).code, 'LISTING_PROPERTY_UNKNOWN');
   assert.equal(refused({ leadPropertyId: 3 }).code, 'LISTING_LEAD_NOT_MEMBER');
+  // Nothing ticked yet (the dialog's first save): the missing properties are named before the missing lead.
+  assert.equal(refused({ propertyIds: [], leadPropertyId: null }).code, 'LISTING_TOO_FEW_PROPERTIES');
+  assert.equal(refused({ leadPropertyId: null }).code, 'LISTING_LEAD_NOT_MEMBER');
 });
 
 test('rule 5 — an upcoming stay from the listing locks its properties, its lead and its deletion; its name stays editable', () => {
@@ -120,4 +123,24 @@ test('migration — a database that predates the listings gets the column and th
   db.prepare("INSERT INTO ical_sources (propertyId, platformKey, listingId) VALUES (1, 'airbnb', 7)").run();
   assert.throws(() => db.prepare("INSERT INTO ical_sources (propertyId, platformKey) VALUES (1, 'airbnb')").run(), /UNIQUE/);
   assert.throws(() => db.prepare("INSERT INTO ical_sources (propertyId, platformKey, listingId) VALUES (1, 'airbnb', 7)").run(), /UNIQUE/);
+});
+
+test('migration — a database that never had the old index (its duplicates kept it out) boots: the index is created, or left out while duplicates remain', () => {
+  const legacy = (rows) => {
+    const db = new Database(':memory:');
+    // legacy schema: a database that predates the listings, without the former unique index
+    db.exec('CREATE TABLE ical_listings (id INTEGER PRIMARY KEY)');
+    // legacy schema: the ical_sources of a database that predates the listings
+    db.exec('CREATE TABLE ical_sources (id INTEGER PRIMARY KEY, propertyId INTEGER NOT NULL, platformKey TEXT NOT NULL)');
+    rows.forEach(([propertyId, platformKey]) => db.prepare('INSERT INTO ical_sources (propertyId, platformKey) VALUES (?, ?)').run(propertyId, platformKey));
+    return db;
+  };
+  const indexOf = (db) => db.prepare("SELECT sql FROM sqlite_master WHERE type = 'index' AND name = 'uniq_ical_sources_property_platform'").get();
+  const clean = legacy([[1, 'airbnb'], [2, 'airbnb']]);
+  assert.doesNotThrow(() => migrate(clean));
+  assert.match(indexOf(clean).sql, /listingId/);
+  const doubled = legacy([[1, 'airbnb'], [1, 'airbnb']]);
+  assert.doesNotThrow(() => migrate(doubled));
+  assert.equal(indexOf(doubled), undefined);
+  assert.equal(doubled.prepare('SELECT COUNT(*) n FROM ical_sources').get().n, 2);
 });

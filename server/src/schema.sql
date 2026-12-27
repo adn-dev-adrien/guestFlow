@@ -806,7 +806,8 @@ CREATE INDEX IF NOT EXISTS idx_resource_properties_resourceId ON resource_proper
 
 
 
-CREATE UNIQUE INDEX IF NOT EXISTS uniq_ical_sources_property_platform ON ical_sources(propertyId, platformKey, ifnull(listingId, 0));
+-- uniq_ical_sources_property_platform (propertyId, platformKey, ifnull(listingId, 0)) is created by server/src/migrations/icalListingsMigration.js, after the
+-- listingId column exists: replayed here, before the migrations, it would fail on a database that has no such index yet.
 
 
 CREATE UNIQUE INDEX IF NOT EXISTS uniq_users_email ON users(email);

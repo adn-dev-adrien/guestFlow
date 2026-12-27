@@ -290,7 +290,8 @@ function applyUpdate(req, res, pastUnlocked, {
   const judged = staySeams.judge(req.body, storedBefore);
   if (judged.refusal) return res.status(judged.refusal.status).json(compositionRefusalBody(judged.refusal));
   req.body = judged.body;
-  const unavailable = storedBefore.kind === 'reservation' ? staySeams.availabilityRefusal(req.body, storedBefore) : null;
+  // Grouped-platform-listings rule 10 — the iCal import composing its own stay (`syncOwned`, an internal option, never a body field) is not refused: the sync flags an overlap.
+  const unavailable = storedBefore.kind === 'reservation' && !syncOwned ? staySeams.availabilityRefusal(req.body, storedBefore) : null;
   if (unavailable) return res.status(unavailable.status).json(availabilityRefusalBody(unavailable));
   const composedStay = Boolean(req.body.stayComposition) || composesStay(db, Number(req.params.id));
 

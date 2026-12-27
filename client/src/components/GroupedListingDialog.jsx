@@ -64,7 +64,7 @@ export default function GroupedListingDialog({ open, listing, onClose, onSaved }
       else await calendarApi.createIcalListing(body);
       await onSaved();
     } catch (err) {
-      const code = err && (err.error || err.code);
+      const code = err && (err.code || err.error);
       const field = FIELD_OF[code] || 'form';
       setErrors({ [field]: (err && err.message && err.message !== code ? err.message : MESSAGES[code]) || 'Enregistrement impossible.' });
     } finally {

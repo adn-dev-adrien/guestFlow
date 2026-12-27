@@ -61,9 +61,10 @@ function createIcalListingsModel(database) {
     const taken = database.prepare('SELECT id FROM ical_listings WHERE lower(name) = lower(?) AND id != ?').get(trimmed, ownId ?? -1);
     if (taken) return refusal(400, 'LISTING_NAME_TAKEN', 'Une annonce groupée porte déjà ce nom.', 'name');
     const given = Array.isArray(propertyIds) ? propertyIds : [];
-    if (!given.every(Number.isInteger) || !Number.isInteger(leadPropertyId)) return refusal(400, 'LISTING_PROPERTY_UNKNOWN', 'Logement inconnu.', Number.isInteger(leadPropertyId) ? 'propertyIds' : 'leadPropertyId');
+    if (!given.every(Number.isInteger)) return refusal(400, 'LISTING_PROPERTY_UNKNOWN', 'Logement inconnu.', 'propertyIds');
     const ids = [...new Set(given)];
     if (ids.length < 2) return refusal(400, 'LISTING_TOO_FEW_PROPERTIES', 'Une annonce groupée réunit au moins deux logements.', 'propertyIds');
+    if (!Number.isInteger(leadPropertyId)) return refusal(400, 'LISTING_LEAD_NOT_MEMBER', 'Le logement principal doit faire partie de l’annonce.', 'leadPropertyId');
     if (propertyRows(ids).length !== ids.length) return refusal(400, 'LISTING_PROPERTY_UNKNOWN', 'Logement inconnu.', 'propertyIds');
     if (!ids.includes(leadPropertyId)) return refusal(400, 'LISTING_LEAD_NOT_MEMBER', 'Le logement principal doit faire partie de l’annonce.', 'leadPropertyId');
     return { name: trimmed, leadPropertyId, propertyIds: ids };

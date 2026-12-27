@@ -176,8 +176,6 @@ function createStaySave({
   // dates or times move, and (rule 32) on the property a save switches from « Bloqué seulement » to « Occupé » (only an occupied hold has a cleaning window);
   // the lead property is the core's own check. → null | the 409 PRIVATIZATION_CONFLICTS refusal.
   function availabilityRefusal(body, existing) {
-    // Grouped-platform-listings rule 10 — the import of a listing's booking is never refused: the sync flags an overlap, it does not drop the stay.
-    if (body.stayComposition && body.stayComposition.fromImport) return null;
     const same = (a, b) => String(a || '') === String(b || '');
     const datesKept = Boolean(existing) && same(existing.startDate, body.startDate) && same(existing.endDate, body.endDate)
       && same(existing.checkInTime, body.checkInTime) && same(existing.checkOutTime, body.checkOutTime);
