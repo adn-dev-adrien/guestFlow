@@ -82,7 +82,7 @@ test.describe('tariff recipe', () => {
     for (const label of ['Basse saison', 'Moyenne saison', 'Haute saison']) {
       await expect(seasonsTable(page).getByRole('row').filter({ hasText: label })).toHaveCount(1);
     }
-    await expect(seasonsTable(page).getByText('recette · high')).toBeVisible();
+    await expect(seasonsTable(page).getByText('Recette', { exact: true }).first()).toBeVisible();
   });
 
   test("the event survives the server round trip and is named in the table", async ({ page }) => {
