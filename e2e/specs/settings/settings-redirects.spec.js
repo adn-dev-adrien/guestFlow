@@ -41,9 +41,9 @@ test('the Paramètres submenu lists the new pages; Clients and Mon compte sit ou
   }
 });
 
-test('the Linge page opens from the submenu and and its back arrow leads to Paramètres', async ({ page }) => {
+test('the Linge page opens from the submenu and its back arrow leads to Paramètres', async ({ page }) => {
   await page.goto('/parametres/stock-blanchisserie');
   await expect(page.getByRole('heading', { name: 'Linge' }).first()).toBeVisible({ timeout: 10_000 });
   await page.getByRole('button', { name: 'Retour' }).click();
-  await expect(page).toHaveURL(/\/parametres$/);
+  await expect(page).toHaveURL(/\/settings$/);
 });
