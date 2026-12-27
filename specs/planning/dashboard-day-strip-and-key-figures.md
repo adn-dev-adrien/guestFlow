@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Approved |
+| **Status** | Implemented |
 | **Branch** | `feature/dashboard-day-strip-and-pace-exercise` |
 | **Created** | 2026-12-27 |
 | **Author** | Adrien |
@@ -59,6 +59,8 @@ and « Occupation du mois » · figures at the top.
    tiles in one row from `sm`, two per row on `xs`. Tiles are static (no click).
 9. A tick on a tile (« Arrivé », « Parti ») updates the strip from the next load, like the list's order (existing rule 13
    of `dashboard-upcoming-events`).
+
+> **Sans test** — no behaviour of its own: the strip is rebuilt by every load of `GET /api/planning/today` (rule 6, tested) and nothing updates it in between.
 
 ### 3.C Key figures
 
