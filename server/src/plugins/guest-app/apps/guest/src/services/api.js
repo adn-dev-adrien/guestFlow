@@ -145,6 +145,7 @@ export const api = {
   saveBeds: (body) => request('PUT', '/beds', { body }),
   // Section D rules 33-37 — the overflow lodging's plan, an extra tab of « Couchages ».
   bedsOverflow: () => request('GET', '/beds/overflow'),
+  suggestBedsOverflow: (body) => request('POST', '/beds/overflow/suggest', { body }),
   saveBedsOverflow: (body) => request('PUT', '/beds/overflow', { body }),
   signalArrival: () => request('POST', '/arrival-signal', { body: {} }),
   shifts: (resourceId, query) => request('GET', `/shop/resources/${encodeURIComponent(resourceId)}/shifts`, { query }),

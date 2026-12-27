@@ -60,9 +60,19 @@ test('rule 37 — the tab shows the overflow lodging\'s plan for its persons; va
 }));
 
 test('rule 37 — one person at the overflow lodging may sleep alone in the double', () => withLinked(1, async (ctx) => {
+  assert.equal((await get(ctx)).body.data.doubleHoldsOne, true, 'the tab lets the editor tap the double for one');
   const saved = await put(ctx, { an1: 1 });
   assert.equal(saved.status, 200, JSON.stringify(saved.body));
   assert.equal(row(ctx.linkedId).doubleBeds, 1);
+}));
+
+test('rule 37 — « Suggérer » on the tab completes the draft from the overflow lodging\'s plan; a bed of another plan is refused', () => withLinked(2, async (ctx) => {
+  const out = await ctx.call('POST', '/public/v1/guest/beds/overflow/suggest', { beds: {} });
+  assert.equal(out.status, 200, JSON.stringify(out.body));
+  assert.deepEqual(out.body.data, { beds: { an1: 2 }, cots: {} });
+  assert.equal((await get(ctx)).body.data.doubleHoldsOne, false);
+  const foreign = await ctx.call('POST', '/public/v1/guest/beds/overflow/suggest', { beds: { m1: 2 } });
+  assert.equal(foreign.status, 400);
 }));
 
 test('rule 24 — an assignment that does not place every person is refused BEDS_INVALID', () => withLinked(2, async (ctx) => {

@@ -22,10 +22,10 @@ const sum = (record) => Object.values(record).reduce((a, n) => a + n, 0);
 
 // The draft survives the detour through « Voyageurs » (rule 18bis): read once on the way back, never kept past it.
 const DRAFT = 'guestflow-beds-draft';
-function takeDraft() {
+function takeDraft(key) {
   try {
-    const raw = window.sessionStorage.getItem(DRAFT);
-    window.sessionStorage.removeItem(DRAFT);
+    const raw = window.sessionStorage.getItem(key);
+    window.sessionStorage.removeItem(key);
     return raw ? JSON.parse(raw) : null;
   } catch {
     return null;
@@ -55,10 +55,12 @@ function Done({ done, message, onEdit }) {
 }
 
 /** The page itself, mounted once the plan is read: its draft starts from what the guest already validated, and a reload (the language) never throws the taps away. */
-function BedPlanEditor({ data, reload, restart, save = api.saveBeds, tabs = null }) {
+function BedPlanEditor({
+  data, reload, restart, save = api.saveBeds, suggestFn = api.suggestBeds, draftKey = DRAFT, tabs = null,
+}) {
   const t = useT();
   const navigate = useNavigate();
-  const [kept] = useState(takeDraft);
+  const [kept] = useState(() => takeDraft(draftKey));
   const [occ, setOcc] = useState(kept ? kept.occ : (data.assignment ? data.assignment.beds : {}));
   const [cots, setCots] = useState(kept ? kept.cots : (data.assignment ? data.assignment.cots : {}));
   const [message, setMessage] = useState(kept ? kept.message : (data.assignment ? data.assignment.message : ''));
@@ -92,7 +94,7 @@ function BedPlanEditor({ data, reload, restart, save = api.saveBeds, tabs = null
     else setOcc({ ...occ, [id]: Math.min(bed.places, missing) });
   };
   const moreTravellers = () => {
-    try { window.sessionStorage.setItem(DRAFT, JSON.stringify({ occ, cots, message })); } catch { /* the draft is a courtesy */ }
+    try { window.sessionStorage.setItem(draftKey, JSON.stringify({ occ, cots, message })); } catch { /* the draft is a courtesy */ }
     navigate('/voyageurs');
   };
   const setCot = (roomId, n) => setCots(Object.fromEntries(Object.entries({ ...cots, [roomId]: n }).filter(([, v]) => v > 0)));
@@ -101,7 +103,7 @@ function BedPlanEditor({ data, reload, restart, save = api.saveBeds, tabs = null
     setRefusal(null);
     setError(null);
     try {
-      const out = await api.suggestBeds({ beds: occ, cots });
+      const out = await suggestFn({ beds: occ, cots });
       setOcc(out.beds);
       setCots(out.cots);
     } catch (err) {
@@ -217,8 +219,8 @@ function OverflowTabs({ main }) {
   const { lang } = useSession();
   const annex = useLoad(() => api.bedsOverflow(), [lang]);
   const [tab, setTab] = useState('main');
-  if (!annex.data) return main;
-  const tabs = (
+  // The tree keeps one shape whether the overflow lodging is read yet or not: the main editor is never remounted, its taps and draft stay.
+  const tabs = annex.data && (
     <Segmented
       label={t('beds.tabsLabel')}
       value={tab}
@@ -229,9 +231,11 @@ function OverflowTabs({ main }) {
   return (
     <>
       <div hidden={tab !== 'main'}>{cloneElement(main, { tabs })}</div>
-      <div hidden={tab !== 'annex'}>
-        <BedPlanEditor key="annex" data={annex.data} reload={annex.reload} restart={annex.reload} save={api.saveBedsOverflow} tabs={tabs} />
-      </div>
+      {annex.data ? (
+        <div hidden={tab !== 'annex'}>
+          <BedPlanEditor key="annex" data={annex.data} reload={annex.reload} restart={annex.reload} save={api.saveBedsOverflow} suggestFn={api.suggestBedsOverflow} draftKey={`${DRAFT}-annex`} tabs={tabs} />
+        </div>
+      ) : null}
     </>
   );
 }

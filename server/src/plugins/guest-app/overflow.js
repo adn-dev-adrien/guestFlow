@@ -59,7 +59,7 @@ function buildOverflow({
 
   /**
    * Rules 33-35 — the combined quote of `add` with `persons` of the added guests at the overflow lodging. → `{ refusal: { code, key, status } }` or `{ quote }` shaped like the party's own
-   * (`totalCents`, `cardPayable`) plus `overflow` (what the view and the order need).
+   * (`totalCents`) plus `overflow` (what the view and the order need).
    */
   function judge(guest, add, persons, { guestsLeft }) {
     const { stay } = guest;
@@ -71,12 +71,13 @@ function buildOverflow({
     if (stay.demo) {
       return {
         quote: {
-          totalCents: 0, cardPayable: false, inComplement: true, overflow: { persons, name: cfg.name, demo: true, split: null },
+          totalCents: 0, overflow: { persons, name: cfg.name, demo: true, split: null },
         },
       };
     }
     const facts = sdk.core.reservations.overflowFacts(stay.id, { overflowPropertyId: cfg.propertyId, add, persons });
-    if (!facts || !facts.free || !facts.overflow) return notFree;
+    // Rule 38: an overflow lodging without a price is not offered; the combined total is therefore always owed, never the 0 € path that writes on the main stay alone.
+    if (!facts || !facts.free || !facts.overflow || !(facts.overflow.totalCents > 0)) return notFree;
     const mainGuests = partyWords.guestsOf(facts.split.main);
     if ((facts.main && facts.main.refusal) || (guestsLeft !== null && mainGuests > guestsLeft)) return { refusal: { status: 409, code: 'PARTY_OVER_CAPACITY', key: 'partyOverCapacity', refused: facts.main && facts.main.refusal } };
     if (facts.split.mainCount > 0 && !(facts.main && facts.main.quote)) return { refusal: { status: 409, code: 'PARTY_NOT_OFFERED', key: 'partyNotOffered' } };
@@ -84,8 +85,6 @@ function buildOverflow({
     return {
       quote: {
         totalCents: (main ? main.totalCents : 0) + facts.overflow.totalCents,
-        cardPayable: !main || main.totalCents <= 0 || Boolean(main.cardPayable),
-        inComplement: true,
         overflow: {
           persons, name: cfg.name, main, annex: facts.overflow, split: facts.split,
         },

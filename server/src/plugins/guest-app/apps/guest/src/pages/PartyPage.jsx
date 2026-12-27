@@ -120,8 +120,8 @@ function PartyEditor({ data, reload }) {
             persons={overflowPersons || 1}
             minPersons={Math.max(1, forcedMin)}
             maxPersons={annexMax}
-            onToggle={(next) => { attempt.current = null; setAnnexOn(next); }}
-            onPersons={(n) => { attempt.current = null; setAnnexPersons(n); }}
+            onToggle={(next) => { attempt.current = null; setAccepted(false); setAnnexOn(next); }}
+            onPersons={(n) => { attempt.current = null; setAccepted(false); setAnnexPersons(n); }}
           />
         ) : null}
         {error ? <ErrorAlert error={error} /> : null}

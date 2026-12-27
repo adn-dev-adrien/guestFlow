@@ -19,7 +19,7 @@ const { invalid, isObject } = require('./inputShape');
 
 const publicHttp = sdk.coreModule('publicHttp');
 const HISTORY_LABEL = 'Couchages répartis dans l’application séjour';
-const REASONS = { shape: 'invalidRequest', places: 'bedsPlaces', total: 'bedsTotal', appoint: 'bedsAppoint', cots: 'bedsCots' };
+const REASONS = { shape: 'invalidRequest', places: 'bedsPlaces', double: 'bedsDouble', total: 'bedsTotal', appoint: 'bedsAppoint', cots: 'bedsCots' };
 const ROLLBACK = Symbol('overflowBedsRollback');
 const sum = (record) => Object.values(record || {}).reduce((a, n) => a + n, 0);
 const peopleOf = (stay) => Number(stay.adults || 0) + Number(stay.teens || 0) + Number(stay.children || 0);
@@ -67,6 +67,7 @@ function buildOverflowBedsController({
         })),
       })),
       travellers: ctx.travellers,
+      doubleHoldsOne: bedPlan.doubleHoldsOne(ctx.travellers),
       babies: 0,
       babyBeds: 0,
       cotsToPlace: 0,
@@ -88,7 +89,7 @@ function buildOverflowBedsController({
     if (!ctx) return notOffered(res);
     if (!isObject(body) || Object.keys(body).some((key) => !['beds', 'cots', 'message'].includes(key))) return fail(res, invalid('invalidRequest'));
     if (ctx.frozen) return fail(res, refusal(409, 'BEDS_FROZEN', 'bedsFrozen'));
-    const checked = bedPlan.checkAssignment(ctx.plan, { beds: body.beds, cots: {} }, { travellers: ctx.travellers, babyBeds: 0, solo: ctx.travellers === 1 });
+    const checked = bedPlan.checkAssignment(ctx.plan, { beds: body.beds, cots: {} }, { travellers: ctx.travellers, babyBeds: 0 });
     if (checked.refusal === 'planChanged') return fail(res, refusal(409, 'BEDS_PLAN_CHANGED', 'bedsPlanChanged'));
     if (checked.refusal) return fail(res, refusal(400, 'BEDS_INVALID', REASONS[checked.reason] || 'invalidRequest'));
     const counters = bedPlan.countersOf(ctx.plan, checked.beds);
@@ -118,6 +119,17 @@ function buildOverflowBedsController({
     });
   }
 
+  /** Rule 37 — the overflow lodging's draft completed for the travellers still missing, as the main plan's « Suggérer ». */
+  function suggest(req, res) {
+    const ctx = contextOf(req.guest);
+    if (!ctx) return notOffered(res);
+    const { body } = req;
+    if (!isObject(body) || !isObject(body.beds)) return fail(res, invalid('invalidRequest'));
+    const known = new Set(bedPlan.bedsOf(ctx.plan).map((b) => b.id));
+    if (!Object.entries(body.beds).every(([id, n]) => known.has(id) && Number.isInteger(n) && n > 0)) return fail(res, invalid('invalidRequest'));
+    return publicHttp.ok(res, { ...bedPlan.suggest(ctx.plan, ctx.travellers, 0, { beds: body.beds, cots: {} }), cots: {} });
+  }
+
   /** Rule 38 — what the fiche says of the link: the linked stay seen from the main one, the main one seen from the linked. */
   function linkRead(req, res) {
     const id = Number(req.params.id);
@@ -134,7 +146,7 @@ function buildOverflowBedsController({
     });
   }
 
-  return { overflowRead: read, overflowWrite: write, overflowLink: linkRead };
+  return { overflowRead: read, overflowWrite: write, overflowSuggest: suggest, overflowLink: linkRead };
 }
 
 module.exports = { buildOverflowBedsController };

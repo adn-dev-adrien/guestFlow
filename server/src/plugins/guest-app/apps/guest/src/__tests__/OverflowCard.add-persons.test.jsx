@@ -76,4 +76,14 @@ describe('OverflowCard', () => {
       add: { adults: 1, teens: 0, children: 0, babies: 0 }, overflowPersons: 1, quotedTotalCents: 33900, nonRefundableAccepted: true,
     });
   });
+  it('the non-refundable acceptance is asked again once the overflow lodging changes the total', async () => {
+    const user = userEvent.setup();
+    await open();
+    await user.click(more('Adultes'));
+    const box = await screen.findByRole('checkbox', { name: 'J’ai compris, ce supplément n’est pas remboursable.' });
+    await user.click(box);
+    expect(box).toBeChecked();
+    await user.click(await screen.findByRole('switch'));
+    expect(await screen.findByRole('checkbox', { name: 'J’ai compris, ce supplément n’est pas remboursable.' })).not.toBeChecked();
+  });
 });
