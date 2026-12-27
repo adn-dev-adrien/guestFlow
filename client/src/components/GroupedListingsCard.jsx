@@ -1,7 +1,8 @@
 /**
  * GroupedListingsCard — « Annonces groupées » of Paramètres › Plateformes (specs/platforms/grouped-platform-listings.md rule 3, §6).
  * One block per listing: name, property chips (the lead marked « principal »), capacity, export link (copy, regenerate), one
- * calendar line per configured platform (the property tab's `PlatformCalendarLine`), « Ajouter une plateforme », Modifier / Supprimer.
+ * calendar line per configured platform (the property tab's `PlatformCalendarLine`), « Ajouter une plateforme », the prices to type
+ * (`GroupedListingPriceGrid`), Modifier / Supprimer.
  * Everything shown (capacity, upcoming stays, export URL) is the server's; a refusal is shown as the server words it.
  *
  * Props: canManage (default true)
@@ -19,6 +20,7 @@ import ErrorAlert from './ErrorAlert';
 import IconAction from './IconAction';
 import LoadingState from './LoadingState';
 import PlatformCalendarLine from './PlatformCalendarLine';
+import GroupedListingPriceGrid from './GroupedListingPriceGrid';
 import GroupedListingDialog from './GroupedListingDialog';
 import { formatPlatformLabel } from '../constants/platforms';
 
@@ -170,6 +172,8 @@ export default function GroupedListingsCard({ canManage = true }) {
                 <Button startIcon={<AddIcon />} onClick={() => setAddingFor(l.id)} disabled={!canManage}>Ajouter une plateforme</Button>
               )}
             </Box>
+
+            <GroupedListingPriceGrid listingId={l.id} canManage={canManage} />
 
             <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ mt: 1.5, justifyContent: 'flex-end', '& .MuiButton-root': { minHeight: { xs: 44, sm: 'auto' } } }}>
               <Button variant="outlined" onClick={() => setDialog({ listing: l })} disabled={!canManage}>Modifier</Button>

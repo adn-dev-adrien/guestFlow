@@ -8,6 +8,7 @@
  * « Ménage / séjour » column (specs/pricing/tariff-recipe-platform-cleaning-fee.md). The commission % is shown
  * read-only: it is global per channel and edited on Paramètres → Plateformes
  * (specs/settings/settings-rationalization.md rule 19). All gross math is server-side; this only renders.
+ * A property that belongs to a grouped listing says so under the grid (specs/platforms/grouped-listing-price-grid.md rule 11).
  *
  * Props:
  *   propertyId  — number, required.
@@ -21,6 +22,7 @@ import {
 } from '@mui/material';
 import StorefrontIcon from '@mui/icons-material/Storefront';
 import { pricingApi } from '../services/pricingApi';
+import { calendarApi } from '../services/calendarApi';
 import TableCard from './TableCard';
 import LoadingState from './LoadingState';
 import EmptyState from './EmptyState';
@@ -43,6 +45,11 @@ const STICKY_FIRST = {
 export default function PlatformPriceCard({ propertyId, refreshKey, onError }) {
   const [data, setData] = useState({ platforms: [], seasons: [] });
   const [loading, setLoading] = useState(true);
+  const [listings, setListings] = useState([]);
+
+  useEffect(() => {
+    Promise.resolve().then(() => calendarApi.getPropertyIcalListings(propertyId)).then((l) => setListings(Array.isArray(l) ? l : [])).catch(() => setListings([]));
+  }, [propertyId]);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -100,6 +107,12 @@ export default function PlatformPriceCard({ propertyId, refreshKey, onError }) {
           cible après commission. Le taux de commission est commun à tous les logements : il se règle
           dans <Link component={RouterLink} to="/settings/plateformes">Plateformes</Link>.
         </Typography>
+
+        {listings.map((l) => (
+          <Typography key={l.id} variant="body2" color="text.secondary" sx={{ mb: 2 }} data-testid={`price-listing-${l.id}`}>
+            Ces prix entrent dans l&apos;annonce groupée «&nbsp;<Link component={RouterLink} to="/settings/plateformes">{l.name}</Link>&nbsp;».
+          </Typography>
+        ))}
 
         {loading && <LoadingState py={2} label="Chargement…" />}
 

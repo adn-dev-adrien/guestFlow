@@ -9,7 +9,7 @@ vi.mock('../../services/calendarApi', () => ({
   calendarApi: {
     getIcalListings: vi.fn(), getPlatformSettings: vi.fn(), createIcalListing: vi.fn(), updateIcalListing: vi.fn(),
     deleteIcalListing: vi.fn(), regenerateIcalListingToken: vi.fn(), saveIcalListingSource: vi.fn(),
-    deleteIcalListingSource: vi.fn(), syncIcalListingSource: vi.fn(),
+    deleteIcalListingSource: vi.fn(), syncIcalListingSource: vi.fn(), getListingPriceGrid: vi.fn(), markListingPricesReported: vi.fn(),
   },
 }));
 vi.mock('../../services/catalogueApi', () => ({ catalogueApi: { getProperties: vi.fn() } }));
@@ -30,6 +30,7 @@ const PROPS = [{ id: 1, name: 'La Granja', maxGuests: 12 }, { id: 2, name: 'L’
 beforeEach(() => {
   vi.clearAllMocks();
   calendarApi.getIcalListings.mockResolvedValue([LISTING]);
+  calendarApi.getListingPriceGrid.mockResolvedValue({ computable: false, reason: 'Grille non calculée : L’annexe a plusieurs saisons.' });
   catalogueApi.getProperties.mockResolvedValue(PROPS);
   Object.assign(navigator, { clipboard: { writeText: vi.fn().mockResolvedValue() } });
 });

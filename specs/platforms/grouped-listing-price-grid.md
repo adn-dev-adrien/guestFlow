@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Approved |
+| **Status** | Implemented |
 | **Branch** | `feature/grouped-listing-price-grid` |
 | **Created** | 2026-12-27 |
 | **Author** | Adrien |
@@ -92,11 +92,13 @@ operator when they have changed since the prices were last typed.
 |---|---|---|---|
 | schema | `server/src/schema.sql` | T | `ical_listings.reportedPrices TEXT` (JSON: date, prices, discounts), NULL by default |
 | migration | `server/src/migrations/icalListingReportedPricesMigration.js` | C | Idempotent boot migration adding the column |
-| db | `server/src/db/bootstrap.js` | T | Runs the migration |
+| db | `server/src/migrations/steps/sinceInstalledRelease.js` | T | Runs the migration (the step `server/src/db/bootstrap.js` replays) |
 | recipes | `server/src/plugins/tariff-recipes/recipes/annexe-granja.json` | C | The annexe's recipe (rule 12) |
+| utils | `server/src/domains/catalogue/utils/platformGridChannels.js` | C | The property grid's channel rows (direct first, `directVia`), stored cleaning fees and net pivots, shared with `listingPriceGrid` and `propertiesModel.platformPrices` so the two grids keep one logic |
 | utils | `server/src/domains/pricing/utils/listingPriceGrid.js` | C | Pure: members (capacity, included guests, supplement, seasons with tiers, cleaning, chores per channel) + channels → nightly prices, discounts, refusal reasons (rules 1-8) |
 | models | `server/src/domains/calendar/models/icalListingPriceGridModel.js` | C | Reads the members through the published read views, calls the util, compares with `reportedPrices`, stores the report (rules 9-10) |
-| controllers / routes | `server/src/domains/calendar/controllers/icalListingsController.js`, `server/src/domains/calendar/routes/icalListings.js` | T | The two endpoints of §4.3, `canManage` on the write |
+| models | `server/src/domains/catalogue/models/propertiesModel.js` | T | `platformPrices` reads its channels and pivots from `platformGridChannels` (behaviour unchanged) |
+| controllers / routes | `server/src/domains/calendar/controllers/icalListingsController.js`, `server/src/domains/calendar/routes/icalListings.js` | T | The two endpoints of §4.3; like the listing's other writes, the role gate is the app's own (no per-route guard) |
 
 ### 4.2 Client side (`client/src/`)
 
@@ -113,7 +115,9 @@ Consumes `TableCard`, `LoadingState`, `ErrorAlert`, `IconAction`; creates `Group
 
 - `GET /api/ical-listings/:id/price-grid` → `{ computable, reason, guests, cleaningTotal, baseNights, channels: [{ id, name, commissionPercent, isDirect }],
   seasons: [{ label, minNights, byChannel: { <id>: price }, reportedByChannel: { <id>: price } | null }], discounts: [{ nights, percent, reportedPercent }],
-  reportedAt, changed }`.
+  reportedAt, changed, notice }` — `reportedByChannel` and `reportedPercent` carry the stored value only where it differs from the current one (null otherwise);
+  `notice` is the sentence of rule 9 (null when nothing changed or before the first report); `channels[]` also carries `directVia`. A grid that is not computable is
+  `{ computable: false, reason }`.
 - `POST /api/ical-listings/:id/price-grid/reported` → the same payload, `changed: false`.
 
 ## 5. Data model
@@ -123,8 +127,8 @@ Consumes `TableCard`, `LoadingState`, `ErrorAlert`, `IconAction`; creates `Group
 ## 6. UI / UX
 
 In Paramètres › Plateformes, each « Annonces groupées » block gains a section « Prix à saisir », below the calendar lines: the grid (channels in rows, the lead's
-seasons in columns, whole euros, tabular figures), the discount line, the capacity and cleaning caption, and « Marquer comme reporté » (outlined; disabled when nothing
-changed since the report). A changed cell shows the stored value struck through, then the new one; the notice of rule 9 sits above the grid in the warning tone.
+seasons in columns, whole euros, tabular figures), the discount line, the capacity and cleaning caption, and « Marquer comme reporté » (outlined; enabled before the
+first report, then disabled while nothing has changed since the report). A changed cell shows the stored value struck through, then the new one; the notice of rule 9 sits above the grid in the warning tone.
 
 Mobile: the grid scrolls sideways inside its card with the channel column sticky, as « Prix plateformes »; the button is full width.
 
@@ -132,7 +136,7 @@ Mobile: the grid scrolls sideways inside its card with the channel column sticky
 
 ### Server unit tests
 
-`server/src/tests/listing-price-grid.unit.test.js` — the La Granja XXL control case with the annexe's recipe applied (Très basse: net 1 045 € for 2 nights; Direct 566 € a
+`server/src/tests/listing-price-grid.unit.test.js` (8 tests) — the La Granja XXL control case with the annexe's recipe applied (Très basse: net 1 045 € for 2 nights; Direct 566 € a
 night; Airbnb 640 € a night with the chores of both properties, 35,42 € net; Booking 626 €; discounts 18 / 27 / 33 / 37 / 39 %), a fixed-mode season, a tiered supplement, a per-stay supplement, a second multi-season member refused, chores on
 one channel only, the report and its comparison.
 
@@ -141,8 +145,14 @@ one channel only, the report and its comparison.
 Desktop and mobile (≤ 600 px): the grid of a listing, a season price changed on the lead → struck values and notice, « Marquer comme reporté » clears them; the
 membership line on the member's tariff page.
 
-`server/src/plugins/tariff-recipes/tests/annexe-recipe-end-to-end.unit.test.js` — the recipe loads, its single season covers the year, 1 night = 130 €, 3 nights =
-310 €, the grid's direct row gives back 130 €, the stored Airbnb chores are 12,50 €.
+### Client tests
+
+`client/src/components/__tests__/GroupedListingPriceGrid.test.jsx` (5 tests: the grid and its discount line, the first report, a changed cell struck with the notice, the disabled
+button, the refusal reason) and `client/src/components/__tests__/PlatformPriceCard.listing-membership.test.jsx` (2 tests: rule 11).
+
+`server/src/plugins/tariff-recipes/tests/annexe-recipe-end-to-end.unit.test.js` (2 tests) — the recipe loads, its single season covers the year, 1 night = 130 €, 3 nights =
+310 €, the grid's direct row gives back 130 €, the stored Airbnb chores are 12,50 €. `tariff-recipe-bundled-to-local` and `architecture-boundaries-bootstrap` follow the third bundled
+recipe and the new column.
 
 ## 8. Out of scope
 

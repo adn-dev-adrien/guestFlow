@@ -1,0 +1,1 @@
+- `ical_listings.reportedPrices` (TEXT, NULL) is added by an idempotent boot migration; no existing row changes.
