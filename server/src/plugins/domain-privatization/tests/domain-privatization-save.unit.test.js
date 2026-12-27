@@ -25,10 +25,11 @@ if (requirePlugins(['domain-privatization'])) {
   }
 
   test('rules 3, 5, 8, 25 — the plugin sets the lead property, the party, the times and the baby beds placed', () => {
-    const created = createDevis({ propertyId: undefined, teens: 3, babyBeds: 5 });
+    const created = createDevis({ propertyId: undefined, children: 0, teens: 2, babyBeds: 5 });
     assert.equal(created.status, 201, JSON.stringify(created));
     const row = stored(created.data.id);
     assert.equal(row.propertyId, 1, 'the largest occupied property');
+    // Grouped-platform-listings rule 22: the 2 teens of the body are placed, and stored, as children.
     assert.deepEqual([row.adults, row.children, row.teens, row.babies], [8, 2, 0, 1]);
     assert.equal(row.babyBeds, 1, 'the baby beds are the babies placed');
     assert.deepEqual([row.checkInTime, row.checkOutTime], ['16:00', '10:00'], 'the latest default check-in, the earliest default check-out (solo-parity rule 12)');
