@@ -10,6 +10,21 @@ const TOO_FEW = 'Moins de deux logements : cette annonce ne bloque plus rien.';
 function createIcalListingSyncModel(database) {
   const memberIdsOfListing = (listingId) => database.prepare('SELECT propertyId FROM ical_listing_properties WHERE listingId = ? ORDER BY propertyId').all(Number(listingId)).map((r) => r.propertyId);
 
+  // specs/platforms/grouped-listing-price-grid.md rule 13 — the listing's price holds the cleaning of every property: the fiche carries each one's cleaning
+  // line as offered, so nothing is billed on top of the platform's rent. Lines the fiche already holds are left as they are (a re-composition, rule 9).
+  function includedCleanings(listingId, held) {
+    const lines = [];
+    for (const propertyId of memberIdsOfListing(listingId)) {
+      const cleaning = database.prepare(`
+        SELECT o.id FROM read_options o JOIN read_property_options po ON po.optionId = o.id AND po.propertyId = ?
+        WHERE o.autoOptionType = 'cleaning' AND o.archivedAt IS NULL ORDER BY o.id LIMIT 1
+      `).get(propertyId);
+      if (!cleaning || held.some((l) => Number(l.optionId) === cleaning.id && Number(l.propertyId) === propertyId)) continue;
+      lines.push({ optionId: cleaning.id, propertyId, quantity: 1, offered: 1 });
+    }
+    return lines;
+  }
+
   const model = {
     // The properties a calendar's events are judged against: the listing's members, else the calendar's own property.
     memberIds(source) {
@@ -38,8 +53,10 @@ function createIcalListingSyncModel(database) {
       const current = reservations.getByIdWithDetails(Number(reservationId));
       if (!current || current.kind !== 'reservation') return { ok: false, message: 'Réservation introuvable' };
       const autoEnabled = new Set(database.prepare('SELECT id FROM read_options WHERE COALESCE(autoEnabled, 0) = 1').all().map((o) => o.id));
+      const base = toUpdateBody(current, autoEnabled);
       const body = {
-        ...toUpdateBody(current, autoEnabled),
+        ...base,
+        options: [...(base.options || []), ...includedCleanings(listingId, base.options || [])],
         stayComposition: {
           plugin: PLUGIN_ID, mode: 'multi', autoPlace: true, properties: memberIdsOfListing(listingId).map((propertyId) => ({ propertyId, occupied: true })),
         },

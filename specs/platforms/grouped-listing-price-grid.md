@@ -80,6 +80,13 @@ operator when they have changed since the prices were last typed.
     (net cost 30 €, 25 € an hour, Airbnb: 30 minutes of chores, i.e. 12,50 € net). Applying it is the operator's click, as for any recipe; until then the annexe
     enters the grid with its displayed price as its net and no chores.
 
+### The cleaning on the fiche
+
+13. The listing's price holds the cleaning of every property (rule 2), so a fiche imported from a grouped listing carries **each property's cleaning line as
+    offered** (« compris »): nothing is billed on top of the platform's rent, the Airbnb intake finds no options gap, and the fiche says the cleaning is due. A
+    re-composition after a date change keeps the lines as they are, never doubles them. (Second review, 2026-12-27: without it the fiche carried no cleaning line,
+    and one added by hand as billed was counted twice or refused against an Airbnb statement of 0 € of options. Owner decision the same day: cleaning included.)
+
 **Edge cases:**
 - A season whose dates are all past is ignored (it would add a dead column, or refuse a member for « plusieurs saisons »).
 - A property's cleaning is the cleaning option attached to it (`property_options`); none → 0 €.
@@ -105,6 +112,7 @@ operator when they have changed since the prices were last typed.
 | utils | `server/src/domains/pricing/utils/listingPriceGrid.js` | C | Pure: members (capacity, included guests, supplement, seasons with tiers, cleaning, chores per channel) + channels → nightly prices, discounts, refusal reasons (rules 1-8) |
 | models | `server/src/domains/calendar/models/icalListingPriceGridModel.js` | C | Reads the members through the published read views, calls the util, compares with `reportedPrices`, stores the report (rules 9-10) |
 | models | `server/src/domains/catalogue/models/propertiesModel.js` | T | `platformPrices` reads its channels and pivots from `platformGridChannels` (behaviour unchanged) |
+| models | `server/src/domains/calendar/models/icalListingSyncModel.js` | T | The offered cleaning line of each property when a listing stay is composed (rule 13) |
 | controllers / routes | `server/src/domains/calendar/controllers/icalListingsController.js`, `server/src/domains/calendar/routes/icalListings.js` | T | The two endpoints of §4.3; like the listing's other writes, the role gate is the app's own (no per-route guard) |
 
 ### 4.2 Client side (`client/src/`)
@@ -154,12 +162,16 @@ membership line on the member's tariff page.
 
 ### Client tests
 
-`client/src/components/__tests__/GroupedListingPriceGrid.test.jsx` (5 tests: the grid and its discount line, the first report, a changed cell struck with the notice, the disabled
+`client/src/components/__tests__/GroupedListingPriceGrid.test.jsx` (6 tests: the grid and its discount line, the first report, a changed cell struck with the notice, the disabled
 button, the refusal reason) and `client/src/components/__tests__/PlatformPriceCard.listing-membership.test.jsx` (2 tests: rule 11).
 
 `server/src/plugins/tariff-recipes/tests/annexe-recipe-end-to-end.unit.test.js` (2 tests) — the recipe loads, its single season covers the year, 1 night = 130 €, 3 nights =
 310 €, the grid's direct row gives back 130 €, the stored Airbnb chores are 12,50 €. `tariff-recipe-bundled-to-local` and `architecture-boundaries-bootstrap` follow the third bundled
 recipe and the new column.
+
+`server/src/tests/grouped-listings-cleaning-included.unit.test.js` (2 tests) — rule 13: one offered cleaning line per property, nothing to collect, no doubling
+after a date change. `server/src/tests/grouped-listings-mixed-bookings.unit.test.js` (5 tests) — the house sold alone and inside the listing: who is taken in
+each case, and double sales kept and flagged.
 
 ## 8. Out of scope
 
