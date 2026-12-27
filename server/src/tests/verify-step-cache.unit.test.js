@@ -34,7 +34,7 @@ test('test-suite-diet rule 11: an input path missing from HEAD hashes as `absent
   assert.equal(cacheKeyFor(step, { a: '1', b: '2' }), cacheKeyFor(step, { b: '2', a: '1' }));
 });
 
-test('test-suite-diet rule 11: a green run writes its entry, a red run removes it', async () => {
+test('ci-lite-local-proof rule 25 (test-suite-diet rule 11): a green run writes its entry, a red run removes it', async () => {
   const { recordProof, forgetProof, cachedProof } = await load();
   const written = recordProof({}, step, hashes, { sha: 'abc', at: new Date(NOW).toISOString(), tests: 7 });
   assert.deepEqual(written.unit.inputs, hashes);
@@ -66,4 +66,10 @@ test('test-suite-diet rule 11: the client steps also read the plugins\' client f
   const { main, lane, anchor } = splitLanes(plan);
   assert.equal(main[anchor].name, 'server suite');
   assert.ok(lane.length > 0);
+});
+
+test('test-suite-diet rule 12: the release skill says the second proof after a test-only fix re-runs the E2E only, and names --no-cache', () => {
+  const skill = require('node:fs').readFileSync(path.join(ROOT, '.claude', 'skills', 'guestflow-release', 'SKILL.md'), 'utf8');
+  assert.match(skill, /test-only\*\* fix[\s\S]{0,200}re-runs only the E2E/);
+  assert.match(skill, /--no-cache/);
 });
