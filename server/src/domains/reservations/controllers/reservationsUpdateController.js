@@ -217,22 +217,23 @@ const DRY_RUN = Symbol('dry-run');
 // that keeps the `early_check_in` line it sells and, on a stay whose hour has passed unvalidated, may still move `checkInTime` (later only: the module judges it).
 // `bedsFromPlan` (specs/guest-app/guest-app-party-and-beds.md rule 24): the bed counts come from a bed plan the guest validated, so the beds guard of `checkCapacity`
 // (the property's own counters) does not judge them; the guest guard stays. Never a body field: a client cannot ask for it.
+// `syncOwned` (grouped-platform-listings rule 9): the iCal import's own composition of a stay it just created leaves `icalSyncLocked` as it is.
 // `guestsAdded` (same spec, rule 2bis): the guest app's addition of travellers, judged by `travellersOffer` against the guest capacity — a started stay takes the counts it moves.
 // `silent`: a save played inside a transaction its caller rolls back (a SAS preview) — no plugin event, no payment-link retirement leaves it.
 function performUpdate(reservationId, body, {
-  unlockPast = false, dryRun = false, silent = false, sale = null, saleBase = null, unpaidLine = false, now = null, atArrival = false, equipmentBefore = null, arrivalTimeChange = false, askBalanceRaise = false, keepAutoTypes = [], bedsFromPlan = false, guestsAdded = false,
+  unlockPast = false, dryRun = false, silent = false, sale = null, saleBase = null, unpaidLine = false, now = null, atArrival = false, equipmentBefore = null, arrivalTimeChange = false, askBalanceRaise = false, keepAutoTypes = [], bedsFromPlan = false, guestsAdded = false, syncOwned = false,
 } = {}) {
   return stayClockModel.withNow(now, () => performUpdateNow(reservationId, body, {
-    unlockPast, dryRun, silent, sale, saleBase, unpaidLine, atArrival, equipmentBefore, arrivalTimeChange, askBalanceRaise, keepAutoTypes, bedsFromPlan, guestsAdded,
+    unlockPast, dryRun, silent, sale, saleBase, unpaidLine, atArrival, equipmentBefore, arrivalTimeChange, askBalanceRaise, keepAutoTypes, bedsFromPlan, guestsAdded, syncOwned,
   }));
 }
 function performUpdateNow(reservationId, body, {
-  unlockPast, dryRun, silent, sale, saleBase, unpaidLine, atArrival, equipmentBefore, arrivalTimeChange, askBalanceRaise, keepAutoTypes, bedsFromPlan, guestsAdded,
+  unlockPast, dryRun, silent, sale, saleBase, unpaidLine, atArrival, equipmentBefore, arrivalTimeChange, askBalanceRaise, keepAutoTypes, bedsFromPlan, guestsAdded, syncOwned,
 }) {
   const res = createResultRecorder();
   if (!dryRun) {
     applyUpdate({ body, params: { id: reservationId } }, res, Boolean(unlockPast), {
-      silent, sale: sale || null, saleBase, unpaidLine, atArrival, equipmentBefore, arrivalTimeChange, askBalanceRaise, keepAutoTypes, bedsFromPlan, guestsAdded,
+      silent, sale: sale || null, saleBase, unpaidLine, atArrival, equipmentBefore, arrivalTimeChange, askBalanceRaise, keepAutoTypes, bedsFromPlan, guestsAdded, syncOwned,
     });
     const result = res.result();
     // specs/payments/payment-link-lifecycle.md rule 32 — every save path (fiche, SAS, plugins, platform intakes): a stay
@@ -268,7 +269,7 @@ const ARRIVAL_LINE_RENAME_MESSAGE = 'Une prestation ne peut plus être renommée
 const ARRIVAL_EXTRAS_FROZEN_MESSAGE = 'Une prestation vendue à l\'arrivée ne peut être ni retirée ni réduite.';
 const MID_STAY_EXTRAS_CLOSED_MESSAGE = 'Complément de fin de séjour déjà encaissé : décocher « payé » d’abord.';
 function applyUpdate(req, res, pastUnlocked, {
-  silent = false, sale = null, saleBase = null, unpaidLine = false, atArrival = false, equipmentBefore = null, arrivalTimeChange = false, askBalanceRaise = false, keepAutoTypes = [], bedsFromPlan = false, guestsAdded = false,
+  silent = false, sale = null, saleBase = null, unpaidLine = false, atArrival = false, equipmentBefore = null, arrivalTimeChange = false, askBalanceRaise = false, keepAutoTypes = [], bedsFromPlan = false, guestsAdded = false, syncOwned = false,
 } = {}) {
   const storedBefore = model.getRow(Number(req.params.id));
   // specs/tech/reservations-backend-mvc.md rule 26 reading (audit R44-C-L3) — a stay that does not exist is refused before any
@@ -887,7 +888,8 @@ function applyUpdate(req, res, pastUnlocked, {
     }
   }
 
-  const nextIcalSyncLocked = computeNextIcalSyncLocked(existingReservation);
+  // `syncOwned` (grouped-platform-listings rule 9): the iCal import composing its own stay is no operator edit — the stay stays pristine.
+  const nextIcalSyncLocked = syncOwned ? Number((existingReservation && existingReservation.icalSyncLocked) || 0) : computeNextIcalSyncLocked(existingReservation);
   // Build the model payload — same as req.body, but with the depositPaid* fields force-
   // zeroed when depositDisabled is on. The pricing engine already collapsed depositAmount
   // to 0 above; this prevents an inconsistent persisted state where the deposit is

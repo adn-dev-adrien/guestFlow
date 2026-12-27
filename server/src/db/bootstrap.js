@@ -280,6 +280,7 @@ function wirePorts() {
     acknowledgeDatesTakenNotice: (...args) => require('../domains/calendar/models/datesTakenNoticesModel').acknowledgeNotice(...args),
     findPlatformCommission: (...args) => require('../domains/calendar/models/stayCalendarReadsModel').findPlatformCommission(...args),
     findPlatforms: (...args) => require('../domains/calendar/models/stayCalendarReadsModel').findPlatforms(...args),
+    listingOfReservation: (...args) => require('../domains/calendar/models/stayCalendarReadsModel').listingOfReservation(...args),
     findDatesTakenNoticesByReservationIdAndConvertedReservationId: (...args) => require('../domains/calendar/models/stayCalendarReadsModel').findDatesTakenNoticesByReservationIdAndConvertedReservationId(...args),
     listDatesTakenNoticesByAcknowledgedAtAndKind: (...args) => require('../domains/calendar/models/stayCalendarReadsModel').listDatesTakenNoticesByAcknowledgedAtAndKind(...args),
     listNewReservationRows: (...args) => require('../domains/calendar/models/stayCalendarReadsModel').listNewReservationRows(...args),

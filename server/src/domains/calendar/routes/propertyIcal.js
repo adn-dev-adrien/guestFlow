@@ -5,6 +5,7 @@ const ical = require('../controllers/propertyIcalController');
 
 router.get('/:id/platforms', ical.listPlatforms);
 
+router.get('/:id/ical-listings', require('../controllers/icalListingsController').ofProperty);
 router.get('/:id/ical-sources', ical.listSources);
 router.post('/:id/ical-sources', ical.createSource);
 router.put('/:id/ical-sources/:sourceId', ical.updateSource);

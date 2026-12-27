@@ -19,6 +19,7 @@ const { isAdjustmentLine } = require('../utils/endOfStayAdjustment');
 const { splitComplementByPoste, parseComplementAllocation } = require('../utils/complementAllocation');
 const { complementGapBasisOf } = require('../utils/complementGapBasis');
 const paymentLedger = require('../ports/paymentLedger');
+const calendarPort = require('../ports/calendar');
 const { buildOperationalCollection } = require('../utils/operationalCollection');
 const { discountAmountCentsOf } = require('../../pricing/utils/pricing/discounts');
 const { stayDiscountOf, stayDiscountHistoryText } = require('../../pricing/utils/stayDiscountInput');
@@ -293,6 +294,8 @@ function build(ctx) {
         reservation,
         reservation.checkoutComplement,
       );
+      // specs/platforms/grouped-platform-listings.md rule 23 — the grouped listing the fiche was imported from, null otherwise.
+      reservation.icalListing = reservation.sourceIcalSourceId ? calendarPort.listingOfReservation(database, reservation.id) : null;
       return reservation;
     },
     getAuditSnapshotFromDb(reservationId) {

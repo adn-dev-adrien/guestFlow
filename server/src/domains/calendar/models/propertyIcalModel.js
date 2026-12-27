@@ -49,6 +49,7 @@ const { hasLineId } = require('../../reservations/utils/lineRowTarget');
 const { markReadsSaleLines } = require('../../reservations/utils/saleLinesReaders');
 const icalSyncWrites = require('../../reservations/models/icalSyncWritesModel');
 const icalClientsModel = require('../../clients/models/icalClientsModel');
+const icalListingSyncModel = require('./icalListingSyncModel');
 
 // specs/platforms/ical-import-hardening.md rule 4 — a platform that accepts the connection and never answers
 // used to hold the sync for Node's 5-minute default, and every source queued behind it.
@@ -218,17 +219,19 @@ function createPropertyIcalModel(database, { fetchTimeoutMs = FETCH_TIMEOUT_MS, 
       const data = database.prepare(`
         SELECT ${SOURCE_COLUMNS}
         FROM ical_sources
-        WHERE propertyId = ?
+        WHERE propertyId = ? AND listingId IS NULL
         ORDER BY name COLLATE NOCASE, id DESC
       `).all(propertyId);
       return { data };
     },
 
-    getSource(propertyId, sourceId) {
-      return database.prepare('SELECT * FROM ical_sources WHERE id = ? AND propertyId = ?').get(sourceId, propertyId);
+    // `listingId` on the source methods (grouped-platform-listings rule 4): a listing's calendars are filed under its lead property and
+    // addressed with the listing; a property's own never reach them.
+    getSource(propertyId, sourceId, listingId = null) {
+      return database.prepare('SELECT * FROM ical_sources WHERE id = ? AND propertyId = ? AND ifnull(listingId, 0) = ?').get(sourceId, propertyId, listingId || 0);
     },
 
-    createSource(propertyId, body = {}) {
+    createSource(propertyId, body = {}, listingId = null) {
       const property = database.prepare('SELECT id FROM read_properties WHERE id = ?').get(propertyId);
       if (!property) return { error: 'Logement non trouvé', status: 404 };
       const input = resolveSourceInput(body);
@@ -240,18 +243,18 @@ function createPropertyIcalModel(database, { fetchTimeoutMs = FETCH_TIMEOUT_MS, 
       // `gitesdefrance` are one platform (2026-10-27 spec review).
       const slugOf = (v) => String(v || '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^a-z0-9]/g, '');
       const wanted = new Set([slugOf(input.normalizedPlatformKey), slugOf(input.platformLabel)]);
-      const existing = database.prepare('SELECT id, platformKey, platformLabel FROM ical_sources WHERE propertyId = ? ORDER BY id DESC')
-        .all(propertyId)
+      const existing = database.prepare('SELECT id, platformKey, platformLabel FROM ical_sources WHERE propertyId = ? AND ifnull(listingId, 0) = ? ORDER BY id DESC')
+        .all(propertyId, listingId || 0)
         .find((src) => wanted.has(slugOf(src.platformKey)) || wanted.has(slugOf(src.platformLabel)));
-      if (existing) return model.updateSource(propertyId, existing.id, { ...body, platformKey: existing.platformKey, platformLabel: input.platformLabel });
+      if (existing) return model.updateSource(propertyId, existing.id, { ...body, platformKey: existing.platformKey, platformLabel: input.platformLabel }, listingId);
       // Tourist-tax handling: derive the two stored booleans from the 3-way `touristTaxCollection`
       // (or the legacy boolean). Defaults to "platform handles everything" (collects = 1, remitted = 1).
       const tax = resolveTouristTaxColumns(body);
       const result = database.prepare(`
         INSERT INTO ical_sources (
-          propertyId, name, url, platformKey, platformLabel, platformColor, isActive, collectsTouristTax, touristTaxRemittedByPlatform, disabled, updatedAt
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))
-      `).run(propertyId, input.name, input.url, input.normalizedPlatformKey, input.platformLabel, input.platformColor, body.isActive === false ? 0 : 1, tax.collectsTouristTax, tax.touristTaxRemittedByPlatform, input.disabled);
+          propertyId, name, url, platformKey, platformLabel, platformColor, isActive, collectsTouristTax, touristTaxRemittedByPlatform, disabled, listingId, updatedAt
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))
+      `).run(propertyId, input.name, input.url, input.normalizedPlatformKey, input.platformLabel, input.platformColor, body.isActive === false ? 0 : 1, tax.collectsTouristTax, tax.touristTaxRemittedByPlatform, input.disabled, listingId || null);
       // accounting-platform-commission-and-no-deposit.md §3.1 rule 2: surface this platform on
       // the dedicated config page right away (idempotent INSERT OR IGNORE).
       writeClosedFlag(result.lastInsertRowid, input.feedMarksStaysClosed);
@@ -259,12 +262,12 @@ function createPropertyIcalModel(database, { fetchTimeoutMs = FETCH_TIMEOUT_MS, 
       return { data: database.prepare('SELECT * FROM ical_sources WHERE id = ?').get(result.lastInsertRowid) };
     },
 
-    updateSource(propertyId, sourceId, body = {}) {
-      const existing = database.prepare('SELECT * FROM ical_sources WHERE id = ? AND propertyId = ?').get(sourceId, propertyId);
+    updateSource(propertyId, sourceId, body = {}, listingId = null) {
+      const existing = model.getSource(propertyId, sourceId, listingId);
       if (!existing) return { error: 'Connexion iCal introuvable.', status: 404 };
       const input = resolveSourceInput(body, existing);
       if (input.error) return { ...input, status: 400 };
-      if (database.prepare('SELECT 1 FROM ical_sources WHERE propertyId = ? AND platformKey = ? AND id != ?').get(propertyId, input.normalizedPlatformKey, sourceId)) {
+      if (database.prepare('SELECT 1 FROM ical_sources WHERE propertyId = ? AND platformKey = ? AND id != ? AND ifnull(listingId, 0) = ?').get(propertyId, input.normalizedPlatformKey, sourceId, listingId || 0)) {
         return { error: 'Plateforme déjà connectée sur ce logement.', code: 'SOURCE_EXISTS', field: 'platformKey', status: 409 };
       }
       const isActive = body.isActive === undefined ? existing.isActive : (body.isActive ? 1 : 0);
@@ -289,8 +292,8 @@ function createPropertyIcalModel(database, { fetchTimeoutMs = FETCH_TIMEOUT_MS, 
       return { data: database.prepare('SELECT * FROM ical_sources WHERE id = ?').get(sourceId) };
     },
 
-    removeSource(propertyId, sourceId) {
-      database.prepare('DELETE FROM ical_sources WHERE id = ? AND propertyId = ?').run(sourceId, propertyId);
+    removeSource(propertyId, sourceId, listingId = null) {
+      database.prepare('DELETE FROM ical_sources WHERE id = ? AND propertyId = ? AND ifnull(listingId, 0) = ?').run(sourceId, propertyId, listingId || 0);
       return { data: { ok: true } };
     },
 
@@ -345,6 +348,13 @@ function createPropertyIcalModel(database, { fetchTimeoutMs = FETCH_TIMEOUT_MS, 
 
     syncSource(source, { prefetched = null } = {}) {
       return (async () => {
+        // Grouped-platform-listings rules 7-10 — a listing's calendar is judged on every property of the listing, and composes what it imports.
+        const listingSync = icalListingSyncModel.create(database);
+        const listingId = source.listingId || null;
+        const listingRefusal = listingSync.refusal(source);
+        if (listingRefusal) throw new Error(listingRefusal);
+        const memberIds = listingSync.memberIds(source);
+        const inMembers = memberIds.map(() => '?').join(',');
         const property = database.prepare('SELECT id, defaultCheckIn, defaultCheckOut, defaultCautionAmount FROM read_properties WHERE id = ?').get(source.propertyId);
         if (!property) {
           throw new Error('Logement introuvable pour cette source iCal.');
@@ -426,6 +436,7 @@ function createPropertyIcalModel(database, { fetchTimeoutMs = FETCH_TIMEOUT_MS, 
           FROM ical_import_events iie
           JOIN ical_sources s ON s.id = iie.sourceId
           WHERE s.propertyId = ? AND iie.sourceId != ? AND iie.startDate = ? AND iie.endDate = ? AND iie.summaryNormalized = ?
+            AND ifnull(s.listingId, 0) = ${listingId ? Number(listingId) : 0}
           ORDER BY iie.lastSeenAt DESC
           LIMIT 1
         `);
@@ -634,6 +645,7 @@ function createPropertyIcalModel(database, { fetchTimeoutMs = FETCH_TIMEOUT_MS, 
                 AND startDate = ? AND endDate = ?
                 AND ifnull(sourceIcalSourceId, -1) != ?
                 AND lower(trim(platform)) = lower(trim(?))
+                AND ifnull((SELECT listingId FROM ical_sources WHERE id = sourceIcalSourceId), 0) = ${listingId ? Number(listingId) : 0}
             `),
             moveSource: icalSyncWrites.moveSource(database),
             listOtherMappings: database.prepare('SELECT sourceId, eventUid FROM ical_import_events WHERE reservationId = ? AND sourceId != ?'),
@@ -649,21 +661,24 @@ function createPropertyIcalModel(database, { fetchTimeoutMs = FETCH_TIMEOUT_MS, 
         // specs/platforms/lodgify-decommission.md §3 rules 6-8 — what GuestFlow already holds on this property,
         // against which a Booking event is judged a conflict: stays from any other origin, closures, and
         // the ranges that left the export less than 72 h ago.
+        // Rule 10 — what the member properties hold, the listing's own fiches of this calendar left out (they are this calendar's stays).
+        const ownStayIds = listingId ? listingSync.ownReservationIds(source.id) : [];
+        const heldOfMembers = () => memberIds.flatMap((propertyId) => heldStays({ propertyId, ...EVER, excludeIds: ownStayIds }));
         let bookingCover = null;
         if (isBookingFeed) {
           const exportRanges = icalExportRangesModel.create(database);
-          exportRanges.refresh(source.propertyId);
+          memberIds.forEach((propertyId) => exportRanges.refresh(propertyId));
           bookingCover = [
             // The nights each stay really takes (early check-in / late check-out), as the export publishes them.
             ...database.prepare(`
               SELECT ${['startDate', 'endDate', ...timeColumnsOf()].join(', ')} FROM read_reservations
-              WHERE propertyId = ? AND kind = 'reservation' AND ifnull(sourceIcalSourceId, -1) != ?
-            `).all(source.propertyId, source.id).map((r) => effectiveRange(r)),
+              WHERE propertyId IN (${inMembers}) AND kind = 'reservation' AND ifnull(sourceIcalSourceId, -1) != ?
+            `).all(...memberIds, source.id).map((r) => effectiveRange(r)),
             // specs/reservations/domain-privatization.md rules 9, 12 — what a stay of another property holds here is held like a stay of the property.
-            ...heldStays({ propertyId: source.propertyId, ...EVER }).map((r) => effectiveRange(r)),
-            ...closuresModel.list({ propertyId: source.propertyId }),
+            ...heldOfMembers().map((r) => effectiveRange(r)),
+            ...memberIds.flatMap((propertyId) => closuresModel.list({ propertyId })),
             // Rule 14 — its own cancelled stay's tombstone never hides that stay re-booked.
-            ...exportRanges.listActiveTombstones(source.propertyId, undefined, { excludeSourceId: source.id }),
+            ...memberIds.flatMap((propertyId) => exportRanges.listActiveTombstones(propertyId, undefined, { excludeSourceId: source.id })),
           ];
         }
 
@@ -673,17 +688,25 @@ function createPropertyIcalModel(database, { fetchTimeoutMs = FETCH_TIMEOUT_MS, 
         // echo to recognise), it only stamps `bookingConflictAt`.
         const otherStays = database.prepare(`
           SELECT ${['id', 'startDate', 'endDate', ...timeColumnsOf()].join(', ')} FROM read_reservations
-          WHERE propertyId = ? AND kind = 'reservation' AND ifnull(sourceIcalSourceId, -1) != ?
-        `).all(source.propertyId, source.id).map((r) => ({ id: r.id, ...effectiveRange(r) }));
-        otherStays.push(...heldStays({ propertyId: source.propertyId, ...EVER }).map((r) => ({ id: r.id, ...effectiveRange(r) })));
+          WHERE propertyId IN (${inMembers}) AND kind = 'reservation' AND ifnull(sourceIcalSourceId, -1) != ?
+        `).all(...memberIds, source.id).map((r) => ({ id: r.id, ...effectiveRange(r) }));
+        otherStays.push(...heldOfMembers().map((r) => ({ id: r.id, ...effectiveRange(r) })));
         const markConflict = icalSyncWrites.markConflict(database);
         const clearConflict = icalSyncWrites.clearConflict(database);
         const isFlagged = database.prepare("SELECT 1 FROM read_reservations WHERE id = ? AND ifnull(bookingConflictAt, '') != ''");
         // specs/platforms/lodgify-decommission.md §3 rule 17 — a closure is a taken range too: a stay that lands on
         // one, new or moved, is flagged like an overlap with another stay.
         const propertyClosures = database.prepare(`
-          SELECT startDate, endDate FROM establishment_closures WHERE propertyId IS NULL OR propertyId = ?
-        `).all(source.propertyId);
+          SELECT startDate, endDate FROM establishment_closures WHERE propertyId IS NULL OR propertyId IN (${inMembers})
+        `).all(...memberIds);
+        // Rules 8, 9 — a listing's stay is its composed fiche; a refusal leaves the plain stay on the lead, flagged for the operator.
+        const composeListingStay = (reservationId) => {
+          const composed = listingSync.compose(reservationId, listingId);
+          if (composed.ok || isFlagged.get(reservationId)) return;
+          console.warn(`[ical-listing] stay ${reservationId} not composed: ${composed.message}`);
+          markConflict.run(new Date().toISOString(), reservationId);
+          conflictReservationIds.push(Number(reservationId));
+        };
         const overlapsOtherStay = (stay, ownId = null) => (classifyBookingEvent(stay, otherStays.filter((r) => Number(r.id) !== Number(ownId))) !== 'free')
           || classifyBookingEvent(stay, propertyClosures) !== 'free';
 
@@ -749,14 +772,19 @@ function createPropertyIcalModel(database, { fetchTimeoutMs = FETCH_TIMEOUT_MS, 
             );
             const reservationId = Number(result.lastInsertRowid);
             markReadsSaleLines(database, reservationId);
-            applyPropertyOptionDefaults(reservationId, source.propertyId, {
-              startDate: event.startDate,
-              endDate: event.endDate,
-              checkInTime: property.defaultCheckIn || '15:00',
-              checkOutTime: property.defaultCheckOut || '10:00',
-              adults: event.adults,
-            });
-            assignReservationNumberIfMissing(database, reservationId);
+            if (listingId) {
+              assignReservationNumberIfMissing(database, reservationId);
+              composeListingStay(reservationId);
+            } else {
+              applyPropertyOptionDefaults(reservationId, source.propertyId, {
+                startDate: event.startDate,
+                endDate: event.endDate,
+                checkInTime: property.defaultCheckIn || '15:00',
+                checkOutTime: property.defaultCheckOut || '10:00',
+                adults: event.adults,
+              });
+              assignReservationNumberIfMissing(database, reservationId);
+            }
             upsertMapping.run(source.id, event.uid, reservationId, eventHash, event.startDate, event.endDate, summaryNormalized);
             return reservationId;
           };
@@ -926,7 +954,7 @@ function createPropertyIcalModel(database, { fetchTimeoutMs = FETCH_TIMEOUT_MS, 
             if (!mapping) {
               const reservationId = importNewStay(event, eventHash, summaryNormalized, notes);
               addReservationHistoryEntry(reservationId, 'create', buildIcalCreationHistoryChanges(source, event.uid));
-              if (bookingConflict) {
+              if (bookingConflict && !isFlagged.get(reservationId)) {
                 markConflict.run(new Date().toISOString(), reservationId);
                 conflictReservationIds.push(reservationId);
               }
@@ -1019,7 +1047,8 @@ function createPropertyIcalModel(database, { fetchTimeoutMs = FETCH_TIMEOUT_MS, 
             // Keep the (pristine) reservation's option amounts in sync with the new stay — a per_night
             // default must follow the changed number of nights (specs/options/import-price-default-options.md §3).
             // Locked reservations never reach here, so no operator customisation is overwritten.
-            repriceReservationDefaultOptions(mapping.reservationId, source.propertyId, {
+            if (listingId) composeListingStay(mapping.reservationId);
+            else repriceReservationDefaultOptions(mapping.reservationId, source.propertyId, {
               startDate: event.startDate,
               endDate: event.endDate,
               checkInTime: property.defaultCheckIn || '15:00',
@@ -1100,7 +1129,7 @@ function createPropertyIcalModel(database, { fetchTimeoutMs = FETCH_TIMEOUT_MS, 
         syncTx(events);
         // Rule 14 — a takeover changed who owns these ranges: record it now, not at the next export,
         // so a stay cancelled before then leaves a tombstone under its new owner.
-        if (takenOverCount > 0) icalExportRangesModel.create(database).refresh(source.propertyId);
+        if (takenOverCount > 0) memberIds.forEach((propertyId) => icalExportRangesModel.create(database).refresh(propertyId));
 
         return {
           scannedEvents: events.length,
@@ -1229,8 +1258,8 @@ function createPropertyIcalModel(database, { fetchTimeoutMs = FETCH_TIMEOUT_MS, 
       }
     },
 
-    async syncOne(propertyId, sourceId) {
-      const source = model.getSource(propertyId, sourceId);
+    async syncOne(propertyId, sourceId, listingId = null) {
+      const source = model.getSource(propertyId, sourceId, listingId);
       if (!source) return { error: 'Connexion iCal introuvable.', status: 404 };
       // No URL ⇒ manual-entry platform; the UI hides the sync control, but defend the endpoint too.
       if (!String(source.url || '').trim()) {
@@ -1246,7 +1275,7 @@ function createPropertyIcalModel(database, { fetchTimeoutMs = FETCH_TIMEOUT_MS, 
         let data = await model.syncSourceAndRecord(source);
         // Rule 20 — a click that joined a run which skipped the source (changed, or stale) fetched nothing for itself.
         if (typeof data.skipped === 'string') {
-          const fresh = model.getSource(propertyId, sourceId);
+          const fresh = model.getSource(propertyId, sourceId, listingId);
           if (!fresh || Number(fresh.isActive) === 0) return { error: 'Calendrier arrêté.', status: 409 };
           data = await model.syncSourceAndRecord(fresh);
         }
@@ -1278,7 +1307,7 @@ function createPropertyIcalModel(database, { fetchTimeoutMs = FETCH_TIMEOUT_MS, 
     async syncAllForProperty(propertyId) {
       // Skip empty-URL sources (manual-entry platforms) — no fetch, no error rows (§3 edge case).
       const sources = database.prepare(
-        "SELECT * FROM ical_sources WHERE propertyId = ? AND isActive = 1 AND trim(COALESCE(url, '')) != '' ORDER BY id"
+        "SELECT * FROM ical_sources WHERE propertyId = ? AND listingId IS NULL AND isActive = 1 AND trim(COALESCE(url, '')) != '' ORDER BY id"
       ).all(propertyId);
       if (!sources.length) return { ok: true, results: [] };
       return { ok: true, results: await model.syncMany(sources) };

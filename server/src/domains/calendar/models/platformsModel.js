@@ -556,7 +556,8 @@ function createPlatformsModel(database) {
     // platform (built-ins ∪ DB registry, incl. `direct`) joined with THIS property's `ical_sources`
     // config (matched by slug on platformKey/platformLabel/name). A platform with no source row still
     // appears: empty URL, no sync, tax = default (platform collects), not disabled.
-    listForProperty(propertyId) {
+    // `listingId` (grouped-platform-listings rule 4): the calendars of a grouped listing, filed under its lead; a property's own list never shows them.
+    listForProperty(propertyId, listingId = null) {
       const names = this.listNames();
       const platformRows = stmts.listAll.all();
       const colorBySlug = new Map(platformRows.map((p) => [platformSlug(p.name), p.color]));
@@ -589,9 +590,9 @@ function createPlatformsModel(database) {
       const sources = database.prepare(`
         SELECT *, id AS sourceId
           FROM ical_sources
-         WHERE propertyId = ?
+         WHERE propertyId = ? AND ifnull(listingId, 0) = ?
          ORDER BY id DESC
-      `).all(Number(propertyId));
+      `).all(Number(propertyId), listingId == null ? 0 : Number(listingId));
       // Most-recent source wins when a property somehow has duplicate rows for one platform.
       const sourceBySlug = new Map();
       for (const s of sources) {

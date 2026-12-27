@@ -133,17 +133,6 @@ test('applyHygiene: uniq_resource_bookings_slot rejects duplicates after creatio
   );
 });
 
-test('applyHygiene: uniq_ical_sources_property_platform rejects duplicates after creation', () => {
-  const db = freshDb();
-  applyHygiene(db, { logger: silentLogger() });
-  const ins = db.prepare('INSERT INTO ical_sources (propertyId, platformKey) VALUES (?, ?)');
-  ins.run(1, 'airbnb');
-  assert.throws(
-    () => ins.run(1, 'airbnb'),
-    /UNIQUE constraint failed/
-  );
-});
-
 test('applyHygiene: skips uniq_resource_bookings_slot when pre-existing duplicates + logs French warning', () => {
   const db = freshDb();
   // Seed two duplicate rows BEFORE applying hygiene.
@@ -160,20 +149,6 @@ test('applyHygiene: skips uniq_resource_bookings_slot when pre-existing duplicat
     logger.warnings.some((w) => /Doublons détectés.*resource_bookings/.test(w)),
     `expected a French warning about duplicates in resource_bookings; got: ${logger.warnings.join(' | ')}`
   );
-});
-
-test('applyHygiene: skips uniq_ical_sources_property_platform when pre-existing duplicates', () => {
-  const db = freshDb();
-  const ins = db.prepare('INSERT INTO ical_sources (propertyId, platformKey) VALUES (?, ?)');
-  ins.run(1, 'airbnb');
-  ins.run(1, 'airbnb');
-
-  const logger = silentLogger();
-  applyHygiene(db, { logger });
-
-  const names = indexNames(db, 'ical_sources');
-  assert.ok(!names.includes('uniq_ical_sources_property_platform'));
-  assert.ok(logger.warnings.some((w) => /Doublons détectés.*ical_sources/.test(w)));
 });
 
 // ---------- resources.propertyId removal ----------
@@ -254,11 +229,10 @@ test('applyHygiene: idx_ical_import_events_reservationId is created', () => {
 
 // ---------- Catalog sanity ----------
 
-test('UNIQUE_INDEXES catalog matches the two expected entries', () => {
-  assert.equal(UNIQUE_INDEXES.length, 2);
+test('UNIQUE_INDEXES catalog matches the one expected entry (the iCal source index lives in schema.sql)', () => {
+  assert.equal(UNIQUE_INDEXES.length, 1);
   const names = UNIQUE_INDEXES.map((u) => u.name);
   assert.ok(names.includes('uniq_resource_bookings_slot'));
-  assert.ok(names.includes('uniq_ical_sources_property_platform'));
 });
 
 test('FK_INDEXES catalog covers the iCal anti-overbooking lookups', () => {

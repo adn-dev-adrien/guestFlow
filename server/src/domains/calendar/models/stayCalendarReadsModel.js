@@ -9,6 +9,17 @@ function findPlatformCommission(db, name) {
   try { return db.prepare('SELECT commissionPercent FROM platforms WHERE name = ?').get(name); } catch { return undefined; }
 }
 
+// Grouped-platform-listings rule 23 — the listing a stay was imported from (`{ id, name }`), null otherwise.
+function listingOfReservation(db, reservationId) {
+  try {
+    return db.prepare(`
+      SELECT l.id, l.name FROM reservations r
+      JOIN ical_sources s ON s.id = r.sourceIcalSourceId JOIN ical_listings l ON l.id = s.listingId
+      WHERE r.id = ?
+    `).get(Number(reservationId)) || null;
+  } catch { return null; }
+}
+
 function findPlatforms(db, platform) {
   return db.prepare('SELECT name, commissionPercent FROM platforms WHERE lower(name) = lower(?)').get(platform);
 }
@@ -56,6 +67,7 @@ function listNewReservationRows(database) {
 module.exports = {
   findPlatformCommission,
   findPlatforms,
+  listingOfReservation,
   findDatesTakenNoticesByReservationIdAndConvertedReservationId,
   listDatesTakenNoticesByAcknowledgedAtAndKind,
   listNewReservationRows,

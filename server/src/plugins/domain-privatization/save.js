@@ -12,8 +12,8 @@ const { FEE_TAG } = require('./feeOption');
 
 const refusal = (field, code, message) => ({ field, code, message });
 
-// Multi-property-stays rule 4 (amended 2026-12-09) — a composed stay is a direct stay: its channel is the own-channel default, the one the fiche starts on. The tourist tax of a
-// composed stay has no platform path (collected, remitted, added guests), so a named channel — a counts-as-direct one included — is refused rather than priced wrongly.
+// Multi-property-stays rule 4 (amended 2026-12-27, grouped-platform-listings rule 14) — a composed RESERVATION may carry a platform channel (a grouped listing's booking is one);
+// a composed DEVIS stays direct: its channel is the own-channel default, the one the fiche starts on, so a named channel — a counts-as-direct one included — is refused.
 const DIRECT_ONLY = 'Un séjour de plusieurs logements se réserve en direct.';
 const onNamedChannel = (platform) => (String(platform ?? 'direct').trim().toLowerCase() || 'direct') !== 'direct';
 const channelRefusal = (platform) => (onNamedChannel(platform) ? [refusal('platform', 'COMPOSED_STAY_DIRECT_ONLY', DIRECT_ONLY)] : []);
@@ -47,7 +47,24 @@ function createStaySave({
 
   // Rules 3, 5, 8, 25 — the fiche's own columns from the composition: the largest occupied property (ties by name), the party, no teen, the times,
   // the baby beds (rule 32: typed per property, else the babies placed).
-  function normalize(body, existing) {
+  // Grouped-platform-listings rule 8 — the import asks the server to place the party of the feed over the listing's properties, spread (`stayComposition.autoPlace`): the flag is consumed here.
+  function autoPlaced(body, existing) {
+    if (!body.stayComposition || !body.stayComposition.autoPlace) return body;
+    const { autoPlace, ...composition } = body.stayComposition;
+    const bare = { ...body, stayComposition: composition };
+    const { rows } = composer.rowsOf(compositionOfBody(bare, existing));
+    const placed = placementRules.propose({ party: placementRules.partyOf(body), properties: rows, spread: true });
+    return { ...bare, stayComposition: { ...composition, properties: placed.map((p) => ({ propertyId: p.propertyId, occupied: true, adults: p.adults, children: p.children, babies: p.babies })) } };
+  }
+
+  // Rule 8 — a fiche imported from a grouped listing's calendar stays filed under the listing's lead, whatever the placement.
+  const listingLeadOf = (existing) => {
+    const source = existing && existing.sourceIcalSourceId ? db.prepare('SELECT listingId FROM read_ical_sources WHERE id = ?').get(Number(existing.sourceIcalSourceId)) : null;
+    return source && source.listingId ? Number(existing.propertyId) : null;
+  };
+
+  function normalize(rawBody, existing) {
+    const body = autoPlaced(rawBody, existing);
     const composition = compositionOfBody(body, existing);
     const properties = model.establishmentProperties();
     const { rows, mode } = composition ? composer.rowsOf(composition) : { rows: [], mode: 'privatization' };
@@ -63,7 +80,7 @@ function createStaySave({
     return {
       ...body,
       ...(body.cautionAmount == null || body.cautionAmount === '' ? { cautionAmount: caution } : {}),
-      propertyId: lead ? lead.propertyId || lead.id : body.propertyId,
+      propertyId: listingLeadOf(existing) || (lead ? lead.propertyId || lead.id : body.propertyId),
       adults: party.adults,
       children: party.children,
       teens: 0,
@@ -77,14 +94,16 @@ function createStaySave({
     };
   }
 
+  const platformOf = (body, existing) => (body.platform !== undefined ? body.platform : existing && existing.platform);
+
   // Rules 4-7 — placement refusals, plus an extra bed with no property, no bed or a negative price (rule 6).
-  function validate(body, existing) {
+  function validate(body, existing, context = {}) {
     const composition = compositionOfBody(body, existing);
     if (!composition) return [refusal('properties', 'NONE_OCCUPIED', 'Au moins un logement occupé')];
     const { rows, all, mode } = composer.rowsOf(composition, { startDate: body.startDate, endDate: body.endDate, excludeId: existing && existing.id });
     const extraBeds = composer.extraBedsOf(composition, rows);
     const checked = placementRules.check({
-      party: placementRules.partyOf(body), properties: mode === 'multi' ? all : rows, extraBeds, mode,
+      party: placementRules.partyOf(body), properties: mode === 'multi' ? all : rows, extraBeds, mode, allowEmpty: onNamedChannel(platformOf(body, existing)),
     });
     const known = new Set(rows.map((row) => row.propertyId));
     const optionProblems = mode === 'multi' || mode === 'privatization' ? optionRefusals(body, rows, mode) : [];
@@ -98,8 +117,7 @@ function createStaySave({
         problems.push(refusal(`extraBeds.${index}`, 'INVALID_EXTRA_BED', `${label} : prix par personne et par nuit positif ou nul`));
       }
     });
-    const platform = body.platform !== undefined ? body.platform : existing && existing.platform;
-    return [...channelRefusal(platform), ...checked.refusals, ...problems, ...optionProblems, ...bedRefusals(rows)];
+    return [...(context.kind === 'devis' ? channelRefusal(platformOf(body, existing)) : []), ...checked.refusals, ...problems, ...optionProblems, ...bedRefusals(rows)];
   }
 
   // Composed-stay-shared-options rule 12 — a typed count of doubles or singles is a whole number within the property's own inventory.
@@ -121,6 +139,8 @@ function createStaySave({
   // dates or times move, and (rule 32) on the property a save switches from « Bloqué seulement » to « Occupé » (only an occupied hold has a cleaning window);
   // the lead property is the core's own check. → null | the 409 PRIVATIZATION_CONFLICTS refusal.
   function availabilityRefusal(body, existing) {
+    // Grouped-platform-listings rule 10 — the import of a listing's booking is never refused: the sync flags an overlap, it does not drop the stay.
+    if (body.stayComposition && body.stayComposition.fromImport) return null;
     const same = (a, b) => String(a || '') === String(b || '');
     const datesKept = Boolean(existing) && same(existing.startDate, body.startDate) && same(existing.endDate, body.endDate)
       && same(existing.checkInTime, body.checkInTime) && same(existing.checkOutTime, body.checkOutTime);

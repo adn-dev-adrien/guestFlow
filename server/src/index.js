@@ -292,6 +292,7 @@ app.use('/api/finance', require('./domains/finance/routes/finance'));
 app.use('/api/public-holidays', require('./domains/calendar/routes/publicHolidays'));
 app.use('/api/calendar-notes', require('./domains/calendar/routes/calendarNotes'));
 app.use('/api/ical', require('./domains/calendar/routes/ical'));
+app.use('/api/ical-listings', require('./domains/calendar/routes/icalListings'));
 app.use('/api/suggested-articles', require('./domains/emails/routes/suggestedArticles').resolved);
 app.use('/api/settings/suggested-articles', require('./domains/emails/routes/suggestedArticles').settings);
 app.use('/api/settings', require('./domains/finance/routes/vatRegime'));
