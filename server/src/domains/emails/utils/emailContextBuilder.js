@@ -30,6 +30,8 @@ const { modeOf: publicPaymentModeOf } = require('../../payments/utils/publicPaym
 const { buildPaymentOffer, resolveQuoteInstallments } = require('../../pricing/utils/quoteInstallmentOffer');
 const { installmentSuffix, buildReference } = require('../../pricing/utils/transferReference');
 const reservationHelpers = require('../../pricing/utils/reservationHelpers');
+const { saleChannel } = require('../../catalogue/utils/saleChannel');
+const { isPlatformCollectingTouristTax } = require('../../pricing/utils/pricing');
 
 function safeStr(v) {
   return v == null ? '' : String(v);
@@ -486,6 +488,13 @@ function buildContext({ reservation, client, property, options = [], resources =
     referenceNumber,
   }) : null;
   const offersInstallments = Boolean(offer && offer.installments);
+  // specs/emails/site-quote-email.md rule 14h — the recap's total, tourist tax included; a tax the guest settles on arrival (forced to the complement, or a
+  // named channel whose platform does not collect it: the engine's two cases, read from the stored row) is named so the total still meets acompte + solde.
+  const touristTaxNum = roundMoneyOrZero(Number(r.touristTaxTotal || 0));
+  const touristTaxOnArrival = touristTaxNum > 0 && (Number(r.touristTaxInComplement || 0) === 1 || (saleChannel(r.platform).namedChannel
+    && !isPlatformCollectingTouristTax(require('../../../database'), r.propertyId, String(r.platform || '').trim().toLowerCase(), r.touristTaxModeSnapshot)));
+  const stayTotalWithTax = money(roundMoneyOrZero(Number(r.finalPrice || 0) + touristTaxNum))
+    + (touristTaxOnArrival ? (isEn ? ` (of which ${money(touristTaxNum)} tourist tax paid on site)` : ` (dont ${money(touristTaxNum)} de taxe de séjour à régler sur place)`) : '');
   const quoteOfferVars = {
     quoteFullAmount: '', quoteFullDueDate: '', quoteFullReference: '',
     quoteInstallment1Amount: '', quoteInstallment1DueDate: '', quoteInstallment1Reference: '',
@@ -549,8 +558,7 @@ function buildContext({ reservation, client, property, options = [], resources =
       propertyAddress:     stayContent.vars.propertyAddress,
       // Financial
       finalPrice:      money(Number(r.finalPrice || 0)),
-      // The recap's total of the quote and payment mails: what the stay costs the guest, tourist tax included (specs/emails/site-quote-email.md rule 14h).
-      stayTotalWithTax: money(roundMoneyOrZero(Number(r.finalPrice || 0) + Number(r.touristTaxTotal || 0))),
+      stayTotalWithTax,
       depositAmount:   money(Number(r.depositAmount || 0)),
       depositDueDate:  formatDateLong(r.depositDueDate, L),
       validUntil:      formatDateLong(r.validUntil, L), // devis validity date — used by the deposit reminder

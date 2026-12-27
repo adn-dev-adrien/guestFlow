@@ -4,9 +4,10 @@
  * the operator rewrote is left alone. Idempotent.
  */
 const KEYS = ['site_quote', 'deposit_request', 'deposit_reminder', 'balance_request', 'balance_reminder'];
+// The whole shipped line only (it may follow a `{{/if}}` on the same line): a line the operator extended is theirs.
 const LINES = [
-  ['body', '- Montant total du séjour : {{finalPrice}}', '- Montant total du séjour (taxe de séjour incluse) : {{stayTotalWithTax}}'],
-  ['bodyEn', '- Total stay amount: {{finalPrice}}', '- Total stay amount (tourist tax included): {{stayTotalWithTax}}'],
+  ['body', /(^|\}\})- Montant total du séjour : \{\{finalPrice\}\}$/gm, '$1- Montant total du séjour (taxe de séjour incluse) : {{stayTotalWithTax}}'],
+  ['bodyEn', /(^|\}\})- Total stay amount: \{\{finalPrice\}\}$/gm, '$1- Total stay amount (tourist tax included): {{stayTotalWithTax}}'],
 ];
 
 function run(db) {
@@ -15,7 +16,7 @@ function run(db) {
   rows.forEach((row) => {
     const next = { body: row.body, bodyEn: row.bodyEn };
     LINES.forEach(([column, from, to]) => {
-      if (typeof next[column] === 'string') next[column] = next[column].split(from).join(to);
+      if (typeof next[column] === 'string') next[column] = next[column].replace(from, to);
     });
     if (next.body === row.body && next.bodyEn === row.bodyEn) return;
     db.prepare('UPDATE email_templates SET body = ?, bodyEn = ? WHERE id = ?').run(next.body, next.bodyEn, row.id);
