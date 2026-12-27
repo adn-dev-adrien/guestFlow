@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Approved |
+| **Status** | Implemented |
 | **Branch** | `feature/voucher-paid-badge` |
 | **Created** | 2026-12-27 |
 | **Author** | Adrien |
@@ -64,8 +64,9 @@ voucher paid it, and for how much.
 | utils | `server/src/domains/pricing/utils/paymentTenders.js` | T | `prepaidBadges(tenders)` → `[{ label, amountCents, text }]`, prepaid tenders grouped by label, pure |
 | utils | `server/src/domains/reservations/utils/reservationLedger.js` | T | The ledger payload gains `prepaid: prepaidBadges(<every settlement's tenders>)` (rules 1-2) |
 | controllers | `server/src/domains/dashboard/controllers/dashboardController.js` | T | `newReservations` adds `prepaid` to each stay alert from the stay's settlements (composition root, reads `paymentSettlementsModel`) |
-| models | `server/src/plugins/hourly-resources/bookingsModel.js` | T | `preparationOf`: each badge gains `amountCents` and `text` (rule 1); `label` unchanged for the planning |
+| models | `server/src/plugins/hourly-resources/bookingsModel.js` | T | `preparationOf`: a new `prepaid` list with `label`, `amountCents`, `text` (rule 1); `badges` stays label-only for the planning and the reception (no amount) |
 | utils | `server/src/plugins/hourly-resources/newBookings.js` | T | `platformLabel` without the badges; a `prepaid` field (the badges with `text`) instead (rule 4) |
+| utils | `server/src/plugins/hourly-resources/prepaidBadges.js` | C | `prepaidBadgesOf(paidBy, frenchEuros)`: the sale's prepaid payments grouped by label, shared by the booking read and the fiche |
 | plugin | `server/src/plugins/hourly-resources/ficheModel.js` | T | The session fiche payload carries `prepaid` (the booking's badges) |
 
 No schema change, no new route, no SDK change.
@@ -76,7 +77,7 @@ No schema change, no new route, no SDK change.
 |---|---|---|---|
 | components | `client/src/components/PrepaidBadges.jsx` | C | Renders `prepaid[]` as `StatusBadge`s (tone `success`), nothing when empty; used by the three places below |
 | pages | `client/src/pages/ReservationPage.jsx` | T | Subtitle shows `<PrepaidBadges>` from `ledger.prepaid`, not on a quote |
-| plugin | `client/src/plugins/hourly-resources/OutsideBookingPage.jsx` | T | Subtitle shows `<PrepaidBadges>` from the fiche payload |
+| plugin | `client/src/plugins/hourly-resources/OutsideBookingPage.jsx` | T | Subtitle shows a success `StatusBadge` per `fiche.prepaid` entry (the plugin SDK exposes `StatusBadge`, not `PrepaidBadges`: no SDK change) |
 | components | `client/src/components/NewReservationsAlert.jsx` | T | Each row shows `<PrepaidBadges>` under the dates line |
 
 `docs/architecture/model.mjs` maps `client/src/components/PrepaidBadges.jsx` to the client kit.
@@ -101,11 +102,11 @@ None.
 ## 7. Test plan
 
 ### Server unit tests
-- [ ] `server/src/tests/prepaidBadges.unit.test.js` — grouping by label, sum, text, no prepaid → `[]`, undone payment gone (≈ 5 tests).
-- [ ] `server/src/tests/newReservationsPrepaid.unit.test.js` — stay alert carries `prepaid`; session `platformLabel` without the badge, `prepaid` set (≈ 3 tests).
+- [x] `server/src/tests/prepaidBadges.unit.test.js` — grouping by label, sum, text, other methods ignored, no prepaid → `[]`, label fallback (6 tests).
+- [x] `server/src/tests/newReservationsPrepaid.unit.test.js` — stay alert carries `prepaid`; session alert keeps its own; the ledger of a devis has none (3 tests). The hourly-resources suite (`dashboard-voucher-badge`, `new-bookings`) pins the session row: `platformLabel` without the voucher, `prepaid` set.
 
 ### Client
-- [ ] `client/src/components/__tests__/PrepaidBadges.render.test.jsx` — renders each `text`, nothing when empty (2 tests).
+- [x] `client/src/components/__tests__/PrepaidBadges.render.test.jsx` — renders each `text`, nothing when empty (2 tests).
 
 ### Manual UI verification
 - [ ] Stay paid by voucher (website tunnel) → fiche header badge + « Nouvelles réservations » badge, 390 px and 1280 px.

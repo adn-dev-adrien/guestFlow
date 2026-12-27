@@ -9,9 +9,10 @@
  * card must never break the page). Mirrors the IcalCancellationAlert / IcalDateDriftAlert pattern.
  */
 import React from 'react';
-import { Typography } from '@mui/material';
+import { Box, Typography } from '@mui/material';
 import { dashboardApi } from '../services/dashboardApi';
 import PolledAlertList from './PolledAlertList';
+import PrepaidBadges from './PrepaidBadges';
 import ReservationLinkLine from './ReservationLinkLine';
 import { displayDateShort, displayWeekdayShort, relativeFromNow } from '../utils/formatters';
 
@@ -32,6 +33,9 @@ const renderAlert = (alert) => (
       )}
       {alert.platformLabel ? <> · Source : <strong>{alert.platformLabel}</strong></> : null}
     </Typography>
+    {alert.prepaid && alert.prepaid.length > 0 && (
+      <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5, my: 0.5 }}><PrepaidBadges prepaid={alert.prepaid} /></Box>
+    )}
     <Typography variant="caption" color="text.secondary">
       Arrivée {relativeFromNow(alert.createdAt)}
     </Typography>
