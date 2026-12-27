@@ -3,7 +3,7 @@
 const express = require('express');
 
 function buildAdminRouter({
-  lodgings, items, serviceHours, studio, studioSettings, stayLinks, orders, home, places, arrivalTime, arrivalSignal, bathAdmin, subjects,
+  lodgings, items, serviceHours, studio, studioSettings, stayLinks, orders, home, places, arrivalTime, arrivalSignal, bathAdmin, subjects, evCharge,
 }) {
   const router = express.Router();
   router.get('/lodgings/:propertyId', lodgings.read);
@@ -24,6 +24,9 @@ function buildAdminRouter({
   router.get('/reservations/:id/arrival-signal', arrivalSignal.reservationRead);
   router.get('/resource-bookings/:id/arrival-signal', arrivalSignal.bookingRead);
   router.get('/arrival-signals/pending', arrivalSignal.pending);
+  // specs/guest-app/guest-app-ev-charging.md rules 4-13 — who the garage socket bills.
+  router.get('/ev-charging', evCharge.readOperator);
+  router.put('/ev-charging/payer', evCharge.setPayer);
   router.get('/items', items.list);
   router.get('/items/:kind/:id', items.read);
   router.put('/items/:kind/:id', items.write);

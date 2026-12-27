@@ -43,6 +43,10 @@ const MODULES = Object.freeze([
   {
     key: 'home', on: false, label: { fr: 'Domotique', en: 'Smart home' }, icon: 'smartHome', hint: 'Les mesures et lumières de l’écran Domotique, pendant le séjour, tant que Sowel envoie ses mesures.', unmet: 'Sans tuile tant que Sowel n’envoie rien ou qu’aucun bloc n’est réglé (écran Domotique).',
   },
+  // specs/guest-app/guest-app-ev-charging.md rule 3 — off until the operator turns it on for the lodging; the tile shows the price while no charge is billed to the stay.
+  {
+    key: 'evCharging', on: false, label: { fr: 'Recharge', en: 'EV charging' }, icon: 'evCharging', hint: 'Le prix du kWh et, pendant une recharge, les kWh et le montant du séjour en direct.', unmet: 'Sans tuile tant que la prise et le prix ne sont pas réglés (Établissement › Recharge VE).',
+  },
 ]);
 
 const MODULE_KEYS = Object.freeze(MODULES.map((m) => m.key));
@@ -62,6 +66,7 @@ const MODES_OF = Object.freeze({
   bath: ['stay', 'preArrival'],
   orders: ['stay', 'preArrival'],
   home: ['stay'],
+  evCharging: ['stay'],
 });
 
 // `gate`: the plugin is live; the window is the mode's — a stay session lives exactly in the gate window
@@ -76,6 +81,7 @@ const PREREQUISITES = Object.freeze({
   contacts: (facts) => Number(facts.contactCount) > 0,
   comeToEstate: (facts) => Boolean(facts.destination),
   home: (facts) => Boolean(facts.homeReady),
+  evCharging: (facts) => Boolean(facts.evReady),
 });
 
 const defaultModules = () => MODULES.map(({ key, on }, order) => ({ key, on, order }));

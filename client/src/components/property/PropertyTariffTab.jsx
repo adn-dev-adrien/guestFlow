@@ -17,7 +17,7 @@ import {
   Alert, Box, Button, Card, CardContent, FormControl, FormHelperText, InputLabel, Link, MenuItem, Select,
   TextField, Typography,
 } from '@mui/material';
-import { displayDate, formatCurrency } from '../../utils/formatters';
+import { displayDateRange, formatCurrency } from '../../utils/formatters';
 import { usePlugin } from '../../hooks/usePlugins';
 import { TARIFF_RECIPES } from '../../constants/plugins';
 import useVatRegime from '../../hooks/useVatRegime';
@@ -89,7 +89,7 @@ export default function PropertyTariffTab({
                       `${formatCurrency(Number(r.pricePerNight || 0))} la nuit${(r.pricingMode || 'fixed') === 'progressive' ? ' (dégressif)' : ''}`,
                       `${r.minNights} nuit${Number(r.minNights) > 1 ? 's' : ''} min.`,
                       perSeason && r.extraGuestPrice ? `voyageur suppl. ${formatCurrency(Number(r.extraGuestPrice))}` : null,
-                      next ? `${displayDate(next.startDate)} → ${displayDate(next.endDate)}` : 'aucune période à venir',
+                      next ? displayDateRange(next.startDate, next.endDate) : 'aucune période à venir',
                     ].filter(Boolean).join(' · ')}
                   </Typography>
                 </Box>

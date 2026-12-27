@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Recharge de voiture électrique facturée au séjour</title>
+<style>
+  :root{--paper:#F5F0E6;--card:#FDFAF3;--ink:#22271F;--soft:#5C6153;--sapin:#2E3B2A;--lichen:#5A6B48;--ocre:#B87B2A;--ocreInk:#8A5816;--action:#9A6318;--line:#DCD4C2;--ok:#2F6B3A;--okSoft:#E3EFE1;--warn:#8A4B0F;--warnSoft:#F6E7D3;
+    --serif:"Iowan Old Style","Palatino","Georgia",serif;--sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+  *{box-sizing:border-box}
+  body{margin:0;background:#ECE6DA;color:var(--ink);font:16px/1.55 var(--sans)}
+  main{max-width:1080px;margin:0 auto;padding:24px 16px 64px}
+  h1{font:400 30px/1.15 var(--serif);margin:0 0 8px}
+  h2{font:400 21px/1.2 var(--serif);margin:32px 0 10px}
+  .lead{color:var(--soft);margin:0 0 20px}
+  .grid{display:grid;gap:24px;grid-template-columns:1fr}
+  @media(min-width:900px){.grid{grid-template-columns:380px 1fr}}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:4px;padding:16px 18px}
+  .panel ul{margin:6px 0 0;padding-left:20px}
+  .panel li{margin:4px 0}
+  .eyebrow{font:700 11.5px/1 var(--sans);letter-spacing:.32em;text-transform:uppercase;color:var(--ocreInk)}
+  /* phone */
+  .phone{width:100%;max-width:380px;margin:0 auto;background:var(--paper);border:10px solid #1d1f1c;border-radius:36px;overflow:hidden;position:sticky;top:16px}
+  .hero{height:170px;background:linear-gradient(to top,rgba(10,14,10,.74),rgba(10,14,10,.18)),linear-gradient(135deg,#6b7a52,#3b4a32 55%,#c99b5a);color:#fff;padding:18px;display:flex;flex-direction:column;justify-content:flex-end}
+  .hero .eyebrow{color:#E8C286}
+  .hero .greet{font:400 30px/1.1 var(--serif);margin:6px 0 0}
+  .screen{padding:0 14px 20px}
+  .stay{background:var(--card);border:1px solid var(--line);border-radius:4px;margin-top:-28px;position:relative;padding:14px}
+  .stay b{font-variant-numeric:tabular-nums}
+  .stay .s{color:var(--soft);font-size:14px}
+  .offer{background:var(--card);border:1px solid var(--line);border-radius:4px;padding:14px;margin-top:12px;animation:rise .22s ease-out}
+  .offer.hl{border-color:var(--ocre)}
+  @keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  @media(prefers-reduced-motion:reduce){.offer{animation:fade .2s}@keyframes fade{from{opacity:0}}}
+  .offer p{margin:6px 0 2px}
+  .price{color:var(--ocreInk);font-weight:700;font-variant-numeric:tabular-nums;font-size:15px}
+  .row{display:flex;align-items:center;gap:10px;margin-top:12px}
+  .step{display:flex;align-items:center;border:1px solid var(--line);border-radius:2px}
+  .step button{width:44px;height:44px;border:0;background:transparent;font-size:20px;color:var(--sapin);cursor:pointer}
+  .step button:disabled{color:#8E8E86;cursor:default}
+  .step span{min-width:28px;text-align:center;font-weight:700;font-variant-numeric:tabular-nums}
+  .btn{flex:1;min-height:44px;border:0;border-radius:2px;background:var(--action);color:#fff;font:700 13px/1 var(--sans);letter-spacing:.16em;text-transform:uppercase;cursor:pointer}
+  .btn:active{transform:scale(.98)}
+  .msg{margin-top:10px;font-size:14px;padding:8px 10px;border-radius:2px;background:var(--warnSoft);color:var(--warn)}
+  .done{background:var(--okSoft);color:var(--ok);border-color:transparent;font-weight:600}
+  .tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+  .tiles div{aspect-ratio:1;border:1px solid var(--line);border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:13px;color:var(--soft)}
+  .none{font-size:13px;color:var(--soft);text-align:center;margin-top:10px;font-style:italic}
+  /* controls */
+  fieldset{border:0;padding:0;margin:0 0 14px}
+  legend{font-weight:600;margin-bottom:6px}
+  .seg{display:flex;flex-wrap:wrap;gap:6px}
+  .seg label{border:1px solid var(--line);border-radius:999px;padding:6px 12px;cursor:pointer;background:#fff;font-size:14px;min-height:36px;display:flex;align-items:center}
+  .seg input{position:absolute;opacity:0;pointer-events:none}
+  .seg input:checked+span{font-weight:700}
+  .seg label:has(input:checked){border-color:var(--sapin);background:var(--sapin);color:#fff}
+  .seg label:has(input:focus-visible){outline:2px solid var(--ocre);outline-offset:2px}
+  .why{font-size:14px;color:var(--soft);margin-top:4px}
+  table{border-collapse:collapse;width:100%;font-size:14px}
+  td,th{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
+  a{color:var(--ocreInk)}
+  .q{margin-bottom:18px}
+  .q .opt{display:block;border:1px solid var(--line);border-radius:4px;padding:10px 12px;margin:6px 0;cursor:pointer;background:#fff}
+  .q .opt:has(input:checked){border-color:var(--sapin);box-shadow:inset 0 0 0 1px var(--sapin)}
+  .q small{display:block;color:var(--soft)}
+  textarea{width:100%;min-height:110px;font:14px/1.4 ui-monospace,monospace;border:1px solid var(--line);border-radius:4px;padding:10px}
+  .copy{margin-top:8px;min-height:44px;padding:0 18px;border:1px solid var(--sapin);background:var(--sapin);color:#fff;border-radius:2px;font-weight:700;cursor:pointer}
+
+  .big{font:700 40px/1 var(--sans);font-variant-numeric:tabular-nums;margin:8px 0 2px}
+  .kv{display:flex;justify-content:space-between;padding:6px 0;border-top:1px solid var(--line);font-size:14px;font-variant-numeric:tabular-nums}
+  .muted{opacity:.5}
+  .state{display:flex;gap:8px;align-items:center;font-weight:600;margin-top:8px}
+  .dot{width:10px;height:10px;border-radius:50%;background:var(--soft)}
+  .dot.on{background:var(--ok)}
+  @media(prefers-reduced-motion:no-preference){.dot.on{animation:pulse 1.6s ease-in-out infinite}@keyframes pulse{50%{opacity:.35}}}
+  .dlg{background:#fff;border:1px solid rgba(60,54,36,.1);border-radius:14px;box-shadow:0 3px 16px rgba(60,54,36,.09);padding:16px 18px;font-variant-numeric:tabular-nums}
+  .dlg h3{font:600 20px/1.25 var(--serif);margin:0 0 8px}
+  .fir{min-height:44px;width:100%;border:0;border-radius:14px;background:#2F5D46;color:#fff;font:500 15px/1 var(--sans);cursor:pointer;margin-top:12px}
+  .fir:active{transform:scale(.98)}
+  .refus{margin-top:12px;padding:10px 12px;border-radius:10px;background:#F6E3E0;color:#7A2B24;font-size:14px}
+  .hist{font-size:13px;color:var(--soft);margin-top:10px}
+  input[type=text]{min-height:44px;border:1px solid var(--line);border-radius:4px;padding:0 10px;font:16px var(--sans);width:120px}
+  .err{color:#A8433A;font-size:14px;margin-top:4px}
+  .pick{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;min-height:48px;margin-top:8px;padding:8px 12px;border:1px solid rgba(60,54,36,.18);border-radius:14px;background:#fff;font:500 15px/1.3 var(--sans);text-align:left;cursor:pointer}
+  .pick.cur{border-color:#2F5D46;box-shadow:inset 0 0 0 1px #2F5D46;cursor:default}
+  .pick small{color:var(--soft)}
+  .push{margin-top:14px;background:#1d1f1c;color:#fff;border-radius:16px;padding:10px 14px;font-size:14px}
+  .push b{display:block}
+  .take{margin-top:14px;padding:12px;border-radius:14px;background:#F6E7D3}
+  .plain{min-height:44px;padding:0 14px;border:1px solid var(--sapin);background:#fff;color:var(--sapin);border-radius:2px;font-weight:700;cursor:pointer}
+</style>
+</head>
+<body>
+<main>
+  <div class="eyebrow">Spec · guest-app-ev-charging</div>
+  <h1>Recharge de voiture électrique : facturée au séjour, suivie en direct par le client</h1>
+  <p class="lead">Spec de référence : <code>specs/guest-app/guest-app-ev-charging.md</code>. À gauche l'appli séjour de Jean Martin, à droite la page « Recharge VE » de GuestFlow. Tout est manipulable.</p>
+
+  <div class="grid">
+    <div>
+      <div class="phone" aria-label="Aperçu de l'appli séjour">
+        <div class="hero" style="height:120px"><span class="eyebrow">Le Gîte · Jean Martin</span><div class="greet">Recharge</div></div>
+        <div class="screen"><div id="guest"></div></div>
+      </div>
+    </div>
+
+    <div>
+      <div class="dlg" aria-live="polite">
+        <div class="eyebrow">GuestFlow</div>
+        <h3>Recharge VE</h3>
+        <div id="op"></div>
+      </div>
+
+      <h2>Essayez</h2>
+      <div class="panel">
+        <fieldset><legend>Séjours en cours sur le domaine</legend><div class="seg" data-k="stays"></div></fieldset>
+        <fieldset><legend>Ce que dit la prise</legend><div class="seg" data-k="vehicle"></div>
+          <div class="why">Passez de « Débranché » à « En charge » pendant qu'un client est facturé : la notification part.</div></fieldset>
+        <fieldset><legend>Le temps passe</legend><button class="plain" id="tick">+ 10 minutes</button>
+          <div class="why">En charge à 7,2 kW, le compteur avance de 1,2 kWh. Index actuel : <b id="idx"></b></div></fieldset>
+        <fieldset><legend>Prix au kWh (Studio › Établissement › Recharge VE)</legend>
+          <input type="text" id="price" value="0,35" inputmode="decimal" aria-describedby="perr"> € TTC
+          <div class="err" id="perr"></div>
+          <div class="why">Une recharge déjà démarrée garde son prix.</div></fieldset>
+        <fieldset><legend>La maison (Sowel)</legend><div class="seg" data-k="silent"></div></fieldset>
+      </div>
+
+      <h2>Le constat</h2>
+      <div class="panel"><ul>
+        <li>La prise VE du garage est déjà lue par Sowel : index kWh, puissance, état branché / en charge. Elle sert aussi à vos voitures.</li>
+        <li>GuestFlow reçoit déjà des relevés de Sowel (au plus un par minute) et sait déjà mettre un achat sur « Ma note ».</li>
+      </ul></div>
+
+      <h2>Ce qu'on propose</h2>
+      <div class="panel"><ul>
+        <li><b>Une page « Recharge VE »</b> dans GuestFlow : vous choisissez qui la prise facture, « Votre véhicule » ou un client en séjour, affiché « Prénom Nom · Logement ». Un seul séjour en cours : un seul bouton, pas de choix.</li>
+        <li><b>Le client reste facturé tant que vous n'avez pas rebasculé.</b> Aucun arrêt automatique.</li>
+        <li><b>Notification sur les mobiles</b> à chaque recharge qui démarre pendant qu'un client est facturé. Elle ouvre la page, où « Ce n'est pas lui » reprend <b>cette recharge depuis son branchement</b> pour votre véhicule ou pour un autre client ; ce qu'il avait chargé avant lui reste.</li>
+        <li><b>Le calcul</b> : index de fin moins index de début, arrondi à 0,1 kWh, multiplié par le prix figé au début. Fait par le serveur.</li>
+        <li><b>Quand vous rebasculez</b>, une ligne « Recharge véhicule électrique · 23,4 kWh × 0,35 € » rejoint « Ma note », comme un achat boutique : le client la <b>règle tout de suite par carte</b> (« Régler maintenant », le bouton de la note, qui solde toute la note) ou la laisse pour le <b>SAS de départ</b> ; TVA 20 %, export comptable et facture comme un achat boutique.</li>
+        <li><b>Le client</b> voit une tuile « Recharge » : le prix, puis en direct les kWh, le montant et l'état de la prise. Fraîcheur : environ une minute.</li>
+        <li><b>Réglages</b> dans le Studio : la prise, le prix unique, et un module « Recharge VE » par logement.</li>
+        <li><b>Garde-fous</b> : un seul payeur à la fois ; pas de bascule si la maison ne répond pas ; le SAS de départ fait arrêter et facturer avant de valider.</li>
+        <li><b>Côté Sowel</b> : la recette <code>guest-home</code> accepte de partager une prise VE. Rien dans le cœur de Sowel.</li>
+      </ul></div>
+
+      <h2>Ce qu'on ne fait pas</h2>
+      <div class="panel"><ul>
+        <li>Le client ne démarre ni n'arrête rien, et GuestFlow ne coupe pas la prise.</li>
+        <li>Pas de prix heures pleines / creuses ni solaire, pas de forfait par recharge, pas de prix par logement.</li>
+        <li>Une seule prise, un seul client à la fois.</li>
+      </ul></div>
+
+      <h2>Risques</h2>
+      <div class="panel"><ul>
+        <li><b>Client laissé payeur</b> : votre propre recharge lui serait facturée si vous ignorez la notification. La ligne reste modifiable et offrable à la main.</li>
+        <li><b>Client jamais désigné</b> : il charge gratuitement, rien ne le signale (pas de notification quand c'est « Votre véhicule »).</li>
+        <li><b>Sans arrêt automatique</b>, seul le SAS de départ ferme la recharge d'un client : un séjour parti sans SAS reste payeur.</li>
+        <li><b>Facturation au kWh</b> : en principe elle suppose un compteur certifié (MID). À vérifier avec votre comptable ; le repli serait un forfait.</li>
+        <li><b>Un changement cœur</b> : la vente en séjour apprend à écrire une ligne libre (aujourd'hui option, petit-déjeuner ou ressource).</li>
+      </ul></div>
+
+      <h2>Décidé</h2>
+      <div class="panel"><ul>
+        <li>Tuile « Recharge » visible avant toute recharge, avec le prix et « demandez-nous ».</li>
+        <li>SAS de départ : étape « Arrêter et facturer » obligatoire.</li>
+        <li>Énergie facturée au dixième de kWh.</li>
+        <li>Administrateur et rôle Accueil peuvent désigner le payeur.</li>
+        <li>Note de fin de séjour ou paiement immédiat par carte, comme la boutique.</li>
+      </ul></div>
+    </div>
+    </div>
+  </div>
+</main>
+<script>
+const S={stays:'2',vehicle:'disconnected',silent:'no'};
+const OPTS={stays:[['0','Aucun'],['1','Un seul'],['2','Deux'],['3','Trois']],vehicle:[['disconnected','Débranché'],['connected','Branché, en attente'],['charging','En charge']],silent:[['no','Répond'],['yes','Silencieuse depuis 20 h 50']]};
+const ALL=[{id:1,n:'Jean Martin',l:'Le Gîte'},{id:2,n:'Claire Durand-Lemoine',l:'Granja'},{id:3,n:'Paul Imhoff',l:'L\'Estiva'}];
+let price=35,index=12480.3,seen=index,minutes=18*60+42,payer=null,charge=null,session=null,lines=[],refusal='',hist='',push='';
+const eur=c=>(c/100).toFixed(2).replace('.',',')+' €';
+const kwh=d=>(d/10).toFixed(1).replace('.',',')+' kWh';
+const hm=m=>Math.floor(m/60)%24+' h '+String(m%60).padStart(2,'0');
+const deciOf=(a,b)=>Math.max(0,Math.round((b-a)*10));
+const cents=(d,p)=>Math.round(d*p/10);
+const stays=()=>ALL.slice(0,Number(S.stays));
+const who=id=>{const s=ALL.find(x=>x.id===id);return s.n+' · '+s.l};
+document.querySelectorAll('.seg').forEach(seg=>{const k=seg.dataset.k;OPTS[k].forEach(([v,l])=>{const lab=document.createElement('label');lab.innerHTML=`<input type="radio" name="${k}" value="${v}" ${S[k]===v?'checked':''}><span>${l}</span>`;lab.querySelector('input').onchange=()=>{const before=S[k];S[k]=v;refusal='';
+  if(k==='silent'&&v==='no')seen=index;
+  if(k==='vehicle')plug(before,v);
+  if(k==='stays'&&payer&&!stays().some(s=>s.id===payer)){hist='';setPayer(null,index)}
+  render()};seg.appendChild(lab)})});
+function plug(before,now){
+  if(now==='disconnected'){session=null;push='';return}
+  if(before==='disconnected')session={start:index,since:minutes,pushed:false};
+  if(now==='charging'&&session&&!session.pushed&&payer){session.pushed=true;push=`<b>Recharge VE démarrée</b>Facturée à ${who(payer)}`}}
+document.getElementById('price').oninput=e=>{const t=e.target.value.trim().replace(',','.');const n=Number(t);const err=document.getElementById('perr');
+  if(!/^\d+(\.\d{1,2})?$/.test(t)){err.textContent='Un montant à deux décimales au plus, par exemple 0,35.';return}
+  if(n<0.01||n>2){err.textContent='Entre 0,01 € et 2,00 € le kWh.';return}
+  err.textContent='';price=Math.round(n*100);render()};
+document.getElementById('tick').onclick=()=>{minutes+=10;if(S.vehicle==='charging')index=Math.round((index+1.2)*10)/10;if(S.silent==='no')seen=index;render()};
+function setPayer(id,at){
+  if(charge){const d=deciOf(charge.start,at),c=cents(d,charge.price);
+    if(d>=1){lines.unshift({id:payer,d,c,p:charge.price});hist=`Historique de ${who(payer)} : « Recharge VE · ${kwh(d)} · ${eur(c)} »${S.silent==='yes'?' (index relevé à 20 h 50)':''}. Ligne ajoutée à sa note.`}
+    else hist=`${who(payer)} : rien consommé, aucune ligne.`}
+  payer=id;charge=id?{start:at,price,since:minutes}:null;push=''}
+function choose(id,fromSession){
+  if(S.silent==='yes'&&id!==null){refusal='La maison ne répond pas : impossible de relever le compteur.';return render()}
+  refusal='';hist='';const at=fromSession&&session&&charge?Math.max(session.start,charge.start):seen;setPayer(id,at);if(fromSession&&charge&&session)charge.since=session.since;if(session&&id&&S.vehicle==='charging')session.pushed=true;render()}
+function stateLine(){return{disconnected:'<span class="dot"></span>Débranché',connected:'<span class="dot"></span>Branché, en attente',charging:'<span class="dot on"></span>En charge · 7,2 kW'}[S.vehicle]}
+const due=()=>lines.filter(p=>p.id===1&&!p.paid).reduce((t,p)=>t+p.c,0);
+function pay(){lines.forEach(p=>{if(p.id===1)p.paid=true});hist='Jean Martin · Le Gîte : note réglée en ligne par carte.';render()}
+function render(){
+  document.getElementById('idx').textContent=index.toFixed(1).replace('.',',')+' kWh';
+  const stale=S.silent==='yes',mine=lines.filter(p=>p.id===1);
+  const pastHtml=mine.length?`<div class="offer"><div class="eyebrow">Sur votre note</div>${mine.map(p=>`<div class="kv"><span>Recharge · ${kwh(p.d)} × ${eur(p.p)}${p.paid?' · Réglé par carte':''}</span><b>${eur(p.c)}</b></div>`).join('')}${due()?`<button class="btn" style="width:100%;margin-top:12px" onclick="pay()">Régler maintenant · ${eur(due())}</button><div class="s" style="margin-top:6px;font-size:13px;color:var(--soft)">Sinon, rien à faire : ce sera réglé à votre départ.</div>`:''}</div>`:'';
+  let g;
+  if(payer===1){const d=deciOf(charge.start,seen),c=cents(d,charge.price);
+    g=`<div class="stay" style="margin-top:-28px"><div class="eyebrow">Recharge en cours</div><div class="${stale?'muted':''}"><div class="big">${eur(c)}</div><div class="s">${kwh(d)} · ${eur(charge.price)} le kWh · depuis ${hm(charge.since)}</div><div class="state">${stateLine()}</div></div><div class="s" style="margin-top:8px">${stale?'Dernier relevé à 20 h 50':'Relevé à '+hm(minutes)}</div></div>`}
+  else g=`<div class="stay" style="margin-top:-28px"><div class="eyebrow">Véhicule électrique</div><div class="big">${eur(price)}</div><div class="s">le kWh</div><p style="margin:10px 0 0">Pour recharger votre véhicule, demandez-nous d'activer la prise.</p></div>`;
+  document.getElementById('guest').innerHTML=g+pastHtml;
+  const list=stays();
+  let o=`<div class="kv"><span>Prise du garage</span><span>${stale?'Sans nouvelle depuis 20 h 50':stateLine()}</span></div>`;
+  if(payer){const d=deciOf(charge.start,seen),c=cents(d,charge.price);
+    o+=`<div class="kv"><span>Facturé à <b>${who(payer)}</b><br><small>depuis ${hm(charge.since)} · ${eur(charge.price)} le kWh</small></span><b>${kwh(d)} · ${eur(c)}</b></div>`}
+  else o+=`<div class="kv"><span>Facturé à</span><b>Votre véhicule (personne)</b></div>`;
+  if(push)o+=`<div class="push" role="status">${push}</div>`;
+  if(refusal)o+=`<div class="refus" role="alert">${refusal}</div>`;
+  if(payer&&session){const others=list.filter(s=>s.id!==payer);
+    o+=`<div class="take"><b>Ce n'est pas ${ALL.find(s=>s.id===payer).n} ?</b><div class="why">La recharge branchée à ${hm(session.since)} passe en entier au nouveau payeur.</div><button class="pick" onclick="choose(null,true)">Votre véhicule</button>${others.map(s=>`<button class="pick" onclick="choose(${s.id},true)"><span>${s.n}<br><small>${s.l}</small></span></button>`).join('')}</div>`}
+  if(!list.length)o+='<div class="hist">Aucun séjour en cours : la prise ne peut être facturée à personne.</div>';
+  else if(!payer&&list.length===1)o+=`<button class="fir" onclick="choose(${list[0].id})">Facturer à ${who(list[0].id)}</button>`;
+  else if(!(payer&&session)){o+='<div class="eyebrow" style="margin-top:14px">Qui facturer</div>';
+    o+=`<button class="pick ${payer?'':'cur'}" ${payer?'onclick="choose(null)"':'disabled'}>Votre véhicule${payer?'<small>Arrêter et facturer</small>':'<small>Actuel</small>'}</button>`;
+    o+=list.map(s=>`<button class="pick ${payer===s.id?'cur':''}" ${payer===s.id?'disabled':`onclick="choose(${s.id})"`}><span>${s.n}<br><small>${s.l}</small></span>${payer===s.id?'<small>Actuel</small>':''}</button>`).join('')}
+  if(hist)o+=`<div class="hist">${hist}</div>`;
+  document.getElementById('op').innerHTML=o}
+render();
+</script>
+</body>
+</html>

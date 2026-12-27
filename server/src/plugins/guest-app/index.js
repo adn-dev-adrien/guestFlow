@@ -32,9 +32,14 @@ const createStockModel = require('./models/stockModel');
 const createHomeBlocksModel = require('./models/homeBlocksModel');
 const createPlacesModel = require('./models/placesModel');
 const createNotePaymentsModel = require('./models/notePaymentsModel');
+const createEvChargesModel = require('./models/evChargesModel');
 const { alertPush } = require('./stock');
 const mediaFiles = require('./media');
 const { parisDate } = require('./currentStay');
+const { createEvCharging, priceCentsOf, lockedSettingRefusal } = require('./evCharging');
+const { createEvSessions, PUSH_CHANNEL: EV_PUSH_CHANNEL } = require('./evSessions');
+const { EV_CHARGE_ACTIVE } = require('./evCharging');
+const { buildEvChargingController } = require('./controllers/evChargingController');
 const hosting = require('./appHosting');
 const { createSoliomapFeed } = require('./soliomapFeed');
 const { buildGuestSession } = require('./middleware/guestSession');
@@ -131,6 +136,17 @@ function corePending(stayId) {
   };
 }
 
+// specs/guest-app/guest-app-ev-charging.md rule 15 — the state of each custom line of the stay, read from the core's sale detail (the line itself, not its label):
+// `due`, `paid` or `offered`, by `lineId` (the sale detail names a custom line `custom:<lineId>`); a line deleted from the fiche is absent. null when the detail cannot be read.
+function coreLineStates(stayId) {
+  const detail = sdk.coreModule('extraSale').saleDetailOf(Number(stayId));
+  if (!detail) return null;
+  const prefix = 'custom:';
+  return new Map(detail.lines.filter((line) => String(line.ref).startsWith(prefix)).map((line) => [
+    Number(String(line.ref).slice(prefix.length)), line.status === 'paid' || line.status === 'offered' ? line.status : 'due',
+  ]));
+}
+
 // specs/guest-app/guest-app-bath-session-access.md — the outside bookings are read and written through the offer `hourly-resources` declares, never from its tables.
 const coreBookingAccess = () => {
   const offer = sdk.core.resourceBookingOffer();
@@ -144,6 +160,10 @@ function buildGuestApi({
   sale = () => sdk.coreModule('extraSale'), payments = corePayments, push = corePush,
   settingsStore = (() => { const store = memorySettings(); return () => store; })(), readGateUrl, readGateStart, httpsEnabled, publicUrl = () => '',
   homeData = coreHomeData, pending = corePending, bookingAccess = coreBookingAccess, suggestions = undefined,
+  // specs/guest-app/guest-app-ev-charging.md rule 15 — the state of the stay's custom lines, by line id.
+  lineStates = coreLineStates,
+  // Rule 13 — the fiche's history entry of a cancelled stay that frees the socket.
+  addHistory = (reservationId, entry) => sdk.coreModule('reservationsModel').addHistoryEntry(Number(reservationId), 'update', [entry]),
   // specs/guest-app/guest-app-studio-subject-interface.md rule 1 — the Studio's subjects whose owner is live; a suite hands the ones it declares.
   subjects = () => sdk.core.studioSubjects.list(),
   // specs/guest-app/guest-app-link-email.md rule 5 — the core's stay mail « Lien de l’application »; a suite hands a stand-in.
@@ -178,6 +198,7 @@ function buildGuestApi({
   const homeBlocks = once(() => createHomeBlocksModel(db()));
   const placesModel = once(() => createPlacesModel(db()));
   const notePayments = once(() => createNotePaymentsModel(db()));
+  const evCharges = once(() => createEvChargesModel(db()));
   const fulfilment = () => settings.fulfilmentOf((key) => settingsStore().get(key));
 
   /** Rule 37quater — the low / out pushes a move of the stock made due, each once until the next restock. Best effort. */
@@ -239,6 +260,49 @@ function buildGuestApi({
   }
 
   const collectionOf = (reservationId, at) => sale().collectionOf(reservationId, at);
+
+  // specs/guest-app/guest-app-ev-charging.md — the garage socket billed to a stay. Set up = a socket and a valid price, both in Studio › Établissement.
+  const evConfig = () => {
+    const chargerId = String(settingsStore().get('evChargerId') || '').trim();
+    const priceCents = priceCentsOf(settingsStore().get('evPricePerKwh'));
+    return chargerId && priceCents !== null ? { chargerId, priceCents } : null;
+  };
+  const evResidents = () => {
+    const at = now();
+    const today = parisDate(at);
+    const { computeWindow } = sdk.coreModule('stayWindow');
+    return stays().inResidence(today).flatMap((stay) => {
+      const lodging = lodgings().findEnabled(stay.propertyId);
+      if (!lodging || !stayModules.readModules(lodging.modules).find((m) => m.key === 'evCharging').on) return [];
+      const window = computeWindow(stay);
+      if (!stay.arrivalSasDoneAt && !(window && window.checkIn <= at)) return [];
+      return [{ reservationId: stay.id, guestName: [stay.clientFirstName, stay.clientLastName].filter(Boolean).join(' '), lodgingName: lodging.name }];
+    });
+  };
+  const evStayLabel = (reservationId) => {
+    const stay = stays().byId(reservationId);
+    const lodging = stay && lodgings().get(stay.propertyId);
+    return {
+      guestName: stay ? [stay.clientFirstName, stay.clientLastName].filter(Boolean).join(' ') : '',
+      lodgingName: lodging ? lodging.name : '',
+    };
+  };
+  const evSellLine = ({
+    reservationId, chargeId, label, amountCents, history, now: at,
+  }) => {
+    const sold = sale().sell(reservationId, [{
+      articleRef: 'custom', label, amount: amountCents / 100, quantity: 1, fulfilmentRef: `ev-charge:${chargeId}`,
+    }], { source: 'shop', now: at, history });
+    if (sold.status === 200) return { ok: true };
+    return { ok: false, status: 409, code: (sold.body && sold.body.code) || 'EV_LINE_REFUSED', message: (sold.body && sold.body.error) || 'La note du séjour ne peut plus recevoir cette recharge.' };
+  };
+  const evCharging = once(() => createEvCharging({
+    charges: evCharges(), homeData, config: evConfig, residents: evResidents, stayLabel: evStayLabel, sellLine: evSellLine, now, lineStates, addHistory,
+  }));
+  const evSessions = once(() => createEvSessions({
+    charges: evCharges(), socket: () => evCharging().socket(), stayLabel: evStayLabel, push: (payload) => push().sendToPref(EV_PUSH_CHANNEL, payload), now,
+  }));
+  const evCharge = buildEvChargingController({ evCharging, evSessions });
 
   const demoPricing = buildDemoPricing({ db, sale });
   // Demo mode rule 26 — without the bookings plugin no « Mon bain » session can exist, real or fictitious: the demo lists no bath space and a demo on one falls back to a lodging.
@@ -313,6 +377,8 @@ function buildGuestApi({
     estateCard: (guest, at, lang) => estateCardOf(guest, at, lang),
     babyBedOf: babyBed.offerOf,
     homeReady: home.ready,
+    evReady: () => Boolean(evConfig()),
+    evCardOf: (stay, lang) => evCharging().homeCard(stay, lang),
     destinationSet: () => Boolean(destinationNow()),
     visitKeys: (req) => bath.shownKeysOf(req),
     visitMe: (req, res) => bath.me(req, res),
@@ -410,7 +476,7 @@ function buildGuestApi({
     publicRouter: buildPublicRouter({
       controller, shop, orders: orderBook, arrivalTime, booklet: buildBookletController({ resolver, guestSession, lodgings }), guestSession, limiters, appName,
       manifestModules: () => lodgings().listEnabled().flatMap((l) => stayModules.readModules(l.modules).filter((m) => m.on).map((m) => m.key)),
-      home, places, note, bath, arrivalSignal, babyBed, stayCode,
+      home, places, note, bath, arrivalSignal, babyBed, stayCode, evCharge,
     }),
     adminRouter: buildAdminRouter({
       lodgings: lodgingsController,
@@ -421,11 +487,20 @@ function buildGuestApi({
       bathAdmin,
       stayLinks: links,
       orders: { ...buildOrdersAdminController({ orders, stays, lodgings, now, settleGoneSessions: cancelOrdersOfGoneSessions, bookingOf: (bookingId) => { const offer = bookingAccess(); return offer ? offer.sessionOf(bookingId) : null; } }), amend: arrivalOrders.amend, cancel: arrivalOrders.cancel },
-      home, places, arrivalTime, arrivalSignal,
+      home, places, arrivalTime, arrivalSignal, evCharge,
       subjects: buildStudioSubjectsController({ engine: studioEngine }),
     }),
     // specs/guest-app/guest-app-home-automation.md rule 4 — what the house is asked to send.
-    homeSelection: home.selection,
+    homeSelection: () => {
+      const pairs = new Map([...home.selection(), ...evCharging().selection()].map((p) => [`${p.equipmentId}\u0000${p.alias}`, p]));
+      return [...pairs.values()].sort((a, b) => a.equipmentId.localeCompare(b.equipmentId) || a.alias.localeCompare(b.alias));
+    },
+    // specs/guest-app/guest-app-ev-charging.md rules 12-13, 13a-13b — the departure SAS step, the departure guard, a stay that is gone, the plug-in session.
+    evSasView: (reservationId) => evCharging().payerOf(reservationId),
+    evDepartureRefusal: (reservation) => (evCharging().payerOf(reservation.id) ? EV_CHARGE_ACTIVE : null),
+    evChargeActive: () => Boolean(evCharges().current()),
+    releaseEv: (reservationId, options) => evCharging().release(reservationId, options),
+    observeEv: () => evSessions().observe(),
     sessions,
     // specs/guest-app/guest-app-bath-session-access.md rules 3-4, 13 — the link of an outside booking, and its fiche routes.
     sessionAppUrl: bathAdmin.emailUrl,
@@ -469,12 +544,17 @@ function buildGuestApi({
 
 function register(ctx) {
   ctx.migrations([...MIGRATIONS]);
-  ctx.settings.declare(settings.DECLARED);
+  // Edge case of the EV rules — the socket and the price are not cleared (nor the socket changed) while a charge is active.
+  ctx.settings.declare(settings.declaredWith((key, value) => lockedSettingRefusal({
+    active: api.evChargeActive(), key, value, stored: ctx.settings.get(key),
+  })));
   ctx.pushChannel({ key: 'guest-orders', label: 'Commandes clients' });
   // specs/guest-app/guest-app-arrival-time.md rule 26 — the hour a guest gives or changes, on its own switch.
   ctx.pushChannel({ key: PUSH_CHANNEL, label: 'Heures d’arrivée, de départ et séances' });
   // specs/guest-app/guest-app-arrival-signal.md rule 11 — « Signaler mon arrivée » rings the staff on its own switch, on by default.
   ctx.pushChannel({ key: arrivalSignalWords.PUSH_CHANNEL, label: 'Client arrivé' });
+  // specs/guest-app/guest-app-ev-charging.md rule 13b — a charge starting while a guest is the payer.
+  ctx.pushChannel({ key: EV_PUSH_CHANNEL, label: 'Recharge VE' });
 
   // Rule 58 — a stored guest host equal to GuestFlow's own address is ignored: no link, no QR, no app on it.
   const guestHost = () => settings.effectiveGuestHost(ctx.settings.get('guestHost'), corePublicUrl());
@@ -510,7 +590,7 @@ function register(ctx) {
   ].filter(Boolean).join(', ') || null);
   ctx.homeSelection(api.homeSelection);
   // specs/guest-app/guest-app-studio-subject-interface.md rule 3 — the shared settings, one singleton subject of the Studio.
-  ctx.studioSubject(createEstablishmentSubject({ settingsStore: () => ctx.settings }));
+  ctx.studioSubject(createEstablishmentSubject({ settingsStore: () => ctx.settings, evChargeActive: api.evChargeActive }));
   // Rules 35-36 — a paid card link of an order commits it, or flags its money « à rembourser ».
   ctx.paymentBasket({
     source: ORDER_SOURCE,
@@ -578,12 +658,20 @@ function register(ctx) {
     { method: 'GET', re: /^\/guest-app\/planning\/order-cards$/ },
     // Rule 37quater — the reservation editor's « Stock : épuisé » warning.
     { method: 'GET', re: /^\/guest-app\/stock$/ },
+    // specs/guest-app/guest-app-ev-charging.md rule 4 — the « Recharge VE » page is the reception's too: who the garage socket bills.
+    { method: 'GET', re: /^\/guest-app\/ev-charging$/ },
+    { method: 'PUT', re: /^\/guest-app\/ev-charging\/payer$/ },
   ]);
   // Rule 9bis (a) — the SAS « Portail » step becomes « Mon séjour » while this stay has a link to show; rule 71 — the
   // « Commandes Mon séjour » step lists the orders taken before the arrival, when there are some.
   ctx.sasData((reservationId) => {
     const ordersAtArrival = api.ordersAtArrival(reservationId);
-    return { available: api.stayLinkAvailable(reservationId), ...(ordersAtArrival ? { ordersAtArrival } : {}) };
+    const evCharge = api.evSasView(reservationId);
+    return { available: api.stayLinkAvailable(reservationId), ...(ordersAtArrival ? { ordersAtArrival } : {}), ...(evCharge ? { evCharge } : {}) };
+  });
+  // Rule 12 — the departure SAS cannot be committed while the stay is the payer of the socket.
+  ctx.sasCommit({
+    step: 'ev-charge', validate: () => ({ ok: true }), complementItems: () => [], write: () => {}, validateDeparture: api.evDepartureRefusal,
   });
   // Rule 9bis (b) — the reminder e-mails' « Lien Mon séjour », declared by this plugin (emailContext.js).
   ctx.emailContext({
@@ -616,11 +704,21 @@ function register(ctx) {
   // Rule 40 (arrival-sas-rework) — a line moved changes the amount due: the open note link minted for the old amount is withdrawn (a fiche save does it below).
   ctx.events.on('extraSale.lineMoved', (event) => api.noteChanged(event));
 
+  // Rules 13a-13b — the plug-in session is read from the house's `vehicle` reading, which arrives at most once a minute.
+  ctx.jobs.every({
+    name: 'ev-session',
+    intervalMs: 30 * 1000,
+    bootDelayMs: 25 * 1000,
+    run: async () => { api.observeEv(); },
+  });
+
   // Rule 37ter — the website and the staff sell too: every reservation event brings the stock to date.
   STOCK_EVENTS.forEach((name) => ctx.events.on(name, ({ reservationId } = {}) => {
     if (!reservationId) return;
     // Rule 72 — a stay that is no longer a reservation (cancelled, superseded, deleted) cancels its orders first.
     if (name !== 'reservation.created') api.cancelOrdersOf(reservationId);
+    // EV rule 13 — a stay deleted or cancelled while it is the payer frees the socket, nothing billed.
+    if (name === 'reservation.deleted' || name === 'reservation.cancelled') api.releaseEv(reservationId, { cancelled: name === 'reservation.cancelled' });
     if (name === 'reservation.updated') api.noteChanged({ reservationId });
     api.reconcileStock(reservationId);
   }));
@@ -676,5 +774,5 @@ function register(ctx) {
 }
 
 module.exports = {
-  id, register, buildGuestApi, memorySettings,
+  id, register, buildGuestApi, memorySettings, coreLineStates,
 };

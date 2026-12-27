@@ -1,14 +1,15 @@
 /**
- * The establishment — the settings every lodging shares, as one singleton Studio subject (specs/guest-app/guest-app-studio-subject-interface.md rules 3, 26): its four screens
+ * The establishment — the settings every lodging shares, as one singleton Studio subject (specs/guest-app/guest-app-studio-subject-interface.md rules 3, 26): its five screens
  * Service, Pratique, Application and Photos, and its own `store` over the plugin settings (appName, guestHost, soliomapUrl, soliomapEmbed, maxOrderTotal, fulfilment,
  * pickupPlace). The estate's position and the destination of « Venir au domaine » are GuestFlow's (Réglages › Établissement), not this subject's (specs/guest-app/guest-app-establishment-contacts-and-directions.md rules 9-10). No data moves: the tables of the service hours, the places, the photos and the demo link are read by their field types.
  */
 
 const { DECLARED } = require('../settings');
+const { lockedSettingRefusal } = require('../evCharging');
 const { invokeOk, refuse } = require('./util');
 
 // `guestHost` is read, never written here: it is typed in Paramètres › Plugins (specs/guest-app/guest-app-demo-mode.md rule 33).
-const KEYS = Object.freeze(['appName', 'soliomapUrl', 'soliomapEmbed', 'maxOrderTotal', 'fulfilment', 'pickupPlace']);
+const KEYS = Object.freeze(['appName', 'soliomapUrl', 'soliomapEmbed', 'maxOrderTotal', 'fulfilment', 'pickupPlace', 'evChargerId', 'evPricePerKwh']);
 const truthy = (v) => v === true || v === 1 || v === '1' || v === 'true';
 
 /** The stored shape of a key, after its own check (the plugin settings keep strings). */
@@ -24,7 +25,7 @@ const checkOf = (key) => (value) => {
   return declaration && declaration.validate ? declaration.validate(stored(key, value)) : null;
 };
 
-function createEstablishmentSubject({ settingsStore }) {
+function createEstablishmentSubject({ settingsStore, evChargeActive = () => false }) {
   const get = (key) => settingsStore().get(key);
 
   const read = () => ({
@@ -35,6 +36,8 @@ function createEstablishmentSubject({ settingsStore }) {
     maxOrderTotal: Number(get('maxOrderTotal')) || 500,
     fulfilment: get('fulfilment') === 'pickup' ? 'pickup' : 'delivery',
     pickupPlace: get('pickupPlace') || '',
+    evChargerId: get('evChargerId') || '',
+    evPricePerKwh: Number(get('evPricePerKwh')) || null,
   });
 
   const write = (id, patch) => {
@@ -42,6 +45,19 @@ function createEstablishmentSubject({ settingsStore }) {
   };
 
   const lodgingOptions = (frame) => [{ value: 'shared', label: 'Tous les logements' }, ...frame.placeInstances('lodging').map((l) => ({ value: String(l.id), label: l.name }))];
+
+  // Rule 2 — the sockets the house describes; the one already chosen stays listed even when Sowel no longer sends it.
+  const chargerOptions = (frame) => {
+    const data = frame.deps.homeData();
+    const chosen = frame.stored.evChargerId;
+    const sockets = (data ? data.catalog() : []).filter((e) => e.type === 'ev_charger' && (!e.goneAt || e.id === chosen));
+    const known = sockets.some((e) => e.id === chosen);
+    return [
+      { value: '', label: 'Aucune prise' },
+      ...sockets.map((e) => ({ value: e.id, label: e.zonePath ? `${e.zonePath} — ${e.name}` : e.name })),
+      ...(chosen && !known ? [{ value: chosen, label: chosen }] : []),
+    ];
+  };
 
   const soliomapStatus = async (frame) => {
     const { soliomap } = await invokeOk(frame.deps.controllers.studioSettings.read, {});
@@ -191,6 +207,44 @@ function createEstablishmentSubject({ settingsStore }) {
           },
         ],
         actions: [],
+      },
+      {
+        key: 'recharge',
+        title: 'Recharge VE',
+        icon: 'evCharging',
+        save: 'bar',
+        savedMessage: 'Enregistré.',
+        sections: [
+          {
+            key: 'ev',
+            title: 'Prise du garage',
+            description: 'Les voyageurs d’un logement qui a le module « Recharge » voient le prix et suivent leur recharge. Prise ou prix vide : la recharge est coupée partout.',
+            fields: [
+              {
+                key: 'evChargerId',
+                type: 'choice',
+                label: 'Prise',
+                options: chargerOptions,
+                help: 'Une prise de recharge décrite par Sowel (Capteurs partagés). GuestFlow ne la commande jamais.',
+                check: (value, frame) => lockedSettingRefusal({
+                  active: evChargeActive(), key: 'evChargerId', value, stored: frame.stored.evChargerId,
+                }),
+              },
+              {
+                key: 'evPricePerKwh',
+                type: 'number',
+                label: 'Prix du kWh',
+                help: 'TVA comprise, deux décimales. Une recharge déjà commencée garde son prix.',
+                constraints: {
+                  min: 0.01, max: 2, step: 0.01, unit: '€',
+                },
+                check: (value, frame) => lockedSettingRefusal({
+                  active: evChargeActive(), key: 'evPricePerKwh', value, stored: frame.stored.evPricePerKwh,
+                }) || checkOf('evPricePerKwh')(value, frame),
+              },
+            ],
+          },
+        ],
       },
       {
         key: 'photos',

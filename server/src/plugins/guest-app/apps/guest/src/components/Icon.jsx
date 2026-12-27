@@ -53,6 +53,7 @@ export const ICONS = Object.freeze({
   nav: Navigation,
   // specs/guest-app/guest-app-home-automation.md — the « Domotique » page.
   smartHome: Thermometer,
+  evCharging: Zap,
   light: Lightbulb,
   // specs/guest-app/guest-app-heating-control.md — the bedrooms' heating.
   radiator: Heater,

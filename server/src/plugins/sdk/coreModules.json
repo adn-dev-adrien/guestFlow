@@ -151,7 +151,8 @@
   "sasCommitHooks": [
     "liveHooks",
     "prepare",
-    "after"
+    "after",
+    "departureRefusal"
   ],
   "sasOptionSale": [
     "BREAKFAST_COMPOSITION_PER_PERSON",

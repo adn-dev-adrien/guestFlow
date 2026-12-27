@@ -907,3 +907,11 @@ div.slot.own{cursor:default}
 .hfoot{font-size:13px;line-height:1.45;color:var(--ink-soft);border-top:1px solid var(--line);padding-top:12px;margin:14px 0 0}
 .card-x{position:absolute;top:6px;right:6px;width:44px;height:44px;border:0;background:none;color:inherit;font-size:20px;opacity:.7}
 @media (prefers-reduced-motion:reduce){.hl{animation:none}.hf .cv{transition:none}}
+.evlive{display:grid;gap:4px;justify-items:center;text-align:center;padding:24px 0}
+.evlive .evamount{font:700 44px var(--body);margin:0}
+.evlive .evkwh{font:600 20px var(--body);margin:0}
+.evlive p{margin:0}
+.evmeta,.evread{color:var(--ink-soft);font-size:13px}
+.evstate{display:flex;align-items:center;gap:6px;font:500 15px var(--body)}
+.evstate svg{width:18px;height:18px}
+.evlive.stale .evread{color:var(--ink-soft);font-style:italic}

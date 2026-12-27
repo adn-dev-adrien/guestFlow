@@ -1,6 +1,7 @@
 // Application clients — client module (specs/guest-app/guest-app.md §4.2).
 import { lazy } from 'react';
 import RoomServiceOutlinedIcon from '@mui/icons-material/RoomServiceOutlined';
+import EvStationOutlinedIcon from '@mui/icons-material/EvStationOutlined';
 import QrCode2Icon from '@mui/icons-material/QrCode2';
 import { countOrderTasks } from './planningOrderTasks';
 
@@ -84,8 +85,25 @@ export default {
     // Rule 45 — « Commandes clients », in the day-to-day group of the side menu. Admin only: the reception role sees
     // only the dashboard, the planning and its account (specs/sas/reception-role-checkin-only.md); it marks an order
     // delivered from the order's card on the planning.
-    routes: [{ path: '/commandes-app', Component: lazy(() => import('./GuestOrdersPage')), roles: ['admin'] }],
-    'nav.items': [{ path: '/commandes-app', label: 'Commandes clients', Icon: RoomServiceOutlinedIcon, after: '/planning' }],
+    // specs/guest-app/guest-app-ev-charging.md rule 4 — « Prise VE » is for the reception too: it opens from the staff push.
+    routes: [
+      { path: '/commandes-app', Component: lazy(() => import('./GuestOrdersPage')), roles: ['admin'] },
+      { path: '/recharge-ve', Component: lazy(() => import('./EvChargingPage')), roles: ['admin', 'reception'] },
+    ],
+    'nav.items': [
+      { path: '/commandes-app', label: 'Commandes clients', Icon: RoomServiceOutlinedIcon, after: '/planning' },
+      { path: '/recharge-ve', label: 'Prise VE', Icon: EvStationOutlinedIcon, after: '/commandes-app' },
+    ],
+    // specs/guest-app/guest-app-ev-charging.md rule 12 — the departure SAS stops and bills the garage socket before anything else.
+    'sas.departure.steps': [{
+      key: 'ev-charge',
+      title: 'Prise VE',
+      Icon: EvStationOutlinedIcon,
+      after: 'intro',
+      // The step stays on once the charge is stopped (`value.done`), so « Suivant » goes on to the other pages instead of jumping to the recap.
+      isShown: (data, value) => Boolean((data && data.evCharge) || (value && value.done)),
+      Component: lazy(() => import('./SasEvChargeStep')),
+    }],
     // Rule 43 — the « Commande client » cards on the planning day of their delivery time.
     'planning.days': [{
       key: 'guest-orders',

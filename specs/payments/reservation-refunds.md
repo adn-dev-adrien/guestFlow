@@ -782,6 +782,8 @@ and the monthly accounting export carries a **reversed journal entry (avoir)** d
 >   (`given`, `journal`, `turnover`, `commune`) through `refunds.totals` / `scopeSql`; the un-tick and the correction of a split payment
 >   share one guard (`takeBackRefusal`), judged in cents on the amount collected before and after the gesture.
 
+
+57. **A cancelled stay's insurance line stays acquired** _(2026-12-26, loop dec3 r3, owner decision; [cancellation-insurance.md](cancellation-insurance.md) rule 38)_. `refundable()` flags a processor-priced insurance line (`acquired: true`) on a cancelled stay and offers the collected money on every other line first, the insurance line last; it stays listed and tickable by hand (rule 37's premium / margin cut applies). The dialog prints « conservée par l'établissement » under it. Test: `server/src/tests/cancelled-stay-insurance-acquired.unit.test.js`.
 ---
 
 ## 4. Architecture

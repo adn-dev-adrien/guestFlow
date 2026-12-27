@@ -1,4 +1,4 @@
-// specs/planning/planning-two-views.md rules 4, 6, 8 — the day of ?date= is forgotten on a tab switch, and a failed load of the
+// specs/planning/planning-two-views.md rules 4, 6, 8, 21 — the day of ?date= is forgotten on a tab switch, and a failed load of the
 // properties is shown (not read as « no property »).
 import React from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
@@ -38,6 +38,14 @@ test('a day asked by ?date= is not kept after a round trip through « Occupation
   fireEvent.click(screen.getByRole('tab', { name: 'À faire' }));
   await waitFor(() => expect(getPlanningDays).toHaveBeenCalled());
   expect(getPlanningDays.mock.calls.some(([r]) => r.from <= '2026-03-01' && r.to >= '2026-03-01')).toBe(false); // date-literal-ok: the clock is injected, nothing compares with the real today
+});
+
+test('rule 21 — switching to « Occupation » scrolls to the top, out from under the sticky bar', async () => {
+  const scrollTo = stubWindowScroll();
+  mount('/planning');
+  fireEvent.click(await screen.findByRole('tab', { name: 'Occupation' }));
+  await screen.findByTestId('occupation');
+  expect(scrollTo).toHaveBeenCalledWith({ top: 0 });
 });
 
 test('a failed load of the properties says so, with a retry', async () => {

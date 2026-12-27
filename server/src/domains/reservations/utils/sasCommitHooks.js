@@ -7,6 +7,7 @@
  *   complementItems(reservation, payload) → [{ key, label, amount, component? }]         (every commit)
  *   write(db, reservation, payload)       → void, inside the commit's transaction         (step ran)
  *   after(reservation)                    → { status, body } | void, once the commit is written (optional, SDK 2.44.0): what a plugin re-derives from what its `write` stored; a refusal is answered, never swallowed
+ *   validateDeparture(reservation)        → { ok: false, status, body } | void (optional): refuses the departure SAS commit (see `departureRefusal`)
  *   soldOptions(reservation, payload)     → [{ optionId, units }] | undefined (optional, SDK 2.44.0): the catalogue articles the step sells AT ARRIVAL, as an ordinary SAS sale (the
  *                                          recap line, the arrival complement, the « Payé maintenant / En fin de séjour » choice, the article's VAT). An array (even empty)
  *                                          says what the SAS sells of those articles; `undefined` says nothing. Pure, like `complementItems`.
@@ -93,4 +94,18 @@ function after(reservation) {
   return null;
 }
 
-module.exports = { prepare, liveHooks, after };
+/**
+ * Optional `validateDeparture(reservation)` of every live hook: `{ ok: false, status, body }` stops the departure SAS commit — a plugin whose
+ * state must be settled before the guest leaves (the garage socket still billed to the stay). The first refusal `{ status, body }`, or null.
+ */
+function departureRefusal(reservation) {
+  for (const { hook } of liveHooks()) {
+    const verdict = typeof hook.validateDeparture === 'function' ? hook.validateDeparture(reservation) : null;
+    if (verdict && verdict.ok === false) return { status: verdict.status || 409, body: verdict.body || {} };
+  }
+  return null;
+}
+
+module.exports = {
+  prepare, liveHooks, after, departureRefusal,
+};

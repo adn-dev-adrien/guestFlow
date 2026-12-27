@@ -5,7 +5,7 @@
  */
 
 const LIGHT_TYPES = Object.freeze(['light_onoff', 'light_dimmable', 'light_color', 'switch']);
-const CATALOG_TYPES = Object.freeze(['sensor', 'thermostat', 'weather', 'energy_meter', 'main_energy_meter', ...LIGHT_TYPES]);
+const CATALOG_TYPES = Object.freeze(['sensor', 'thermostat', 'weather', 'energy_meter', 'main_energy_meter', 'ev_charger', ...LIGHT_TYPES]);
 const MAX_EQUIPMENTS = 500;
 const MAX_READINGS = 2000;
 const MAX_BUCKETS = 24;

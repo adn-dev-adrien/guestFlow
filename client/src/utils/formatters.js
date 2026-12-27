@@ -78,6 +78,11 @@ export function displayDate(d) {
   return `${day}/${m}/${y}`;
 }
 
+/** « 24/12/2027 » for a one-day range, « 21/06/2027 → 27/06/2027 » otherwise. */
+export function displayDateRange(start, end) {
+  return !end || start === end ? displayDate(start) : `${displayDate(start)} → ${displayDate(end)}`;
+}
+
 export function displayDateShort(iso) {
   if (!iso) return '';
   const d = new Date(`${String(iso).slice(0, 10)}T12:00:00`);

@@ -115,6 +115,7 @@ export default function HomePage() {
     booklet: () => navigate('/livret'),
     contacts: () => setSheet('contacts'),
     home: () => navigate('/domotique'),
+    evCharging: () => navigate('/recharge'),
   };
   const tiles = (me.tiles || []).filter((tile) => !(tile.key === 'gate' && gateState === 'outside'));
 
@@ -290,7 +291,13 @@ export default function HomePage() {
       <Icon name="chev" />
     </button>
   ) : null;
-  const left = <>{noticeList}{arrivalCard}{estateCard}{babyBedCard}{bathFirst}{tilesBlock}{noteLine}{bathAfter}{highlight}<InstallPrompt /></>;
+  const evLine = stay && me.evCharge ? (
+    <button type="button" className="noteline" onClick={() => navigate('/recharge')}>
+      <span>{me.evCharge.label}</span>
+      <Icon name="chev" />
+    </button>
+  ) : null;
+  const left = <>{noticeList}{arrivalCard}{estateCard}{babyBedCard}{evLine}{bathFirst}{tilesBlock}{noteLine}{bathAfter}{highlight}<InstallPrompt /></>;
   const right = <>{ongoing}{suggestion}{strip}</>;
 
   // Rules 9c-9d — the window has closed: the farewell card above a still copy of the home.

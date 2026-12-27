@@ -17,6 +17,7 @@
  *   children     ReactNode          the sheet's content (the full detail)
  *   action?      { label, onClick, disabled? } | null   a filled button beside the figure (the fiche's « Encaisser · … », specs/reservations/reservation-fiche-declutter.md rule 12);
  *                                    the bar is then a row of two controls — the figure still opens the sheet — instead of one button
+ *   pinOnPhone?  boolean            false → on a phone the bar scrolls with the page, at its end, instead of staying pinned (default true)
  *   showBelow?   'sm' | 'md' | 'lg' | 'xl'   breakpoint under which the bar exists (default 'lg')
  *   bleed?       { x, bottom }      theme spacing (responsive objects allowed) the bar extends past its
  *                                    container — the page padding — so it sits flush with the screen
@@ -63,7 +64,7 @@ const spaced = (theme, v, fn) => (typeof v === 'object' && v !== null
   ? Object.fromEntries(Object.entries(v).map(([k, n]) => [k, fn(parseFloat(theme.spacing(n)))]))
   : fn(parseFloat(theme.spacing(v || 0))));
 
-export default function StickyTotalBar({ label, amount, secondary = null, action = null, sheetTitle, children, showBelow = 'lg', bleed = null }) {
+export default function StickyTotalBar({ label, amount, secondary = null, action = null, sheetTitle, children, showBelow = 'lg', bleed = null, pinOnPhone = true }) {
   const theme = useTheme();
   const narrow = useMediaQuery(theme.breakpoints.down(showBelow));
   const phone = useMediaQuery(theme.breakpoints.down('sm'));
@@ -73,7 +74,7 @@ export default function StickyTotalBar({ label, amount, secondary = null, action
   if (!narrow || amount == null) return null;
 
   const barSx = {
-    position: 'sticky',
+    position: phone && !pinOnPhone ? 'static' : 'sticky',
     bottom: 0,
     zIndex: (t) => t.zIndex.appBar - 2,
     width: '100%',

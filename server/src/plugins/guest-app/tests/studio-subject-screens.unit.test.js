@@ -29,7 +29,7 @@ test('rule 15: the sidebar lists the places — lodgings, then baths — then th
   assert.equal(lodging.slug, 'logement');
   assert.equal(bath.slug, 'bain');
   const establishment = body.groups[1].subjects[0];
-  assert.deepEqual([establishment.slug, establishment.singleton, establishment.instances, establishment.screens.map((s) => s.title)], ['etablissement', true, [], ['Service', 'Pratique', 'Application', 'Photos']]);
+  assert.deepEqual([establishment.slug, establishment.singleton, establishment.instances, establishment.screens.map((s) => s.title)], ['etablissement', true, [], ['Service', 'Pratique', 'Application', 'Recharge VE', 'Photos']]);
   db.prepare("INSERT INTO guest_app_subject_values (type, instanceId, valuesJson) VALUES ('lodging', '1', ?)").run(JSON.stringify({ enabled: true }));
   const again = (await call('GET', '/api/guest-app/studio/subjects')).body.groups[0].subjects[0].instances.find((i) => i.id === '1');
   assert.deepEqual([again.enabled, again.stateLabel], [true, null]);
@@ -74,7 +74,7 @@ test('rules 3, 4: a bath’s Infos gain a Contacts section, and the end screen�
 test('rules 4, 20: Modules is the module catalogue filtered by what the subject offers — the server’s labels, hints and icons, a locked module on, a missing prerequisite explained', run(async ({ screen, fieldOf }) => {
   const lodging = fieldOf((await screen('lodging', 1, 'modules')).body, 'modules');
   assert.equal(lodging.type, 'moduleList');
-  assert.deepEqual(lodging.value.map((m) => m.key), ['gate', 'wifi', 'shop', 'bath', 'soliomap', 'places', 'comeToEstate', 'booklet', 'orders', 'contacts', 'home']);
+  assert.deepEqual(lodging.value.map((m) => m.key), ['gate', 'wifi', 'shop', 'bath', 'soliomap', 'places', 'comeToEstate', 'booklet', 'orders', 'contacts', 'home', 'evCharging']);
   const booklet = lodging.value.find((m) => m.key === 'booklet');
   assert.deepEqual([booklet.label, booklet.labelEn, booklet.icon, booklet.locked, booklet.tile], ['Livret', 'Guide', 'booklet', false, true]);
   assert.equal(lodging.value.find((m) => m.key === 'orders').tile, false, 'orders is the tab bar’s, never a tile');
