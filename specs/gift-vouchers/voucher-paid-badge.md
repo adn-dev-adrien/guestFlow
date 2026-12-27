@@ -63,7 +63,8 @@ voucher paid it, and for how much.
 |---|---|---|---|
 | utils | `server/src/domains/pricing/utils/paymentTenders.js` | T | `prepaidBadges(tenders)` → `[{ label, amountCents, text }]`, prepaid tenders grouped by label, pure |
 | utils | `server/src/domains/reservations/utils/reservationLedger.js` | T | The ledger payload gains `prepaid: prepaidBadges(<every settlement's tenders>)` (rules 1-2) |
-| controllers | `server/src/domains/dashboard/controllers/dashboardController.js` | T | `newReservations` adds `prepaid` to each stay alert from the stay's settlements (composition root, reads `paymentSettlementsModel`) |
+| controllers | `server/src/domains/dashboard/controllers/dashboardController.js` | T | `newReservations` adds `prepaid` to each stay alert (composition root; one statement for all listed stays, the heavy-endpoints budget forbids a read per stay) |
+| models | `server/src/domains/payments/models/paymentSettlementsModel.js` | T | `prepaidTendersOf(reservationIds)`: the prepaid tenders still recorded, per stay, in one statement |
 | models | `server/src/plugins/hourly-resources/bookingsModel.js` | T | `preparationOf`: a new `prepaid` list with `label`, `amountCents`, `text` (rule 1); `badges` stays label-only for the planning and the reception (no amount) |
 | utils | `server/src/plugins/hourly-resources/newBookings.js` | T | `platformLabel` without the badges; a `prepaid` field (the badges with `text`) instead (rule 4) |
 | utils | `server/src/plugins/hourly-resources/prepaidBadges.js` | C | `prepaidBadgesOf(paidBy, frenchEuros)`: the sale's prepaid payments grouped by label, shared by the booking read and the fiche |
@@ -103,10 +104,10 @@ None.
 
 ### Server unit tests
 - [x] `server/src/tests/prepaidBadges.unit.test.js` — grouping by label, sum, text, other methods ignored, no prepaid → `[]`, label fallback (6 tests).
-- [x] `server/src/tests/newReservationsPrepaid.unit.test.js` — stay alert carries `prepaid`; session alert keeps its own; the ledger of a devis has none (3 tests). The hourly-resources suite (`dashboard-voucher-badge`, `new-bookings`) pins the session row: `platformLabel` without the voucher, `prepaid` set.
+- [x] `server/src/tests/newReservationsPrepaid.unit.test.js` — stay alert carries `prepaid`; session alert keeps its own; the model reads the tenders in one statement; the ledger of a devis has none (4 tests). The hourly-resources suite pins the session: `voucher-paid-badge.unit.test.js` (fiche `prepaid`, planning badge label-only, 2 tests), `dashboard-voucher-badge` and `new-bookings` (the row: `platformLabel` without the voucher, `prepaid` set).
 
 ### Client
-- [x] `client/src/components/__tests__/PrepaidBadges.render.test.jsx` — renders each `text`, nothing when empty (2 tests).
+- [x] `client/src/components/__tests__/PrepaidBadges.render.test.jsx` — renders each `text`, nothing when empty (3 tests).
 
 ### Manual UI verification
 - [ ] Stay paid by voucher (website tunnel) → fiche header badge + « Nouvelles réservations » badge, 390 px and 1280 px.

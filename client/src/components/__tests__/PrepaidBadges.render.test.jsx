@@ -11,6 +11,12 @@ describe('PrepaidBadges', () => {
     expect(screen.getByText('Carte · 5 €')).toBeTruthy();
   });
 
+  it('rule 6 — a read-only success badge: no button, no link', () => {
+    render(<PrepaidBadges prepaid={[{ label: 'Bon cadeau', amountCents: 12000, text: 'Bon cadeau · 120 €' }]} />);
+    expect(screen.queryByRole('button')).toBeNull();
+    expect(screen.queryByRole('link')).toBeNull();
+  });
+
   it('renders nothing when empty or absent', () => {
     const { container } = render(<><PrepaidBadges prepaid={[]} /><PrepaidBadges /></>);
     expect(container.innerHTML).toBe('');

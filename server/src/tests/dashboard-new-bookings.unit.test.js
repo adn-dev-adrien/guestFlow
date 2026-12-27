@@ -92,7 +92,7 @@ test('rule 14 — a stay row carries kind, key and the path of its fiche', () =>
 
 test('rule 15 — with no plugin the card is exactly the stays', () => {
   const stays = [stay(1, ago(120))];
-  const controller = buildController({ reservationsModel: { listNewReservations: () => stays }, prepaidFor: () => [] });
+  const controller = buildController({ reservationsModel: { listNewReservations: () => stays }, prepaidTendersOf: () => new Map() });
   let body;
   controller.newReservations({}, { json: (b) => { body = b; } });
   assert.deepEqual(body.alerts, stays.map((s) => ({ ...s, prepaid: [] })));
