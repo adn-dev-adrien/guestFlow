@@ -22,8 +22,9 @@ const BANDS = Object.freeze([
 const count = (value) => Math.max(0, Math.floor(Number(value) || 0));
 const plural = (n, one, many) => `${n} ${n > 1 ? many : one}`;
 
+// Grouped-platform-listings rule 22 — a composed fiche has no teen band: the teens a platform feed carries are placed (and priced) as children.
 function partyOf(source) {
-  return { adults: count(source && source.adults), children: count(source && source.children), babies: count(source && source.babies) };
+  return { adults: count(source && source.adults), children: count(source && source.children) + count(source && source.teens), babies: count(source && source.babies) };
 }
 
 // The people the operator already put on extra beds, per band (babies are never placed there).

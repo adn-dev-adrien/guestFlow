@@ -12,11 +12,11 @@ const { FEE_TAG } = require('./feeOption');
 
 const refusal = (field, code, message) => ({ field, code, message });
 
-// Multi-property-stays rule 4 (amended 2026-12-09) — a composed stay is a direct stay: its channel is the own-channel default, the one the fiche starts on. The tourist tax of a
-// composed stay has no platform path (collected, remitted, added guests), so a named channel — a counts-as-direct one included — is refused rather than priced wrongly.
+// Multi-property-stays rule 4 (amended 2026-12-27, grouped-platform-listings rule 14) — a composed RESERVATION may carry a platform channel (its money paths are the platform's,
+// rules 15-18); a composed DEVIS stays direct, a quote has no platform statement to price from.
 const DIRECT_ONLY = 'Un séjour de plusieurs logements se réserve en direct.';
 const onNamedChannel = (platform) => (String(platform ?? 'direct').trim().toLowerCase() || 'direct') !== 'direct';
-const channelRefusal = (platform) => (onNamedChannel(platform) ? [refusal('platform', 'COMPOSED_STAY_DIRECT_ONLY', DIRECT_ONLY)] : []);
+const channelRefusal = (platform, kind) => (String(kind || 'reservation') === 'devis' && onNamedChannel(platform) ? [refusal('platform', 'COMPOSED_STAY_DIRECT_ONLY', DIRECT_ONLY)] : []);
 const number = (value) => Number(value);
 
 function createStaySave({
@@ -45,9 +45,46 @@ function createStaySave({
     bookingId: existing && existing.id ? existing.id : null,
   });
 
+  // Grouped-platform-listings rule 21 — a save that changes the party but carries no composition (an intake plugin, the SAS) places the new party afresh on the stored
+  // properties, as the placement endpoint does; a placement by hand keeps today's refusal. → the body with its `stayComposition`, or the body itself.
+  function replaced(body, existing) {
+    if (body.stayComposition || !existing || !existing.id) return body;
+    const stored = model.stored(existing.id);
+    if (!stored || stored.byHand) return body;
+    const composition = { body: null, stored };
+    const { rows, mode } = composer.rowsOf(composition);
+    const extraBeds = composer.extraBedsOf(composition, rows);
+    const party = placementRules.partyOf(body);
+    const held = placementRules.totals({ properties: rows, extraBeds });
+    if (held.adults === party.adults && held.children === party.children && held.babies === party.babies) return body;
+    const placed = new Map(placementRules.propose({ party, properties: rows, extraBeds, spread: mode === 'multi' }).map((row) => [row.propertyId, row]));
+    const keptBeds = new Map(stored.properties.map((row) => [row.propertyId, row]));
+    return {
+      ...body,
+      stayComposition: {
+        plugin: PLUGIN_ID,
+        mode,
+        byHand: false,
+        properties: rows.map((row) => {
+          const now = placed.get(row.propertyId);
+          const kept = keptBeds.get(row.propertyId) || {};
+          return {
+            propertyId: row.propertyId, occupied: now.occupied, adults: now.adults, children: now.children, babies: now.babies,
+            ...(kept.babyBeds == null ? {} : { babyBeds: kept.babyBeds }), doubleBeds: kept.doubleBeds ?? null, singleBeds: kept.singleBeds ?? null,
+            ...(kept.extraGuestSurchargeOffered ? { extraGuestSurchargeOffered: true } : {}),
+          };
+        }),
+        extraBeds: stored.extraBeds.map((bed) => ({
+          id: bed.id, propertyId: bed.propertyId, label: bed.label, beds: bed.beds, adults: bed.adults, children: bed.children, pricePerPersonNight: bed.pricePerPersonNight,
+        })),
+      },
+    };
+  }
+
   // Rules 3, 5, 8, 25 — the fiche's own columns from the composition: the largest occupied property (ties by name), the party, no teen, the times,
   // the baby beds (rule 32: typed per property, else the babies placed).
-  function normalize(body, existing) {
+  function normalize(input, existing) {
+    const body = replaced(input, existing);
     const composition = compositionOfBody(body, existing);
     const properties = model.establishmentProperties();
     const { rows, mode } = composition ? composer.rowsOf(composition) : { rows: [], mode: 'privatization' };
@@ -99,7 +136,8 @@ function createStaySave({
       }
     });
     const platform = body.platform !== undefined ? body.platform : existing && existing.platform;
-    return [...channelRefusal(platform), ...checked.refusals, ...problems, ...optionProblems, ...bedRefusals(rows)];
+    const kind = body.kind !== undefined ? body.kind : existing && existing.kind;
+    return [...channelRefusal(platform, kind), ...checked.refusals, ...problems, ...optionProblems, ...bedRefusals(rows)];
   }
 
   // Composed-stay-shared-options rule 12 — a typed count of doubles or singles is a whole number within the property's own inventory.

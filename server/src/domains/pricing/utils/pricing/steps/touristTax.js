@@ -208,7 +208,12 @@ const step = {
         discount: { percent: legacyPercent, amount: nightsFixedAmount, customPrice: customFinalPrice, target: 'nights' }, accommodation: baseAccommodationPrice,
       }).accommodation) + (hasLegacyAmount && nightsFixedAmount == null ? accommodationDiscountShareCents : 0) : 0;
     const composedTax = composedStay && typeof composedStay.taxAfterStayDiscount === 'function'
-      ? composedStay.taxAfterStayDiscount(stayDiscountLodgingShareCents + legacyAmountShareCents, freezeTouristTax ? roundMoney(Number(frozenTouristTaxTotal || 0)) : null) : null;
+      // Grouped-platform-listings rule 16 — under a platform's pinned brut each property's percentage tax is on its share of the accommodation the platform paid.
+      ? composedStay.taxAfterStayDiscount(
+        stayDiscountLodgingShareCents + legacyAmountShareCents,
+        freezeTouristTax ? roundMoney(Number(frozenTouristTaxTotal || 0)) : null,
+        platformGrossPin != null ? { taxBase: taxAccommodationPaid } : null,
+      ) : null;
     if (composedStay && !freezeTouristTax) {
       touristTaxBreakdown.touristTaxTotal = roundMoney(Number((composedTax || composedStay.touristTax).total || 0));
       touristTaxBreakdown.touristTaxRate = 0;
@@ -229,7 +234,7 @@ const step = {
     let restoredSoldTaxTotal = null;
     // Round 3 pass 3 (D-L2-3) — a platform that remits the tax itself, sale WITHOUT a brut: the sold party is the one the solde was paid for (captured by the
     // payment trigger), so the guests added afterwards owe their tax in the complement, with or without a brut. The platform's own part stays that party's.
-    const soldPartyNoBrut = platformGrossPin == null && isTouristTaxOfferedByPlatform && !composedStay
+    const soldPartyNoBrut = platformGrossPin == null && isTouristTaxOfferedByPlatform
       && soldPartyAdults != null && soldPartyOccupants != null;
     const soldAdultsRef = soldPartyNoBrut ? Number(soldPartyAdults) : (platformPaidAdults != null ? Number(platformPaidAdults) : null);
     const resolvedPlatformPaidOccupants = soldPartyNoBrut
@@ -242,7 +247,10 @@ const step = {
       && (!touristTaxInComplement || isTouristTaxOfferedByPlatform)
       && soldAdultsRef != null && Number.isFinite(soldAdultsRef)) {
       const storedAdded = roundMoney(Math.max(0, Number(storedTouristTaxAddedGuests || 0)));
-      const { paidTotal, added } = resolveAddedGuestsTouristTax({
+      // Rule 17 — a composed stay's added guests owe, property by property, what the live party owes there less the party paid on the platform.
+      const { paidTotal, added } = composedStay && typeof composedStay.paidPartyTax === 'function' ? composedStay.paidPartyTax({
+        paidGuests: resolvedPlatformPaidOccupants, paidAdults: soldAdultsRef, taxBase: platformGrossPin != null ? taxAccommodationPaid : null,
+      }) : resolveAddedGuestsTouristTax({
         touristTaxMode: taxSettings.mode,
         touristTaxPerDayPerPerson: taxSettings.perPersonNight,
         touristTaxPercentage: taxSettings.percentage,
@@ -306,7 +314,7 @@ const step = {
     // collected: what the live party owes beyond it is the added guests' tax, collected in the complement (platform-added-guests-tourist-tax rule 3), so
     // the paid solde is never rewritten by a party change after the payout.
     const soldeHeldNoBrut = platformGrossPin == null && channel.platformSale && collectsFromGuest && isTouristTaxRemittedByOwnerFlag
-      && !touristTaxInComplement && !composedStay && paidSoldeTaxTtc != null && Number(paidSoldeTaxTtc) > 0;
+      && !touristTaxInComplement && paidSoldeTaxTtc != null && Number(paidSoldeTaxTtc) > 0;
     if (soldeHeldNoBrut) {
       const held = roundMoney(Number(paidSoldeTaxTtc));
       const storedAdded = roundMoney(Math.max(0, Number(storedTouristTaxAddedGuests || 0)));
