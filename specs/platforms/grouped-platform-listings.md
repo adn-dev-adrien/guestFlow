@@ -173,7 +173,7 @@ Mobile: one listing per block, actions at the bottom full width (thumb rule); di
 
 ### 4.3 API contract
 
-- `GET /api/ical-listings` → `[{ id, name, leadPropertyId, properties: [{ id, name, maxGuests, maxBabies }], capacity: { guests, babies }, upcomingStays, exportUrl, sources: [<property calendar line shape>] }]`.
+- `GET /api/ical-listings` → `[{ id, name, leadPropertyId, properties: [{ id, name, maxGuests, maxBabies }], capacity: { guests, babies }, upcomingStays, exportUrl, sources: [<property calendar line shape>], addablePlatforms: [{ platformKey, platformLabel }] }]` — `sources` holds the listing's configured calendars only; `addablePlatforms` the platforms it may still add, own channels excluded (they have no feed).
 - `POST /api/ical-listings` `{ name, leadPropertyId, propertyIds }` → 201 · `PUT /api/ical-listings/:id` · `DELETE /api/ical-listings/:id` → 204 / 409 (rule 5).
 - `PUT /api/ical-listings/:id/sources/:platformKey` `{ url, touristTaxCollection, feedMarksStaysClosed, disabled }` · `DELETE …/sources/:platformKey` · `POST …/sources/:platformKey/sync` · `POST /api/ical-listings/:id/regenerate-token`.
 - `GET /api/ical/export/:token` serves a property or a listing. `GET /api/properties/:id/ical-listings` → memberships for the property tab.

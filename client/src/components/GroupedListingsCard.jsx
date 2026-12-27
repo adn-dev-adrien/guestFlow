@@ -20,24 +20,23 @@ import IconAction from './IconAction';
 import LoadingState from './LoadingState';
 import PlatformCalendarLine from './PlatformCalendarLine';
 import GroupedListingDialog from './GroupedListingDialog';
-import { formatPlatformLabel, normalizePlatformKey } from '../constants/platforms';
+import { formatPlatformLabel } from '../constants/platforms';
 
 const TOO_FEW = 'Moins de deux logements : cette annonce ne bloque plus rien.';
 
-function AddPlatformRow({ listing, platformNames, onAdd, onCancel }) {
-  const taken = new Set((listing.sources || []).map((s) => s.platformKey));
-  const choices = platformNames.filter((n) => !taken.has(normalizePlatformKey(n)));
-  const [name, setName] = useState(choices[0] || '');
+function AddPlatformRow({ listing, onAdd, onCancel }) {
+  const choices = listing.addablePlatforms || [];
+  const [name, setName] = useState((choices[0] || {}).platformKey || '');
   const [url, setUrl] = useState('');
   const [busy, setBusy] = useState(false);
   const submit = async () => {
     setBusy(true);
-    try { await onAdd(normalizePlatformKey(name), url.trim()); } finally { setBusy(false); }
+    try { await onAdd(name, url.trim()); } finally { setBusy(false); }
   };
   return (
     <Box sx={{ display: 'flex', gap: 1, flexDirection: { xs: 'column', sm: 'row' }, mt: 1 }}>
       <TextField select size="small" label="Plateforme" value={name} onChange={(e) => setName(e.target.value)} sx={{ minWidth: 180 }}>
-        {choices.map((n) => <MenuItem key={n} value={n}>{formatPlatformLabel(n)}</MenuItem>)}
+        {choices.map((p) => <MenuItem key={p.platformKey} value={p.platformKey}>{formatPlatformLabel(p.platformLabel)}</MenuItem>)}
       </TextField>
       <TextField size="small" fullWidth label="URL iCal" placeholder="https://…" value={url} onChange={(e) => setUrl(e.target.value)} />
       <Button variant="contained" onClick={submit} disabled={busy || !name || !/^https?:\/\//i.test(url.trim())}>Ajouter</Button>
@@ -50,7 +49,6 @@ export default function GroupedListingsCard({ canManage = true }) {
   const { showSuccess, showError } = useToast();
   const [listings, setListings] = useState(null);
   const [loadError, setLoadError] = useState(false);
-  const [platformNames, setPlatformNames] = useState([]);
   const [dialog, setDialog] = useState(null); // { listing } | { listing: null }
   const [toDelete, setToDelete] = useState(null);
   const [deleteError, setDeleteError] = useState('');
@@ -68,9 +66,6 @@ export default function GroupedListingsCard({ canManage = true }) {
     }
   }, []);
   useEffect(() => { load(); }, [load]);
-  useEffect(() => {
-    calendarApi.getPlatformSettings().then((r) => setPlatformNames((r.platforms || []).map((p) => p.name))).catch(() => setPlatformNames([]));
-  }, []);
 
   const run = async (key, action, message) => {
     setBusyKey(key);
@@ -165,14 +160,13 @@ export default function GroupedListingsCard({ canManage = true }) {
               {addingFor === l.id ? (
                 <AddPlatformRow
                   listing={l}
-                  platformNames={platformNames}
                   onCancel={() => setAddingFor(null)}
                   onAdd={async (key, url) => {
                     await run(`${l.id}-${key}`, () => calendarApi.saveIcalListingSource(l.id, key, { url, feedMarksStaysClosed: false, disabled: false }), 'Calendrier ajouté.');
                     setAddingFor(null);
                   }}
                 />
-              ) : (
+              ) : (l.addablePlatforms || []).length > 0 && (
                 <Button startIcon={<AddIcon />} onClick={() => setAddingFor(l.id)} disabled={!canManage}>Ajouter une plateforme</Button>
               )}
             </Box>

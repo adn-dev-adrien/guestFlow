@@ -106,6 +106,10 @@ test('rule 4 — the listing carries one calendar line per platform, in the prop
   assert.equal(line.url, 'http://feed.test/grouped');
   assert.ok(line.sourceId);
   assert.ok('syncStatus' in line && 'touristTaxCollection' in line);
+  // Only the configured calendars are lines; the others are offered to add, never an own channel.
+  const shown = listings.get(listing.id);
+  assert.ok(shown.sources.every((s) => s.sourceId != null));
+  assert.ok(!shown.addablePlatforms.some((p) => p.platformKey === 'airbnb' || p.platformKey === 'direct'));
 });
 
 test('migration — a database that predates the listings gets the column and the new unique index, its sources untouched', () => {

@@ -23,13 +23,13 @@ const LISTING = {
   properties: [{ id: 1, name: 'La Granja', maxGuests: 12, maxBabies: 2 }, { id: 2, name: 'L’annexe', maxGuests: 4, maxBabies: 1 }],
   capacity: { guests: 16, babies: 3 }, upcomingStays: 0, exportUrl: 'https://gf.test/api/ical/export/abc',
   sources: [{ platformKey: 'airbnb', platformLabel: 'Airbnb', isDirect: false, url: 'https://a/c.ics', disabled: false, sourceId: 3, syncStatus: { tone: 'success', text: 'Synchronisé', detail: '' } }],
+  addablePlatforms: [{ platformKey: 'booking', platformLabel: 'Booking' }],
 };
 const PROPS = [{ id: 1, name: 'La Granja', maxGuests: 12 }, { id: 2, name: 'L’annexe', maxGuests: 4 }, { id: 3, name: 'Le billard', maxGuests: 2 }];
 
 beforeEach(() => {
   vi.clearAllMocks();
   calendarApi.getIcalListings.mockResolvedValue([LISTING]);
-  calendarApi.getPlatformSettings.mockResolvedValue({ platforms: [{ name: 'airbnb' }, { name: 'booking' }] });
   catalogueApi.getProperties.mockResolvedValue(PROPS);
   Object.assign(navigator, { clipboard: { writeText: vi.fn().mockResolvedValue() } });
 });

@@ -49,7 +49,14 @@ function createIcalListingsModel(database) {
       },
       upcomingStays: upcomingStays(row.id),
       token: row.icalToken,
-      sources: platforms.listForProperty(row.leadPropertyId, row.id),
+      // Rule 4 — the calendars the listing has; the platforms it may still add (never an own channel: it has no iCal feed).
+      ...(() => {
+        const lines = platforms.listForProperty(row.leadPropertyId, row.id);
+        return {
+          sources: lines.filter((line) => line.sourceId != null),
+          addablePlatforms: lines.filter((line) => line.sourceId == null && !line.isDirectChannel).map((line) => ({ platformKey: line.platformKey, platformLabel: line.platformLabel })),
+        };
+      })(),
     };
   }
 
