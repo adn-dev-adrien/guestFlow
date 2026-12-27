@@ -160,10 +160,10 @@ platforms.
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
 | pages | `client/src/pages/settings/PlatformsSettingsPage.jsx` | T | Renders the « Annonces groupées » card |
-| components | `client/src/components/GroupedListingsCard.jsx` (planned) | C | Listings: name, property chips, capacity, export link, calendar lines, actions; empty state |
-| components | `client/src/components/GroupedListingDialog.jsx` (planned) | C | `FormDialog` create/edit: name, properties (checkboxes with capacity), lead; server refusals on their field |
-| components | `client/src/components/property/PropertyPlatformsTab.jsx` | T | Calendar line extracted for reuse by the listing card; read-only membership line (rule 3) |
-| components | `client/src/components/IcalExportCard.jsx` | T | A listing token and regenerate call besides a property's |
+| components | `client/src/components/GroupedListingsCard.jsx` | C | Listings: name, property chips, capacity, export link, calendar lines, actions; empty state |
+| components | `client/src/components/GroupedListingDialog.jsx` | C | `FormDialog` create/edit: name, properties (checkboxes with capacity), lead; server refusals on their field |
+| components | `client/src/components/PlatformCalendarLine.jsx` | C | The calendar line extracted from the property tab, shared with the listing card |
+| components | `client/src/components/property/PropertyPlatformsTab.jsx` | T | Uses `PlatformCalendarLine`; read-only membership line (rule 3) |
 | components | `client/src/components/reservation/StaySection.jsx` | T | « Plateforme » card shown on a composed fiche (rule 23); listing line |
 | services | `client/src/services/calendarApi.js` | T | `/api/ical-listings` calls |
 
@@ -198,7 +198,7 @@ groupée. ». Composed fiche unchanged apart from the « Plateforme » card and 
 - Updated: `composed-stay-direct-only.unit.test.js`, `composed-stay-legacy-channel.unit.test.js` (devis only). `property-ical-sync.unit.test.js` and `property-ical-dedup.unit.test.js` pass unchanged.
 
 ### Client (Vitest)
-- `GroupedListingsCard.test.jsx` — list, create refusal on its field, export link; `StaySection.reading-mode.test.jsx` updated (« Plateforme » shown on a composed platform fiche).
+- `GroupedListingsCard.test.jsx` (5 tests) — list, empty and under-two states, export link copy, create refusal on its field, 409 on delete; `PropertyPlatformsTab.listing-membership.test.jsx` (2) — the membership line; `StaySection.reading-mode.test.jsx` updated (« Plateforme » shown on a composed platform fiche).
 
 ### Manual UI verification
 - Paramètres › Plateformes at 390 px, 900 px, 1240 px: create « Granja & dépendances », add an Airbnb URL, sync a sample feed; open the fiche: composed, three properties, statement typed → per-property prices sum to the pinned rent; holds on the annexe and the billard in the planning.

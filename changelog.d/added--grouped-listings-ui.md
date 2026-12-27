@@ -1,0 +1,1 @@
+- Paramètres › Plateformes: a card "Annonces groupées" to create, edit and delete grouped listings, copy or regenerate their export link and set their calendars per platform; a property's "Plateformes & iCal" tab names the listings it belongs to.

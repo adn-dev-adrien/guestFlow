@@ -31,6 +31,19 @@ export const calendarApi = {
   deleteCalendarNote: (propertyId, date) => request(`/calendar-notes/${propertyId}/${date}`, { method: 'DELETE' }),
   // iCal Export
   getIcalToken: (propertyId) => request(`/ical/token/${propertyId}`),
+  // Grouped platform listings (specs/platforms/grouped-platform-listings.md §4.3).
+  getIcalListings: () => request('/ical-listings'),
+  getPropertyIcalListings: (propertyId) => request(`/properties/${propertyId}/ical-listings`),
+  createIcalListing: (data) => request('/ical-listings', { method: 'POST', body: data }),
+  updateIcalListing: (id, data) => request(`/ical-listings/${id}`, { method: 'PUT', body: data }),
+  deleteIcalListing: (id) => request(`/ical-listings/${id}`, { method: 'DELETE' }),
+  regenerateIcalListingToken: (id) => request(`/ical-listings/${id}/regenerate-token`, { method: 'POST' }),
+  saveIcalListingSource: (id, platformKey, data) =>
+    request(`/ical-listings/${id}/sources/${encodeURIComponent(platformKey)}`, { method: 'PUT', body: data }),
+  deleteIcalListingSource: (id, platformKey) =>
+    request(`/ical-listings/${id}/sources/${encodeURIComponent(platformKey)}`, { method: 'DELETE' }),
+  syncIcalListingSource: (id, platformKey) =>
+    request(`/ical-listings/${id}/sources/${encodeURIComponent(platformKey)}/sync`, { method: 'POST' }),
   // The laundry cards of the Planning for [from, to] (specs/linen/linen-laundry-days.md §4.3): `{ days: { date: card } }`
   // holding only the dates to draw, each card ready to render — the weekly bed-linen summary, the
   // « disponible après ce dépôt » projection, the skips, manual lines and extra trips in one answer.
