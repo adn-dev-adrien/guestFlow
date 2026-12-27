@@ -1,0 +1,144 @@
+# Grouped listing price grid — the prices to type on the platforms for a grouped listing, derived from its properties' tariffs
+
+| Field | Value |
+|---|---|
+| **Status** | Draft |
+| **Branch** | `feature/grouped-listing-price-grid` |
+| **Created** | 2026-12-27 |
+| **Author** | Adrien |
+| **Related PR** | (link once opened) |
+| **Summary** | `docs/specs/grouped-listing-price-grid.html` |
+
+---
+
+## 1. Context
+
+A grouped listing (`grouped-platform-listings`) sells several properties as one platform listing: « La Granja XXL » is La Granja at full capacity (13 guests, 3 above
+the 10 included) plus its annexe (2 guests), for 15 guests. Its booking becomes a composed fiche priced property by property, so GuestFlow needs no tariff of its own
+for the listing. But the operator still has to type a price on each platform, and nothing computes it: the « Prix plateformes » grid exists per property only.
+
+The listing's price is a **composition**: La Granja is degressive (recipe `gite-2027`, the week is worth four nights), its extra-guest supplement follows that
+degressivity, the annexe has a flat tariff (130 € then 90 € a night) and each property has its own cleaning (80 € + 30 €). A separate tariff recipe for the listing
+would copy La Granja's prices and drift the day La Granja's recipe changes — the owner's stated concern (2026-12-27).
+
+Owner decisions (2026-12-27): no recipe for the listing, the grid is derived in GuestFlow and flags what must be typed again on the platforms; the platform price of
+each property starts from its net floor (`netTargetPerNight`), as on the property's own grid; the extra guests follow the degressivity, as the engine bills them.
+
+## 2. Goal
+
+Each grouped listing shows the nightly price and the length-of-stay discounts to type on every platform, recomputed from its properties' live tariffs, and tells the
+operator when they have changed since the prices were last typed.
+
+## 3. Functional rules
+
+### What is priced
+
+1. The grid prices the listing **at full capacity**: every property with its `maxGuests`, so the guests above its included count carry its extra-guest supplement.
+2. The net of a stay of `n` nights in a season is the sum, over the properties, of their nights and their supplement, plus the cleaning of every property:
+   - a night `k` of a property is worth `COALESCE(netTargetPerNight, pricePerNight) × ratio(k)`, where `ratio(k)` is the billed price of the season's `k`-th night
+     divided by its full price (1 for a fixed-mode season) — the engine's own degressivity (`tariff-recipes` rules 37-38);
+   - the supplement of that night is `extra guests × COALESCE(extraGuestNetTarget, season extraGuestPrice, property extraGuestPrice) × ratio(k)` for a per-night
+     supplement without tiers, the tier's `COALESCE(netPrice, price)` when the season declares tiers, and `extra guests × price` once for a per-stay supplement;
+   - the cleaning is the property's price of the live cleaning option (`autoOptionType = 'cleaning'`, not archived), once per stay and per property. It is **inside**
+     the price: the grid shows no separate cleaning fee.
+3. On a channel for which a property stores a platform cleaning fee (`properties.platformCleaningFees`, `tariff-recipe-platform-cleaning-fee`), that property's
+   `choresNet` is added to the stay's net for that channel only (Airbnb forbids asking the guest for chores on the grouped listing too).
+4. The columns are the **lead property's seasons**. Every other property must have exactly one season (a year-round tariff); otherwise the grid is not computed and
+   the listing shows « Grille non calculée : <logement> a plusieurs saisons. ». A property without a season is refused the same way (« <logement> n'a pas de tarif. »).
+
+### What is shown
+
+5. The base length `B` is the smallest `minNights` of the lead's seasons (at least 1). The **nightly price** of a channel in a season is the stay's net for `B`
+   nights, divided by `B`, grossed up with the channel's commission read now, rounded up to the euro (`grossFromNet`, as the property grid).
+6. One **discount table** serves every channel and season, for `B + 1` to 7 nights: `1 − net(n) ÷ (n × net(B) ÷ B)`, computed on the season with the lowest
+   nightly net and **rounded down to the whole percent**, so no stay falls under its net (the other seasons land slightly above it).
+7. Rows: a first row « Direct (devis) », read-only reference — what a composed devis bills at full capacity (displayed prices, no commission) — then one row per
+   commissioned platform, as the property grid (own channels are not listed).
+8. Under the grid: « Pour <N> personnes, ménage compris (<somme> €) », the discount line « 3 nuits −18 % · 4 nuits −27 % · … » and, per season, the minimum stay of
+   the lead.
+
+### Keeping the platforms in step
+
+9. « Marquer comme reporté » stores the grid as shown (prices, discounts) with the date. From then on, a cell whose value differs from the stored one shows the stored
+   value struck through beside the new one, and the listing carries the notice « Prix modifiés depuis le report du <date> : à saisir sur les plateformes. ». Before the
+   first report there is no notice.
+10. The comparison is on the displayed values, so any cause is caught: a recipe applied on a property, a season edited by hand, a commission, a cleaning price, the
+    capacity.
+11. The « Prix plateformes » card of a member property says « Ces prix entrent dans l'annonce groupée « <nom> ». » (one line per listing) with a link to the listing.
+
+**Edge cases:**
+- A listing under two properties → no grid (the listing blocks nothing either).
+- A fixed-mode season (Noël, Nouvel An) → the same formula; the platform discounts will under-price a long stay that contains such a night, as on the property's own
+  listing today. Not solved here.
+- A commission of 100 % or more → the cell is empty, as on the property grid.
+
+---
+
+## 4. Architecture
+
+### 4.1 Server side (`server/src/`)
+
+| Layer | File | T/C | Responsibility in this change |
+|---|---|---|---|
+| schema | `server/src/schema.sql` | T | `ical_listings.reportedPrices TEXT` (JSON: date, prices, discounts), NULL by default |
+| migration | `server/src/migrations/icalListingReportedPricesMigration.js` | C | Idempotent boot migration adding the column |
+| db | `server/src/db/bootstrap.js` | T | Runs the migration |
+| utils | `server/src/domains/pricing/utils/listingPriceGrid.js` | C | Pure: members (capacity, included guests, supplement, seasons with tiers, cleaning, chores per channel) + channels → nightly prices, discounts, refusal reasons (rules 1-8) |
+| models | `server/src/domains/calendar/models/icalListingPriceGridModel.js` | C | Reads the members through the published read views, calls the util, compares with `reportedPrices`, stores the report (rules 9-10) |
+| controllers / routes | `server/src/domains/calendar/controllers/icalListingsController.js`, `server/src/domains/calendar/routes/icalListings.js` | T | The two endpoints of §4.3, `canManage` on the write |
+
+### 4.2 Client side (`client/src/`)
+
+| Layer | File | T/C | Responsibility in this change |
+|---|---|---|---|
+| components | `client/src/components/GroupedListingPriceGrid.jsx` | C | « Prix à saisir » of one listing: grid (`TableCard`, sticky channel column), discount line, notice, « Marquer comme reporté »; renders the server's values only |
+| components | `client/src/components/GroupedListingsCard.jsx` | T | Mounts the grid in each listing block |
+| components | `client/src/components/PlatformPriceCard.jsx` | T | The membership line (rule 11), from the property's existing listing membership read |
+| services | `client/src/services/calendarApi.js` | T | `getListingPriceGrid`, `markListingPricesReported` |
+
+Consumes `TableCard`, `LoadingState`, `ErrorAlert`, `IconAction`; creates `GroupedListingPriceGrid`.
+
+### 4.3 API contract
+
+- `GET /api/ical-listings/:id/price-grid` → `{ computable, reason, guests, cleaningTotal, baseNights, channels: [{ id, name, commissionPercent, isDirect }],
+  seasons: [{ label, minNights, byChannel: { <id>: price }, reportedByChannel: { <id>: price } | null }], discounts: [{ nights, percent, reportedPercent }],
+  reportedAt, changed }`.
+- `POST /api/ical-listings/:id/price-grid/reported` → the same payload, `changed: false`.
+
+## 5. Data model
+
+`ical_listings.reportedPrices TEXT NULL` — the grid last typed on the platforms. No data to migrate.
+
+## 6. UI / UX
+
+In Paramètres › Plateformes, each « Annonces groupées » block gains a section « Prix à saisir », below the calendar lines: the grid (channels in rows, the lead's
+seasons in columns, whole euros, tabular figures), the discount line, the capacity and cleaning caption, and « Marquer comme reporté » (outlined; disabled when nothing
+changed since the report). A changed cell shows the stored value struck through, then the new one; the notice of rule 9 sits above the grid in the warning tone.
+
+Mobile: the grid scrolls sideways inside its card with the channel column sticky, as « Prix plateformes »; the button is full width.
+
+## 7. Test plan
+
+### Server unit tests
+
+`server/src/tests/listing-price-grid.unit.test.js` — the La Granja XXL control case (Très basse, 2 nights: direct 1 118 €, i.e. 559 € a night; Airbnb 625 € a night
+without chores; discounts 18 / 27 / 33 / 36 / 39 %), a fixed-mode season, a tiered supplement, a per-stay supplement, a second multi-season member refused, chores on
+one channel only, the report and its comparison.
+
+### Manual UI verification
+
+Desktop and mobile (≤ 600 px): the grid of a listing, a season price changed on the lead → struck values and notice, « Marquer comme reporté » clears them; the
+membership line on the member's tariff page.
+
+## 8. Out of scope
+
+- No tariff recipe for a listing, and no write to any platform.
+- The tourist tax of the grouped listing (its classification is the owner's to settle).
+- A member other than the lead with several seasons (rule 4).
+- Fixed-mode nights inside a long platform stay (edge case above).
+
+## 9. Open questions
+
+- Discounts rounded down to the whole percent, or to the tenth where a platform accepts it?
+- The « Direct (devis) » reference row: kept or not?
+- Airbnb chores of the members added to the Airbnb price (rule 3), or left out?
