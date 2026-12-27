@@ -1,6 +1,7 @@
 // specs/plugins/plugins-phase-p-productisation.md rule 26 — Solio sees no difference. The six sequence emails of the six Solio stays, French and
 // English, are rendered through the real preview path and what matters is checked: they render whole, they state the stay's own figures
 // (the amount of the stay, the complement still to pay), and both languages state the same amounts. No text is compared byte for byte.
+// specs/tech/test-suite-diet.md rule 13 — replaces the byte-for-byte golden suite.
 
 const test = require('node:test');
 const assert = require('node:assert/strict');

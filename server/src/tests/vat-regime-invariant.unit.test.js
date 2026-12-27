@@ -1,6 +1,7 @@
 // specs/accounting/vat-optional-mode.md rule 23 — a VAT-registered install sees no difference. On the Solio-shaped fixture, a quote, a fiche payload,
 // one month of the accounting journal and the finance summary give the same TOTALS (amount, VAT, tourist tax, balance) with the VAT regime declared
 // (`vat_periods`, the stays pointing at it) and with it absent (the install before the regime existed). The figures are compared by name, never as bytes.
+// specs/tech/test-suite-diet.md rule 13 — replaces the byte-for-byte golden suite: totals only.
 
 process.env.TZ = 'Europe/Paris'; // the zone the server declares at boot (shared/serverTimezone.js): the day these tests read is Paris's
 const test = require('node:test');

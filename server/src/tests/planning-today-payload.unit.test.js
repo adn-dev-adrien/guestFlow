@@ -5,6 +5,7 @@ const planningDaysModel = require('../domains/calendar/models/planningDaysModel'
 const { buildController } = require('../domains/calendar/controllers/planningController');
 const { testDb, insertRow } = require('./testDb');
 
+// specs/tech/test-suite-diet.md rule 6 — moved here from the E2E `dashboard/next-arrival` (API-only).
 // specs/planning/dashboard-planning-scroll.md rules 5-6 and specs/planning/dashboard-upcoming-events.md rule 12 — GET /api/planning/today
 // answers the events of the day in one payload (moved from the E2E `dashboard/next-arrival`).
 test('rules 5-6 — the home gets `today`, `events`, `daySummary` and `nextArrival` in one payload', () => {

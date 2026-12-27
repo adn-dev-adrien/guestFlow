@@ -1,3 +1,4 @@
+// specs/tech/test-suite-diet.md rule 6 — moved here from the E2E of the same name (API-only).
 // specs/sas/collect-stay-payment-at-check-in.md rule 6 (revised 2026-09-08) — the « Séjour à régler » step of the arrival SAS is DIRECT-channel
 // only: a platform solde is the OTA's payout, never money to claim at the door. Moved from the E2E `reservations/sas-stay-step-direct-only`.
 process.env.DB_PATH = ':memory:';
