@@ -109,8 +109,11 @@ None.
 ### Client
 - [x] `client/src/components/__tests__/PrepaidBadges.render.test.jsx` — renders each `text`, nothing when empty (3 tests).
 
+### E2E
+- [x] `e2e/specs/plugins/voucher-paid-badge.spec.js` — a stay paid 120 € by a voucher shows « Bon cadeau · 120,00 € » in its fiche header and on its « Nouvelles réservations » row, no horizontal scroll, at 1280 px and 390 px (2 tests, serial `plugin-toggles` project).
+
 ### Manual UI verification
-- [ ] Stay paid by voucher (website tunnel) → fiche header badge + « Nouvelles réservations » badge, 390 px and 1280 px.
+- [x] Stay paid by voucher → fiche header badge + « Nouvelles réservations » badge, 390 px and 1280 px (2026-12-27, screenshots of the E2E run).
 - [ ] Bath session paid by voucher → session fiche header + new-bookings row, source text without « Bon cadeau ».
 - [ ] Undo the voucher payment on the stay fiche → badge gone.
 
