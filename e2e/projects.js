@@ -30,16 +30,16 @@ const PROJECTS = [
   // gift-voucher-invoice.spec.js with no invoicing in every local run (CI runs one worker anyway).
   { name: 'plugin-toggles', testMatch: PLUGIN_TOGGLE_SPECS, dependencies: ['chromium'], workers: 1 },
   // Seeds a stored Qonto connection into the shared database.
-  { name: 'bank-reconciliation', testMatch: BANK_RECONCILIATION_SPEC, dependencies: ['plugin-toggles'] },
-  { name: 'bank-link-any-fiche', testMatch: BANK_LINK_ANY_FICHE_SPEC, dependencies: ['bank-reconciliation'] },
-  { name: 'complement-request', testMatch: COMPLEMENT_REQUEST_SPEC, dependencies: ['bank-link-any-fiche'] },
-  { name: 'laundry-schedule', testMatch: LAUNDRY_SCHEDULE_SPEC, dependencies: ['plugin-toggles'] },
-  { name: 'support-access', testMatch: SUPPORT_ACCESS_SPEC, dependencies: ['plugin-toggles'] },
+  { name: 'bank-reconciliation', testMatch: BANK_RECONCILIATION_SPEC, dependencies: ['plugin-toggles'], workers: 1 },
+  { name: 'bank-link-any-fiche', testMatch: BANK_LINK_ANY_FICHE_SPEC, dependencies: ['bank-reconciliation'], workers: 1 },
+  { name: 'complement-request', testMatch: COMPLEMENT_REQUEST_SPEC, dependencies: ['bank-link-any-fiche'], workers: 1 },
+  { name: 'laundry-schedule', testMatch: LAUNDRY_SCHEDULE_SPEC, dependencies: ['plugin-toggles'], workers: 1 },
+  { name: 'support-access', testMatch: SUPPORT_ACCESS_SPEC, dependencies: ['plugin-toggles'], workers: 1 },
   // After the three projects above, never beside them: the regime switch is guarded by a fingerprint over the reservations its period
   // takes, and reconciliation / laundry create reservations — one between the preview and the click made the switch stale (loop t9 E9-1).
-  { name: 'vat-regime', testMatch: VAT_STATE_SPECS[0], dependencies: ['bank-reconciliation', 'bank-link-any-fiche', 'complement-request', 'laundry-schedule', 'support-access'] },
-  { name: 'vat-franchise', testMatch: VAT_STATE_SPECS[1], dependencies: ['vat-regime'] },
-  { name: 'vat-rate', testMatch: VAT_STATE_SPECS[2], dependencies: ['vat-franchise'] },
+  { name: 'vat-regime', testMatch: VAT_STATE_SPECS[0], dependencies: ['bank-reconciliation', 'bank-link-any-fiche', 'complement-request', 'laundry-schedule', 'support-access'], workers: 1 },
+  { name: 'vat-franchise', testMatch: VAT_STATE_SPECS[1], dependencies: ['vat-regime'], workers: 1 },
+  { name: 'vat-rate', testMatch: VAT_STATE_SPECS[2], dependencies: ['vat-franchise'], workers: 1 },
 ];
 
 module.exports = { PROJECTS };

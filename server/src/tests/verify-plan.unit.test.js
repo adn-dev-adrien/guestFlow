@@ -60,7 +60,7 @@ test('ci-lite-local-proof rule 2: --full-e2e (the release) → smoke, bare and p
     'npm run test:e2e:bare',
     '(cd client && npm run build) && node scripts/build-plugin-packages.mjs && npm run test:e2e:prod',
   ]);
-  for (const s of steps) { assert.equal(s.scope, 'full'); assert.deepEqual(s.env, { CI: 'true' }); }
+  steps.forEach((s, i) => { assert.equal(s.scope, 'full'); assert.deepEqual(s.env, i === 0 ? { CI: 'true', E2E_WORKERS: '4' } : { CI: 'true' }); });
   const workflow = fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8');
   for (const script of ['test:e2e', 'test:e2e:bare', 'test:e2e:prod']) assert.match(workflow, new RegExp(`"${script}":`));
 });
@@ -108,6 +108,7 @@ test('ci-lite-local-proof rule 1: the E2E burn-in runs right after smoke when th
   const burn = withAdded.find((s) => /burn-in of the added E2E/.test(s.name));
   assert.equal(burn.cmd, 'node scripts/test-runner/burn-in.mjs --base origin/master --suite e2e');
   assert.equal(burn.env.CI, 'true');
+  assert.equal(burn.env.E2E_WORKERS, '4');
   assert.equal(names.indexOf(burn.name), names.findIndex((n) => /^E2E smoke/.test(n)) + 1);
   const without = await plan({ changed: ['e2e/specs/a/old.spec.js'], added: ['server/src/tests/x.unit.test.js'] });
   assert.ok(!without.some((s) => /burn-in of the added E2E/.test(s.name)));
@@ -254,4 +255,35 @@ test('ci-lite-local-proof rule 9: the summary lists every step with its duration
   assert.equal(unpublished.code, 1, 'no gh, no proof, exit 1 (rule 3 edge case)');
   assert.equal(summarise([...green, { name: 'c', status: 'red', ms: 1 }], { sha: 'abc123', published: true }).code, 1);
   assert.equal(formatDuration(59000), '59 s');
+});
+
+// specs/tech/test-suite-diet.md rule 2
+test('test-suite-diet rule 2: every smoke step carries E2E_WORKERS=4 (touched, whole, burn-in replay); bare and production build stay at one worker', async () => {
+  const touched = await plan({ changed: ['e2e/specs/a/one.spec.js', 'e2e/bare/b.spec.js', 'scripts/build-plugin-packages.mjs'] });
+  const smoke = touched.find((s) => /^E2E smoke/.test(s.name));
+  assert.equal(smoke.env.E2E_WORKERS, '4');
+  assert.equal(smoke.env.CI, 'true');
+  const whole = (await plan({ fullE2e: true })).find((s) => /^E2E smoke/.test(s.name));
+  assert.equal(whole.env.E2E_WORKERS, '4');
+  const burn = (await plan({ changed: ['e2e/specs/a/new.spec.js'], added: ['e2e/specs/a/new.spec.js'] })).find((s) => /^burn-in of the added E2E/.test(s.name));
+  assert.equal(burn.env.E2E_WORKERS, '4');
+  for (const s of touched.filter((x) => x.e2e && !/^E2E smoke/.test(x.name))) assert.equal(s.env.E2E_WORKERS, undefined, s.name);
+});
+
+// specs/tech/test-suite-diet.md rule 2
+test('test-suite-diet rule 2: the config reads E2E_WORKERS, CI alone stays one worker, and every serialised project keeps workers: 1', () => {
+  const config = fs.readFileSync(path.join(ROOT, 'playwright.config.js'), 'utf8');
+  assert.match(config, /workers: process\.env\.E2E_WORKERS \? Number\(process\.env\.E2E_WORKERS\) : \(isCI \? 1 : undefined\)/);
+  const { PROJECTS } = require(path.join(ROOT, 'e2e', 'projects.js'));
+  for (const p of PROJECTS.filter((x) => x.name !== 'chromium')) assert.equal(p.workers, 1, p.name);
+});
+
+// specs/tech/test-suite-diet.md rule 3
+test('test-suite-diet rule 3: the description carries the smoke wall time and test count, and stays within 140 characters', async () => {
+  const { statusDescription, parsePlaywrightCount, DESCRIPTION_MAX } = await load();
+  assert.equal(statusDescription({ tests: 22950, scope: 'full', ms: 24 * 60000, nodeVersion: 'v24.11.0', e2eMs: 252000, e2eTests: 148 }), '22 950 tests · e2e full 4 min 12 s · 148 tests · 24 min · Node 24.11');
+  const long = statusDescription({ tests: 1, scope: 'full', ms: 1, nodeVersion: 'v24.1.0', e2eMs: 5000, e2eTests: 3, red: ['x'.repeat(300)] });
+  assert.equal(long.length, DESCRIPTION_MAX);
+  assert.equal(parsePlaywrightCount('  2 failed\n  148 passed (4.2m)'), 148);
+  assert.equal(parsePlaywrightCount('nothing'), null);
 });
