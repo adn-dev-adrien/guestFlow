@@ -13,6 +13,10 @@ const vatRegimeModel = require('../../finance/models/vatRegimeModel');
 const { franchiseApplies } = require('../../settings/utils/vatFranchise');
 const { guardReadOnly } = require('../../reservations/utils/reservationReadOnly');
 
+// specs/planning/dashboard-day-strip-and-key-figures.md rule 10 — the home's two month figures, read from the finance dashboard.
+// Admin only: the reception allowlist is deny-by-default, so this read is already out of that role's reach.
+router.get('/key-figures', require('../controllers/keyFiguresController').get);
+
 router.get('/ical-date-drift', controller.icalDateDrift);
 router.post('/ical-date-drift/:id/approve', controller.approveIcalDateDrift);
 router.post('/ical-date-drift/:id/reject', controller.rejectIcalDateDrift);

@@ -19,6 +19,9 @@ function createPlanningDaysModel(database) {
   const departuresStmt = database.prepare(`
     SELECT r.id AS id, r.endDate AS date ${from} AND r.endDate BETWEEN ? AND ?
     ORDER BY r.endDate, COALESCE(NULLIF(r.checkOutTime, ''), '23:59'), r.id`);
+  const inHouseStmt = database.prepare(`
+    SELECT COUNT(*) AS stays, COALESCE(SUM(COALESCE(r.adults, 0) + COALESCE(r.children, 0) + COALESCE(r.babies, 0)), 0) AS guests
+    ${from} AND r.startDate <= ? AND r.endDate > ?`);
   const nextArrivalDayStmt = database.prepare(`SELECT MIN(r.startDate) AS day ${from} AND r.startDate > ?`);
 
   return {
@@ -26,6 +29,10 @@ function createPlanningDaysModel(database) {
     arrivalsInRange: (start, end) => arrivalsStmt.all(start, end),
     /** `[{ id, date }]` of the stays ending in `[from, to]`. */
     departuresInRange: (start, end) => departuresStmt.all(start, end),
+    /** `{ stays, guests }` — the stays occupying the night of `date` (a stay leaving that day does not) and their people. */
+    inHouseOn: (date) => inHouseStmt.get(date, date),
+    /** How many logements the house has. */
+    propertyCount: () => database.prepare('SELECT COUNT(*) AS n FROM read_properties').get().n,
     /** The first day after `date` on which a stay starts, or `null`. */
     nextArrivalDayAfter(date) {
       const row = nextArrivalDayStmt.get(date);

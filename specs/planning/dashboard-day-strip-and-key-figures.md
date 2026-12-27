@@ -92,7 +92,7 @@ and « Occupation du mois » · figures at the top.
 |---|---|---|---|
 | utils | `server/src/domains/calendar/utils/daySummary.js` | N | Pure: the four counts and their captions from today's stay events and tonight's stays (rules 6-7). |
 | controllers | `server/src/domains/calendar/controllers/planningController.js` | T | `today()` adds `daySummary`. |
-| models | `server/src/domains/reservations/models/reservationsModel.js` | T | Read of the stays occupying a night (party and property), if no existing read fits. |
+| models | `server/src/domains/calendar/models/planningDaysModel.js` | T | `inHouseOn(date)` (stays occupying the night and their people) and `propertyCount()`, on the same `read_reservations` filter as the day's arrivals and departures. |
 | controllers | `server/src/domains/dashboard/controllers/keyFiguresController.js` | N | Rule 10-11: asks the finance dashboard model for the month window and shapes the two figures. |
 | routes | `server/src/domains/dashboard/routes/dashboard.js` | T | `GET /key-figures`, finance guard. |
 | tests | `server/src/tests/day-summary.unit.test.js`, `server/src/tests/dashboard-key-figures.unit.test.js` | N | Counts, captions, plural, edge cases; equality with the finance dashboard payload. |
