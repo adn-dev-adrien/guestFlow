@@ -85,6 +85,15 @@ No business rule changes.
 18. **The session line of the absence dialog is generic** _(added 2026-12-25, loop dec3 hourly-gift-4)_. Rule 12's line is one per resource sold by the
     hour (`priceType = 'per_hour'`), under the resource's own name and with its own heat-up: « Sauna : aucune séance qui commence entre … et … ».
     A resource sold per stay gives none; an instance with no hourly resource gives none. Test: `absence-bath-effect.unit.test.js`.
+19. **The core names no plugin's words** _(added 2026-12-26, loop dec3 r2, planning-11; owner decision)_. The lines « Ce qui s'arrête / continue » of the
+    two sections, the absence dialog's group titles and the « Absences » empty-state purpose come from the server (`GET /api/absences/wording`; `titles`
+    on `/api/absences/conflicts`). The core words only the nights (« Réservation des nuits : site, plateformes et iCal », « Nuits retirées du taux
+    d'occupation », « Refusée s'il existe déjà une réservation sur ces dates », « Réservation des nuits, partout », « Ce qui est déjà réservé est
+    honoré »); each live plugin adds its own through `ctx.absenceWording({ order, closures, absences, groups })` (hourly-resources 10: séances;
+    guest-app 20: boutique, « Commandes à livrer »; gift-vouchers 30: « Vente des bons cadeaux »), placed between the core's lines by `order`.
+    « Absences » is in the sub-menu only when a live plugin answers `ctx.absenceImpact`; without one it is not listed and its URL returns to the page
+    root. With every plugin on the screen reads as before, word for word and in the same order. Tests: `closures-wording.unit.test.js`,
+    `SeasonsClosuresPage.wording.test.jsx`.
 
 ## 4. Architecture
 
@@ -97,7 +106,9 @@ The server adds the state and the dialog's effect lines so the client computes n
 |---|---|---|---|
 | controllers | `server/src/domains/calendar/controllers/establishmentClosuresController.js` | T | Rule 6: `status` (`current`/`upcoming`/`past`), `periodLabel`, `nights` on each row; rule 12: effect lines on `/conflicts`. |
 | controllers | `server/src/domains/calendar/controllers/operatorAbsencesController.js` | T | Rule 6: `status`, `durationLabel`; rule 12: bath window and shop reopening on `/conflicts`. |
-| ports | `server/src/domains/calendar/ports/absenceImpact.js` | T | Rule 12: merges the providers' `effects` lines with the sessions and orders. |
+| ports | `server/src/domains/calendar/ports/absenceImpact.js` | T | Rule 12: merges the providers' `effects` lines with the sessions and orders; rule 19: `wording()`. |
+| utils | `server/src/domains/calendar/utils/closuresWording.js` | C | Rule 19: the core's nights lines, composed with the plugins' own. |
+| plugins | `server/src/plugins/hourly-resources/absenceWording.js`, `server/src/plugins/guest-app/absenceWording.js`, `server/src/plugins/gift-vouchers/absenceWording.js` | C | Rule 19: each plugin's own lines, purposes and group titles. |
 | hourly-resources | `server/src/plugins/hourly-resources/absenceImpactModel.js` | T | Rule 12: the bath line (window from the absence start to its end plus the longest heat-up). |
 | guest-app | `server/src/plugins/guest-app/absenceImpact.js` | T | Rule 12: the shop line (orders taken, delivered from the reopening of `hourly-absences` rule 12). |
 | plugin | `server/src/plugins/school-holidays/controller.js`, `server/src/plugins/school-holidays/periodView.js` | T, C | Rules 6, 8: `status`, `origin` and the zones' dates in words (`zoneLabels`) on each period. |
@@ -111,7 +122,7 @@ The server adds the state and the dialog's effect lines so the client computes n
 | components | `client/src/components/SectionNav.jsx` | C | Generic side sub-menu (rows icon + name + description + count; list on xs). |
 | components | `client/src/components/SectionEffects.jsx` | C | The section's head and the « Ce qui s'arrête / Ce qui continue » block. |
 | components | `client/src/components/SectionEntries.jsx`, `client/src/components/SectionGlyph.jsx`, `client/src/components/EffectLines.jsx` | C | The list (current and upcoming, past folded, empty state), the icon tile, the dialog's « Effet » lines. |
-| constants | `client/src/constants/closuresSections.js` | C | The words and icons of the two core sections. |
+| constants | `client/src/constants/closuresSections.js` | C | The icons and fixed words of the two core sections (the lines come from the server, rule 19). |
 | pages | `client/src/pages/SeasonsClosuresPage.jsx` | T | Rules 1-4: sections, URLs, sub-menu in place of `PageTabs`. |
 | pages | `client/src/pages/EstablishmentClosuresPage.jsx` | T | Closures only: list (rules 6, 8), dialog (rules 10-13). |
 | pages | `client/src/pages/OperatorAbsencesPage.jsx` | C | Absences, moved out of the closures page, with `AbsenceFields`. |
@@ -131,7 +142,8 @@ The server adds the state and the dialog's effect lines so the client computes n
 | GET | `/api/establishment-closures` | Each row adds `status`, `periodLabel`, `nights`. |
 | GET | `/api/establishment-closures/conflicts` | Adds `effects: [string]`. |
 | GET | `/api/absences` | Each row adds `status`, `durationLabel`. |
-| GET | `/api/absences/conflicts` | Adds `effects: [string]`. |
+| GET | `/api/absences/conflicts` | Adds `effects: [string]`, `titles: { sessions?, orders? }` (rule 19). |
+| GET | `/api/absences/wording` | Rule 19: `{ closures: { stops, goes }, absences: null \| { stops, goes, emptyMessage } }`. |
 | GET | school holidays list | Each period adds `status`, `origin`, `zoneLabels`. |
 
 The `closures.tabs` slot now describes a section: `key`, `label`, `description`, `Icon`, `tone`, `addLabel`, `order`, `Component` (props `addRef`, `onChanged`), `fetchCount()`.

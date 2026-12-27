@@ -27,11 +27,18 @@ function hitsOfFiles(files, guard) {
   return out;
 }
 
-// The guards that read the browser too (`guard.client`): the client files outside the guard's home and its not-clean list.
+// The guards that read the browser too (`guard.client`): the client files outside the guard's home. An excused file (`notClean`, file -> copies it holds
+// today) is read too: only the hits beyond its count are reported, so one more copy fails.
 function hitsOfClient(clientFiles, guard) {
   if (!guard.client) return [];
-  const scanned = Object.fromEntries(Object.entries(clientFiles).filter(([file]) => !guard.client.notClean.includes(file)));
-  return hitsOfFiles(scanned, { ...guard, scope: null, isHome: (file) => guard.client.home.includes(file) });
+  const hits = hitsOfFiles(clientFiles, { ...guard, scope: null, isHome: (file) => guard.client.home.includes(file) });
+  const seen = {};
+  return hits.filter(({ file }) => {
+    const cap = guard.client.notClean[file];
+    if (cap === undefined) return true;
+    seen[file] = (seen[file] || 0) + 1;
+    return seen[file] > cap;
+  });
 }
 
 const keyOf = ({ file, text }) => `${file} :: ${text}`;

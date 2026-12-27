@@ -103,7 +103,7 @@ function EmailManualSendForm({
     setError('');
     setManualEmail('');
     setLangOverride(null);
-    emailsApi.getEmailTemplates('stay-picker')
+    emailsApi.getEmailTemplates('stay-picker', reservationId)
       .then((rows) => {
         if (onlyStableKey) {
           const only = rows.find((r) => r.stableKey === onlyStableKey);
@@ -121,7 +121,7 @@ function EmailManualSendForm({
           : null;
         setTemplates(forced ? [...enabled, forced] : enabled);
         if (!templateId && (enabled.length > 0 || forced)) {
-          setTemplateId(defaultTemplateId || enabled[0].id);
+          setTemplateId(defaultTemplateId || (enabled.find((r) => r.isDefault) || enabled[0]).id);
         }
       })
       .catch((e) => setError(e?.message || 'Erreur lors du chargement des modèles.'));
@@ -330,7 +330,7 @@ function EmailManualSendForm({
 
         </Stack>
       </DialogContent>
-      <DialogActions sx={{ ...STACKED_ACTIONS_SX, flexWrap: { xs: 'nowrap', sm: 'wrap' }, rowGap: 1 }}>
+      <DialogActions sx={{ ...STACKED_ACTIONS_SX, flexWrap: { xs: 'nowrap', sm: 'wrap' }, rowGap: { xs: 1, sm: 1 } }}>
         {/* Next to the buttons, so a failure is seen without scrolling back through the body. */}
         {englishMissing && !error ? (
           <Typography role="alert" variant="body2" color="warning.main" sx={{ flex: '1 1 100%', px: 1 }}>{ENGLISH_MISSING}</Typography>

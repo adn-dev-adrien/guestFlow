@@ -117,6 +117,8 @@ function create({ accountPlan }) {
     const vatByRate = new Map();
     for (const leg of closing || []) {
       if (leg.role === 'revenue') revenue.push({ name: 'closing', side: 'debit', account: leg.account, amount: round2(leg.amount), rate: Number(leg.ratePercent) || 0 });
+      // Cancellation-insurance rule 37 — the premium a sale left on the third-party account is given back there, no VAT.
+      if (leg.role === 'insurancePremium') revenue.push({ name: 'insurancePremium', side: 'debit', account: leg.account, amount: round2(leg.amount), rate: 0 });
       if (leg.role === 'vat') vatByRate.set(Number(leg.ratePercent) || 0, round2((vatByRate.get(Number(leg.ratePercent) || 0) || 0) + leg.amount));
     }
     for (const bucket of closing ? [] : entry.buckets || []) {

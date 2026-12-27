@@ -248,10 +248,11 @@ const step = {
       const ids = [...placedOf.keys()].filter((id) => insuranceBaseOf(id) != null && (!carriers.size || carriers.has(id)));
       const bases = ids.map((id) => toCents(insuranceBaseOf(id)));
       if (!bases.some((cents) => cents > 0)) return null;
-      const spread = (totalCents) => new Map(allocateCents(totalCents, bases).map((cents, index) => [ids[index], cents]));
-      // Rule 36 — the premium is spread over the same lines in the same proportion, so the premiums add up to the processor's premium to the cent.
+      const priceCents = allocateCents(toCents(cancellationInsurancePriceOverride), bases);
+      const spread = (cents) => new Map(cents.map((value, index) => [ids[index], value]));
+      // Rule 36 — the premium is spread over the PRICE shares (never over the bases again), so a line's premium never exceeds its price and the premiums add up to the processor's premium to the cent.
       const premium = Number(cancellationInsuranceSplit?.premium);
-      return { price: spread(toCents(cancellationInsurancePriceOverride)), premium: Number.isFinite(premium) && premium >= 0 ? spread(toCents(premium)) : null };
+      return { price: spread(priceCents), premium: Number.isFinite(premium) && premium >= 0 ? spread(allocateCents(Math.min(toCents(premium), priceCents.reduce((a, b) => a + b, 0)), priceCents)) : null };
     })();
     const processorAmountOf = (lineProperty) => (sharesOf && sharesOf.price.has(lineProperty) ? sharesOf.price.get(lineProperty) / 100 : cancellationInsurancePriceOverride);
     const processorPremiumCentsOf = (lineProperty) => {

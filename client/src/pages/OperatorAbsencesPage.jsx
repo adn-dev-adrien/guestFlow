@@ -14,6 +14,7 @@ import { useAppDialogs } from '../components/DialogProvider';
 import { calendarApi } from '../services/calendarApi';
 import { ABSENCES_SECTION as SECTION } from '../constants/closuresSections';
 
+const NO_LINES = { stops: [], goes: [], emptyMessage: '' };
 const EMPTY_FORM = {
   label: 'Absence', startDay: '', startTime: '', endDay: '', endTime: '',
 };
@@ -26,8 +27,9 @@ const EMPTY_FORM = {
  * Props:
  *   addRef:    { current } — the section hands its « add » action to the page bar through it
  *   onChanged: () => void  — an absence was saved or deleted (the sub-menu's counts are read again)
+ *   wording:   { stops, goes, emptyMessage } — the section's lines, as the server composes them (rule 19)
  */
-export default function OperatorAbsencesPage({ addRef, onChanged }) {
+export default function OperatorAbsencesPage({ addRef, onChanged, wording = NO_LINES }) {
   const { confirm, alert } = useAppDialogs();
   const phone = useMediaQuery(useTheme().breakpoints.down('sm'));
   const [absences, setAbsences] = useState([]);
@@ -133,7 +135,7 @@ export default function OperatorAbsencesPage({ addRef, onChanged }) {
 
   return (
     <Box>
-      <SectionEffects icon={<SECTION.Icon />} tone={SECTION.tone} title={SECTION.label} lead={SECTION.lead} stops={SECTION.stops} goes={SECTION.goes} />
+      <SectionEffects icon={<SECTION.Icon />} tone={SECTION.tone} title={SECTION.label} lead={SECTION.lead} stops={wording.stops} goes={wording.goes} />
       {loadError && <ErrorAlert message="Impossible de charger les absences." onRetry={load} sx={{ mb: 2 }} />}
       {loading && !loadError && <LoadingState label="Chargement des absences…" />}
       {!loading && !loadError && (
@@ -143,7 +145,7 @@ export default function OperatorAbsencesPage({ addRef, onChanged }) {
           onDelete={handleDelete}
           emptyIcon={<SECTION.Icon />}
           emptyTitle={SECTION.emptyTitle}
-          emptyMessage={SECTION.emptyMessage}
+          emptyMessage={wording.emptyMessage}
           addLabel={SECTION.addLabel}
           onAdd={openCreate}
         />

@@ -259,6 +259,7 @@ function buildGiftVouchersApi({
 function register(ctx) {
   assertPepperKept({ hasVouchers: () => tableHasRows(ctx.db) });
   ctx.migrations([...MIGRATIONS]);
+  ctx.absenceWording(require('./absenceWording'));
   ctx.pushChannel({ key: PUSH_CHANNEL, label: 'Bons cadeaux : vérifications suspendues' });
   ctx.pushChannel({ key: ONLINE_SALES_CHANNEL, label: ONLINE_SALES_LABEL, shared: true });
   // specs/gift-vouchers/gift-voucher-titles-translated.md rule 6 — the campaign names, translated in the core's catalogue file.

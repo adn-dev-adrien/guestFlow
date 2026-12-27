@@ -13,6 +13,8 @@ export const CLOSURE = {
 };
 export const NONE = { reservations: [], requests: [], devis: [], effects: [] };
 
+import { FULL_WORDING } from './closuresWordingFixtures';
+
 export const media = (matches) => (query) => ({
   matches, media: query, onchange: null,
   addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, dispatchEvent() { return false; },
@@ -23,7 +25,7 @@ export function ClosuresSection() {
   return (
     <>
       <button type="button" onClick={() => addRef.current()}>Ajouter une fermeture</button>
-      <EstablishmentClosuresPage addRef={addRef} onChanged={() => {}} />
+      <EstablishmentClosuresPage addRef={addRef} onChanged={() => {}} wording={FULL_WORDING.closures} />
     </>
   );
 }

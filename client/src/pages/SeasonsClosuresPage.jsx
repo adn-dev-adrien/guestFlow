@@ -9,7 +9,7 @@
  * open section hands its handler over through `addRef`.
  *
  * A plugin section is `{ key, label, description, Icon, tone, addLabel, order, Component, fetchCount }`:
- * `Component` receives `{ addRef, onChanged }`, `fetchCount()` answers the count of its current and upcoming entries.
+ * `Component` receives `{ addRef, onChanged }` (the core sections also their `wording`, rule 19), `fetchCount()` answers the count of its current and upcoming entries.
  */
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
@@ -29,9 +29,11 @@ import { Contribution } from '../plugins/sdk/Slot';
 const TITLE = 'Fermetures & absences';
 const countOf = (rows) => (rows || []).filter((row) => row.status !== 'past').length;
 
+const FALLBACK_WORDING = { closures: { stops: [], goes: [] }, absences: { stops: [], goes: [], emptyMessage: '' } };
+
 const CORE = [
-  { ...CLOSURES_SECTION, Component: EstablishmentClosuresPage, fetchCount: async () => countOf(await calendarApi.getEstablishmentClosures()) },
-  { ...ABSENCES_SECTION, Component: OperatorAbsencesPage, fetchCount: async () => countOf(await calendarApi.getAbsences()) },
+  { ...CLOSURES_SECTION, wordingKey: 'closures', Component: EstablishmentClosuresPage, fetchCount: async () => countOf(await calendarApi.getEstablishmentClosures()) },
+  { ...ABSENCES_SECTION, wordingKey: 'absences', Component: OperatorAbsencesPage, fetchCount: async () => countOf(await calendarApi.getAbsences()) },
 ];
 
 export default function SeasonsClosuresPage() {
@@ -39,7 +41,15 @@ export default function SeasonsClosuresPage() {
   const navigate = useNavigate();
   const phone = useMediaQuery(useTheme().breakpoints.down('md'));
   const pluginSections = useSlot('closures.tabs');
-  const sections = [...CORE, ...pluginSections];
+  const [wording, setWording] = useState(null);
+  useEffect(() => {
+    let stale = false;
+    // The words only inform: without them the sections open with no line rather than not at all.
+    Promise.resolve().then(() => calendarApi.getClosuresWording()).catch(() => null).then((found) => { if (!stale) setWording(found || FALLBACK_WORDING); });
+    return () => { stale = true; };
+  }, []);
+  // « Absences » is listed only when a live plugin answers (rule 19).
+  const sections = [...CORE.filter((s) => s.wordingKey !== 'absences' || !wording || wording.absences), ...pluginSections];
   const addRef = useRef(null);
   const [counts, setCounts] = useState({});
   const [countsToken, setCountsToken] = useState(0);
@@ -56,6 +66,14 @@ export default function SeasonsClosuresPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sectionKeys, countsToken]);
 
+  if (!wording) {
+    return (
+      <Box>
+        <PageActionBar title={TITLE} backTo="/settings" />
+        <LoadingState label="Chargement…" />
+      </Box>
+    );
+  }
   const open = sections.find((s) => s.key === sectionKey);
   if (sectionKey && !open) return <Navigate to={CLOSURES_PATH} replace />;
   const current = open || (phone ? null : sections[0]);
@@ -69,7 +87,7 @@ export default function SeasonsClosuresPage() {
 
   let content = null;
   if (current) {
-    const body = <current.Component key={current.key} addRef={addRef} onChanged={onChanged} />;
+    const body = <current.Component key={current.key} addRef={addRef} onChanged={onChanged} wording={wording[current.wordingKey]} />;
     content = current.pluginId
       ? <Contribution pluginId={current.pluginId} fallback={<LoadingState label={`Chargement : ${current.label}…`} />}>{body}</Contribution>
       : body;

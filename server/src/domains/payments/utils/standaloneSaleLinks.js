@@ -300,7 +300,7 @@ async function emailLink(saleId, linkId, { deps = {}, to: typedTo = null } = {})
     mailKey: `visit-link:${link.id}`,
     saleId,
     clientLabel: clientLabelOf(sale, client),
-    placeLabel: `Séance du ${String(sale.soldAt || '').slice(0, 10).split('-').reverse().join('/')}`,
+    placeLabel: `Vente du ${String(sale.soldAt || '').slice(0, 10).split('-').reverse().join('/')}`,
     ficheUrl: ficheUrlOf(sale),
     to,
     subject: rendered.subject,

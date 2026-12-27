@@ -12,7 +12,7 @@ vi.mock('../../plugins/sdk/useSlot', () => ({
 }));
 vi.mock('../EstablishmentClosuresPage', () => ({ default: () => <div>closures</div> }));
 vi.mock('../OperatorAbsencesPage', () => ({ default: () => <div>absences</div> }));
-vi.mock('../../services/calendarApi', () => ({ __esModule: true, calendarApi: { getEstablishmentClosures: vi.fn().mockResolvedValue([]), getAbsences: vi.fn().mockResolvedValue([]) } }));
+vi.mock('../../services/calendarApi', () => ({ __esModule: true, calendarApi: { getEstablishmentClosures: vi.fn().mockResolvedValue([]), getAbsences: vi.fn().mockResolvedValue([]), getClosuresWording: vi.fn().mockResolvedValue({ closures: { stops: [], goes: [] }, absences: { stops: [], goes: [], emptyMessage: '' } }) } }));
 
 import SeasonsClosuresPage from '../SeasonsClosuresPage';
 import RouteErrorBoundary from '../../components/ErrorBoundary';
@@ -20,7 +20,7 @@ import RouteErrorBoundary from '../../components/ErrorBoundary';
 beforeEach(() => { vi.spyOn(console, 'error').mockImplementation(() => {}); });
 afterEach(() => vi.restoreAllMocks());
 
-test('a throwing plugin section does not reach the route error screen', () => {
+test('a throwing plugin section does not reach the route error screen', async () => {
   render(
     <MemoryRouter initialEntries={['/parametres/vacances-fermetures/school']}>
       <RouteErrorBoundary>
@@ -30,7 +30,7 @@ test('a throwing plugin section does not reach the route error screen', () => {
     </MemoryRouter>,
   );
   expect(screen.getByText('coque')).toBeInTheDocument();
-  expect(screen.getByRole('navigation', { name: 'Rubriques' })).toBeInTheDocument();
+  expect(await screen.findByRole('navigation', { name: 'Rubriques' })).toBeInTheDocument();
   expect(screen.queryByText(/Une erreur est survenue/)).toBeNull();
   expect(console.error).toHaveBeenCalledWith(expect.stringContaining('[plugin:school-holidays]'), expect.any(Error));
 });

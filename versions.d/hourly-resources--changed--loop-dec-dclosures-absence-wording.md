@@ -1,0 +1,1 @@
+- Les lignes « Séances » de la page Fermetures & absences (fermeture, absence, fenêtre d’une absence) viennent désormais du plugin ; l’écran se lit comme avant.

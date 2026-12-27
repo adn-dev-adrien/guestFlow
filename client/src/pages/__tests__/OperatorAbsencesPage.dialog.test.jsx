@@ -16,6 +16,7 @@ vi.mock('../../services/calendarApi', () => ({
 }));
 
 import { calendarApi } from '../../services/calendarApi';
+import { FULL_WORDING } from './closuresWordingFixtures';
 import OperatorAbsencesPage from '../OperatorAbsencesPage';
 import { inDays, media } from './establishmentClosuresFixtures';
 
@@ -48,7 +49,7 @@ function Harness({ onChanged = () => {} }) {
   return (
     <>
       <button type="button" onClick={() => addRef.current()}>Ajouter une absence</button>
-      <OperatorAbsencesPage addRef={addRef} onChanged={onChanged} />
+      <OperatorAbsencesPage addRef={addRef} onChanged={onChanged} wording={FULL_WORDING.absences} />
     </>
   );
 }

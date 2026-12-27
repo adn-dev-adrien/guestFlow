@@ -303,6 +303,12 @@ function createContext(id, {
       if (typeof provider !== 'function') throw new Error(`${prefix} absence impact must be a function`);
       record.absenceImpact = provider;
     },
+    // specs/pricing/closures-absences-split.md rule 19 — the plugin's own words of « Fermetures & absences »:
+    // `{ order, closures: { stops, goes }, absences: { stops, goes, purposes }, groups: { sessions, orders } }`, every part optional.
+    absenceWording(wording) {
+      if (wording == null || typeof wording !== 'object') throw new Error(`${prefix} absence wording must be an object`);
+      record.absenceWording = wording;
+    },
     // SDK 2.30.0 (specs/pricing/pricing-components.md rule 48) — the SlotAvailabilityProvider: `slots(resourceId, range)` and
     // `validate(sessions)`, one per instance, handed out as `ctx.core.slotAvailability()`.
     slotAvailability(provider) {

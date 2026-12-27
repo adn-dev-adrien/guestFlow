@@ -87,6 +87,13 @@ can be delivered. Everything goes back to normal by itself.
 16. The dialog lists the sessions already booked that rules 5-6 would refuse, and the orders to deliver during the
     absence, the mornings of ordered breakfasts included. It warns and never blocks the save.
 
+17. **The plugin words its own lines of « Fermetures & absences »** _(added 2026-12-26, loop dec3 r2)_. The bath plugin declares, through
+    `ctx.absenceWording` (`server/src/plugins/hourly-resources/absenceWording.js`), its « Séances, quand tous les logements sont fermés » (closure) and
+    « Séances pendant l'absence, et celles à allumer pendant » (absence) lines, the purpose « préparer une séance » of the empty state and the group
+    title « Séances » of the dialog; the shop plugin (`server/src/plugins/guest-app/absenceWording.js`) its « Livraisons de la boutique » /
+    « Commandes de la boutique » lines, the purpose « livrer » and the group « Commandes à livrer ». The core names none (closures-absences-split
+    rule 19). Test: `server/src/tests/closures-wording.unit.test.js`.
+
 **Edge cases** (heat-up 5 h, absence 18:00-23:00):
 - 14:00-16:00, cold → offered: lit at 09:00, over before the absence.
 - 17:00-19:00 → refused (rule 5).

@@ -71,7 +71,7 @@ module.exports = defineConfig({
       // sources; the production-build suite (playwright.prod.config.js) runs the packages
       // (specs/plugins/plugins-phase-4-registry.md rule 19). GUESTFLOW_DEV=1: the Vite proxy rewrites the host,
       // so the same-origin check of writes (rule 31) is off here — the production-build suite keeps it on.
-      command: 'cd server && DB_PATH="' + E2E_DB_PATH + '" NODE_ENV=test GUESTFLOW_PLUGINS=sources GUESTFLOW_DEV=1'
+      command: 'cd server && DB_PATH="' + E2E_DB_PATH + '" GUESTFLOW_RECIPES_DIR="' + E2E_DB_PATH + '-recipes" NODE_ENV=test GUESTFLOW_PLUGINS=sources GUESTFLOW_DEV=1'
         + ' GUESTFLOW_SESSION_SECRET="' + E2E_SESSION_SECRET + '"'
         + ' GUESTFLOW_ENCRYPTION_KEY="' + E2E_ENCRYPTION_KEY + '"'
         + ` PORT=${SERVER_PORT}`

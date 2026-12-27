@@ -71,11 +71,16 @@ const internalOf = (tenders) => tenders.filter((t) => flag(t.internal)).reduce((
 /**
  * Rule 36 of specs/payments/cancellation-insurance.md — the part of a payment's options that is a processor-priced insurance line, in its two parts (the premium,
  * exempt, and the margin at its rate): the options of the payment weighed by the insurance share of the stay's options, as the receipts of the books are.
- * `null` when the stay holds no split line.
+ * A payment weighs only the lines its moment collects (rule 36, round 2): the plan's payments (`deposit`, `balance`, `installment-n`) the lines collected by the plan,
+ * the complements and the notes every line but a split line the plan collects — so the premium is never charged twice. `null` when no split line is left.
  */
-function insuranceOf(read, stay, reservationId, optionsCents) {
+const atPlan = (line) => (line.collectAt || 'plan') === 'plan';
+function insuranceOf(read, stay, reservationId, optionsCents, ledgerKey = 'deposit') {
   if (!(optionsCents > 0)) return null;
-  const lines = read.optionLines(reservationId);
+  const all = read.optionLines(reservationId);
+  if (!all.some((line) => line.premiumCents != null)) return null;
+  const planKey = /^(deposit|balance|installment-)/.test(ledgerKey);
+  const lines = all.filter((line) => (planKey ? atPlan(line) : line.premiumCents == null || !atPlan(line)));
   const split = lines.filter((line) => line.premiumCents != null);
   if (!split.length) return null;
   // The same weighing, the same allocation vector as the journal's receipt cut (weighOptions): they agree to the cent.
@@ -196,7 +201,7 @@ function paidPaymentsOf(reservationId, db = require('../../../database'), { keep
   const settled = obligations.every((key) => covered.has(key));
   const shown = paid.filter((p) => !p.internalOnly).map((p, i, list) => {
     const { internalOnly, ...rest } = p;
-    const insurance = insuranceOf(read, stay, reservationId, rest.split.optionsCents);
+    const insurance = insuranceOf(read, stay, reservationId, rest.split.optionsCents, rest.ledgerKey);
     return {
       ...rest,
       ...(insurance ? { insurance } : {}),

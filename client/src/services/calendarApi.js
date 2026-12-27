@@ -99,6 +99,8 @@ export const calendarApi = {
 
   // specs/pricing/hourly-absences.md — the operator's absences, date and hour.
   getAbsences: () => request('/absences'),
+  // specs/pricing/closures-absences-split.md rule 19 — the lines of both sections, composed by the server.
+  getClosuresWording: () => request('/absences/wording'),
   getAbsenceConflicts: ({ startAt, endAt, excludeId }) => request(`/absences/conflicts?${new URLSearchParams({ startAt, endAt, ...(excludeId ? { excludeId } : {}) })}`),
   createAbsence: (data) => request('/absences', { method: 'POST', body: data }),
   updateAbsence: (id, data) => request(`/absences/${id}`, { method: 'PUT', body: data }),

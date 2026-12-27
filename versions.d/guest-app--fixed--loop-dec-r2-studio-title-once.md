@@ -1,0 +1,1 @@
+- Studio : entre 600 et 899 px, le titre de l’écran n’est plus affiché deux fois.

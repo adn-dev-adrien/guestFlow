@@ -176,6 +176,19 @@ function absenceImpact(range) {
   return merged;
 }
 
+// specs/pricing/closures-absences-split.md rule 19 — the live plugins' words, in their own `order`; `listed`: a live plugin answers « what is booked inside an absence ».
+function absenceWording() {
+  const live = registry().all().filter((r) => registry().isLive(r.id));
+  const mine = live.filter((r) => r.absenceWording).sort((a, b) => (a.absenceWording.order || 0) - (b.absenceWording.order || 0) || a.id.localeCompare(b.id));
+  const lines = (section, key) => mine.flatMap((r) => (r.absenceWording[section] || {})[key] || []);
+  return {
+    listed: live.some((r) => r.absenceImpact),
+    closures: { stops: lines('closures', 'stops'), goes: lines('closures', 'goes') },
+    absences: { stops: lines('absences', 'stops'), goes: lines('absences', 'goes'), purposes: lines('absences', 'purposes') },
+    groups: Object.assign({}, ...mine.map((r) => r.absenceWording.groups || {})),
+  };
+}
+
 // SDK 2.33.0 (rules 25, 29, 53 of the campaigns spec) — the outside-booking offer a live plugin declared, or null: without it no plugin can book an outside session.
 function resourceBookingOffer() {
   const record = registry().all().find((r) => r.resourceBookingOffer && registry().isLive(r.id));
@@ -389,4 +402,4 @@ module.exports = Object.freeze({
   }),
 });
 require('../../domains/settings/ports/pluginHost').wire({ dayEvents });
-require('../../domains/calendar/ports/absenceImpact').wire({ impactOf: absenceImpact });
+require('../../domains/calendar/ports/absenceImpact').wire({ impactOf: absenceImpact, wording: absenceWording });

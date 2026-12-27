@@ -145,8 +145,8 @@ do not change.
     dependencies of the block's view script; behaviour is unchanged (every function is defined once, the connector's static and jsdom tests are green). The `money`, `dates` and
     `families` formula guards of `no-duplicate-formulas` also scan `client/src` (tests excepted); the client's own home of the money formula is `client/src/utils/formatters.js`.
     The files that still hold a copy — 14 for money (field calculator, tender lines, payout, season price, percent labels, cents conversions), 2 for dates (the fiche's past-date hint
-    and the save check), 1 for families (the displayed quantity of an option line) — are left out of the scan by name (`CLIENT_GUARDS` in `formulaGuards.js`, not an allow-list), each to
-    leave when its page moves the figure to the server; any new copy in another client file fails. Tests: `no-duplicate-formulas.unit.test.js`, `architecture-wide-cap.unit.test.js`.
+    and the save check), 1 for families (the displayed quantity of an option line) — are excused by name AND by count (`CLIENT_GUARDS` in `formulaGuards.js`: file -> copies held today, not an allow-list), each to
+    leave when its page moves the figure to the server; any new copy, in an excused file too, fails. Tests: `no-duplicate-formulas.unit.test.js`, `architecture-wide-cap.unit.test.js`.
 17. **`docs:check` names the files a branch adds to the shared kit** (loop dec3 architecture-9, owner decision 2026-12-26). `client/src/components/` is flat and a component whose name matches
     no page group's glob is kit by default, so any page group may import it. After a green check, `node scripts/architecture/build.mjs --check [--base <ref>]` (default `origin/master`)
     prints, as a notice and never a failure, the client files the branch adds (`git diff --diff-filter=A`) whose owner is `ui-kit`, tests excepted, so the author names a one-page component

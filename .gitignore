@@ -202,3 +202,6 @@ docs/architecture/.build/
 
 # Impeccable design-skill work files (untracked, would make `npm run verify` refuse the tree)
 .impeccable/
+
+# Local tariff recipes copied beside the dev database by the tariff-recipes boot step
+server/recipes/

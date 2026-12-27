@@ -9,7 +9,7 @@ import DialogProvider from '../../components/DialogProvider';
 
 vi.mock('../../services/calendarApi', () => ({
   __esModule: true,
-  calendarApi: { getEstablishmentClosures: vi.fn(), getAbsences: vi.fn(), getClosureConflicts: vi.fn(), getAbsenceConflicts: vi.fn() },
+  calendarApi: { getEstablishmentClosures: vi.fn(), getAbsences: vi.fn(), getClosuresWording: vi.fn(), getClosureConflicts: vi.fn(), getAbsenceConflicts: vi.fn() },
 }));
 vi.mock('../../services/catalogueApi', () => ({ __esModule: true, catalogueApi: { getProperties: vi.fn() } }));
 const slot = vi.hoisted(() => ({ sections: [] }));
@@ -19,6 +19,7 @@ import { calendarApi } from '../../services/calendarApi';
 import { catalogueApi } from '../../services/catalogueApi';
 import SeasonsClosuresPage from '../SeasonsClosuresPage';
 import { CLOSURE, media } from './establishmentClosuresFixtures';
+import { FULL_WORDING } from './closuresWordingFixtures';
 
 const PAST_CLOSURE = { ...CLOSURE, id: 6, label: 'Hiver passé', status: 'past' };
 const ABSENCE = { id: 1, label: 'Noël', startAt: '2030-12-25T11:00', endAt: '2030-12-25T22:00', periodLabel: 'x', status: 'upcoming', durationLabel: '11 h' }; // date-literal-ok: far ahead, never compared with today
@@ -45,6 +46,7 @@ beforeEach(() => {
   slot.sections = [];
   calendarApi.getEstablishmentClosures.mockResolvedValue([CLOSURE, PAST_CLOSURE]);
   calendarApi.getAbsences.mockResolvedValue([ABSENCE]);
+  calendarApi.getClosuresWording.mockResolvedValue(FULL_WORDING);
   calendarApi.getClosureConflicts.mockResolvedValue({ reservations: [], requests: [], devis: [], effects: [] });
   catalogueApi.getProperties.mockResolvedValue([{ id: 1, name: 'Gîte' }]);
 });
@@ -92,6 +94,7 @@ test('rule 7 — the page bar carries the open section’s own add action', asyn
 test('rule 3 — on a phone the page opens on the list of sections, a section opens full width with a way back', async () => {
   window.matchMedia = media(true);
   renderAt('/parametres/vacances-fermetures');
+  await screen.findByRole('navigation', { name: 'Rubriques' });
   expect(rows()).toHaveLength(2);
   expect(screen.queryByText('Ce qui s’arrête')).not.toBeInTheDocument();
   await userEvent.click(rows()[1]);

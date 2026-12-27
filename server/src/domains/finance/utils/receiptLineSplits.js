@@ -27,10 +27,12 @@ const { TABLE } = receiptLineSplitsModel;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 const soldBy = (day) => (line) => !line.soldAt || localIsoDate(new Date(line.soldAt)) <= day;
-const frozenLine = (line) => ({
+const frozenLine = (line, withMoment = false) => ({
   ref: line.ref || null, kind: line.kind, vatClass: line.vatClass || null, totalCents: Math.round(Number(line.totalCents || 0)),
   // Cancellation-insurance rule 36 — the split of a processor-priced line freezes with it (a line without one writes the same bytes as before).
   ...(line.optionsShareCents != null ? { optionsShareCents: Math.round(Number(line.optionsShareCents)) } : {}),
+  // A stay holding a split line also freezes the moment each line is collected (the receipt weighs only what its moment collects); any other stay writes the same bytes as before.
+  ...(withMoment && line.collectAt ? { collectAt: line.collectAt } : {}),
   ...(line.insurancePremiumCents != null ? { insurancePremiumCents: Math.round(Number(line.insurancePremiumCents)), insuranceMarginVatRate: Number(line.insuranceMarginVatRate) || 0 } : {}),
 });
 
@@ -60,7 +62,9 @@ function freezeStay(db, stay, paidDays, { today = todayIso(), linesOf = defaultL
   if (!Array.isArray(lines)) return changed;
   const write = receiptLineSplitsModel.writeStatement(db);
   for (const day of wanted) {
-    const json = JSON.stringify(lines.filter(soldBy(day)).map(frozenLine));
+    const sold = lines.filter(soldBy(day));
+    const withMoment = sold.some((line) => line.insurancePremiumCents != null);
+    const json = JSON.stringify(sold.map((line) => frozenLine(line, withMoment)));
     if (stored.get(day) === json) continue;
     changed += write.run(stay.id, day, json, new Date().toISOString()).changes;
   }

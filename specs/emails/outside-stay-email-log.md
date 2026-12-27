@@ -69,7 +69,7 @@ text of each of these e-mails on « Modèles », like every other e-mail.
 ### History page
 
 6. Out-of-stay rows are listed **with** stay rows, newest first, same columns. « Modèle » shows the
-   `label`; the caption under it shows `clientLabel · {where}`, where is the row's `placeLabel` (« Séance du 12/12/2026 »,
+   `label`; the caption under it shows `clientLabel · {where}`, where is the row's `placeLabel` (« Séance du 12/12/2026 » from the plugin, « Vente du 12/12/2026 » for a counter sale,
    « Bon n° 2026-014 » or « Commande de bon »; for the link of a visit, read from its sale) — a link to `ficheUrl` when there is one (E has no fiche
    until the order is paid: plain text).
 7. **Filters.** « Statut » applies to every row. « Modèle » lists every template, the five out-of-stay ones
