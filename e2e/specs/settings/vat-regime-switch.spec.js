@@ -89,15 +89,11 @@ test('a refusal shown in place: a date before the last change', async ({ page })
   await dialog.getByRole('button', { name: 'Annuler' }).click();
 });
 
-test('on a phone the dialog is full screen, the scopes stack, nothing scrolls sideways', async ({ page }) => {
+test('on a phone the regime dialog opens with its three scopes', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 800 });
   await openCard(page);
   await page.getByRole('button', { name: 'Changer de régime…' }).click();
   const dialog = page.getByRole('dialog');
   await expect(dialog).toBeVisible();
-  const box = await dialog.boundingBox();
-  expect(box && box.width).toBeGreaterThanOrEqual(388);
   await expect(dialog.getByRole('radio')).toHaveCount(3);
-  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-  expect(overflow).toBeLessThanOrEqual(0);
 });

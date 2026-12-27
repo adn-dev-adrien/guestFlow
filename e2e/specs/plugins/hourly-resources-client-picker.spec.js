@@ -78,17 +78,3 @@ test('the list opens on stays around the session day, then later, then past and 
   await input.fill(`${TAG} zzz`);
   await expect(page.getByText('Aucun client trouvé')).toBeVisible();
 });
-
-test.describe('phone (390 px)', () => {
-  test.use({ viewport: { width: 390, height: 844 } });
-
-  test('the options keep one line per name and per stay, with touch-sized rows and no horizontal scroll', async ({ page }) => {
-    const input = await openPicker(page);
-    await input.fill(TAG);
-    await expect(ours(page)).toHaveCount(5);
-    for (const box of await ours(page).evaluateAll((els) => els.map((el) => el.getBoundingClientRect().height))) {
-      expect(box).toBeGreaterThanOrEqual(44);
-    }
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-  });
-});

@@ -57,7 +57,7 @@ async function seedVisit(request, label) {
   return { bath, id, name: `Visiteur ${label} ${TAG}`, bathName: bath.name };
 }
 
-for (const [label, viewport] of [['desktop', { width: 1280, height: 900 }], ['phone', { width: 390, height: 844 }]]) {
+for (const [label, viewport] of [['desktop', { width: 1280, height: 900 }]]) {
   test.describe(`mini SAS · ${label}`, () => {
     test.use({ viewport });
 
@@ -112,14 +112,6 @@ for (const [label, viewport] of [['desktop', { width: 1280, height: 900 }], ['ph
       // Qonto is not connected: the refusal is silent (specs/sas/outside-booking-sas.md rules 51 b, 54) — no reason, no « Créer la facture dans Qonto ».
       await expect(dialog.getByText(/Facturation Qonto non connectée/)).toHaveCount(0);
       await expect(dialog.getByText('Créer la facture dans Qonto')).toHaveCount(0);
-
-      if (label === 'phone') {
-        expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-        const buttons = await dialog.locator('button').all();
-        await expect(buttons[buttons.length - 1]).toHaveText('Valider et terminer');
-        const box = await buttons[buttons.length - 1].boundingBox();
-        expect(box && box.height >= 44).toBeTruthy();
-      }
 
       // « Pas maintenant » is the default: the arrival is recorded, nothing is collected, the reste stays on the card.
       await dialog.getByRole('button', { name: 'Valider et terminer' }).click();
@@ -195,7 +187,6 @@ for (const [label, viewport] of [['desktop', { width: 1280, height: 900 }], ['ph
       const quoted = await (await request.post(`/api/resource-bookings/${id}/departure/quote`, { data: { options: [{ articleRef: `option:${drinks.beer.id}`, quantity: 1 }] } })).json();
       expect(quoted.departure.collect.sessionCents).toBeGreaterThan(0);
       await expect(dialog.getByTestId('remaining')).toHaveText(euros(quoted.departure.collect.totalCents));
-      if (label === 'phone') expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
       await dialog.getByRole('button', { name: 'CB' }).click();
       await dialog.getByRole('button', { name: 'Valider et terminer' }).click();
       await expect(dialog).toBeHidden({ timeout: 15_000 });

@@ -88,7 +88,7 @@ async function main() {
         now: performance.now(), mutation: window.__lastMutation, spinners: document.querySelectorAll('[role=progressbar]').length, text: document.body.innerText.length,
       }));
       if (s.spinners === 0 && s.text > 200 && s.now - s.mutation > QUIET_MS) return Math.round(s.mutation);
-      await page.waitForTimeout(100);
+      await new Promise((resolve) => { setTimeout(resolve, 100); });
     }
     return -1;
   }

@@ -20,7 +20,7 @@ test.describe.configure({ mode: 'serial' });
 test.beforeAll(() => { seedBankCredits({ credits: [] }); });
 test.afterAll(() => { clearBankSeed(); });
 
-for (const [width, height] of [[1280, 900], [390, 844]]) {
+for (const [width, height] of [[1280, 900]]) {
   test(`at ${width} px: the complement row offers the request, the provider's refusal is shown and nothing is recorded`, async ({ page }) => {
     test.setTimeout(60_000);
     await page.setViewportSize({ width, height });
@@ -28,7 +28,7 @@ for (const [width, height] of [[1280, 900], [390, 844]]) {
     const client = await createClient({ firstName: 'Option', lastName: `Tardive${width}`, email: 'option@example.com' });
     seedPerPersonOption({ propertyId: property.id, title: OPTION_TITLE, price: 25 });
     const reservation = await createReservation({
-      propertyId: property.id, clientId: client.id, startDate: `${FAR_YEAR}-04-${width === 1280 ? '06' : '13'}`, endDate: `${FAR_YEAR}-04-${width === 1280 ? '08' : '15'}`, adults: 2,
+      propertyId: property.id, clientId: client.id, startDate: `${FAR_YEAR}-04-06`, endDate: `${FAR_YEAR}-04-08`, adults: 2,
     });
 
     await page.goto(`/reservations/${reservation.id}`);

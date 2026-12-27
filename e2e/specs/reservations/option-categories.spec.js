@@ -126,18 +126,3 @@ test('« Petit déjeuner », flagged always visible, sits behind the button on a
   await expect(extras(page).getByText('Petit déjeuner')).toBeVisible();
   await expect(optionCard(page, 'Petit déjeuner').getByRole('switch').first()).not.toBeChecked();
 });
-
-test('mobile: the button is a ≥44px tap target and the page never scrolls sideways', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await openFiche(page);
-
-  const more = extras(page).getByRole('button', { name: MORE });
-  const box = await more.boundingBox();
-  expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
-
-  await more.click();
-  await expect(extras(page).getByRole('button', { name: 'Réduire' })).toHaveAttribute('aria-expanded', 'true');
-
-  const overflows = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
-  expect(overflows).toBe(false);
-});

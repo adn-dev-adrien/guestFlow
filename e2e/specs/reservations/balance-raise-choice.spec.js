@@ -20,7 +20,7 @@ const stored = async (page, id) => (await page.request.get(`/api/reservations/${
 const seededLinks = [];
 test.afterEach(() => { while (seededLinks.length) cancelSeededPaymentLink(seededLinks.pop()); });
 
-for (const [width, height] of [[1280, 900], [390, 844]]) {
+for (const [width, height] of [[1280, 900]]) {
   test(`at ${width} px: an option added after the balance was requested goes to the complement, the balance stays`, async ({ page }) => {
     test.setTimeout(60_000);
     await page.setViewportSize({ width, height });

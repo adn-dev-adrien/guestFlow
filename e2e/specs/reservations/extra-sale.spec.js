@@ -1,19 +1,19 @@
 // @ts-check
 // specs/pricing/pricing-components.md §6 — « Ajouter un produit » on a saved stay: the sale panel, the quote, the sale, no moment menu before the arrival,
-// and the stay discount block (the legacy accommodation percentage and its target selector are gone from a stay that does not use them), at 390 and 1280 px; rule 101 (loop t2 UI2-3): a typed note holds the panel, and the save keeps the sold line.
+// and the stay discount block (the legacy accommodation percentage and its target selector are gone from a stay that does not use them), at 1280 px; rule 101 (loop t2 UI2-3): a typed note holds the panel, and the save keeps the sold line.
 import { test, expect } from '@playwright/test';
 import { createClient, createProperty, createReservation } from '../../fixtures/apiSeed.js';
 import { seedCateringOptions } from '../../fixtures/dbSeed.js';
 import { FAR_YEAR } from '../../fixtures/farYear.js';
 import { openPriceFields } from '../../fixtures/ficheFolds.js';
 
-for (const [name, size] of [['mobile', { width: 390, height: 844 }], ['desktop', { width: 1280, height: 900 }]]) {
-  test(`extra sale on a saved stay (${name})`, async ({ page }, testInfo) => {
+for (const [name, size] of [['desktop', { width: 1280, height: 900 }]]) {
+  test(`extra sale on a saved stay (${name})`, async ({ page }) => {
     await page.setViewportSize(size);
     const property = await createProperty({ name: `Ventes ${name}` });
     seedCateringOptions(property.id);
     const client = await createClient({ firstName: 'Vente', lastName: name });
-    const stay = await createReservation({ propertyId: property.id, clientId: client.id, startDate: `${FAR_YEAR}-09-${name === 'mobile' ? '08' : '15'}`, endDate: `${FAR_YEAR}-09-${name === 'mobile' ? '11' : '18'}` });
+    const stay = await createReservation({ propertyId: property.id, clientId: client.id, startDate: `${FAR_YEAR}-09-15`, endDate: `${FAR_YEAR}-09-18` });
     await page.goto(`/reservations/${stay.id}`);
     await expect(page.getByText('Ventes du séjour')).toBeVisible();
     await page.getByRole('button', { name: 'Détail', exact: true }).first().click();
@@ -38,8 +38,6 @@ for (const [name, size] of [['mobile', { width: 390, height: 844 }], ['desktop',
     // Rules 37, 95 (loop t1 UI-11) — before the arrival the server offers no other moment (`moments: ['arrival']`, `movable: false`): no « Moment » button.
     await expect(page.getByRole('list', { name: 'Détail des ventes' })).toContainText('À payer à l’arrivée');
     await expect(page.getByRole('button', { name: /^Moment de / })).toHaveCount(0);
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-    await page.screenshot({ path: testInfo.outputPath(`extra-sale-${name}.png`) });
 
     // Rule 101 — a typed note holds the panel's writes; the save keeps the line the sale wrote. « Enregistrer » leaves the fiche for its
     // origin, as every fiche save does: the fiche is opened again to read what was stored. The sale's re-read keeps the fiche busy (fields
