@@ -36,24 +36,30 @@ The hours of a release are not the unit suites: they are the whole E2E that runs
 ### 3.1 Scope and speed of the smoke suite
 
 1. **Scope unchanged, speed changed.** The smoke suite keeps `ci-lite-local-proof` rule 2: the specs the branch touches on a feature or fix branch, whole with `--full-e2e` at the release (Adrien, 2026-12-27: a whole run on every PR is not worth its minutes; the release absorbs the stale assertions, and rules 11–12 make each absorption cost one short E2E run). The burn-in of added specs (rule 1 there) is unchanged.
+   > **Sans test** — policy of scope: the selection itself is pinned by `prepush-selection` and `verify-plan` (ci-lite-local-proof rules 1–2).
 2. **Workers.** Wherever the smoke suite runs on the Mac (`verify`, touched or whole; the burn-in), the `chromium` project runs with **4 workers** (`E2E_WORKERS=4`, read by `playwright.config.js`; `CI=true` alone still means one worker, so the Monday `e2e.yml` run on Linux is unchanged). The serialised projects of `e2e/projects.js` keep `workers: 1`. A spec that fails only in parallel runs is a spec that depends on shared state: it moves to a serialised project or is deleted; the suite is never put back to one worker.
 3. **Budget.** The smoke suite stays under **150 tests and 5 min** on the Mac. `verify` prints its wall time and test count in the `local/verify` description (`e2e 4 min 12 s · 148 tests`). Over budget is not a red: it is the signal to prune before the next spec adds a test.
 
 ### 3.2 What an E2E test is
 
 4. **Definition.** An E2E test proves a user path across the client, the server and the database, asserted by what the user sees or by what persists. It is not an E2E test when it only calls the API (→ a server test), only measures geometry or CSS (`boundingBox`, `getBoundingClientRect`, `toHaveCSS`, pixel positions → a component test at that viewport, or nothing), or freezes the look of one day's review.
+   > **Sans test** — a definition; rule 9 gates its measurable part.
 5. **Deleted specs** (coverage knowingly dropped; what a server or component test already proves is noted):
    - `reservations/review-2026-10-18-layout.spec.js`, `reservations/ui-review-2026-10-19-operations.spec.js` (dated snapshots of a review);
    - `planning/timeline-scroll.spec.js` (wheel loop + timeouts; the « no endless load » guard becomes a hook test on the planning loader, `client/src/hooks/__tests__/`), `mobile/page-tabs.spec.js`, `mobile/switch-no-sideways-scroll.spec.js`, `mobile/planning-mobile.spec.js`, `settings/options-mobile-cards.spec.js`, `finance/pace-chart-phone.spec.js` (geometry at 390 px; the component tests of these screens render at 390 px already — 23 client test files do);
    - `auth/sidebar-navigation.spec.js` is reduced to one test (every entry reachable) instead of 22 (one per entry).
+   > **Sans test** — a list of deletions, visible in the tree.
 6. **Converted to server tests**: `dashboard/next-arrival.spec.js` (« GET /api/planning/today answers in one payload ») and `reservations/sas-stay-step-direct-only.spec.js` → `server/src/tests/planning-today-payload.unit.test.js` and `server/src/tests/sas-stay-step-direct-only.unit.test.js`, same assertions on the controller through `testDb()`.
 7. **One viewport per behaviour.** A test runs at 390 px only when the phone behaviour differs from the desktop one (full-screen dialog, narrow bar, stacked cards). A spec parametrised on both viewports keeps the desktop run; its 390 px run stays only for the tests whose title names a phone-only behaviour. Applies to the 25 « at 390 px » tests of `verify-full4`: `reservations/leave-guards` (16 → 8), `payment-ledger`, `fiche-stale-save`, `option-categories`, `stored-summary`, `balance-raise-choice`, `stay-discount-line`, `extra-sale`, `standalone-sale`, `suggested-articles`, `email-texts`, `calendar-property-parity`, `clients-directory`, `laundry-inline-quantities`, `devis-send-by-email` (its « mobile » test stays: the dialog fills the screen).
+   > **Sans test** — a review decision per test; rule 9 gates the pattern a viewport duplicate leaves behind (geometry).
 8. **Counts come from the API, never from the spec.** A list assertion compares with what the API returned for the same state (`plugins/plugins-page`: the catalogue's length, not 21 or 22). `toHaveCount(n)` with n ≥ 10 is refused (rule 9).
+   > **Sans test** — the literal counts are refused by rule 9's gate; the API-derived comparison is the spec itself.
 9. **Refused patterns, gated.** `scripts/check-e2e-patterns.mjs` (a `prepush` gate, 0 s) refuses, in `e2e/`: `waitForTimeout`, `mouse.wheel`, `boundingBox(`, `getBoundingClientRect`, `toHaveCSS(`, `toHaveCount(` with a literal ≥ 10, and a `screenshot({ path` outside `test-results/` (the 2026-12-21 Monday run died on a path of a session's scratchpad). The existing uses are removed by this spec.
 
 ### 3.3 Flakes and the release
 
 10. **Zero retries stays** (`e2e-playwright-smoke-suite` rule 10). A spec red in a `verify` while the code it covers did not change is rebuilt on a state it controls (`guestflow-flaky-test`) **or deleted**; the same spec red twice in 30 days for a test-only cause is deleted, its path left to a component or server test. The skill records the date in the spec's deletion commit.
+   > **Sans test** — a process rule applied by the `guestflow-flaky-test` skill.
 11. **`verify` remembers what this tree already proved.** Every unit step of `verify` declares its input subtrees; when every input's `git rev-parse HEAD:<path>` equals that of a green run of the same step on this Mac within 7 days, the step is skipped and reported « proved on `<sha>` at `<time>` », its test count carried into the description. Cache: `~/.cache/guestflow-verify/steps.json` (the `local/verify` status still names the tested SHA; `--no-cache` forces a full run; `--full-e2e` does not bypass the cache — that is the point). The E2E steps and the gates are never cached. Inputs:
 
    | Step | Inputs (subtrees of HEAD) |
@@ -70,6 +76,7 @@ The hours of a release are not the unit suites: they are the whole E2E that runs
 
 13. **Golden suites become invariants.** `server/src/tests/vat-regime-golden.unit.test.js`, `server/src/tests/productisation-golden.unit.test.js` and `server/src/tests/fixtures/{vat-regime,productisation}/` (5.7 MB) are deleted. `server/src/tests/vat-regime-invariant.unit.test.js` keeps `vat-optional-mode` rule 23 on what matters: on the Solio-shaped fixture, a quote, a fiche payload, one month of the accounting journal and the finance summary give the **same totals** (amount, VAT, tourist tax, balance) with the VAT regime declared and without it; `productisation-invariant.unit.test.js` does the same for the productisation fixture's totals. No byte-for-byte comparison anywhere.
 14. **Phase 2 is measured first.** The unit suites are not the release's bottleneck (15 min, green on every run today); the 315 server test files that read the sources (`floor`, `matrix`, `hardening` guards) churn no more per file than the others (3.7 touches vs 3.4). Their pruning waits for the churn list of §8 after one month of rule 3's numbers.
+   > **Sans test** — a decision to wait.
 
 ## 4. Architecture
 
