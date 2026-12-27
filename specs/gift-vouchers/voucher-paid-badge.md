@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Draft |
+| **Status** | Approved |
 | **Branch** | `feature/voucher-paid-badge` |
 | **Created** | 2026-12-27 |
 | **Author** | Adrien |
@@ -42,7 +42,7 @@ voucher paid it, and for how much.
    session row's source text loses its « · Bon cadeau » suffix (rule 1 replaces it: never the same information twice).
 5. Unchanged: the planning card and the day tile of a session keep their « Bon cadeau » badge without amount; a stay gets no
    badge on the planning or the day tile (Adrien, 2026-12-27).
-6. The badge is read-only (no click). Tone `info`, the tone of the planning's « Bon cadeau » badge.
+6. The badge is read-only (no click). Tone `success` — it reads « paid » (Adrien, 2026-12-27); the planning's « Bon cadeau » badge keeps its `info` tone.
 
 **Edge cases:**
 - Voucher payment undone → the badge disappears on the next read.
@@ -74,7 +74,7 @@ No schema change, no new route, no SDK change.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| components | `client/src/components/PrepaidBadges.jsx` | C | Renders `prepaid[]` as `StatusBadge`s (tone `info`), nothing when empty; used by the three places below |
+| components | `client/src/components/PrepaidBadges.jsx` | C | Renders `prepaid[]` as `StatusBadge`s (tone `success`), nothing when empty; used by the three places below |
 | pages | `client/src/pages/ReservationPage.jsx` | T | Subtitle shows `<PrepaidBadges>` from `ledger.prepaid`, not on a quote |
 | plugin | `client/src/plugins/hourly-resources/OutsideBookingPage.jsx` | T | Subtitle shows `<PrepaidBadges>` from the fiche payload |
 | components | `client/src/components/NewReservationsAlert.jsx` | T | Each row shows `<PrepaidBadges>` under the dates line |
@@ -120,4 +120,7 @@ None.
 
 ## 9. Open questions
 
-- Tone of the badge — `info` proposed (as the planning's).
+None.
+
+**Resolved:**
+- 2026-12-27 — content « Bon cadeau · <amount> »; no badge on a stay's planning card or day tile; tone `success` (Adrien).

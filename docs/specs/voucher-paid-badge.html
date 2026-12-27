@@ -141,8 +141,8 @@
   <div class="q">
     <fieldset>
       <legend>Couleur de la pastille</legend>
-      <label><input type="radio" name="tone" value="info" checked> <span>Bleu « info » (Recommandé)<small>Comme la pastille « Bon cadeau » du planning du bain : une information, pas une alerte.</small></span></label>
-      <label><input type="radio" name="tone" value="success"> <span>Vert « succès »<small>Lit « payé », mais se confond avec les pastilles d'état réglé.</small></span></label>
+      <label><input type="radio" name="tone" value="info"> <span>Bleu « info » (Recommandé)<small>Comme la pastille « Bon cadeau » du planning du bain : une information, pas une alerte.</small></span></label>
+      <label><input type="radio" name="tone" value="success" checked> <span>Vert « succès »<small>Lit « payé », mais se confond avec les pastilles d'état réglé.</small></span></label>
       <label><input type="radio" name="tone" value="neutral"> <span>Gris neutre<small>Le plus discret ; se remarque moins vite.</small></span></label>
     </fieldset>
   </div>
@@ -152,7 +152,7 @@
   <button type="button" class="btn primary" id="copy">Copier</button> <span id="copied" style="color:var(--ok)" aria-live="polite"></span>
 </main>
 <script>
-  const state = { kind: 'stay', w: 1100, amount: '120', paid: true, tone: 'info' };
+  const state = { kind: 'stay', w: 1100, amount: '120', paid: true, tone: 'success' };
   const $ = (id) => document.getElementById(id);
   const euros = (v) => (Number.isInteger(v) ? String(v) : v.toFixed(2).replace('.', ',')) + ' €';
   function parseAmount(raw) {
