@@ -1,1 +1,0 @@
-- On a quote or a fiche being created, each property's options card of a privatization is one line with « Modifier »; only the lead property's card is open at once.

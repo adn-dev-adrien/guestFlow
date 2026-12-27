@@ -1,2 +1,0 @@
-- Grouped platform listings: Paramètres › Plateformes now holds the listings the platforms sell over several properties (La Granja, its annexe and the billard as one). Each listing has its own iCal calendars per platform and its export link; an imported booking becomes a composed fiche over all its properties, held everywhere, and the listing's export is busy as soon as any of its properties is. A listing's properties cannot change while an upcoming stay comes from it.
-- A multi-property fiche may carry a platform (a devis stays direct).

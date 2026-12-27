@@ -1,2 +1,0 @@
-- Un séjour de plusieurs logements pris sur une plateforme est accepté (seul un devis reste en vente directe), et un logement sans personne placée est toléré sur ces séjours.
-- La réservation d'une annonce groupée est composée automatiquement sur les logements de l'annonce, rangée sous le logement principal.

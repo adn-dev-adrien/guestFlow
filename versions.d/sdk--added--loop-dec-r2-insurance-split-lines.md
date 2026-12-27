@@ -1,1 +1,0 @@
-- Ajoute `refundJournal.splitInsuranceLines` : la ventilation prime / marge d'une ligne d'avoir qui nomme une ligne d'assurance scindée.

@@ -1,1 +1,0 @@
-- A gift voucher held on a quote is given back to its balance when the guest pays the « Acompte » of the installment offer, instead of staying frozen on the stay.

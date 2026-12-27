@@ -1,1 +1,0 @@
-- Icônes de suppression, de modification et d'export alignées sur le reste de l'application.

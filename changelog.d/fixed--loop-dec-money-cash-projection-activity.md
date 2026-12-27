@@ -1,1 +1,0 @@
-- The finance dashboard's « Trésorerie de l'exercice » now includes the plugin activity entries (bath sessions…) that the tiles above it already count on « Tout le domaine ».

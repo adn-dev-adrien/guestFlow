@@ -1,7 +1,7 @@
 {
   "id": "accounting-export",
   "name": "Export comptable",
-  "version": "1.10.0",
+  "version": "1.11.0",
   "description": "Écritures, plan comptable et export pour le cabinet comptable.",
   "icon": "book",
   "group": "payment-insurance",
@@ -11,7 +11,7 @@
   ],
   "requires": [],
   "guestflow": ">=3.18.0",
-  "sdk": "^2.96.0",
+  "sdk": "^2.97.0",
   "changelog": {
     "1.6.2": [
       "Les échéances d’un paiement en plusieurs fois encaissées à partir de maintenant portent d’abord le séjour, puis la taxe de séjour dans les dernières : le journal lit ces parts. Les échéances déjà encaissées gardent leur ventilation.",
@@ -302,6 +302,20 @@
     "1.10.0": [
       "Comptabilité : les chèques en attente d’encaissement affichent leur numéro.",
       "Demande le SDK 2.96.0 de GuestFlow."
+    ],
+    "1.11.0": [
+      "Nouveau compte « Prime d'assurance annulation » du Plan comptable : la prime de l'assureur sort du chiffre d'affaires, hors TVA.",
+      "La prime d'une assurance annulation n'est plus comptée comme chiffre d'affaires : hors déclaration de TVA, hors ventilation par compte de produit et hors lignes de vente du connecteur.",
+      "Le moyen d'une vente hors séjour réglée par un lien de paiement s'affiche « Lien de paiement ».",
+      "Le tableau « Encaissements du mois » suit le jour de crédit bancaire, comme les cartes du journal.",
+      "Les cartes du journal nomment chaque type d'écriture, affichent la pièce et ne parlent plus de part du séjour pour une vente hors séjour.",
+      "L'onglet Écritures affiche la raison du refus du mois, avec un accès au Plan comptable.",
+      "Le journal Mollie s'enregistre avec le reste du Plan comptable.",
+      "Le compte des boissons porte son nom dans le journal et la synthèse.",
+      "L'avis « écriture ne portant que la taxe » suit le compte de taxe de séjour renommé.",
+      "Compta : l'avoir d'une ligne d'assurance annulation est ventilé entre la prime (compte de tiers, sans TVA) et la marge (TVA de la marge) ; l'avoir de clôture débite la prime sur son compte ; un reçu ne prend de prime que si son moment encaisse l'assurance.",
+      "Le journal Mollie retrouve ses espaces entre champs ; « Rafraîchir la liste » devient « Actualiser ».",
+      "Demande le SDK 2.97.0 de GuestFlow."
     ]
   }
 }

@@ -1,1 +1,0 @@
-- The Booking banner on a fiche links to the reservation on the Booking extranet (« Voir sur Booking »).

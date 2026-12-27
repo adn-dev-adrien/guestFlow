@@ -1,1 +1,0 @@
-- The session offer names the people the price covers and the price of each extra person (`includedPeople`, `extraPersonCents`).

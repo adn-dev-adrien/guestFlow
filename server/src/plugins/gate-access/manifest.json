@@ -1,7 +1,7 @@
 {
   "id": "gate-access",
   "name": "Accès au portail (Sowel)",
-  "version": "1.9.0",
+  "version": "1.10.0",
   "description": "Codes et clés du portail envoyés à Sowel ; mesures et lumières de la maison pour la page Domotique de l’appli séjour.",
   "icon": "key",
   "group": "stay",
@@ -14,7 +14,7 @@
   ],
   "requires": [],
   "guestflow": ">=3.10.0",
-  "sdk": "^2.92.0",
+  "sdk": "^2.97.0",
   "changelog": {
     "1.8.2": [
       "Dans l’alerte des clés du portail, l’heure d’une séance du matin s’écrit « 9 h » et non « 09 h ».",
@@ -114,6 +114,11 @@
     "1.9.0": [
       "Le plugin se règle dans Paramètres › Plugins, avec les autres plugins.",
       "Demande le SDK 2.92.0 de GuestFlow."
+    ],
+    "1.10.0": [
+      "La liste des clés lue par la maison nomme aussi tous les logements : un logement sans séjour dans la semaine (fermé pour la saison) n'apparaît plus « hors ligne » dans Sowel.",
+      "La prise de recharge de la maison (borne VE) est lue avec le reste du catalogue.",
+      "Demande le SDK 2.97.0 de GuestFlow."
     ]
   }
 }

@@ -1,1 +1,0 @@
-- Guest app: the garage EV socket (Sowel `ev_charger`) is billed to a stay in residence or to the owner; the guest follows the charge live and pays it with the note; the departure SAS stops and bills it first.

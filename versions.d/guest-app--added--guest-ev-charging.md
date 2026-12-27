@@ -1,2 +1,0 @@
-- Recharge du véhicule électrique : la prise du garage se facture à un séjour en cours (page « Recharge VE », tuile « Recharge » et prix du kWh réglé dans Studio › Établissement).
-- Le client suit sa recharge en direct (kWh et montant) et la règle avec sa note.

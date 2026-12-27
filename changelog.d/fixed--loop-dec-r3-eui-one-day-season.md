@@ -1,1 +1,0 @@
-- A season range of a single day shows one date (« 24/12/2027 ») instead of « 24/12/2027 → 24/12/2027 ».

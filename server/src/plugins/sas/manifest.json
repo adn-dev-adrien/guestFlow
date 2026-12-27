@@ -1,7 +1,7 @@
 {
   "id": "sas",
   "name": "Arrivée et départ guidés",
-  "version": "1.20.0",
+  "version": "1.21.0",
   "description": "Le sas pas à pas de l’accueil et du départ.",
   "icon": "door",
   "group": "stay",
@@ -12,7 +12,7 @@
   ],
   "requires": [],
   "guestflow": ">=3.9.0",
-  "sdk": "^2.96.0",
+  "sdk": "^2.97.0",
   "changelog": {
     "1.17.0": [
       "Le récapitulatif du sas d’arrivée détaille le complément d’un séjour qui a augmenté après le règlement du solde : voyageur supplémentaire, prestations et taxe de séjour, ligne par ligne, en lecture seule.",
@@ -295,6 +295,12 @@
     "1.20.0": [
       "Le numéro du chèque se saisit à côté de la date d’encaissement prévue, à l’arrivée, au départ et sur le complément en attente ; il s’affiche sur le chèque déjà enregistré.",
       "Demande le SDK 2.96.0 de GuestFlow."
+    ],
+    "1.21.0": [
+      "Tout le complément d'arrivée non réglé peut être offert d'un geste, ligne par ligne ou en bloc ; offrir les personnes ajoutées les retire de la réservation.",
+      "Le départ ne peut pas être validé tant qu’une recharge de véhicule électrique est en cours sur le séjour.",
+      "Le SAS affiche le ménage au prix de la plateforme du séjour (122 € pour un séjour Airbnb au Gîte), le prix que la fiche facture.",
+      "Demande le SDK 2.97.0 de GuestFlow."
     ]
   }
 }

@@ -1,1 +1,0 @@
-- The closing avoir of an insured stay debits the insurance premium on the third-party account instead of leaving it on the last VAT account.

@@ -1,1 +1,0 @@
-- Le SAS affiche le ménage au prix de la plateforme du séjour (122 € pour un séjour Airbnb au Gîte), le prix que la fiche facture.

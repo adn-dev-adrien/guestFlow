@@ -1,3 +1,0 @@
-- Home: a stay's beds, options and note are folded behind a summary row; the caution badge and what is left to collect stay visible.
-- Home: an « Aujourd'hui » strip counts the day's arrivals, departures, stays in progress and people on site.
-- Home: « Encaissé ce mois » and « Occupation du mois » sit at the top, each opening the Suivi financier on the month.

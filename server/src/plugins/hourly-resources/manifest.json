@@ -1,7 +1,7 @@
 {
   "id": "hourly-resources",
   "name": "Ressources à l’heure",
-  "version": "1.48.0",
+  "version": "1.49.0",
   "description": "Louer un équipement par créneau : bain nordique, sauna.",
   "icon": "hot-tub",
   "group": "stay",
@@ -19,7 +19,7 @@
   ],
   "requires": [],
   "guestflow": ">=3.18.0",
-  "sdk": "^2.96.0",
+  "sdk": "^2.97.0",
   "changelog": {
     "1.43.0": [
       "Les options à quatre prix (journée ou soirée, semaine ou week-end) suivent les horaires du bain : le début de la soirée et la fenêtre de week-end de la ressource, la fenêtre de week-end propre à chaque séance déjà vendue faisant foi.",
@@ -595,6 +595,21 @@
       "Tableau de bord : une séance réglée avec un bon porte la mention « Bon cadeau » (nouvelles réservations et événements à venir).",
       "Fiche d’une séance : « Marquer payé » devient « Encaisser », le prochain montant à percevoir a le bouton plein ; le chèque prend son numéro à côté de la date d’encaissement prévue.",
       "Demande le SDK 2.96.0 de GuestFlow."
+    ],
+    "1.49.0": [
+      "The session offer names the people the price covers and the price of each extra person (`includedPeople`, `extraPersonCents`).",
+      "Les lignes « Séances » de la page Fermetures & absences (fermeture, absence, fenêtre d’une absence) viennent désormais du plugin ; l’écran se lit comme avant.",
+      "La fiche d’une séance reprend l’allègement de la fiche séjour : prix sous « Ajuster le prix », « Ventes de la séance » sur une ligne avec « Détail », résumé sans « Déjà payé » ni paiements, séance verrouillée en texte.",
+      "Le bouton de création et la flèche de retour des pages de réglages suivent désormais le gabarit commun.",
+      "Titre du bain, montants et info-bulles alignés sur le reste de l'application.",
+      "La fiche d’une nouvelle séance annonce les peignoirs compris dès l’ouverture, et le nombre de personnes se lit à toutes les largeurs.",
+      "Sur téléphone, les heures de début et de fin de la séance se touchent du doigt : quatre heures à la fois, chacune assez large.",
+      "Le message d’absence nomme chaque ressource à l’heure (et non « Bain »), avec sa propre chauffe ; une ressource au séjour n’y figure plus.",
+      "Les mots du module sont ceux de la séance : « Nouvelle séance », « 1 séance », « Séance du 23/12 », fiche client, finances, étape du départ.",
+      "Les conditions proposées pour une nouvelle installation reprennent le nom de l’établissement des réglages ; celles déjà enregistrées ne changent pas.",
+      "« E-mail non envoyé » remplace « Mail non envoyé ».",
+      "Les titres de groupes de suppléments (« Boissons », « Restauration ») se disent en anglais sur une page anglaise, comme ceux des options des logements.",
+      "Demande le SDK 2.97.0 de GuestFlow."
     ]
   }
 }

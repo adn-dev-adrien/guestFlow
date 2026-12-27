@@ -1,1 +1,0 @@
-- Client SDK: formatCents exported (an amount held in cents, same output as formatCurrency(cents / 100)).

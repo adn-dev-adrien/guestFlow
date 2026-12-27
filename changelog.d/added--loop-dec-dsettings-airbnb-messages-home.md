@@ -1,1 +1,0 @@
-- Home « À traiter » shows « Messages Airbnb à recopier : n » when an e-mail template change made a scheduled Airbnb message out of date.
