@@ -68,6 +68,7 @@ function register(ctx) {
     core: {
       updateReservation: ctx.core.reservations.update,
       updateBody: ctx.core.reservations.updateBody,
+      composesStay: ctx.core.reservations.composesStay,
       platformCommission: ctx.core.reservations.platformCommission,
       suggestBeds: ctx.core.reservations.suggestBeds,
     },

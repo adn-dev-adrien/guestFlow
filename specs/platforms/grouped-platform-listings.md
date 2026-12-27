@@ -193,12 +193,12 @@ groupée. ». Composed fiche unchanged apart from the « Plateforme » card and 
 - `grouped-listings-import.unit.test.js` — rules 7-9, 12: plugin-off refusal; import composes a `multi` fiche on the lead, pristine, holds on members; date change re-composes.
 - `grouped-listings-conflicts.unit.test.js` — rules 10, 11, 13: conflict on any member's stay, hold, closure; closure echo; Booking cover; no takeover nor cross de-dup with the lead's own calendar; auto-applied date change only when free everywhere.
 - `grouped-listings-export.unit.test.js` — rules 24-25, 23: listing feed busy when any member is, privacy, one event per range, tombstones; each member's feed publishes the fiche; fiche payload `icalListing`.
-- `composed-platform-pricing.unit.test.js` (plugin tests) — rules 14-18: platform channel accepted on a reservation, refused on a devis; pinned rent split by tariff shares to the cent; percentage tax per share; added-guest complement per property; platform schedule.
-- `composed-platform-intake.unit.test.js` (plugin tests) — rules 20-22: options adjustment by line and property; re-placement without composition; empty property on a platform; Booking teens; Airbnb cleaning.
+- `composed-platform-pricing.unit.test.js` (plugin tests, 11 tests) — rules 14-18: platform channel accepted on a reservation, refused on a devis; pinned rent split by tariff shares to the cent; percentage tax per share; added-guest complement per property; platform schedule.
+- `composed-platform-intake.unit.test.js` (plugin tests, 8 tests) — rules 20-22: options adjustment by line and property; re-placement without composition (refused by hand); Booking teens; Airbnb and Gîtes de France cleaning.
 - Updated: `composed-stay-direct-only.unit.test.js`, `composed-stay-legacy-channel.unit.test.js` (devis only). `property-ical-sync.unit.test.js` and `property-ical-dedup.unit.test.js` pass unchanged.
 
 ### Client (Vitest)
-- `GroupedListingsCard.test.jsx` — list, create refusal on its field, export link; `StaySection.reading-mode.test.jsx` updated (« Plateforme » shown on a composed platform fiche).
+- `GroupedListingsCard.test.jsx` — list, create refusal on its field, export link; `StaySection.reading-mode.test.jsx` updated (« Plateforme » shown on a composed platform fiche); `CompositionCard.platform-channel.test.jsx` (2 tests) — the preview carries the fiche's channel and statement.
 
 ### Manual UI verification
 - Paramètres › Plateformes at 390 px, 900 px, 1240 px: create « Granja & dépendances », add an Airbnb URL, sync a sample feed; open the fiche: composed, three properties, statement typed → per-property prices sum to the pinned rent; holds on the annexe and the billard in the planning.

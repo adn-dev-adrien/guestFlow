@@ -71,10 +71,15 @@ test('a reservation being created and a quote open their fields as today', () =>
   }
 });
 
-test('a composed stay or a quote carries no « Plateforme »', async () => {
+test('a composed reservation carries « Plateforme » like any other stay, a quote carries none', async () => {
   const user = userEvent.setup();
-  stored({ stayComposed: true });
+  stored({ stayComposed: true, platformOptions: ['direct', 'Booking'] });
   await user.click(screen.getByRole('button', { name: 'Modifier' }));
+  expect(screen.getByRole('combobox', { name: 'Plateforme' })).toBeInTheDocument();
+});
+
+test('a quote carries no « Plateforme »', () => {
+  render(<ReservationFormProvider value={makeMockContext({ isDevisMode: true, reservationId: null, platformOptions: ['direct', 'Booking'] })}><StaySection /></ReservationFormProvider>);
   expect(screen.queryByRole('combobox', { name: 'Plateforme' })).not.toBeInTheDocument();
 });
 

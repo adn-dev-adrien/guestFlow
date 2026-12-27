@@ -245,3 +245,7 @@ Interactive summary: `docs/specs/2026-10-22-platform-extra-guest-complement.html
 In the pricing summary the line is laid out like an option line: label and caption on the left (they shrink and wrap), then,
 never wrapping under them, « Offrir » and the amount at the far right of the row (`ExtraGuestRow` no longer wraps its right
 group below a 160 px label). Applies to « Surcoût voyageurs » too.
+
+## Amendment 2026-12-27 (grouped-platform-listings rule 17) — composed stays
+
+A composed reservation on a platform is charged for the guests added after the statement like a one-property stay. The persons the platform billed (`platformPaidGuests`) are placed, in the composer's order (largest property first), on the people placed today; per property the complement is the extra-guest surcharge of the live party less that of its paid share, summed (`composedStay.addedGuests`); the in-brut part stays in the pinned rent, so `extraGuestInBrutSurcharge` is 0. « Offrir » is per property (`extraGuestSurchargeOffered`). The tax of the added guests is the live party's tax less the paid party's, property by property (`composedStay.paidPartyTax`), routed by the platform's tax mode as for a one-property stay.

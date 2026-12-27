@@ -78,7 +78,7 @@ line. The fiche, *Suivi financier*, *Taxes de séjour* and *Comptabilité* show 
    - Booking: « Sous-total » (commissionable), options 0 unless the extranet lists extras.
    This replaces the conventions of `platform-brut-excludes-offered-tourist-tax.md` rules 1 and 4 and
    `platform-tourist-tax-out-of-the-commission.md` rule 3. Those specs are annotated in the same commit.
-2. **The fiche's options follow the statement's options, by themselves** (Adrien, 2026-11-26, Q5 B).
+2. **The fiche's options follow the statement's options, by themselves** (Adrien, 2026-11-26, Q5 B). _(Amended 2026-12-27 (grouped-platform-listings rule 20): on a composed fiche a line is matched by `lineId` and `propertyId`, an option the statement adds is sold on the lead property, and « offert » on one property's line leaves the article on the other properties alone.)_
    When « Options (relevé) » is filled, the server compares it with the sum of the fiche's option and
    resource lines billed by the platform (not offered, not in the complement) and, on save, adjusts
    the lines so they sum to it to the cent:
