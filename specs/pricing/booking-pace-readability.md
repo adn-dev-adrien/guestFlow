@@ -38,9 +38,11 @@ date, sees it on one curve, and sees which months make the difference.
 
 ## 3. Functional rules
 
-1. **Horizon** (decision Q5): by default the **stay year** — the calendar year of stay nights that holds the most upcoming
-   nights from today: the current year until 30 September, the next one from 1 October (Solio: « 2027 » from October 2026). A
-   two-way switch « Année <N> » / « 12 prochains mois » keeps the current rolling view. The choice is kept in the URL (`pace=`).
+1. **Horizon** (decision of 2026-12-27, replacing Q5's calendar stay year): by default the **current exercise** — the fiscal
+   year holding today (`fiscal year end month` setting; Solio: « Exercice 2026-2027 », October → September), like the rest of
+   the page. Its months already over are drawn too, muted, with their final figures. A two-way switch « Exercice <label> » /
+   « 12 prochains mois » keeps the rolling view. The choice is kept in the URL (`pace=fy|rolling`). The card always reads the
+   exercise holding today, never the one picked in the page's selector (a closed exercise has no « à date »).
 2. **Default measure** (decision Q6): **Nuits**. « CA des nuits » and « Réservations » stay available.
 3. **The answer** (server sentence): when comparable, « En avance sur l'an dernier à la même date » / « En retard sur… » / « Au
    même niveau que… » with the % badge (tone neutral within ±5 %, as rule 11 of `booking-pace.md`), and under it « Au 7 déc. :
@@ -56,16 +58,18 @@ date, sees it on one curve, and sees which months make the difference.
 5. **Not comparable** (rule 9 of `booking-pace.md`): last year's line is drawn only from the date it becomes comparable
    (`comparableFrom − 1 year` in its own calendar); before that, nothing — never the import day's vertical step, which would read
    as « everything booked on 9 April ». The final marker and the month rows' final tracks stay.
-6. **One row per month** of the horizon, replacing the grouped bars: month label and « 9 / 62 » (booked / last year's final);
-   a bullet bar — sand track = last year's final, fir fill = booked today, a 2 px ink tick = last year at the same date (only
-   when comparable); the écart on the right (« ▲ +1 », « ▼ −1 », « = » when the rounded values are equal, « — » when not
-   comparable), coloured by tone. The bars share one scale (the largest of booked / final over the rows). Rows stack on every
-   width: no horizontal scroll.
-7. **Tap a month** (whole row, ≥ 44 px, keyboard Enter/Space, `aria-pressed`) → the curve and the answer switch to that month
+6. **One standing bar per month** of the horizon (decision of 2026-12-27, replacing the stacked rows: the card was too
+   tall), twelve side by side under the curve: a sand track = last year's final, a fir fill rising from the bottom = booked
+   today, a 2 px ink tick = last year at the same date (only when comparable); above the bar the écart (« ▲ +1 », « ▼ −1 »,
+   « = », nothing when not comparable or for a month over), coloured by tone; under it the month and « 9 / 62 ». The bars
+   share one scale. From `sm` the twelve fit the card's width; on `xs` each column is 52 px wide in a horizontally
+   scrollable row (scroll-snap) opened on the current month — the page itself never scrolls sideways.
+7. **Tap a month** (whole column, ≥ 44 px wide, keyboard Enter/Space, `aria-pressed`) → the curve and the answer switch to that month
    (the former « montée en charge » of rule 13, now drawn by the same curve); tap again → back to the horizon. The row's
    `aria-label` reads its figures.
-8. **Pickup** chips (« Pris ces 7 / 30 derniers jours », with last year) move beside the rows on md+ and under them on xs;
-   values and rules unchanged (`booking-pace.md` rule 12), scoped to the horizon.
+8. **Pickup** (« Pris ces 7 / 30 derniers jours », with last year) is one line of text under the answer, no longer two
+   boxes; values and rules unchanged (`booking-pace.md` rule 12), scoped to the horizon. The card's sub-title sentence is
+   removed (the curve stays where it is, above the months, always drawn).
 9. When an activity card (bath, vouchers) is selected in the strip, the card is hidden (finance-internal-cash rule 12).
 
 > **Sans test** — carried by the page, already held by `FinancePage.activity-cards.test.jsx` (« the booking pace is asked for the logements only, never for a plugin card »).
@@ -126,6 +130,11 @@ Back-filling booking dates from platform exports (decision Q7: wait for 10 April
 
 ## 9. Decisions (2026-12-07)
 Q5 stay year with a switch to rolling 12 months · Q6 nights by default · Q7 wait for 10 April 2027, no back-fill · Q8/B7 second PR.
+
+**Decisions of 2026-12-27** (mock-up `docs/specs/booking-pace-exercise-compact.html`): the horizon is the current exercise, no
+longer the calendar stay year (rule 1) · the months are standing bars side by side (rule 6) · the curve stays above them, always
+drawn, at its height · the pickup takes one line (rule 8) · « 12 prochains mois » stays as the second horizon. The `year` horizon
+kind becomes `fy`; `horizons` reads « Exercice 2026-2027 » / « 12 prochains mois ».
 
 ## 10. Implementation notes and deviations (2026-12-07)
 - **This year's line starts the day booking dates are trusted** (`paceStart`): before it, `current` is null in the points, so
