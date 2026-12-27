@@ -215,7 +215,7 @@ const clientGroups = {
   settings: [
     `${C}/pages/settings/**`,
     `${C}/pages/{PluginsPage,UserManagementPage}.jsx`,
-    `${C}/components/{Settings*,Plugin*,Update*,AppVersionBadge,SupportAccess*,SupportSessionBar,PublicSiteOriginCard,Subscription*,Maintenance*,TermsAcceptance*,SelfProfileSection,LogoUpload,SocialLinksField,ImageDropField}.jsx`,
+    `${C}/components/{Settings*,GroupedListing*,Plugin*,Update*,AppVersionBadge,SupportAccess*,SupportSessionBar,PublicSiteOriginCard,Subscription*,Maintenance*,TermsAcceptance*,SelfProfileSection,LogoUpload,SocialLinksField,ImageDropField}.jsx`,
     `${C}/utils/settingsSearch.js`,
     `${C}/hooks/{useAppUpdate,usePlugins,useSettingsForm,useCheckOnReturn}.js`,
     `${C}/constants/{plugins,roles,settingsKeywords,settingsMenu}.js`,
