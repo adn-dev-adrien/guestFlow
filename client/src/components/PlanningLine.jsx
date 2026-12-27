@@ -110,7 +110,7 @@ export function LineDetails({ items }) {
       {rows.map(([label, value]) => (
         <React.Fragment key={label}>
           <Typography component="dt" variant="body2" color="text.secondary">{label}</Typography>
-          <Typography component="dd" variant="body2" sx={{ m: 0, overflowWrap: 'anywhere' }}>{value}</Typography>
+          <Typography component="dd" variant="body2" sx={{ m: 0, overflowWrap: 'anywhere', whiteSpace: 'pre-line' }}>{value}</Typography>
         </React.Fragment>
       ))}
     </Box>
@@ -201,7 +201,7 @@ export default function PlanningLine({
           onClick={toggle}
           aria-expanded={open}
           {...(open && { 'aria-controls': detailId })}
-          sx={{ ...detailInset, width: 'auto', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1, minHeight: 44, borderTop: '1px solid', borderColor: 'divider', textAlign: 'left', ...FOCUS_SX }}
+          sx={{ ...detailInset, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1, minHeight: 44, borderTop: '1px solid', borderColor: 'divider', textAlign: 'left', ...FOCUS_SX }}
         >
           <Typography variant="body2" color="text.secondary">{detailSummary}</Typography>
           <ExpandMoreIcon

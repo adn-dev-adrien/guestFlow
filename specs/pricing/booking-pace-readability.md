@@ -102,7 +102,7 @@ under 60 days). `GET /api/finance/pace/:month` → `{ month, label, answer, curv
 Implemented payload, additions to the contract above: `horizons: [{ kind, label }]` (the switch's two labels, « Exercice 2026-2027 » /
 « 12 prochains mois »; `horizon.kind` is `fy` or `rolling`); `curve.finalLabel` (last year's final as printed on the marker) and `curve.gap: { current, lastYear,
 label, tone } | null` (the gap at today, over the comparable months — the same figures as the answer); `months[]` also carries
-`past` (true for a month already over: muted, `deltaLabel` empty), `figures` (« 6 / 62 »), `deltaLabel` (« ▲ +2 », « ▼ −1 », « = », « — ») and `bar: { final, current, tick }` (percent of the shared
+`past` (true for a month already over: muted, `deltaLabel` empty), `figures` (« 6 / 62 »), `deltaLabel` (« ▲ +2 », « ▼ −1 », « = », empty when not comparable) and `bar: { final, current, tick }` (percent of the shared
 scale, `tick` null when not comparable); `answer` is `{ tone, title, change, text, notice }`. `pickup` keeps its shape, scoped to the
 stays arriving in the horizon (last year: the same range a year earlier).
 

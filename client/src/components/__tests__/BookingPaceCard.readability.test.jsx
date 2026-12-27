@@ -53,7 +53,7 @@ test('rule 3 — the answer: title, badge and the two sentences, as the server w
 
 test('rule 5 — not comparable: no last-year line is drawn, the final marker and the notice stay', async () => {
   financeApi.getFinancePace.mockResolvedValue(paceFixture({
-    comparable: false, months: [rowFixture({ sameTimeLastYear: null, delta: null, tone: 'neutral', deltaLabel: '—', bar: { final: 100, current: 10, tick: null } })],
+    comparable: false, months: [rowFixture({ sameTimeLastYear: null, delta: null, tone: 'neutral', deltaLabel: '', bar: { final: 100, current: 10, tick: null } })],
     answer: answerFixture({ title: '6 nuits réservées au 7 déc.', change: null, text: "L'an dernier a fini à 8 nuits.", notice: 'Comparaison à partir du 13 avril 2027.' }),
     curve: curveFixture({ gap: null, points: [{ date: '2026-04-13', current: 0, lastYear: null }, { date: '2026-12-07', current: 6, lastYear: null }, { date: '2027-12-31', current: null, lastYear: null }] }), // date-literal-ok: pure inputs
   }));
@@ -76,14 +76,14 @@ test('rule 4 — comparable: both lines, the gap labelled at today, the final ma
 });
 
 test('rule 6 — one bar per month: figures, écart and its tone; the tick only when the server sends it', async () => {
-  financeApi.getFinancePace.mockResolvedValue(paceFixture({ months: [rows[0], rowFixture({ month: '2027-09', tick: 'sept.', sameTimeLastYear: null, delta: null, deltaLabel: '—', tone: 'neutral', bar: { final: 50, current: 10, tick: null }, ariaLabel: 'Septembre 2027 : 6 nuits réservées' })] }));
+  financeApi.getFinancePace.mockResolvedValue(paceFixture({ months: [rows[0], rowFixture({ month: '2027-09', tick: 'sept.', sameTimeLastYear: null, delta: null, deltaLabel: '', tone: 'neutral', bar: { final: 50, current: 10, tick: null }, ariaLabel: 'Septembre 2027 : 6 nuits réservées' })] }));
   render(card());
   const june = await screen.findByRole('button', { name: /^Juin 2027 : 6 nuits réservées, l'an dernier à la même date 4/ });
   expect(within(june).getByText('6 / 62')).toBeInTheDocument();
   expect(within(june).getByText('▲ +2')).toBeInTheDocument();
   expect(within(june).getByTestId('pace-bar-tick')).toHaveStyle({ bottom: 'calc(6% - 1px)' });
   const september = screen.getByRole('button', { name: 'Septembre 2027 : 6 nuits réservées' });
-  expect(within(september).getByText('—')).toBeInTheDocument();
+  expect(within(september).queryByText('—')).not.toBeInTheDocument();
   expect(within(september).queryByTestId('pace-bar-tick')).not.toBeInTheDocument();
 });
 

@@ -79,7 +79,7 @@ export default function PaceMonthRows({ months, selected, onSelectMonth }) {
               <Box sx={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: '100%', bgcolor: c.current, borderRadius: '5px', transformOrigin: 'bottom', transform: `scaleY(${m.bar.current / 100})`, '@media (prefers-reduced-motion: no-preference)': { transition: 'transform .25s cubic-bezier(.2,0,0,1)' } }} data-testid="pace-bar-current" />
               {m.bar.tick != null && <Box sx={{ position: 'absolute', left: -3, right: -3, bottom: `calc(${m.bar.tick}% - 1px)`, height: 2, bgcolor: c.value }} data-testid="pace-bar-tick" />}
             </Box>
-            <Box sx={{ fontWeight: 600, fontSize: 12.5 }}>{m.tick}</Box>
+            <Box sx={{ fontWeight: 600, fontSize: 12.5, whiteSpace: 'nowrap' }}>{m.tick}</Box>
             <Box sx={{ fontSize: 11, color: 'text.secondary', fontVariantNumeric: 'tabular-nums', textAlign: 'center', overflowWrap: 'anywhere' }}>{m.figures}</Box>
           </Box>
         </Box>

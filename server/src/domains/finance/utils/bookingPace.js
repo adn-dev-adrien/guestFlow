@@ -224,10 +224,9 @@ function answerOf({ rows, today, metric, comparableFrom, comparableAsOf }) {
   };
 }
 
-// Rule 6 — the écart drawn above a month's bar; a month already over carries none.
+// Rule 6 — the écart drawn above a month's bar; a month already over, or not comparable, carries none.
 function deltaLabel(metric, delta, past) {
-  if (past) return '';
-  if (delta == null) return '—';
+  if (past || delta == null) return '';
   if (delta === 0) return '=';
   const n = bare(metric, Math.abs(delta));
   return delta > 0 ? `▲ +${n}` : `▼ −${n}`;

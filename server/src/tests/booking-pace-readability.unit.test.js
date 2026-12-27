@@ -141,7 +141,7 @@ test('rule 6 — one row per month: figures, shared bullet scale, tick only when
   assert.equal(row(data, '2027-01').tone, 'neutral');
   assert.equal(june.ariaLabel, "Juin 2027 : 6 nuits réservées, l'an dernier à la même date 4, l'an dernier au final 6");
   const notYet = row(build(importedStays(), { coverageMonth: '2026-06' }), '2027-06');
-  assert.deepEqual([notYet.deltaLabel, notYet.sameTimeLastYear, notYet.bar.tick], ['—', null, null]);
+  assert.deepEqual([notYet.deltaLabel, notYet.sameTimeLastYear, notYet.bar.tick], ['', null, null]);
   assert.equal(notYet.ariaLabel, "Juin 2027 : 6 nuits réservées, l'an dernier au final 2");
 });
 
