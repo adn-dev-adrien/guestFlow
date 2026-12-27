@@ -2,8 +2,9 @@
  * StayEventBody — a stay's departure or arrival on the home's « Événements à venir » (specs/planning/dashboard-upcoming-events.md
  * rule 9), drawn as the planning's one line (`DayEventTile` → `PlanningLine`, specs/planning/planning-two-views.md rule 15): the guest,
  * the property and the party, the ticks « Prêt » / « Arrivé » (arrival) or « Parti » (departure), the SAS button. The beds, the
- * options and resources, the note and what is left to collect are drawn under the line (folded for reception, whose line has no fiche); the caution not received
- * stays visible as a badge. Every figure and flag is the server's; the locks come as `checkInStatusEditable` / `checkOutStatusEditable`
+ * options and resources and the note are folded behind a summary row (« Lits, options, note ») with its own chevron; reception, whose line has
+ * no fiche, folds them with the whole line. The caution not received (badge) and what is left to collect stay visible, folded or not
+ * (specs/planning/dashboard-day-strip-and-key-figures.md rules 1-3). Every figure and flag is the server's; the locks come as `checkInStatusEditable` / `checkOutStatusEditable`
  * (reception payload) and read as « always editable » when absent.
  *
  * Props:
@@ -18,7 +19,6 @@
  *   onCheckInDone     (reservation) => void          ticks « Arrivé » (which also ticks « Prêt »)
  */
 import React from 'react';
-import { Box } from '@mui/material';
 import DayEventTile from './DayEventTile';
 import { LineDetails } from './PlanningLine';
 import CollectionStatusCell from './CollectionStatusCell';
@@ -65,7 +65,10 @@ export default function StayEventBody({
   const beds = arrival ? bedsText(r) : null;
   const collection = !receptionMode ? <CollectionStatusCell collection={r.operationalCollection} side={kind} variant="card" /> : null;
   const detailItems = [[ARRIVAL_COPY.beds, beds], [STAY_EVENT_COPY.extras, extras], [ARRIVAL_COPY.note, r.notes]];
-  const hasDetail = detailItems.some(([, value]) => value) || Boolean(collection);
+  const summaryWords = [[STAY_EVENT_COPY.summaryBeds, beds], [STAY_EVENT_COPY.summaryExtras, extras], [STAY_EVENT_COPY.summaryNote, r.notes]]
+    .filter(([, value]) => value).map(([word]) => word);
+  const hasDetail = summaryWords.length > 0;
+  const detailSummary = hasDetail ? summaryWords.join(', ').replace(/^./, (c) => c.toUpperCase()) : undefined;
   return (
     <DayEventTile
       kind={kind}
@@ -77,12 +80,9 @@ export default function StayEventBody({
       ticks={ticks}
       action={action}
       onClick={onOpen}
-      detail={hasDetail ? (
-        <>
-          <LineDetails items={detailItems} />
-          {collection && <Box sx={{ mt: 0.5 }}>{collection}</Box>}
-        </>
-      ) : null}
+      detail={hasDetail ? <LineDetails items={detailItems} /> : null}
+      detailSummary={detailSummary}
+      status={collection}
     />
   );
 }

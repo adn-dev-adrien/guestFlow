@@ -5,8 +5,9 @@ const db = require('../../../database');
 const financeModel = require('./financeModel');
 const pace = require('../utils/bookingPace');
 const yoy = require('../utils/yearOverYear');
+const { getFiscalYearEndMonth } = require('./financeReadHelpers');
 
-const HORIZONS = ['year', 'rolling'];
+const HORIZONS = ['fy', 'rolling'];
 const MONTH_RE = /^\d{4}-(0[1-9]|1[0-2])$/;
 
 function createBookingPaceModel(database, finance) {
@@ -15,7 +16,7 @@ function createBookingPaceModel(database, finance) {
   function context(params = {}) {
     const metric = params.metric == null || params.metric === '' ? 'nights' : String(params.metric);
     if (!pace.METRICS.includes(metric)) return { ok: false, status: 400, error: 'Mesure inconnue.' };
-    const horizon = params.horizon == null || params.horizon === '' ? 'year' : String(params.horizon);
+    const horizon = params.horizon == null || params.horizon === '' ? 'fy' : String(params.horizon);
     if (!HORIZONS.includes(horizon)) return { ok: false, status: 400, error: 'Horizon inconnu.' };
     let propertyId = null;
     if (params.propertyId != null && params.propertyId !== '') {
@@ -34,6 +35,7 @@ function createBookingPaceModel(database, finance) {
       propertyId,
       stays,
       coverageMonth: yoy.coverageMonth(earliest),
+      endMonth: getFiscalYearEndMonth(database),
       today: params.today || H.todayIso(),
     };
   }
@@ -43,7 +45,7 @@ function createBookingPaceModel(database, finance) {
     if (!c.ok) return c;
     return {
       ok: true,
-      data: { propertyId: c.propertyId, ...pace.buildPace({ stays: c.stays, today: c.today, metric: c.metric, coverageMonth: c.coverageMonth, horizon: c.horizon }) },
+      data: { propertyId: c.propertyId, ...pace.buildPace({ stays: c.stays, today: c.today, metric: c.metric, coverageMonth: c.coverageMonth, horizon: c.horizon, endMonth: c.endMonth }) },
     };
   }
 

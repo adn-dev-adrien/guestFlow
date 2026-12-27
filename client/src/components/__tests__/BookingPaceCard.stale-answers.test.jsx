@@ -23,7 +23,7 @@ const deferred = () => {
   return { promise, resolve };
 };
 
-const card = () => <BookingPaceCard propertyId="" refreshKey={0} horizon="year" onHorizonChange={() => {}} />;
+const card = () => <BookingPaceCard propertyId="" refreshKey={0} horizon="fy" onHorizonChange={() => {}} />;
 
 test('switching the measure shows the loading state, never the old figures in the new unit', async () => {
   const revenue = deferred();

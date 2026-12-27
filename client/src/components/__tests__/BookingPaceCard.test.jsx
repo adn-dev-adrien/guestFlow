@@ -14,7 +14,7 @@ import { financeApi } from '../../services/financeApi';
 import BookingPaceCard, { paceFormatters } from '../BookingPaceCard';
 import { paceFixture, answerFixture } from './bookingPaceFixtures';
 
-const card = (props = {}) => <BookingPaceCard propertyId="" refreshKey={0} horizon="year" onHorizonChange={() => {}} {...props} />;
+const card = (props = {}) => <BookingPaceCard propertyId="" refreshKey={0} horizon="fy" onHorizonChange={() => {}} {...props} />;
 
 beforeEach(() => { vi.clearAllMocks(); });
 
@@ -26,7 +26,7 @@ test('rule 11 — the answer, its badge and the pickup chips come from the serve
   expect(screen.getByText('▲ +16,7 % vs N-1')).toBeInTheDocument();
   expect(screen.getByText('+1 nuit')).toBeInTheDocument();
   expect(screen.getByText(/l'an dernier \+3 nuits/)).toBeInTheDocument();
-  expect(financeApi.getFinancePace).toHaveBeenCalledWith({ propertyId: '', metric: 'nights', horizon: 'year' });
+  expect(financeApi.getFinancePace).toHaveBeenCalledWith({ propertyId: '', metric: 'nights', horizon: 'fy' });
 });
 
 test('rule 10 — before a year of history the notice replaces the badge', async () => {
@@ -47,7 +47,7 @@ test('the measure switch asks the server again, nights first', async () => {
   await screen.findByText(/contre 6 l'an dernier/);
   expect(screen.getByRole('button', { name: 'Nuits' })).toHaveAttribute('aria-pressed', 'true');
   await userEvent.click(screen.getByRole('button', { name: 'Réservations' }));
-  await waitFor(() => expect(financeApi.getFinancePace).toHaveBeenLastCalledWith({ propertyId: '', metric: 'reservations', horizon: 'year' }));
+  await waitFor(() => expect(financeApi.getFinancePace).toHaveBeenLastCalledWith({ propertyId: '', metric: 'reservations', horizon: 'fy' }));
   expect(screen.getByText("Une réservation compte dans son mois d'arrivée.")).toBeInTheDocument();
 });
 

@@ -21,6 +21,7 @@ const { expandComposedStays } = require('../../reservations/utils/composedStayCa
 const stayComposers = require('../../catalogue/utils/stayComposers');
 const { arrangeDayEvents, departureWaitsForArrival, staySasOf } = require('../../reservations/utils/dayEvents');
 const { addDays } = require('../../../shared/dateDays');
+const { daySummary } = require('../utils/daySummary');
 
 // Rules 2-3 — a stay shows on its own day; the plugins' events cover today and the 6 days after.
 const PLUGIN_EVENTS_HORIZON_DAYS = 6;
@@ -106,7 +107,10 @@ function buildController({
         ...cardsOf(stays(arrivals, read)).cards.map(stayEvent('arrival', 'checkInTime', DEFAULT_CHECK_IN, 'checkInDone')),
         ...dayEventsOfPlugins({ from: current, to: addDays(current, PLUGIN_EVENTS_HORIZON_DAYS), reception }),
       ];
-      return res.json({ today: current, events: arrangeDayEvents(events, current), nextArrival });
+      const arranged = arrangeDayEvents(events, current);
+      // Rule 6-7 of dashboard-day-strip-and-key-figures — the strip counts the stays drawn in `events`, plus who sleeps here tonight.
+      const summary = daySummary({ events: arranged, inHouse: injectedDaysModel.inHouseOn(current), properties: injectedDaysModel.propertyCount() });
+      return res.json({ today: current, events: arranged, daySummary: summary, nextArrival });
     },
 
     /**

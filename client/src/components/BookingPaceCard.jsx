@@ -9,7 +9,7 @@
  * Props:
  *   propertyId:      string   the page's logement filter ('' = all)
  *   refreshKey:      number   bumped by the page's refresh action
- *   horizon:         'year' | 'rolling'   kept in the URL by the page (`pace=`)
+ *   horizon:         'fy' | 'rolling'   kept in the URL by the page (`pace=`)
  *   onHorizonChange: (horizon) => void
  */
 import React, { useCallback, useEffect, useState } from 'react';
@@ -76,7 +76,7 @@ function LegendItem({ swatch, label }) {
   );
 }
 
-export default function BookingPaceCard({ propertyId, refreshKey, horizon = 'year', onHorizonChange }) {
+export default function BookingPaceCard({ propertyId, refreshKey, horizon = 'fy', onHorizonChange }) {
   const [metric, setMetric] = useState('nights');
   const [paceAnswer, setPaceAnswer] = useState(null);
   const [horizons, setHorizons] = useState(null);

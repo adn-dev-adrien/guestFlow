@@ -3,6 +3,8 @@ import { request } from './http';
 export const dashboardApi = {
   // The server's calendar day (specs/planning/upcoming-reservations-cards.md rule 7).
   getToday: () => request('/today'),
+  // The home's two figures of the current month (specs/planning/dashboard-day-strip-and-key-figures.md rule 10).
+  getKeyFigures: () => request('/dashboard/key-figures'),
   getGateKeysAlerts: () => request('/dashboard/gate-keys'),
   // Dashboard linen shortage alert. Returns the grouped-by-type list of projected shortages,
   // empty when nothing is in shortage.

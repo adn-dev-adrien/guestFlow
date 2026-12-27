@@ -263,7 +263,7 @@ See the interactive mock-up. One card, full width, under « Revenu par mois » /
 - Click a month → its pickup curve below the chart, full width, on every breakpoint (2026-09-30:
   `FormDialog` always carries an « Enregistrer » action, meaningless on a read-only curve; the card
   is already full width on a phone). Clicking the same month closes it.
-- Not comparable: last year's same-date bar is absent, the month label carries « — », rule 10 line.
+- Not comparable: last year's same-date bar is absent, the month carries no écart (`booking-pace-readability` rule 6), rule 10 line.
 - **xs**: the metric toggle goes under the title, the chart scrolls horizontally inside its card
   (12 months × 56 px) with the écart kept under each month, chips stacked, curve below. 2026-10-19
   (rule 14): the value axis stays fixed while the columns scroll, a faded edge shows on the side that
