@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Réservations à venir : par exercice, en moins de hauteur</title>
+<meta name="claude:search" content="Maquette interactive d'une carte de suivi des réservations à venir comparées à l'an dernier, pour un logiciel de gestion de locations. Les mois de l'exercice s'affichent en barres qui se remplissent sur un fond « an dernier ». On bascule avant/après, on touche un mois, on répond à trois questions à choix et on copie le résumé.">
+<style>
+  :root { --paper:#F8F5EF; --white:#fff; --fir:#2F5D46; --ink:#27251F; --muted:#6E6A5E; --rule:rgba(60,54,36,.1); --sand:#E4D9C3; --sandEdge:#B9A77F;
+    --ok:#3E7D54; --ok-soft:#E3EFE6; --err:#A8433A; --honey:#B07A22; --sel:rgba(47,93,70,.08); --shadow:0 3px 16px rgba(60,54,36,.09); }
+  * { box-sizing:border-box; }
+  body { margin:0; background:#ECE8DF; color:var(--ink); font:16px/1.45 -apple-system,"Inter","Segoe UI",sans-serif; }
+  main { max-width:1100px; margin:0 auto; padding:16px; }
+  h1,h2,.sh { font-family:"Source Serif 4",Georgia,serif; font-weight:600; margin:0; }
+  h1 { font-size:1.5rem; } h2 { font-size:1.25rem; margin:28px 0 10px; } .sh { font-size:1.25rem; }
+  p { margin:6px 0; } .muted { color:var(--muted); } .num { font-variant-numeric:tabular-nums; } .small { font-size:.8rem; }
+  .card { background:var(--white); border-radius:14px; box-shadow:var(--shadow); padding:14px 16px; }
+  .seg { display:inline-flex; border:1px solid var(--rule); border-radius:999px; overflow:hidden; background:var(--white); flex-wrap:wrap; }
+  .seg button { border:0; background:none; font:inherit; font-size:.875rem; font-weight:500; padding:8px 14px; min-height:44px; color:var(--muted); cursor:pointer; }
+  .seg button[aria-pressed=true] { background:var(--fir); color:#fff; font-weight:600; }
+  .bar { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin:10px 0; }
+  @media (max-width:700px) { #screenSeg { display:none; } }
+  #frame { background:var(--paper); border:1px solid var(--rule); border-radius:14px; padding:14px; margin:0 auto; max-width:100%; }
+  #frame.phone { max-width:390px; padding:8px; }
+  .head { display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; align-items:flex-start; }
+  .answer { font-weight:600; font-size:1.05rem; margin-top:10px; } .pill { font-size:.78rem; font-weight:600; color:var(--ok); background:var(--ok-soft); border-radius:999px; padding:2px 8px; margin-left:6px; }
+  .pick { display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; } .pick div { border:1px solid var(--rule); border-radius:10px; padding:8px 12px; flex:1 1 170px; }
+  .curve { margin-top:10px; } .curve svg { width:100%; display:block; }
+  .link { all:unset; cursor:pointer; color:var(--fir); font-weight:500; font-size:.875rem; min-height:44px; display:inline-flex; align-items:center; }
+  .link:focus-visible, .col:focus-visible, .row:focus-visible { outline:2px solid var(--fir); outline-offset:2px; border-radius:8px; }
+  /* columns */
+  .cols { display:grid; grid-template-columns:repeat(12,minmax(0,1fr)); gap:4px; margin-top:10px; }
+  .phone .cols { display:flex; overflow-x:auto; scroll-snap-type:x proximity; padding-bottom:4px; } .phone .col { flex:0 0 52px; scroll-snap-align:start; }
+  .col { all:unset; cursor:pointer; display:flex; flex-direction:column; align-items:center; gap:3px; padding:4px 2px; border-radius:10px; min-width:0; }
+  .col[aria-pressed=true] { background:var(--sel); } .col.past { opacity:.6; }
+  .col .d { font-size:.72rem; font-weight:600; height:16px; } .up { color:var(--ok); } .down { color:var(--err); }
+  .col .track { position:relative; width:60%; max-width:30px; height:88px; }
+  .col .final { position:absolute; left:0; right:0; bottom:0; background:var(--sand); border-radius:5px; }
+  .col .fill { position:absolute; left:0; right:0; bottom:0; background:var(--fir); border-radius:5px; transition:height .25s cubic-bezier(.2,0,0,1); }
+  .col .tk { position:absolute; left:-3px; right:-3px; height:2px; background:var(--ink); }
+  .col .m { font-size:.78rem; font-weight:600; } .col .f { font-size:.7rem; color:var(--muted); }
+  /* rows */
+  .rows { display:grid; grid-template-columns:1fr 1fr; column-gap:20px; margin-top:10px; } .phone .rows, .rows.one { grid-template-columns:1fr; }
+  .row { all:unset; cursor:pointer; display:grid; grid-template-columns:78px 1fr 56px; gap:10px; align-items:center; min-height:44px; padding:2px 6px; border-radius:10px; }
+  .row[aria-pressed=true] { background:var(--sel); }
+  .row .lab b { display:block; font-size:.875rem; } .row .lab span { font-size:.78rem; color:var(--muted); }
+  .row .t { position:relative; height:18px; } .row .t i { position:absolute; top:3px; bottom:3px; left:0; border-radius:4px; }
+  .row .t .final { background:var(--sand); } .row .t .fill { background:var(--fir); } .row .t .tk { top:0; bottom:0; width:2px; background:var(--ink); border-radius:0; }
+  .row .d { text-align:right; font-weight:600; font-size:.875rem; }
+  .legend { display:flex; gap:14px; flex-wrap:wrap; font-size:.75rem; color:var(--muted); margin-top:6px; } .legend i { display:inline-block; width:11px; height:11px; border-radius:3px; vertical-align:-1px; margin-right:5px; }
+  @media (prefers-reduced-motion:reduce) { .col .fill { transition:none; } }
+  fieldset { border:0; padding:0; margin:0 0 14px; } legend { font-weight:600; padding:0; margin-bottom:6px; }
+  label.opt { display:flex; gap:10px; align-items:flex-start; padding:10px 12px; min-height:44px; border:1px solid var(--rule); border-radius:14px; margin-bottom:6px; background:var(--white); cursor:pointer; }
+  label.opt:has(input:checked) { border-color:var(--fir); background:rgba(47,93,70,.06); }
+  label.opt input { margin-top:4px; accent-color:var(--fir); } label.opt small { display:block; color:var(--muted); }
+  .reco { font-size:.72rem; font-weight:600; color:var(--ok); background:var(--ok-soft); border-radius:999px; padding:1px 8px; margin-left:6px; white-space:nowrap; }
+  #summary { white-space:pre-wrap; background:var(--paper); border:1px solid var(--rule); border-radius:14px; padding:12px; font:inherit; font-size:.9rem; margin:0 0 10px; }
+  .copy { border:0; background:var(--fir); color:#fff; font:inherit; font-weight:500; padding:12px 20px; min-height:44px; border-radius:999px; cursor:pointer; width:100%; }
+  @media (min-width:700px) { .copy { width:auto; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Réservations à venir : par exercice, en moins de hauteur</h1>
+  <p class="muted">Suivi financier · carte « Réservations à venir, à date ». Maquette à manipuler, chiffres inventés.</p>
+
+  <h2>Constat</h2>
+  <div class="card">
+    <p>La carte suit l'<b>année civile</b> (« Année 2027 ») alors que tout le reste de la page suit l'<b>exercice</b> (octobre → septembre) : les mois d'octobre à décembre 2026 n'y figurent pas.</p>
+    <p>Elle empile une phrase, une courbe, douze lignes de 44 px et deux encarts : environ <b class="num" id="hBefore"></b> de haut, contre <b class="num" id="hAfter"></b> avec la proposition.</p>
+  </div>
+
+  <h2>La proposition, à manipuler</h2>
+  <div class="bar">
+    <div class="seg" id="modeSeg"><button data-v="before" aria-pressed="false">Avant</button><button data-v="after" aria-pressed="true">Après</button></div>
+    <div class="seg" id="screenSeg"><button data-v="phone" aria-pressed="false">Téléphone</button><button data-v="desk" aria-pressed="true">Ordinateur</button></div>
+    <span class="muted">Touchez un mois : sa courbe s'ouvre ; touchez-le à nouveau, elle se referme.</span>
+  </div>
+  <div id="frame"></div>
+
+  <h2>Arbitrages</h2>
+  <div class="card">
+    <fieldset><legend>1. La forme des mois</legend>
+      <label class="opt"><input type="radio" name="shape" value="cols" checked><span>Douze barres debout, côte à côte <span class="reco">Recommandé</span><small>Tout l'exercice d'un regard ; sur téléphone la rangée défile au doigt, mois en cours en premier.</small></span></label>
+      <label class="opt"><input type="radio" name="shape" value="rows"><span>Les lignes actuelles, sur deux colonnes<small>Moitié moins haut sur ordinateur ; sur téléphone une seule colonne, les mois passés repliés.</small></span></label>
+    </fieldset>
+    <fieldset><legend>2. La courbe</legend>
+      <label class="opt"><input type="radio" name="curve" value="fold" checked><span>Repliée, ouverte par un mois touché ou « Voir la courbe » <span class="reco">Recommandé</span><small>La phrase donne déjà la réponse ; la courbe reste à un appui.</small></span></label>
+      <label class="opt"><input type="radio" name="curve" value="small"><span>Toujours visible, deux fois moins haute</span></label>
+    </fieldset>
+    <fieldset><legend>3. L'horizon</legend>
+      <label class="opt"><input type="radio" name="hz" value="both" checked><span>« Exercice 2026-2027 » par défaut, « 12 prochains mois » en second <span class="reco">Recommandé</span><small>En fin d'exercice, les 12 prochains mois montrent la saison suivante.</small></span></label>
+      <label class="opt"><input type="radio" name="hz" value="fy"><span>L'exercice seul<small>Un bouton de moins ; rien au-delà de septembre avant le 1er octobre.</small></span></label>
+    </fieldset>
+  </div>
+
+  <h2>Ce qu'on ne fait pas · risque</h2>
+  <div class="card">
+    <p>Les calculs ne changent pas : mêmes chiffres, même comparaison « à la même date », mêmes trois mesures. Les mois déjà passés de l'exercice s'affichent estompés, leur barre est définitive.</p>
+    <p>Risque : l'exercice en cours ne montre rien après septembre ; c'est le rôle des « 12 prochains mois ». La carte suit toujours l'exercice en cours, pas celui choisi en haut de page (une comparaison « à date » n'a pas de sens sur un exercice clos).</p>
+  </div>
+
+  <h2>Résumé des choix</h2>
+  <div class="card"><pre id="summary"></pre><button class="copy" id="copy">Copier</button></div>
+</main>
+
+<script>
+// [mois, réservé à date, final l'an dernier, an dernier à la même date (null = mois passé)]
+const FY = [['oct.',14,12,null],['nov.',9,10,null],['déc.',21,16,null],['janv.',6,14,4],['févr.',4,12,5],['mars',3,18,2],['avr.',8,30,6],['mai',10,41,9],['juin',12,52,13],['juil.',22,70,17],['août',28,78,24],['sept.',5,40,3]];
+const CAL = [...FY.slice(3), ['oct.',0,13,0],['nov.',0,8,0],['déc.',1,19,0]];
+const state = { mode:'after', screen: innerWidth < 700 ? 'phone' : 'desk', sel:null, curve:false, pastOpen:false };
+const val = (n) => document.querySelector(`input[name=${n}]:checked`).value;
+const delta = (m) => (m[3] == null ? ['', ''] : m[1] === m[3] ? ['=', ''] : m[1] > m[3] ? [`▲ +${m[1] - m[3]}`, 'up'] : [`▼ −${m[3] - m[1]}`, 'down']);
+const MAX = 78;
+
+function curveSvg(h, label) {
+  return `<div class="curve"><div class="small muted">${label}</div><svg viewBox="0 0 600 ${h}" preserveAspectRatio="none" style="height:${h}px" role="img" aria-label="Courbe cumulée">
+    <rect x="330" y="0" width="270" height="${h}" fill="rgba(47,93,70,.05)"/>
+    <polyline fill="none" stroke="#B9A77F" stroke-width="2" stroke-dasharray="5 4" points="0,${h*.95} 120,${h*.88} 240,${h*.72} 330,${h*.6} 450,${h*.35} 600,${h*.08}"/>
+    <polyline fill="none" stroke="#2F5D46" stroke-width="3" points="0,${h*.95} 120,${h*.85} 240,${h*.66} 330,${h*.52}"/>
+    <line x1="330" y1="0" x2="330" y2="${h}" stroke="#B07A22" stroke-width="2"/></svg>
+    <div class="legend"><span><i style="background:#2F5D46;height:3px"></i>Cette année, réservé à date</span><span><i style="background:#B9A77F;height:3px"></i>L'an dernier</span><span><i style="background:#B07A22;width:3px"></i>Aujourd'hui</span></div></div>`;
+}
+function row(m, i) {
+  const [d, cls] = delta(m);
+  return `<button class="row" data-m="${i}" aria-pressed="${state.sel === i}"><span class="lab"><b>${m[0]}</b><span class="num">${m[1]} / ${m[2]}</span></span>
+    <span class="t"><i class="final" style="width:${m[2] / MAX * 100}%"></i><i class="fill" style="width:${m[1] / MAX * 100}%"></i>${m[3] != null ? `<i class="tk" style="left:${m[3] / MAX * 100}%"></i>` : ''}</span><span class="d num ${cls}">${d || '—'}</span></button>`;
+}
+function col(m, i) {
+  const [d, cls] = delta(m);
+  return `<button class="col ${m[3] == null ? 'past' : ''}" data-m="${i}" aria-pressed="${state.sel === i}" aria-label="${m[0]} : ${m[1]} nuits réservées, ${m[2]} l'an dernier au final">
+    <span class="d num ${cls}">${d}</span><span class="track"><span class="final" style="height:${m[2] / MAX * 100}%"></span><span class="fill" style="height:${m[1] / MAX * 100}%"></span>${m[3] != null ? `<span class="tk" style="bottom:${m[3] / MAX * 100}%"></span>` : ''}</span>
+    <span class="m">${m[0]}</span><span class="f num">${m[1]} / ${m[2]}</span></button>`;
+}
+const legend = `<div class="legend"><span><i style="background:#E4D9C3"></i>L'an dernier, au final</span><span><i style="background:#2F5D46"></i>Réservé à date</span><span><i style="background:#27251F;width:3px"></i>L'an dernier à la même date</span></div>`;
+const seg = (items) => `<span class="seg">${items.map((t, i) => `<button aria-pressed="${i === 0}" tabindex="-1">${t}</button>`).join('')}</span>`;
+
+function render() {
+  const after = state.mode === 'after';
+  const phone = state.screen === 'phone';
+  const months = after ? FY : CAL;
+  const scope = state.sel != null ? `${months[state.sel][0]} — ${months[state.sel][1]} nuits réservées, ${months[state.sel][2]} l'an dernier au final` : (after ? 'Exercice 2026-2027' : 'Année 2027');
+  const horizon = after ? (val('hz') === 'both' ? ['Exercice 2026-2027', '12 prochains mois'] : null) : ['Année 2027', '12 prochains mois'];
+  let body;
+  if (!after) {
+    body = `${curveSvg(240, scope)}<div class="rows one">${months.map(row).join('')}</div>${legend}
+      <div class="pick"><div><span class="small muted">Pris ces 7 derniers jours</span><br><b class="num">+4 nuits</b> <span class="small muted">· l'an dernier +2 nuits</span></div><div><span class="small muted">Pris ces 30 derniers jours</span><br><b class="num">+11 nuits</b> <span class="small muted">· l'an dernier +9 nuits</span></div></div>`;
+  } else {
+    const showCurve = val('curve') === 'small' || state.curve || state.sel != null;
+    const toggle = val('curve') === 'fold' ? `<button class="link" id="curveBtn" aria-expanded="${showCurve}">${showCurve ? 'Masquer la courbe' : 'Voir la courbe'}</button>` : '';
+    let monthsHtml;
+    if (val('shape') === 'cols') monthsHtml = `<div class="cols">${months.map(col).join('')}</div>`;
+    else if (phone && !state.pastOpen) monthsHtml = `<div class="rows"><button class="row" id="pastBtn"><span class="lab"><b>oct. – déc.</b><span class="num">44 / 38</span></span><span class="small muted">3 mois passés · afficher</span><span></span></button>${months.map((m, i) => (i > 2 ? row(m, i) : '')).join('')}</div>`;
+    else monthsHtml = `<div class="rows">${months.map(row).join('')}</div>`;
+    body = `<div class="small muted" style="margin-top:4px">Pris ces 7 derniers jours : <b class="num" style="color:var(--ink)">+4 nuits</b> (l'an dernier +2) · ces 30 derniers jours : <b class="num" style="color:var(--ink)">+11 nuits</b> (l'an dernier +9)</div>
+      ${monthsHtml}${legend}${toggle}${showCurve ? curveSvg(val('curve') === 'small' ? 120 : 180, scope) : ''}`;
+  }
+  const f = document.getElementById('frame');
+  f.className = phone ? 'phone' : '';
+  f.innerHTML = `<div class="card" id="pace"><div class="head"><div><div class="sh">Réservations à venir, à date</div>${after ? '' : `<div class="small muted">Comparées à l'an dernier à la même date · un mois touché ouvre sa courbe, touché à nouveau il referme</div>`}</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">${horizon ? seg(horizon) : `<span class="small muted" style="align-self:center">Exercice 2026-2027</span>`}${seg(['Nuits', 'Réservations', 'CA des nuits'])}</div></div>
+    <div class="answer">En avance sur l'an dernier à la même date<span class="pill num">+ 12 %</span></div>
+    <div class="small muted">Au 27 déc. : ${after ? '142' : '98'} nuits réservées, contre ${after ? '127' : '83'} l'an dernier à la même date. L'an dernier a fini à ${after ? '393' : '395'}.</div>
+    ${body}</div>`;
+  if (phone && after && val('shape') === 'cols') { const c = f.querySelector('.cols'); c.scrollLeft = c.children[2].offsetLeft - c.offsetLeft; }
+  if (state.mode === 'before') document.getElementById('hBefore').textContent = `${Math.round(document.getElementById('pace').offsetHeight / 10) * 10} px`;
+  else document.getElementById('hAfter').textContent = `${Math.round(document.getElementById('pace').offsetHeight / 10) * 10} px`;
+  const L = { cols:'douze barres debout, côte à côte', rows:'les lignes actuelles sur deux colonnes (mois passés repliés sur téléphone)', fold:'repliée, ouverte par un mois touché ou « Voir la courbe »', small:'toujours visible, deux fois moins haute', both:"exercice par défaut + « 12 prochains mois »", fy:"l'exercice seul" };
+  document.getElementById('summary').textContent = `Réservations à venir — mes choix
+1. Forme des mois : ${L[val('shape')]}
+2. Courbe : ${L[val('curve')]}
+3. Horizon : ${L[val('hz')]}`;
+}
+document.getElementById('frame').addEventListener('click', (ev) => {
+  if (ev.target.closest('#curveBtn')) { state.curve = !(state.curve || state.sel != null); state.sel = null; return render(); }
+  if (ev.target.closest('#pastBtn')) { state.pastOpen = true; return render(); }
+  const b = ev.target.closest('[data-m]');
+  if (b) { const i = Number(b.dataset.m); state.sel = state.sel === i ? null : i; render(); }
+});
+function sync() {
+  for (const [id, key] of [['modeSeg','mode'],['screenSeg','screen']])
+    document.querySelectorAll(`#${id} button`).forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === state[key])));
+}
+for (const [id, key] of [['modeSeg','mode'],['screenSeg','screen']]) {
+  document.getElementById(id).addEventListener('click', (ev) => { const b = ev.target.closest('button'); if (!b) return; state[key] = b.dataset.v; state.sel = null; sync(); render(); });
+}
+document.querySelectorAll('input').forEach((i) => i.addEventListener('change', () => { state.mode = 'after'; state.sel = null; sync(); render(); }));
+document.getElementById('copy').addEventListener('click', async (ev) => {
+  const text = document.getElementById('summary').textContent;
+  try { await navigator.clipboard.writeText(text); } catch (e) { const t = document.createElement('textarea'); t.value = text; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove(); }
+  ev.target.textContent = 'Copié'; setTimeout(() => { ev.target.textContent = 'Copier'; }, 1500);
+});
+// measure both heights once, then show « Après »
+state.mode = 'before'; render(); state.mode = 'after'; sync(); render();
+</script>
+</body>
+</html>

@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tableau de bord : notes repliées, journée lisible, chiffres clés</title>
+<meta name="claude:search" content="Maquette interactive d'un tableau de bord de gestion de locations : notes de séjour repliées, bandeau du jour et deux chiffres financiers. On bascule avant/après, téléphone/ordinateur, on répond à quatre questions à choix et on copie le résumé des choix. Proposition d'écran, mock-up de spec.">
+<style>
+  :root { --paper:#F8F5EF; --white:#fff; --fir:#2F5D46; --fir-dark:#214131; --honey:#C99038; --ink:#27251F; --muted:#6E6A5E;
+    --rule:rgba(60,54,36,.1); --ok-soft:#E3EFE6; --ok:#3E7D54; --warn-soft:#F5ECD6; --warn:#8F6A1D; --err:#A8433A; --err-soft:#F6E3E0; --info-soft:#E1EAF0; --info:#31556E;
+    --shadow:0 3px 16px rgba(60,54,36,.09); }
+  * { box-sizing:border-box; }
+  body { margin:0; background:#ECE8DF; color:var(--ink); font:16px/1.45 -apple-system,"Inter","Segoe UI",sans-serif; }
+  main { max-width:1100px; margin:0 auto; padding:16px; }
+  h1,h2 { font-family:"Source Serif 4",Georgia,serif; font-weight:600; margin:0; }
+  h1 { font-size:1.5rem; } h2 { font-size:1.25rem; margin:28px 0 10px; }
+  p { margin:6px 0; } .muted { color:var(--muted); } .num { font-variant-numeric:tabular-nums; }
+  .card { background:var(--white); border-radius:14px; box-shadow:var(--shadow); padding:14px 16px; }
+  .cols { display:grid; gap:12px; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); }
+  .cols h3 { margin:0 0 4px; font-size:1rem; } .cols ul { margin:0; padding-left:18px; } .cols li { margin:3px 0; }
+  .seg { display:inline-flex; border:1px solid var(--rule); border-radius:999px; overflow:hidden; background:var(--white); }
+  .seg button { border:0; background:none; font:inherit; font-weight:500; padding:10px 16px; min-height:44px; color:var(--muted); cursor:pointer; }
+  .seg button[aria-pressed=true] { background:var(--fir); color:#fff; font-weight:600; }
+  .bar { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin:10px 0; }
+  @media (max-width:700px) { #screenSeg { display:none; } }
+  /* the mocked app */
+  #frame { background:var(--paper); border:1px solid var(--rule); border-radius:14px; padding:14px; margin:0 auto; max-width:100%; transition:max-width .2s cubic-bezier(.2,0,0,1); }
+  #frame.phone { max-width:390px; padding:10px; }
+  @media (prefers-reduced-motion:reduce) { #frame { transition:none; } }
+  .pagebar { background:var(--white); border-bottom:1px solid var(--rule); padding:12px 14px; font:600 1.3rem "Source Serif 4",Georgia,serif; margin:-14px -14px 14px; border-radius:14px 14px 0 0; }
+  .phone .pagebar { margin:-10px -10px 10px; }
+  .sec { font:600 1.25rem "Source Serif 4",Georgia,serif; margin:18px 0 8px; }
+  .day { font-size:.75rem; font-weight:700; letter-spacing:.05em; text-transform:uppercase; color:var(--muted); margin:10px 0 6px; }
+  .strip { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; }
+  .phone .strip { grid-template-columns:repeat(2,1fr); }
+  .fig { background:var(--white); border:1px solid var(--rule); border-radius:14px; padding:10px 12px; min-width:0; }
+  .fig .l { font-size:.72rem; font-weight:600; color:var(--muted); } .fig .v { font-size:1.5rem; font-weight:700; line-height:1.2; } .fig .c { font-size:.8rem; color:var(--muted); }
+  a.fig { display:block; text-decoration:none; color:inherit; cursor:pointer; } a.fig:hover { border-color:var(--fir); }
+  .kpis { display:grid; grid-template-columns:repeat(2,1fr); gap:8px; }
+  .week { display:grid; grid-template-columns:repeat(7,1fr); gap:6px; margin-top:8px; }
+  .week div { text-align:center; font-size:.75rem; color:var(--muted); }
+  .week i { display:block; height:34px; border-radius:6px; background:linear-gradient(to top,var(--fir) var(--h),rgba(47,93,70,.12) var(--h)); margin-bottom:2px; }
+  .tile { background:var(--white); border:1px solid var(--rule); border-radius:14px; margin-bottom:8px; }
+  .line { display:flex; align-items:center; gap:10px; padding:8px 10px; }
+  .time { width:48px; font-weight:600; font-size:.875rem; flex-shrink:0; }
+  .glyph { width:32px; height:32px; border-radius:10px; display:grid; place-items:center; flex-shrink:0; font-size:.8rem; font-weight:700; }
+  .arr { background:var(--info-soft); color:var(--info); } .dep { background:var(--warn-soft); color:var(--warn); }
+  .who { flex:1; min-width:0; } .who b { display:block; overflow-wrap:anywhere; } .who span { font-size:.875rem; color:var(--muted); display:block; }
+  .tick { width:44px; text-align:center; font-size:.7rem; color:var(--muted); flex-shrink:0; }
+  .tick i { display:block; width:22px; height:22px; border:2px solid var(--muted); border-radius:50%; margin:6px auto 3px; }
+  .tick.on i { background:var(--fir); border-color:var(--fir); }
+  .badge { display:inline-block; font-size:.75rem; font-weight:600; padding:2px 8px; border-radius:999px; background:var(--warn-soft); color:var(--warn); margin-top:3px; }
+  .detail { border-top:1px solid var(--rule); margin:0 10px; padding:8px 0 8px 58px; font-size:.875rem; }
+  .phone .detail { padding-left:0; }
+  .detail dl { margin:0; display:grid; grid-template-columns:auto minmax(0,1fr); gap:2px 12px; } .detail dt { color:var(--muted); } .detail dd { margin:0; overflow-wrap:anywhere; white-space:pre-line; }
+  .noteBtn { all:unset; cursor:pointer; display:flex; gap:6px; align-items:center; min-height:44px; width:100%; color:var(--ink); }
+  .noteBtn:focus-visible { outline:2px solid var(--fir); outline-offset:2px; border-radius:6px; }
+  .noteBtn .one { flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .noteBtn .chev { color:var(--muted); transition:transform .2s; } .noteBtn[aria-expanded=true] .chev { transform:rotate(180deg); }
+  .noteFull { white-space:pre-line; overflow-wrap:anywhere; padding:2px 0 6px; }
+  .next { background:var(--white); border:1px solid var(--rule); border-radius:14px; padding:12px 14px; margin-top:8px; }
+  .next small { color:var(--muted); letter-spacing:.08em; text-transform:uppercase; font-size:.72rem; } .next b { font-size:1.2rem; }
+  .chip { border:1px solid var(--fir); color:var(--fir); border-radius:999px; font-size:.8rem; font-weight:600; padding:1px 8px; margin-left:6px; }
+  .ghost { border:1px dashed var(--rule); border-radius:14px; padding:14px; color:var(--muted); text-align:center; margin-top:10px; font-size:.875rem; }
+  /* questions */
+  fieldset { border:0; padding:0; margin:0 0 14px; } legend { font-weight:600; padding:0; margin-bottom:6px; }
+  label.opt { display:flex; gap:10px; align-items:flex-start; padding:10px 12px; min-height:44px; border:1px solid var(--rule); border-radius:14px; margin-bottom:6px; background:var(--white); cursor:pointer; }
+  label.opt:has(input:checked) { border-color:var(--fir); background:rgba(47,93,70,.06); }
+  label.opt input { margin-top:4px; accent-color:var(--fir); } label.opt small { display:block; color:var(--muted); }
+  .reco { font-size:.72rem; font-weight:600; color:var(--ok); background:var(--ok-soft); border-radius:999px; padding:1px 8px; margin-left:6px; white-space:nowrap; }
+  .refus { color:var(--err); background:var(--err-soft); border-radius:10px; padding:8px 12px; font-size:.875rem; margin-top:4px; }
+  .refus[hidden] { display:none; }
+  #summary { white-space:pre-wrap; background:var(--paper); border:1px solid var(--rule); border-radius:14px; padding:12px; font:inherit; font-size:.9rem; margin:0 0 10px; }
+  .copy { border:0; background:var(--fir); color:#fff; font:inherit; font-weight:500; padding:12px 20px; min-height:44px; border-radius:999px; cursor:pointer; width:100%; }
+  @media (min-width:700px) { .copy { width:auto; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Tableau de bord : notes repliées, journée lisible, chiffres clés</h1>
+  <p class="muted">Maquette à manipuler. Les noms, notes et montants sont inventés.</p>
+
+  <h2>Constat</h2>
+  <div class="cols">
+    <div class="card"><h3>Chez nous aujourd'hui</h3><ul>
+      <li>La note d'un séjour s'affiche en entier sous sa ligne : un message Airbnb de 800 caractères pousse tout le reste hors de l'écran.</li>
+      <li>Rien ne dit qui est sur place : un séjour en cours n'apparaît que dans le calendrier, tout en bas.</li>
+      <li>Aucun chiffre : les tuiles ont quitté l'accueil le 19/10, il faut ouvrir le Suivi financier.</li>
+    </ul></div>
+    <div class="card"><h3>HippoCamp (relevé du 05/11)</h3><ul>
+      <li>« Activité sur place » : taux d'occupation du jour, séjours en cours, personnes sur place.</li>
+      <li>« Arrivées / départs » : un compteur par jour, « 0 effectué · 1 restant ».</li>
+      <li>« Chiffres clés » du mois : séjours créés, montant, encaissements.</li>
+      <li>À ne pas reprendre : 14 blocs empilés, météo, raccourcis, diagnostics.</li>
+    </ul></div>
+    <div class="card"><h3>Les autres</h3><ul>
+      <li>Cloudbeds : arrivées et départs du jour en premier, occupation et prévision à court terme juste à côté ; revenus dans un écran à part.</li>
+      <li>Smoobu : l'occupation en widget sur l'accueil.</li>
+      <li>Lodgify, Amenitiz : chiffre d'affaires et occupation, plutôt en rapports.</li>
+    </ul></div>
+  </div>
+
+  <h2>La proposition, à manipuler</h2>
+  <div class="bar">
+    <div class="seg" id="modeSeg"><button data-v="before" aria-pressed="false">Avant</button><button data-v="after" aria-pressed="true">Après</button></div>
+    <div class="seg" id="screenSeg"><button data-v="phone" aria-pressed="false">Téléphone</button><button data-v="desk" aria-pressed="true">Ordinateur</button></div>
+    <span class="muted">Dans « Après », touchez une note pour la déplier ; changez les choix plus bas, l'écran suit.</span>
+  </div>
+  <div id="frame"></div>
+
+  <h2>Arbitrages</h2>
+  <div class="card">
+    <fieldset id="q1"><legend>1. La note d'un séjour</legend>
+      <label class="opt"><input type="radio" name="note" value="preview" checked><span>Une ligne d'aperçu, qui se déplie <span class="reco">Recommandé</span><small>Le début de la note reste lisible ; un appui montre tout. Le reste de la ligne ouvre toujours la fiche.</small></span></label>
+      <label class="opt"><input type="radio" name="note" value="chip"><span>Le mot « Note » seul, qui se déplie<small>Le plus compact ; on ne sait pas ce qu'elle dit sans l'ouvrir.</small></span></label>
+      <label class="opt"><input type="radio" name="note" value="all"><span>Tout le détail replié (lits, options, note)<small>Une ligne par séjour ; les lits à préparer ne se voient plus d'un coup d'œil.</small></span></label>
+    </fieldset>
+    <fieldset id="q2"><legend>2. Le bandeau « Aujourd'hui » en haut de page</legend>
+      <label class="opt"><input type="radio" name="strip" value="counts" checked><span>Arrivées, départs, séjours en cours, personnes sur place <span class="reco">Recommandé</span><small>Quatre chiffres, comme HippoCamp et Cloudbeds. Visible aussi par l'accueil (aucun montant).</small></span></label>
+      <label class="opt"><input type="radio" name="strip" value="week"><span>Les mêmes + l'occupation des 7 prochains jours<small>Sept petites barres : logements occupés chaque soir.</small></span></label>
+      <label class="opt"><input type="radio" name="strip" value="none"><span>Pas de bandeau<small>On ne touche qu'aux notes et aux chiffres financiers.</small></span></label>
+    </fieldset>
+    <fieldset id="q3"><legend>3. Les points du suivi financier (deux au plus)</legend>
+      <label class="opt"><input type="checkbox" name="kpi" value="month" checked><span>Encaissé ce mois <span class="reco">Recommandé</span><small>Avec l'écart face au même mois de l'an dernier.</small></span></label>
+      <label class="opt"><input type="checkbox" name="kpi" value="toCollect" checked><span>Reste à encaisser <span class="reco">Recommandé</span><small>Sur l'exercice, avec le nombre de paiements et la date du prochain.</small></span></label>
+      <label class="opt"><input type="checkbox" name="kpi" value="revenue"><span>Chiffre d'affaires de l'exercice<small>Avec l'écart face à l'an dernier à la même date.</small></span></label>
+      <label class="opt"><input type="checkbox" name="kpi" value="occupancy"><span>Occupation du mois<small>Nuits louées sur nuits ouvertes.</small></span></label>
+      <div class="refus" id="kpiRefus" hidden>Deux points au plus : décochez-en un avant d'en ajouter un autre.</div>
+    </fieldset>
+    <fieldset id="q4"><legend>4. Où placer ces chiffres</legend>
+      <label class="opt"><input type="radio" name="place" value="under" checked><span>Sous la journée, avant « À traiter » <span class="reco">Recommandé</span><small>La journée reste la première chose lue.</small></span></label>
+      <label class="opt"><input type="radio" name="place" value="top"><span>Tout en haut, avec le bandeau du jour</span></label>
+    </fieldset>
+  </div>
+
+  <h2>Ce qu'on ne fait pas · risque</h2>
+  <div class="card">
+    <p>Pas de météo, de raccourcis ni de « dernières réservations » (déjà dans « Nouvelles réservations »). Pas de retour des anciennes tuiles : deux chiffres, chacun ouvre le Suivi financier sur son détail.</p>
+    <p>Les chiffres sont calculés par le serveur, les mêmes que ceux du Suivi financier. Le compte « accueil » ne voit aucun montant. Risque : une note repliée qu'on oublie de lire ; d'où l'aperçu recommandé plutôt que le mot seul.</p>
+  </div>
+
+  <h2>Résumé des choix</h2>
+  <div class="card">
+    <pre id="summary"></pre>
+    <button class="copy" id="copy">Copier</button>
+  </div>
+</main>
+
+<script>
+const NOTE_LONG = "Airbnb, 24/10 :\nBonjour, nous souhaitons passer le Nouvel An en famille dans votre beau gîte ! Il y aura 5 adultes (peut-être un 6e), 7 enfants entre 1 et 18 ans et un bébé de moins d'un an. Bien cordialement,\n\nNote du 30/11 (taxe de séjour Airbnb) : réservation prise avec une « Taxe sur les chambres » ajoutée par erreur sur l'annonce, en plus de la taxe de séjour qu'Airbnb collecte lui-même. Airbnb reverse ces 52,80 € dans le virement. Ils sont comptés dans le logement : brut porté de 1 154,60 € à 1 207,40 €. Virement attendu : 1 028,44 €. S'il arrive à 975,64 €, remettre le brut à 1 154,60 €.";
+const NOTE_BEDS = "Prévoir TV pour le karaoké et sapin de Noël.\n3 couples, 2 ados, 3 personnes seules — 11 personnes\n1 couple + 2 ados Grenier\n1 couple Verte\n1 couple Marron\n1 maman + filles Rose\n1 couple chambre du bas";
+const EVENTS = [
+  { kind:'dep', time:'10:00', name:'Camille Roussel', meta:'Estiva', ticks:[['Parti',true]], note:null, beds:null, extras:'Petit-déjeuner x2' },
+  { kind:'arr', time:'16:00', name:'Hélène Marchetti-Delacroix', meta:'Granja · Airbnb · 13 pers.', ticks:[['Prêt',true],['Arrivé',false]], badge:'Caution : 500,00 €', beds:'5 doubles · 5 simples · 1 bébé', extras:'Draps x11, Ménage x1 | Lit bébé ×1', note:NOTE_LONG },
+  { kind:'arr', time:'17:00', name:'Julien Faure', meta:'Annexe Granja · Direct · 11 pers.', ticks:[['Prêt',false],['Arrivé',false]], beds:'4 doubles · 3 simples', extras:'Bain nordique x1', note:NOTE_BEDS },
+];
+const KPIS = {
+  month:     { l:'Encaissé ce mois', v:'3 420 €', c:'+ 18 % vs déc. 2025', t:'Encaissé ce mois' },
+  toCollect: { l:'Reste à encaisser', v:'5 604 €', c:'11 paiements · prochain le 30 déc.', t:'Reste à encaisser' },
+  revenue:   { l:"Chiffre d'affaires de l'exercice", v:'13 948 €', c:'+ 182 % vs an dernier à date', t:"Chiffre d'affaires de l'exercice" },
+  occupancy: { l:'Occupation du mois', v:'41 %', c:'51 nuits sur 124', t:'Occupation du mois' },
+};
+const state = { mode:'after', screen: innerWidth < 700 ? 'phone' : 'desk', open:{} };
+const val = (name) => (document.querySelector(`input[name=${name}]:checked`) || {}).value;
+const kpis = () => [...document.querySelectorAll('input[name=kpi]:checked')].map((i) => i.value);
+const esc = (s) => s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+
+function noteBlock(e, i, after) {
+  if (!e.note) return '';
+  if (!after) return `<dt>Note</dt><dd>${esc(e.note)}</dd>`;
+  const open = !!state.open[i];
+  const first = val('note') === 'preview' ? esc(e.note.split('\n').filter(Boolean).join(' · ')) : 'Afficher';
+  return `<dt style="align-self:center">Note</dt><dd><button class="noteBtn" data-note="${i}" aria-expanded="${open}"><span class="one">${open ? 'Replier' : first}</span><span class="chev">▾</span></button>${open ? `<div class="noteFull">${esc(e.note)}</div>` : ''}</dd>`;
+}
+function tile(e, i, after) {
+  const foldAll = after && val('note') === 'all';
+  const open = !!state.open[i];
+  const rows = `${e.beds ? `<dt>Lits</dt><dd>${e.beds}</dd>` : ''}${e.extras ? `<dt>Options</dt><dd>${e.extras}</dd>` : ''}`;
+  const has = e.beds || e.extras || e.note;
+  let detail = '';
+  if (has && !foldAll) detail = `<div class="detail"><dl>${rows}${noteBlock(e, i, after)}</dl></div>`;
+  if (has && foldAll) detail = `<div class="detail"><button class="noteBtn" data-note="${i}" aria-expanded="${open}"><span class="one">${open ? 'Replier' : 'Lits, options' + (e.note ? ', note' : '')}</span><span class="chev">▾</span></button>${open ? `<dl>${rows}${e.note ? `<dt>Note</dt><dd>${esc(e.note)}</dd>` : ''}</dl>` : ''}</div>`;
+  return `<div class="tile"><div class="line"><span class="time num">${e.time}</span><span class="glyph ${e.kind}">${e.kind === 'arr' ? '→' : '←'}</span>
+    <span class="who"><b>${e.name}</b><span>${e.meta}</span>${e.badge ? `<em class="badge" style="font-style:normal">${e.badge}</em>` : ''}</span>
+    ${e.ticks.map(([c, on]) => `<span class="tick ${on ? 'on' : ''}"><i></i>${c}</span>`).join('')}</div>${detail}</div>`;
+}
+function kpiRow() {
+  const picked = kpis();
+  if (!picked.length) return '';
+  return `<div class="kpis" style="margin:10px 0">${picked.map((k) => `<a class="fig" title="Ouvre le Suivi financier"><div class="l">${KPIS[k].l}</div><div class="v num">${KPIS[k].v}</div><div class="c">${KPIS[k].c}</div></a>`).join('')}</div>`;
+}
+function render() {
+  const after = state.mode === 'after';
+  const strip = after ? val('strip') : 'none';
+  const top = after && val('place') === 'top';
+  const week = [2,2,3,4,4,1,0].map((n, i) => `<div><i style="--h:${n * 25}%"></i>${['D','L','M','M','J','V','S'][i]}<br><span class="num">${n}/4</span></div>`).join('');
+  const stripHtml = strip === 'none' ? '' : `<div class="strip">
+      <div class="fig"><div class="l">Arrivées</div><div class="v num">2</div><div class="c">0 faite · 2 à venir</div></div>
+      <div class="fig"><div class="l">Départs</div><div class="v num">1</div><div class="c">1 fait</div></div>
+      <div class="fig"><div class="l">Séjours en cours</div><div class="v num">2</div><div class="c">sur 4 logements</div></div>
+      <div class="fig"><div class="l">Sur place</div><div class="v num">17</div><div class="c">personnes ce soir</div></div>
+    </div>${strip === 'week' ? `<div class="fig" style="margin-top:8px"><div class="l">Logements occupés, 7 prochains soirs</div><div class="week">${week}</div></div>` : ''}`;
+  document.getElementById('frame').className = state.screen === 'phone' ? 'phone' : '';
+  document.getElementById('frame').innerHTML = `<div class="pagebar">Tableau de bord</div>
+    ${stripHtml}${top ? kpiRow() : ''}
+    <div class="sec">Événements à venir</div><div class="day">Aujourd'hui</div>
+    ${EVENTS.map((e, i) => tile(e, i, after)).join('')}
+    <div class="next"><small>Prochaine arrivée</small><br><b>mercredi 30 décembre</b><span class="chip">dans 3 jours</span></div>
+    ${after && !top ? kpiRow() : ''}
+    <div class="ghost">« À traiter », puis le calendrier — inchangés</div>`;
+  const L = { preview:"une ligne d'aperçu qui se déplie", chip:'le mot « Note » seul, qui se déplie', all:'tout le détail replié (lits, options, note)',
+    counts:'arrivées, départs, séjours en cours, personnes sur place', week:"les quatre chiffres + l'occupation des 7 prochains jours", none:'pas de bandeau',
+    under:'sous la journée, avant « À traiter »', top:'tout en haut' };
+  const picked = kpis();
+  document.getElementById('summary').textContent = `Tableau de bord — mes choix
+1. Note d'un séjour : ${L[val('note')]}
+2. Bandeau « Aujourd'hui » : ${L[val('strip')]}
+3. Points financiers : ${picked.length ? picked.map((k) => KPIS[k].t).join(' + ') : 'aucun'}
+4. Place des chiffres : ${L[val('place')]}`;
+}
+document.getElementById('frame').addEventListener('click', (ev) => {
+  const b = ev.target.closest('[data-note]');
+  if (b) { state.open[b.dataset.note] = !state.open[b.dataset.note]; render(); }
+});
+for (const [id, key] of [['modeSeg','mode'],['screenSeg','screen']]) {
+  document.getElementById(id).addEventListener('click', (ev) => {
+    const b = ev.target.closest('button'); if (!b) return;
+    state[key] = b.dataset.v; sync(); render();
+  });
+}
+function sync() {
+  for (const [id, key] of [['modeSeg','mode'],['screenSeg','screen']])
+    document.querySelectorAll(`#${id} button`).forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === state[key])));
+}
+document.querySelectorAll('input').forEach((input) => input.addEventListener('change', () => {
+  const refus = document.getElementById('kpiRefus');
+  if (input.name === 'kpi') { const over = kpis().length > 2; if (over) input.checked = false; refus.hidden = !over; }
+  if (state.mode !== 'after') { state.mode = 'after'; sync(); }
+  render();
+}));
+document.getElementById('copy').addEventListener('click', async (ev) => {
+  const text = document.getElementById('summary').textContent;
+  try { await navigator.clipboard.writeText(text); } catch (e) {
+    const t = document.createElement('textarea'); t.value = text; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove();
+  }
+  ev.target.textContent = 'Copié'; setTimeout(() => { ev.target.textContent = 'Copier'; }, 1500);
+});
+sync(); render();
+</script>
+</body>
+</html>
