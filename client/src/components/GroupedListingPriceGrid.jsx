@@ -16,6 +16,7 @@ import TableCard from './TableCard';
 import { formatCurrencyRounded, formatPercent } from '../utils/formatters';
 import { formatPlatformLabel } from '../constants/platforms';
 import { visuallyHidden } from '../utils/visuallyHidden';
+import { DATA_CHANGED_EVENT } from '../constants/appEvents';
 
 const NOWRAP = { whiteSpace: 'nowrap' };
 const STICKY_FIRST = { position: 'sticky', left: 0, zIndex: 1, bgcolor: 'background.paper' };
@@ -53,6 +54,11 @@ export default function GroupedListingPriceGrid({ listingId, canManage = true })
     }
   }, [listingId]);
   useEffect(() => { load(); }, [load]);
+  // A commission or a tariff saved elsewhere in the app moves these prices: never leave stale figures to be typed on a platform.
+  useEffect(() => {
+    window.addEventListener(DATA_CHANGED_EVENT, load);
+    return () => window.removeEventListener(DATA_CHANGED_EVENT, load);
+  }, [load]);
 
   const markReported = async () => {
     setBusy(true);

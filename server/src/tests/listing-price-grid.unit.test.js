@@ -117,6 +117,9 @@ function listingFixture() {
   db.prepare("INSERT INTO properties (id, name, maxGuests, basePriceIncludedGuests, extraGuestPrice, extraGuestPriceUnit, welcomePackCost) VALUES (1, 'La Granja', 13, 10, 25, 'per_night', 15), (2, 'Annexe Granja', 2, 0, 0, 'per_stay', 0)").run();
   db.prepare("INSERT INTO options (id, title, price, priceType, autoOptionType) VALUES (1, 'Ménage', 80, 'per_stay', 'cleaning')").run();
   db.prepare('INSERT INTO property_option_prices (propertyId, optionId, price) VALUES (2, 1, 30)').run();
+  db.prepare('INSERT INTO property_options (propertyId, optionId) VALUES (1, 1), (2, 1)').run();
+  // A season whose dates are all past: it must neither add a column nor refuse the annexe for « plusieurs saisons ».
+  db.prepare("INSERT INTO pricing_rules (id, propertyId, label, pricePerNight, dateRanges, startDate, endDate) VALUES (8, 1, 'Ancienne', 50, '[]', '2020-01-01', '2020-12-31'), (9, 2, 'Ancienne', 50, '[]', '2020-01-01', '2020-12-31')").run();
   db.prepare(`INSERT INTO pricing_rules (id, propertyId, label, pricePerNight, pricingMode, progressiveTiers, dateRanges, minNights, netTargetPerNight)
     VALUES (1, 1, 'Très basse', 319, 'progressive', ?, '[]', 2, 288), (2, 2, 'Tarif annuel', 130, 'progressive', ?, '[]', 1, 123.5)`)
     .run(JSON.stringify(TIERS_GRANJA), JSON.stringify([{ nightNumber: 2, extraNightPrice: 90 }]));
@@ -130,7 +133,9 @@ test('the model reads the live tariffs, and a later difference shows the reporte
   const model = priceGridModel.buildModel(db);
   const direct = db.prepare("SELECT id FROM platforms WHERE name = 'Direct'").get().id;
   const before = model.get(1);
-  assert.equal(before.computable, true);
+  assert.equal(before.computable, true, before.reason);
+  assert.deepEqual(before.seasons.map((s) => s.label), ['Très basse']);
+  assert.equal(before.cleaningTotal, 110);
   assert.equal(before.seasons[0].byChannel[direct], 566);
   assert.equal(before.seasons[0].byChannel[db.prepare("SELECT id FROM platforms WHERE name = 'Booking'").get().id], 626);
   assert.equal(before.changed, false);
@@ -151,6 +156,10 @@ test('the model reads the live tariffs, and a later difference shows the reporte
 
   assert.equal(model.markReported(1, after.stamp).changed, false);
   assert.equal(model.get(99), null);
+
+  // A cleaning option that is not attached to a property is not billed there, so it is not in the grid either.
+  db.prepare('DELETE FROM property_options WHERE propertyId = 2').run();
+  assert.equal(model.get(1).cleaningTotal, 80);
   db.close();
 });
 

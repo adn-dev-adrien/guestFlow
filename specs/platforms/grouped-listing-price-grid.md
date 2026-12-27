@@ -76,11 +76,14 @@ operator when they have changed since the prices were last typed.
 ### The annexe's recipe
 
 12. The annexe gets a tariff recipe `annexe-granja` (bundled): one season « Tarif annuel » (the label its manual season already bears, so the first apply adopts
-    it), 130 € the first night then 90 € (`progressiveTiers`), net target 123,50 € (130 × 0,95), minimum 1 night, no closure, no welcome pack, and a `cleaning` block
+    it), 130 € the first night then 90 € (`progressiveTiers`), net target 123,50 € (130 × 0,95), minimum 1 night, a 3-year horizon (the manual season it adopts runs to the end of 2028), no closure, no welcome pack, and a `cleaning` block
     (net cost 30 €, 25 € an hour, Airbnb: 30 minutes of chores, i.e. 12,50 € net). Applying it is the operator's click, as for any recipe; until then the annexe
     enters the grid with its displayed price as its net and no chores.
 
 **Edge cases:**
+- A season whose dates are all past is ignored (it would add a dead column, or refuse a member for « plusieurs saisons »).
+- A property's cleaning is the cleaning option attached to it (`property_options`); none → 0 €.
+- The grid reloads whenever anything is saved in the app (`DATA_CHANGED_EVENT`): a commission changed on the same page never leaves stale prices on screen.
 - A listing under two properties → no grid (the listing blocks nothing either).
 - A fixed-mode season (Noël, Nouvel An) → the same formula; the platform discounts will under-price a long stay that contains such a night, as on the property's own
   listing today. Not solved here.
@@ -113,13 +116,13 @@ operator when they have changed since the prices were last typed.
 | components | `client/src/components/PlatformPriceCard.jsx` | T | The membership line (rule 11), from the property's existing listing membership read |
 | services | `client/src/services/calendarApi.js` | T | `getListingPriceGrid`, `markListingPricesReported` |
 
-Consumes `TableCard`, `LoadingState`, `ErrorAlert`, `IconAction`; creates `GroupedListingPriceGrid`.
+Consumes `TableCard`, `LoadingState`, `ErrorAlert`; creates `GroupedListingPriceGrid`.
 
 ### 4.3 API contract
 
 - `GET /api/ical-listings/:id/price-grid` → `{ computable, reason, guests, cleaningTotal, baseNights, channels: [{ id, name, commissionPercent, isDirect }],
-  seasons: [{ label, minNights, byChannel: { <id>: price }, reportedByChannel: { <id>: price } | null }], discounts: [{ nights, percent, reportedPercent }],
-  reportedAt, changed, notice }` — `reportedByChannel` and `reportedPercent` carry the stored value only where it differs from the current one (null otherwise);
+  seasons: [{ id, label, minNights, byChannel: { <id>: price }, reportedByChannel: { <id>: price } | null }], discounts: [{ nights, percent, reportedPercent }],
+  reportedAt, changed, notice, stamp }` — `reportedByChannel` and `reportedPercent` carry the stored value only where it differs from the current one (null otherwise);
   `notice` is the sentence of rule 9 (null when nothing changed or before the first report); `channels[]` also carries `directVia`. A grid that is not computable is
   `{ computable: false, reason }`.
 - `POST /api/ical-listings/:id/price-grid/reported` `{ stamp }` → the same payload, `changed: false`.

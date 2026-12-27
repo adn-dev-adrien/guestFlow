@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "label": "Annexe Granja — tarif annuel",
   "description": "Tarif fixe toute l'année : 130 € la première nuit, puis 90 € chaque nuit suivante, ménage de 30 €. Le prix de 130 € est le prix affiché en direct ; le net en est déduit en retirant les 5 % du moteur de réservation.",
-  "horizonYears": 2,
+  "horizonYears": 3,
   "_comment_pivot": "netTargetPerNight = pricePerNight × 0,95 = 123,50 : le prix affiché est celui du canal propre, les autres canaux sont regrossis depuis ce net. Le tarif ne varie ni selon la saison ni selon le jour : une seule saison, qui reprend le libellé de la saison manuelle déjà saisie pour que la première application l'adopte.",
   "seasons": [
     {

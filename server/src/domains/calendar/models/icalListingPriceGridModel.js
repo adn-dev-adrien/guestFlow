@@ -11,9 +11,12 @@ const { todayIso } = require('../../../shared/localDate');
 const { formatDateNumeric } = require('../../../shared/dateFr');
 
 function createIcalListingPriceGridModel(database) {
-  // The live cleaning option's price for a property: its own override first, as the engine bills it.
+  // The price of the live cleaning option attached to the property: its own override first, as the engine bills it.
   function cleaningPriceOf(propertyId) {
-    const option = database.prepare("SELECT id, price FROM read_options WHERE autoOptionType = 'cleaning' AND archivedAt IS NULL ORDER BY id LIMIT 1").get();
+    const option = database.prepare(`
+      SELECT o.id, o.price FROM read_options o JOIN read_property_options po ON po.optionId = o.id AND po.propertyId = ?
+      WHERE o.autoOptionType = 'cleaning' AND o.archivedAt IS NULL ORDER BY o.id LIMIT 1
+    `).get(propertyId);
     if (!option) return 0;
     const override = database.prepare('SELECT price FROM read_property_option_prices WHERE propertyId = ? AND optionId = ?').get(propertyId, option.id);
     return Number(override ? override.price : option.price) || 0;
@@ -37,8 +40,8 @@ function createIcalListingPriceGridModel(database) {
       cleaningPrice: cleaningPriceOf(p.id),
       seasons: database.prepare(`
         SELECT id, label, pricePerNight, pricingMode, progressiveTiers, minNights, netTargetPerNight, extraGuestPrice, extraGuestNetTarget, extraGuestTiers
-        FROM read_pricing_rules WHERE propertyId = ? ORDER BY startDate, id
-      `).all(p.id),
+        FROM read_pricing_rules WHERE propertyId = ? AND (endDate IS NULL OR endDate >= ?) ORDER BY startDate, id
+      `).all(p.id, todayIso()),
     }));
   }
 

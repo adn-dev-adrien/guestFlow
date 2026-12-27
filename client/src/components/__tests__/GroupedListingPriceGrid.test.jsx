@@ -62,6 +62,14 @@ test('before any report the button is enabled and stores the grid', async () => 
   expect(toast.showSuccess).toHaveBeenCalled();
 });
 
+test('a save elsewhere in the app reloads the grid', async () => {
+  calendarApi.getListingPriceGrid.mockResolvedValue(GRID);
+  render(<GroupedListingPriceGrid listingId={7} />);
+  await screen.findByRole('button', { name: 'Marquer comme reporté' });
+  window.dispatchEvent(new CustomEvent('guestflow:data-changed'));
+  await waitFor(() => expect(calendarApi.getListingPriceGrid).toHaveBeenCalledTimes(2));
+});
+
 test('a changed cell shows the reported value struck beside the new one, with the notice', async () => {
   calendarApi.getListingPriceGrid.mockResolvedValue(CHANGED);
   render(<GroupedListingPriceGrid listingId={7} />);
