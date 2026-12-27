@@ -9,6 +9,9 @@ const { createTariffRecipeModel } = require('../model');
 const { grossFromNet } = require('../../../domains/pricing/utils/pricing');
 const { calculateReservationQuote } = require('../../../domains/pricing/utils/pricing').__test;
 const { testDb } = require('../../../tests/testDb');
+const { todayIso } = require('../../../shared/localDate');
+const { addDaysToIsoDate } = require('../../../shared/dateDays');
+const inDays = (n) => addDaysToIsoDate(todayIso(), n);
 
 // specs/platforms/grouped-listing-price-grid.md rule 12 — THE SHIPPED FILE, end to end: the annexe's year-round tariff.
 const out = validateRecipe(JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'recipes', 'annexe-granja.json'), 'utf8')));
@@ -37,9 +40,9 @@ test('applied to a property, one night is 130 €, three nights 310 €, and the
     selectedOptions: [], customOptions: [], selectedResources: [], discountPercent: 0, customPrice: '',
   };
   const quote = (startDate, endDate) => calculateReservationQuote({ ...BASE, startDate, endDate }).finalPrice;
-  assert.equal(quote('2027-03-10', '2027-03-11'), 130);
-  assert.equal(quote('2027-03-10', '2027-03-13'), 310);
-  assert.equal(quote('2027-08-10', '2027-08-13'), 310);
+  assert.equal(quote(inDays(60), inDays(61)), 130);
+  assert.equal(quote(inDays(60), inDays(63)), 310);
+  assert.equal(quote(inDays(200), inDays(203)), 310);
 
   const season = db.prepare("SELECT netTargetPerNight, minNights FROM pricing_rules WHERE propertyId = 1 AND label = 'Tarif annuel'").get();
   assert.equal(season.minNights, 1);

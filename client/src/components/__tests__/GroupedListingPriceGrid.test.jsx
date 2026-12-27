@@ -31,7 +31,7 @@ const CHANGED = {
   ...GRID,
   seasons: [{ ...GRID.seasons[0], byChannel: { direct: 580, 2: 640 }, reportedByChannel: { direct: 566 } }],
   discounts: [{ nights: 3, percent: 17, reportedPercent: 18 }, { nights: 4, percent: 27, reportedPercent: null }],
-  reportedAt: '2026-12-20',
+  reportedAt: '2026-12-20', // date-literal-ok: a payload value the component never compares with today
   changed: true,
   notice: 'Prix modifiés depuis le report du 20/12/2026 : à saisir sur les plateformes.',
 };
@@ -52,7 +52,7 @@ test('draws the prices by channel and season, the discount line and the capacity
 
 test('before any report the button is enabled and stores the grid', async () => {
   calendarApi.getListingPriceGrid.mockResolvedValue(GRID);
-  calendarApi.markListingPricesReported.mockResolvedValue({ ...GRID, reportedAt: '2026-12-27' });
+  calendarApi.markListingPricesReported.mockResolvedValue({ ...GRID, reportedAt: '2026-12-27' }); // date-literal-ok: payload value, never compared with today
   render(<GroupedListingPriceGrid listingId={7} />);
   const button = await screen.findByRole('button', { name: 'Marquer comme reporté' });
   expect(button).toBeEnabled();
@@ -83,6 +83,7 @@ test('a changed cell shows the reported value struck beside the new one, with th
 });
 
 test('a reported and unchanged grid disables the button', async () => {
+  // date-literal-ok: payload value, never compared with today
   calendarApi.getListingPriceGrid.mockResolvedValue({ ...GRID, reportedAt: '2026-12-20' });
   render(<GroupedListingPriceGrid listingId={7} />);
   expect(await screen.findByRole('button', { name: 'Marquer comme reporté' })).toBeDisabled();

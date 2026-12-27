@@ -3,9 +3,7 @@ const assert = require('node:assert/strict');
 
 const { computeListingPriceGrid } = require('../domains/pricing/utils/listingPriceGrid');
 const { testDb } = require('./testDb');
-const { createTariffRecipeModel } = require('../plugins/tariff-recipes/model');
-const { validateRecipe } = require('../plugins/tariff-recipes/store');
-const annexeRecipe = require('../plugins/tariff-recipes/recipes/annexe-granja.json');
+const { requirePlugins } = require('../plugins/sdk/testing');
 const priceGridModel = require('../domains/calendar/models/icalListingPriceGridModel');
 
 // specs/platforms/grouped-listing-price-grid.md §7 — La Granja XXL: La Granja (10 included, 13 guests) + its annexe (2 guests).
@@ -47,6 +45,7 @@ const CHANNELS = [
 ];
 const grid = (members, channels = CHANNELS) => computeListingPriceGrid({ members, channels });
 
+// specs/platforms/grouped-listing-price-grid.md rules 1, 2, 5, 6, 7, 8 — full capacity, nets and cleaning composed, base length, gross-up, discounts, rows, caption figures.
 test('the control case: Très basse prices 566 / 640 / 626 and the discounts 18 / 27 / 33 / 37 / 39', () => {
   const out = grid([granja(), annexe()]);
   assert.equal(out.computable, true);
@@ -59,6 +58,7 @@ test('the control case: Très basse prices 566 / 640 / 626 and the discounts 18 
   ]);
 });
 
+// specs/platforms/grouped-listing-price-grid.md rule 6.
 test('the discount of a length is the smallest saving among the degressive seasons, so the dearest one keeps its net', () => {
   const season = (id, price) => ({ id, label: `S${id}`, pricePerNight: price, pricingMode: 'progressive', minNights: 2, progressiveTiers: JSON.stringify([{ nightNumber: 2, extraNightPrice: price }, { nightNumber: 3, extraNightPrice: price * 0.9 }]) });
   const flat = { id: 9, label: 'Tarif annuel', pricePerNight: 50, pricingMode: 'fixed', minNights: 1, progressiveTiers: '[]' };
@@ -72,6 +72,7 @@ test('the discount of a length is the smallest saving among the degressive seaso
   assert.ok(7 * 505 * (1 - out.discounts.at(-1).percent / 100) >= 3060);
 });
 
+// specs/platforms/grouped-listing-price-grid.md rule 3.
 test('chores enter only the channels that store a cleaning fee', () => {
   const noChores = grid([granja({ cleaningFees: '[]' }), annexe({ cleaningFees: '[]' })]);
   assert.equal(noChores.seasons[0].byChannel[2], Math.ceil(522.5 / (1 - 0.155)));
@@ -80,6 +81,7 @@ test('chores enter only the channels that store a cleaning fee', () => {
   assert.equal(annexeOnly.seasons[0].byChannel[3], 626);
 });
 
+// specs/platforms/grouped-listing-price-grid.md rule 2.
 test('a fixed-mode season is billed flat and its supplement follows', () => {
   const fixed = granja({ seasons: [{ label: 'Noël', pricePerNight: 972, netTargetPerNight: 908, pricingMode: 'fixed', minNights: 2, progressiveTiers: '[]' }] });
   const out = grid([fixed, annexe()], [CHANNELS[0]]);
@@ -87,6 +89,7 @@ test('a fixed-mode season is billed flat and its supplement follows', () => {
   assert.equal(out.seasons[0].byChannel.direct, Math.ceil((((908 + 75) * 2 + 80 + 239) / 2 + 15) / 0.95));
 });
 
+// specs/platforms/grouped-listing-price-grid.md rule 2.
 test('a tiered supplement does not compose with the ratio; a per-stay supplement counts once', () => {
   const tiers = JSON.stringify([{ fromNight: 1, price: 30, netPrice: 28 }, { fromNight: 2, price: 10, netPrice: 8 }]);
   const base = { label: 'S', pricePerNight: 100, netTargetPerNight: 100, pricingMode: 'progressive', minNights: 2, progressiveTiers: JSON.stringify([{ nightNumber: 2, extraNightPrice: 50 }]) };
@@ -97,6 +100,7 @@ test('a tiered supplement does not compose with the ratio; a per-stay supplement
   assert.equal(perStay.seasons[0].byChannel.d, Math.ceil((150 + 75) / 2));
 });
 
+// specs/platforms/grouped-listing-price-grid.md rule 4.
 test('a member other than the lead with several seasons, or none, is refused with its reason', () => {
   const two = annexe({ seasons: [...annexe().seasons, { ...annexe().seasons[0], label: 'Été' }] });
   assert.deepEqual(grid([granja(), two]), { computable: false, reason: 'Grille non calculée : Annexe Granja a plusieurs saisons.' });
@@ -111,7 +115,7 @@ test('a commission of 100 % leaves the cell empty', () => {
 
 // The report and its comparison, over the real read views.
 function listingFixture() {
-  const db = testDb({ plugins: ['tariff-recipes'] });
+  const db = testDb();
   db.prepare("INSERT INTO platforms (name, commissionPercent) VALUES ('Direct', 5), ('Airbnb', 15.5), ('Booking', 16.44)").run();
   db.prepare('INSERT INTO app_settings (id, vatRate) VALUES (1, 10)').run();
   db.prepare("INSERT INTO properties (id, name, maxGuests, basePriceIncludedGuests, extraGuestPrice, extraGuestPriceUnit, welcomePackCost) VALUES (1, 'La Granja', 13, 10, 25, 'per_night', 15), (2, 'Annexe Granja', 2, 0, 0, 'per_stay', 0)").run();
@@ -128,6 +132,7 @@ function listingFixture() {
   return db;
 }
 
+// specs/platforms/grouped-listing-price-grid.md rules 9, 10 — the report, its stamp, and the comparison on the shown values.
 test('the model reads the live tariffs, and a later difference shows the reported value beside the new one', () => {
   const db = listingFixture();
   const model = priceGridModel.buildModel(db);
@@ -165,6 +170,10 @@ test('the model reads the live tariffs, and a later difference shows the reporte
 
 // specs/platforms/grouped-listing-price-grid.md rule 12 — the annexe's recipe applied, then the whole listing.
 test('with the annexe recipe applied, the listing prices as the control case', () => {
+  if (!requirePlugins(['tariff-recipes'])) return;
+  const { createTariffRecipeModel } = require('../plugins/tariff-recipes/model');
+  const { validateRecipe } = require('../plugins/tariff-recipes/store');
+  const annexeRecipe = require('../plugins/tariff-recipes/recipes/annexe-granja.json');
   const db = listingFixture();
   db.prepare('DELETE FROM pricing_rules WHERE propertyId = 2').run();
   const recipe = validateRecipe(annexeRecipe).recipe;
