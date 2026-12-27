@@ -8,7 +8,7 @@ const langOf = (lang) => (lang === 'en' ? 'en' : 'fr');
 const KINDS = Object.freeze(['adults', 'teens', 'children', 'babies']);
 
 // Always two decimals: « 84,90 € » is the figure of a bill, not a price tag.
-const euros = (cents, lang) => new Intl.NumberFormat(LOCALES[langOf(lang)], { style: 'currency', currency: 'EUR' }).format(cents / 100);
+const eurosLabel = (cents, lang) => new Intl.NumberFormat(LOCALES[langOf(lang)], { style: 'currency', currency: 'EUR' }).format(cents / 100);
 
 const WORDS = Object.freeze({
   fr: Object.freeze({
@@ -114,12 +114,12 @@ function quoteView({ quote, add }, lang = 'fr') {
   const lines = [];
   if (quote.includedCount > 0) lines.push({ label: words.included(quote.includedCount), amountLabel: words.includedAmount, amountCents: 0 });
   if (quote.supplementCents > 0 || quote.extraCount > 0) {
-    lines.push({ label: words.supplement(quote.extraCount), amountLabel: euros(quote.supplementCents, lang), amountCents: quote.supplementCents });
+    lines.push({ label: words.supplement(quote.extraCount), amountLabel: eurosLabel(quote.supplementCents, lang), amountCents: quote.supplementCents });
   }
-  if (quote.taxCents > 0) lines.push({ label: words.tax, amountLabel: euros(quote.taxCents, lang), amountCents: quote.taxCents });
+  if (quote.taxCents > 0) lines.push({ label: words.tax, amountLabel: eurosLabel(quote.taxCents, lang), amountCents: quote.taxCents });
   if (Number(add.babies) > 0) lines.push({ label: words.babyFree(Number(add.babies)), amountLabel: words.free, amountCents: 0 });
   const count = totalOf(add);
-  const total = euros(quote.totalCents, lang);
+  const total = eurosLabel(quote.totalCents, lang);
   return {
     lines,
     totalCents: quote.totalCents,
@@ -134,14 +134,14 @@ function quoteView({ quote, add }, lang = 'fr') {
 /** Rule 10 — the notice after an addition: « 2 voyageurs ajoutés, 84,90 € payés. Pensez aux couchages. » */
 function notice({ count, totalCents, bedsOpen }, lang = 'fr') {
   const words = wordsOf(lang);
-  const how = totalCents <= 0 ? words.gratis : words.paid(euros(totalCents, lang));
+  const how = totalCents <= 0 ? words.gratis : words.paid(eurosLabel(totalCents, lang));
   return `${words.done(count, how)}${bedsOpen ? words.bedsHint : ''}`;
 }
 
 /** Rule 9 — the staff's push (French, like every push): « La Granja · +2 voyageurs (84,90 € payés) ». */
 function pushOf({ lodging, count, totalCents, afterClose }) {
   const words = WORDS.fr;
-  const how = totalCents <= 0 ? words.pushFree : words.pushPaid(euros(totalCents, 'fr'));
+  const how = totalCents <= 0 ? words.pushFree : words.pushPaid(eurosLabel(totalCents, 'fr'));
   return { title: 'Voyageurs et couchages', body: `${lodging} · +${words.traveller(count)} (${how})${afterClose ? words.afterClose : ''}` };
 }
 
@@ -149,5 +149,5 @@ function pushOf({ lodging, count, totalCents, afterClose }) {
 const orderLineLabel = (line, lang = 'fr') => `${wordsOf(lang).orderLine(totalOf(line.add || {}))} (${kindsLabel(line.add || {}, lang)})`;
 
 module.exports = {
-  KINDS, euros, partyLabel, kindsLabel, capacityView, quoteView, notice, pushOf, orderLineLabel, wordsOf, totalOf, guestsOf,
+  KINDS, eurosLabel, partyLabel, kindsLabel, capacityView, quoteView, notice, pushOf, orderLineLabel, wordsOf, totalOf, guestsOf,
 };

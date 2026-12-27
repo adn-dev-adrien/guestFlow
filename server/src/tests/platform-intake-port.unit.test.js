@@ -30,6 +30,8 @@ test('rule 71: the SDK surface of reservations.update is unchanged — name, arg
     'addBabyBeds', 'babyBedFacts',
     // SDK (guest-app-party-and-beds) — the bed counts of the plan a guest validated.
     'setBedsFromPlan',
+    // SDK (guest-app-party-and-beds) — the travellers a guest adds, and the overflow lodging booked beside the stay.
+    'addTravellers', 'travellersFacts', 'bookOverflow', 'overflowFacts',
   ].sort());
   assert.equal(typeof core.reservations.update, 'function');
   assert.ok(Object.isFrozen(core.reservations));

@@ -2,7 +2,7 @@
  * The words of the overflow lodging option of « Voyageurs » (specs/guest-app/guest-app-party-and-beds.md section D, rules 33, 35, 38), in the guest's language: the card's sentence,
  * the combined quote's lines (each naming its lodging) and the staff's push. Pure: facts in, sentences out.
  */
-const { euros, quoteView, wordsOf, totalOf, guestsOf } = require('./partyWords');
+const { eurosLabel, quoteView, wordsOf, totalOf, guestsOf } = require('./partyWords');
 
 const langOf = (lang) => (lang === 'en' ? 'en' : 'fr');
 
@@ -51,11 +51,11 @@ function combinedView({ main, mainAdd, annex, persons, mainName, annexName, tota
   if (main) quoteView({ quote: main, add: mainAdd }, lang).lines.forEach((line) => lines.push({ ...line, label: words.mainLine(line.label, mainName) }));
   else if (Number(mainAdd.babies) > 0) quoteView({ quote: { totalCents: 0, includedCount: 0, extraCount: 0, supplementCents: 0, taxCents: 0 }, add: mainAdd }, lang).lines.forEach((line) => lines.push(line));
   lines.push({
-    label: words.stay(annexName, persons, annex.nights, annex.perNightCents == null ? null : euros(annex.perNightCents, lang)), amountLabel: euros(annex.stayCents, lang), amountCents: annex.stayCents,
+    label: words.stay(annexName, persons, annex.nights, annex.perNightCents == null ? null : eurosLabel(annex.perNightCents, lang)), amountLabel: eurosLabel(annex.stayCents, lang), amountCents: annex.stayCents,
   });
-  annex.optionLines.forEach((line) => lines.push({ label: words.option(annexName, line.title), amountLabel: euros(line.cents, lang), amountCents: line.cents }));
-  if (annex.taxCents > 0) lines.push({ label: words.tax(annexName), amountLabel: euros(annex.taxCents, lang), amountCents: annex.taxCents });
-  const total = euros(totalCents, lang);
+  annex.optionLines.forEach((line) => lines.push({ label: words.option(annexName, line.title), amountLabel: eurosLabel(line.cents, lang), amountCents: line.cents }));
+  if (annex.taxCents > 0) lines.push({ label: words.tax(annexName), amountLabel: eurosLabel(annex.taxCents, lang), amountCents: annex.taxCents });
+  const total = eurosLabel(totalCents, lang);
   const base = quoteView({ quote: { totalCents, includedCount: 0, extraCount: 0, supplementCents: 0, taxCents: 0 }, add }, lang);
   return {
     ...base, lines, totalCents, totalLabel: total, free: false, summary: `${base.summary} (${words.summary(persons, annexName)})`,
@@ -66,7 +66,7 @@ function combinedView({ main, mainAdd, annex, persons, mainName, annexName, tota
 function pushOf({ lodging, count, persons, annexName, totalCents, afterClose }) {
   const words = wordsOf('fr');
   const part = WORDS.fr.pushShare(persons, annexName);
-  return { title: 'Voyageurs et couchages', body: `${lodging} · +${words.traveller(count)} ${part} (${words.pushPaid(euros(totalCents, 'fr'))})${afterClose ? words.afterClose : ''}` };
+  return { title: 'Voyageurs et couchages', body: `${lodging} · +${words.traveller(count)} ${part} (${words.pushPaid(eurosLabel(totalCents, 'fr'))})${afterClose ? words.afterClose : ''}` };
 }
 
 module.exports = { sentenceOf, notFreeSentence, combinedView, pushOf, totalOf, guestsOf };

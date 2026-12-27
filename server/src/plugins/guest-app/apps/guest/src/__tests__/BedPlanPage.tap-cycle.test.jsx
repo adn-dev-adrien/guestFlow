@@ -1,4 +1,4 @@
-// specs/guest-app/guest-app-party-and-beds.md rules 11, 16-20, 22-24, 27, 28 — the page « Couchages »: a tap assigns a bed for its places, a double always holds 2 (a refusal says so),
+// specs/guest-app/guest-app-party-and-beds.md rules 11, 16-20, 18bis, 22-24, 27, 28 — the page « Couchages »: a tap assigns a bed for its places, a double always holds 2 (a refusal says so),
 // a bunk goes 2 → 1 → free, nobody is placed beyond the travellers, the extra beds appear only when the regular beds no longer suffice, the counter says what is left to place, the
 // suggestion completes the draft for the travellers missing, « Plus de voyageurs que prévu ? » leads to « Voyageurs » and back, the annotations are drawn, the validation waits for
 // everyone, a frozen plan is read-only.
