@@ -158,6 +158,8 @@ All notable changes to GuestFlow are documented in this file. Format: [Keep a Ch
 - Tourist-tax list: a composed stay's per-logement accommodation follows each logement's price, the phone row names its amount « HT », the card counts « n séjour(s) », the stored fiche prints the platform's tax from the sold party, else from the report's reading.
 - Mollie and reconciliation cards, the Mollie journal card and the pending-booking alert had no spacing between fields and buttons (`<Stack gap>` is ignored by MUI 9); the guard test now refuses `gap` as a direct Stack prop.
 - Settings › « Fermetures & absences »: the « Ce qui s'arrête » and « Ce qui continue » blocks stack when the content column is narrow (around 900 px, beside the side menu and the sub-menu) instead of overflowing it in two cramped columns.
+- The quote mail, the deposit and balance requests and their reminders give the stay's total with the tourist tax included (« Montant total du séjour (taxe de séjour incluse) »), instead of the price without it.
+- When the tourist tax is paid on arrival, the total names it: « (dont X € de taxe de séjour à régler sur place) ».
 
 ### Removed
 - The « Réservations à venir » page (`/reservations/upcoming`), which no screen linked to any more, is removed with its endpoint; the Planning « À faire » covers it.
@@ -170,6 +172,7 @@ All notable changes to GuestFlow are documented in this file. Format: [Keep a Ch
 - Before the next release deletes the bundled recipes, `data/recipes/` must be part of the backup and the restore (today only `guestflow.db`, `.env.local`, `certs/` and `uploads/` are saved): the local copies will then be the only copy of the Gîte and Estiva tariffs.
 - Adds `platforms.babyBedFree` and ticks it for the Booking platform (any spelling), so no stay changes price; an operator's later choice is kept.
 - New nullable column `reservations.complementOfferedGaps` (JSON array of offered gap keys); added on boot, no existing row changes.
+- At boot, the five stored mail templates that still hold the shipped line « Montant total du séjour : {{finalPrice}} » get the total with the tourist tax (`{{stayTotalWithTax}}`); a rewritten line is left alone.
 
 ## [4.37.0] - 2026-12-25
 
