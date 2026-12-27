@@ -67,9 +67,8 @@ date, sees it on one curve, and sees which months make the difference.
 7. **Tap a month** (whole column, ≥ 44 px wide, keyboard Enter/Space, `aria-pressed`) → the curve and the answer switch to that month
    (the former « montée en charge » of rule 13, now drawn by the same curve); tap again → back to the horizon. The row's
    `aria-label` reads its figures.
-8. **Pickup** (« Pris ces 7 / 30 derniers jours », with last year) is one line of text under the answer, no longer two
-   boxes; values and rules unchanged (`booking-pace.md` rule 12), scoped to the horizon. The card's sub-title sentence is
-   removed (the curve stays where it is, above the months, always drawn).
+8. **Pickup** chips (« Pris ces 7 / 30 derniers jours », with last year) move beside the rows on md+ and under them on xs;
+   values and rules unchanged (`booking-pace.md` rule 12), scoped to the horizon.
 9. When an activity card (bath, vouchers) is selected in the strip, the card is hidden (finance-internal-cash rule 12).
 
 > **Sans test** — carried by the page, already held by `FinancePage.activity-cards.test.jsx` (« the booking pace is asked for the logements only, never for a plugin card »).
@@ -132,8 +131,8 @@ Back-filling booking dates from platform exports (decision Q7: wait for 10 April
 Q5 stay year with a switch to rolling 12 months · Q6 nights by default · Q7 wait for 10 April 2027, no back-fill · Q8/B7 second PR.
 
 **Decisions of 2026-12-27** (mock-up `docs/specs/booking-pace-exercise-compact.html`): the horizon is the current exercise, no
-longer the calendar stay year (rule 1) · the months are standing bars side by side (rule 6) · the curve stays above them, always
-drawn, at its height · the pickup takes one line (rule 8) · « 12 prochains mois » stays as the second horizon. The `year` horizon
+longer the calendar stay year (rule 1) · the months are standing bars side by side (rule 6) · the curve, the answer, the pickup
+chips and every other part of the card stay exactly as they are (place, height, format) · « 12 prochains mois » stays as the second horizon. The `year` horizon
 kind becomes `fy`; `horizons` reads « Exercice 2026-2027 » / « 12 prochains mois ».
 
 ## 10. Implementation notes and deviations (2026-12-07)
