@@ -134,19 +134,21 @@ platforms.
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
 | schema | `server/src/schema.sql` | T | Tables `ical_listings` (id, name, leadPropertyId → properties ON DELETE CASCADE, icalToken UNIQUE, timestamps) and `ical_listing_properties` (listingId, propertyId, PK both, cascades); `ical_sources.listingId` (NULL → ical_listings ON DELETE CASCADE); unique index `uniq_ical_sources_property_platform` on `(propertyId, platformKey, ifnull(listingId, 0))` |
-| migration | `server/src/migrations/icalListingsMigration.js` (planned) | C | Idempotent boot migration: tables, column, index rebuild; existing rows keep `listingId = NULL` |
+| migration | `server/src/migrations/icalListingsMigration.js` | C | Idempotent boot migration: tables, column, index rebuild; existing rows keep `listingId = NULL` |
 | db | `server/src/db/bootstrap.js` | T | Runs the migration; wires the listing reads into the reservations' calendar port |
-| models | `server/src/domains/calendar/models/icalListingsModel.js` (planned) | C | Listing CRUD, validation, lock (rules 1-6), membership, token, `listingOfSource`, `ofReservation` (rule 23) |
+| models | `server/src/domains/calendar/models/icalListingsModel.js` | C | Listing CRUD, validation, lock (rules 1-6), membership, token, `listingOfSource`, `ofReservation` (rule 23) |
 | models | `server/src/domains/calendar/models/propertyIcalModel.js` | T | Listing calendar CRUD; property queries skip `listingId IS NOT NULL`; plugin-live guard (rule 7); compose after create / re-compose on a date change (rules 8-9); judge all members (rule 10); scoped takeover and cross de-dup (rule 11) |
+| models | `server/src/domains/calendar/models/icalListingSyncModel.js` | C | What the sync asks of a listing's calendar: the properties it judges, the plugin-live refusal (rule 7), the composition of an imported stay through the core save (`autoPlace`, `fromImport`, `syncOwned`) |
 | models | `server/src/domains/calendar/models/icalModel.js` | T | Token → property or listing; `exportListing` (rule 24) refreshing the members' snapshots (rule 25) |
 | models | `server/src/domains/calendar/models/icalDateDriftModel.js` | T | `applyIfFree` judges every member of a listing stay (rule 13) |
 | models | `server/src/domains/calendar/models/platformsModel.js`, `server/src/domains/calendar/models/catalogueCalendarReadsModel.js`, `server/src/domains/calendar/models/activeIcalSourcesModel.js`, `server/src/domains/calendar/models/readViews.js` | T | Per-property lists ignore listing calendars; auto-sync runs them; published views carry `listingId` and the new tables |
-| controllers / routes | `server/src/domains/calendar/controllers/icalListingsController.js` (planned), `server/src/domains/calendar/routes/icalListings.js` (planned), `server/src/index.js` | C/T | `/api/ical-listings` endpoints (§4.3), `canManage` |
+| controllers / routes | `server/src/domains/calendar/controllers/icalListingsController.js`, `server/src/domains/calendar/routes/icalListings.js`, `server/src/index.js` | C/T | `/api/ical-listings` endpoints (§4.3), `canManage` |
 | controllers | `server/src/domains/calendar/controllers/icalController.js` | T | Export serves a listing token |
-| ports | `server/src/domains/reservations/ports/calendar.js` | T | `listingOfReservation(id)` |
+| ports | `server/src/domains/reservations/ports/calendar.js`, `server/src/domains/calendar/models/stayCalendarReadsModel.js` | T | `listingOfReservation(db, id)` |
 | models | `server/src/domains/reservations/models/reservationsDetailsModel.js` | T | `icalListing` in the fiche payload (rule 23) |
 | models | `server/src/domains/reservations/models/pricingInputModel.js` | T | Platform schedule kept on a composed stay (rule 18) |
 | utils | `server/src/domains/pricing/utils/pricing/steps/extraGuests.js`, `server/src/domains/pricing/utils/pricing/steps/touristTax.js`, `server/src/domains/pricing/utils/pricing/steps/platformPrice.js` | T | Pinned rent handed to the composer as share base (rule 15); percentage base per share (rule 16); added guests per property (rule 17) |
+| controllers / utils | `server/src/domains/reservations/controllers/reservationsUpdateController.js`, `server/src/domains/reservations/utils/staySeams.js`, `server/src/domains/devis/models/devisModel.js` | T | `performUpdate({ syncOwned })` keeps the stay pristine (rule 9); the seam passes the caller's `{ kind: 'devis' }` to the plugin so the channel refusal answers a devis only (rule 14) |
 | utils | `server/src/domains/reservations/utils/platformOptionsAdjustment.js`, `server/src/domains/reservations/utils/platformStatementOptions.js`, `server/src/domains/reservations/utils/staySeams.js` | T | Options adjustment by line and property (rule 20); conversion guard kept for devis (rule 14) |
 | plugin | `server/src/plugins/domain-privatization/save.js`, `server/src/plugins/domain-privatization/pricing.js`, `server/src/plugins/domain-privatization/placement.js`, `server/src/plugins/domain-privatization/conversion.js`, `server/src/plugins/domain-privatization/privatizationController.js` | T | Channel refusal for devis only (14); shares of the pinned rent and per-property surcharge of the paid party (15, 17); re-placement without composition, empty property allowed on a platform (21); lead kept on the listing's lead (8); preview priced with the channel (23) |
 | plugin | `server/src/plugins/booking-intake/intakeService.js`, `server/src/plugins/airbnb-intake/intakeService.js` | T | Teens as children; no stay-level cleaning on a composed fiche (rule 22) |
@@ -189,13 +191,13 @@ groupée. ». Composed fiche unchanged apart from the « Plateforme » card and 
 ## 7. Test plan
 
 ### Server unit tests (one file per subject)
-- `grouped-listings-crud.unit.test.js` — rules 1-6: create, edit, refusals, lock, delete, cascades, unique index beside a property calendar.
-- `grouped-listings-import.unit.test.js` — rules 7-9, 12: plugin-off refusal; import composes a `multi` fiche on the lead, pristine, holds on members; date change re-composes.
-- `grouped-listings-conflicts.unit.test.js` — rules 10, 11, 13: conflict on any member's stay, hold, closure; closure echo; Booking cover; no takeover nor cross de-dup with the lead's own calendar; auto-applied date change only when free everywhere.
-- `grouped-listings-export.unit.test.js` — rules 24-25, 23: listing feed busy when any member is, privacy, one event per range, tombstones; each member's feed publishes the fiche; fiche payload `icalListing`.
+- `grouped-listings-crud.unit.test.js` (8 tests) — rules 1-6: create, edit, refusals, lock, delete, cascades, unique index beside a property calendar, the boot migration of a database that predates the listings.
+- `grouped-listings-import.unit.test.js` (5 tests) — rules 7-9, 12: plugin-off refusal; import composes a `multi` fiche on the lead, pristine, holds on members; date change re-composes.
+- `grouped-listings-conflicts.unit.test.js` (5 tests) — rules 10, 11, 13: conflict on any member's stay, hold, closure; closure echo; Booking cover; no takeover nor cross de-dup with the lead's own calendar; auto-applied date change only when free everywhere.
+- `grouped-listings-export.unit.test.js` (6 tests) — rules 24-25, 23: listing feed busy when any member is, privacy, one event per range, tombstones; each member's feed publishes the fiche; fiche payload `icalListing`.
 - `composed-platform-pricing.unit.test.js` (plugin tests) — rules 14-18: platform channel accepted on a reservation, refused on a devis; pinned rent split by tariff shares to the cent; percentage tax per share; added-guest complement per property; platform schedule.
 - `composed-platform-intake.unit.test.js` (plugin tests) — rules 20-22: options adjustment by line and property; re-placement without composition; empty property on a platform; Booking teens; Airbnb cleaning.
-- Updated: `composed-stay-direct-only.unit.test.js`, `composed-stay-legacy-channel.unit.test.js` (devis only). `property-ical-sync.unit.test.js` and `property-ical-dedup.unit.test.js` pass unchanged.
+- Updated: `composed-stay-direct-only.unit.test.js` (a composed reservation keeps a platform channel, a devis does not; 12 tests), `composed-stay-legacy-channel.unit.test.js` (unchanged: the devis conversion guard stays), `db-hygiene.unit.test.js` (the iCal source index now lives in `schema.sql` and the boot migration, not in the hygiene catalogue). `property-ical-sync.unit.test.js` and `property-ical-dedup.unit.test.js` pass unchanged.
 
 ### Client (Vitest)
 - `GroupedListingsCard.test.jsx` — list, create refusal on its field, export link; `StaySection.reading-mode.test.jsx` updated (« Plateforme » shown on a composed platform fiche).

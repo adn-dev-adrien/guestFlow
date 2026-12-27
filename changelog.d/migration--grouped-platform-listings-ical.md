@@ -1,0 +1,1 @@
+- Annonces groupées : `ical_sources.listingId` et les tables `ical_listings` / `ical_listing_properties` sont ajoutées, et l'index unique des calendriers prend `listingId` (`(logement, plateforme, annonce)`). Aucune ligne existante ne change : leur annonce est vide.

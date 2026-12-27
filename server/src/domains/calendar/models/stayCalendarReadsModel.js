@@ -13,7 +13,7 @@ function findPlatformCommission(db, name) {
 function listingOfReservation(db, reservationId) {
   try {
     return db.prepare(`
-      SELECT l.id, l.name FROM reservations r
+      SELECT l.id, l.name FROM read_reservations r
       JOIN ical_sources s ON s.id = r.sourceIcalSourceId JOIN ical_listings l ON l.id = s.listingId
       WHERE r.id = ?
     `).get(Number(reservationId)) || null;
