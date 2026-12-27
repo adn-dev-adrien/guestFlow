@@ -10,7 +10,7 @@ const pace = require('../domains/finance/utils/bookingPace');
 
 const TODAY = '2026-12-07'; // date-literal-ok: pure inputs
 const stay = (o) => ({ propertyId: 1, totalSejour: 0, cancelledOn: null, ...o });
-const build = (stays, extra = {}) => pace.buildPace({ stays, today: TODAY, metric: 'nights', coverageMonth: '2024-03', ...extra }); // date-literal-ok: pure inputs
+const build = (stays, extra = {}) => pace.buildPace({ stays, today: TODAY, metric: 'nights', coverageMonth: '2024-03', endMonth: 9, ...extra }); // date-literal-ok: pure inputs
 const row = (data, ym) => data.months.find((m) => m.month === ym);
 const dayDiff = (a, b) => (Date.parse(b) - Date.parse(a)) / 86400000;
 
@@ -30,30 +30,23 @@ const importedStays = () => [
   stay({ startDate: '2027-06-10', endDate: '2027-06-16', bookedOn: '2026-11-01' }), // date-literal-ok: pure inputs
 ];
 
-test('rule 1 — the stay year is the current year until 30 September, the next one from 1 October', () => {
-  assert.equal(pace.stayYearOf('2026-09-30'), 2026); // date-literal-ok: pure inputs
-  assert.equal(pace.stayYearOf('2026-10-01'), 2027); // date-literal-ok: pure inputs
-  assert.equal(pace.stayYearOf('2026-12-31'), 2027); // date-literal-ok: pure inputs
-  assert.equal(pace.stayYearOf('2027-01-01'), 2027); // date-literal-ok: pure inputs
-});
-
-test('rule 1 — « year » lists January to December of the stay year, « rolling » the twelve months from today\'s', () => {
+test('rule 1 — « fy » lists the twelve months of the exercise, « rolling » the twelve months from today\'s', () => {
   const year = build(comparableStays());
-  assert.deepEqual(year.horizon, { kind: 'year', label: 'Année 2027', from: '2027-01-01', to: '2027-12-31' }); // date-literal-ok: pure inputs
-  assert.deepEqual([year.months[0].month, year.months[11].month], ['2027-01', '2027-12']);
-  assert.deepEqual(year.horizons, [{ kind: 'year', label: 'Année 2027' }, { kind: 'rolling', label: '12 prochains mois' }]);
+  assert.deepEqual(year.horizon, { kind: 'fy', label: 'Exercice 2026-2027', from: '2026-10-01', to: '2027-09-30' }); // date-literal-ok: pure inputs
+  assert.deepEqual([year.months[0].month, year.months[11].month], ['2026-10', '2027-09']);
+  assert.deepEqual(year.horizons, [{ kind: 'fy', label: 'Exercice 2026-2027' }, { kind: 'rolling', label: '12 prochains mois' }]);
   const rolling = build(comparableStays(), { horizon: 'rolling' });
   assert.deepEqual(rolling.horizon, { kind: 'rolling', label: '12 prochains mois', from: '2026-12-01', to: '2027-11-30' }); // date-literal-ok: pure inputs
   assert.deepEqual([rolling.months[0].month, rolling.months[11].month], ['2026-12', '2027-11']);
 });
 
-test('rules 1-2 — default horizon is the stay year and the default measure is nights; an unknown horizon is refused', () => {
-  const { db } = freshDb();
+test('rules 1-2 — default horizon is the exercise and the default measure is nights; an unknown horizon is refused', () => {
+  const { db } = freshDb({ closingMonth: 9 });
   insert(db, { startDate: '2027-06-10', endDate: '2027-06-13', createdAt: '2026-11-01 10:00:00' }); // date-literal-ok: pure inputs
   const model = bookingPaceModel.buildModel(db);
   const { data } = model.getPace({ today: TODAY });
   assert.equal(data.metric, 'nights');
-  assert.equal(data.horizon.kind, 'year');
+  assert.equal(data.horizon.kind, 'fy');
   assert.equal(row(data, '2027-06').current, 3);
   assert.deepEqual(model.getPace({ today: TODAY, horizon: 'weekly' }), { ok: false, status: 400, error: 'Horizon inconnu.' });
   assert.equal(model.getPace({ today: TODAY, horizon: 'rolling' }).data.horizon.kind, 'rolling');
@@ -92,16 +85,16 @@ test('rule 3 — not comparable: the count, last year\'s final and the dated not
   assert.equal(data.comparable, false);
   assert.equal(data.comparableFrom, '2027-04-13'); // date-literal-ok: pure inputs
   assert.equal(data.answer.title, '6 nuits réservées au 7 déc.');
-  assert.equal(data.answer.text, "L'an dernier a fini à 2 nuits sur 7 mois connus.", 'the final covers the months last year exists for, and says so');
+  assert.equal(data.answer.text, "L'an dernier a fini à 2 nuits sur 4 mois connus.", 'the final covers the months last year exists for, and says so');
   assert.equal(data.answer.change, null);
   assert.match(data.answer.notice, /à partir du 13 avril 2027/);
 });
 
 test('rule 4 — the curve: a point every 3 days from 270 days before the scope, to its last day, today included', () => {
   const { curve } = build(comparableStays());
-  assert.equal(curve.from, '2026-04-06'); // date-literal-ok: pure inputs
-  assert.equal(curve.to, '2027-12-31'); // date-literal-ok: pure inputs
-  assert.equal(curve.stayFrom, '2027-01-01'); // date-literal-ok: pure inputs
+  assert.equal(curve.from, '2026-01-04'); // date-literal-ok: pure inputs
+  assert.equal(curve.to, '2027-09-30'); // date-literal-ok: pure inputs
+  assert.equal(curve.stayFrom, '2026-10-01'); // date-literal-ok: pure inputs
   assert.equal(curve.today, TODAY);
   assert.equal(dayDiff(curve.points[0].date, curve.points[1].date), 3);
   assert.equal(curve.points.at(-1).date, curve.to);
@@ -176,8 +169,8 @@ test('rule 7 — a month scope: its own answer and curve, from 270 days before i
 
 test('rule 8 — the pickup is scoped to the horizon', () => {
   const stays = [...comparableStays(), stay({ startDate: '2026-12-20', endDate: '2026-12-22', bookedOn: '2026-12-05' })]; // date-literal-ok: pure inputs
-  assert.equal(build(stays).pickup.last7.current, 0);
-  assert.equal(build(stays).pickup.last30.current, 1);
+  assert.equal(build(stays, { endMonth: 12 }).pickup.last7.current, 2, 'the exercise 2026 holds the December stay, not the June 2027 ones');
+  assert.equal(build(stays, { endMonth: 12 }).pickup.last30.current, 2);
   assert.equal(build(stays, { horizon: 'rolling' }).pickup.last7.current, 2);
   assert.equal(build(stays, { horizon: 'rolling' }).pickup.last30.current, 3);
 });

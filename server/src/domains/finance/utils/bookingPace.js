@@ -8,6 +8,7 @@
 const { shiftYear, shiftMonth, change, snapshotKnownFrom } = require('./yearOverYear');
 const { formatDateLongFr } = require('../../../shared/dateFr');
 const { nightKeys } = require('./financeOccupancy');
+const fiscalYear = require('./fiscalYear');
 
 const DAY = 86400000;
 const METRICS = ['reservations', 'nights', 'revenue'];
@@ -160,25 +161,19 @@ function toneOf(delta, deltaPct) {
 
 const lastDayOf = (ym) => addDays(`${ym}-01`, Math.round(monthLengthMs(ym) / DAY) - 1);
 
-// Rule 1 — the calendar year of stay nights holding the most upcoming nights: the current one until
-// 30 September, the next one from 1 October.
-function stayYearOf(today) {
-  const year = Number(today.slice(0, 4));
-  return Number(today.slice(5, 7)) >= 10 ? year + 1 : year;
-}
-
-function horizonOf(kind, today) {
+// Rule 1 — the horizon: « fy » is the exercise holding today (closing month `endMonth`), « rolling » the twelve months from today's.
+function horizonOf(kind, today, endMonth) {
   if (kind === 'rolling') {
     const months = monthsFrom(today, MONTHS_AHEAD);
     return { kind, label: '12 prochains mois', from: `${months[0]}-01`, to: lastDayOf(months[months.length - 1]), months };
   }
-  const year = stayYearOf(today);
-  const months = Array.from({ length: 12 }, (_, i) => `${year}-${String(i + 1).padStart(2, '0')}`);
-  return { kind: 'year', label: `Année ${year}`, from: `${year}-01-01`, to: `${year}-12-31`, months };
+  const fy = fiscalYear.containing(endMonth, today);
+  const months = monthsFrom(fy.from, MONTHS_AHEAD);
+  return { kind: 'fy', label: `Exercice ${fy.label}`, from: fy.from, to: fy.to, months };
 }
 
-const horizonChoices = (today) => ['year', 'rolling'].map((kind) => {
-  const { label } = horizonOf(kind, today);
+const horizonChoices = (today, endMonth) => ['fy', 'rolling'].map((kind) => {
+  const { label } = horizonOf(kind, today, endMonth);
   return { kind, label };
 });
 
@@ -229,8 +224,9 @@ function answerOf({ rows, today, metric, comparableFrom, comparableAsOf }) {
   };
 }
 
-// Rule 6 — the écart as drawn on the right of a row.
-function deltaLabel(metric, delta) {
+// Rule 6 — the écart drawn above a month's bar; a month already over carries none.
+function deltaLabel(metric, delta, past) {
+  if (past) return '';
   if (delta == null) return '—';
   if (delta === 0) return '=';
   const n = bare(metric, Math.abs(delta));
@@ -287,11 +283,12 @@ function buildRows({ stays, months, today, metric, coverageMonth, comparableAsOf
     const sameTimeLastYear = covered && comparableAsOf ? roundFor(metric, monthValue(liveLastYear, lastYearMonth, metric)) : null;
     const delta = sameTimeLastYear == null ? null : Math.round(current) - Math.round(sameTimeLastYear);
     const deltaPct = sameTimeLastYear > 0 ? round4((current - sameTimeLastYear) / sameTimeLastYear) : null;
+    const past = month < today.slice(0, 7);
     return {
-      month, label: monthLabel(month), tick: monthTick(month, i === 0),
+      month, past, label: monthLabel(month), tick: monthTick(month, i === 0),
       current, sameTimeLastYear, lastYearFinal, delta,
       tone: delta == null ? 'neutral' : toneOf(delta, deltaPct),
-      deltaLabel: deltaLabel(metric, delta),
+      deltaLabel: deltaLabel(metric, delta, past),
       figures: lastYearFinal == null ? bare(metric, current) : `${bare(metric, current)} / ${bare(metric, lastYearFinal)}`,
     };
   });
@@ -380,9 +377,9 @@ function scopeOf(ctx, metric, months) {
  * (YYYY-MM, finance-dashboard-redesign rule 17) says from when last year's stays exist at all;
  * `null` → nothing of last year is shown.
  */
-function buildPace({ stays, today, metric, coverageMonth, horizon = 'year' }) {
+function buildPace({ stays, today, metric, coverageMonth, horizon = 'fy', endMonth = 12 }) {
   const ctx = context({ stays, today, coverageMonth });
-  const h = horizonOf(horizon, today);
+  const h = horizonOf(horizon, today, endMonth);
   const { rows, answer, curve } = scopeOf(ctx, metric, h.months);
   const range = { from: h.from, to: h.to };
   const lastYearRange = { from: shiftYear(h.from, -1), to: shiftYear(h.to, -1) };
@@ -398,7 +395,7 @@ function buildPace({ stays, today, metric, coverageMonth, horizon = 'year' }) {
   return {
     asOf: today,
     horizon: { kind: h.kind, label: h.label, from: h.from, to: h.to },
-    horizons: horizonChoices(today),
+    horizons: horizonChoices(today, endMonth),
     metric,
     comparable: ctx.comparableAsOf,
     comparableFrom: ctx.comparableFrom,
@@ -416,5 +413,5 @@ function buildMonthPace({ stays, month, today, metric, coverageMonth }) {
 }
 
 module.exports = {
-  revenueOfNights, spreadOverNights, METRICS, isOnBooks, onBooksOver, paceStartOf, pickupOver, buildPace, buildMonthPace, stayYearOf, addDays,
+  revenueOfNights, spreadOverNights, METRICS, isOnBooks, onBooksOver, paceStartOf, pickupOver, buildPace, buildMonthPace, addDays,
 };
