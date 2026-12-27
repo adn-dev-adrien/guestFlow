@@ -14,12 +14,14 @@ const insert = (db, stableKey, body, bodyEn) => db.prepare(
 ).run(stableKey, body, bodyEn);
 
 test('rule 14h — stayTotalWithTax adds the tourist tax to the stay price', () => {
+  // date-literal-ok: the stay dates only feed the night count, nothing compares them with today
   const reservation = { finalPrice: 840.1, touristTaxTotal: 12.2, startDate: '2027-07-01', endDate: '2027-07-08' };
   assert.equal(buildContext({ reservation }).vars.stayTotalWithTax, emailAmount(852.3, 'fr'));
   assert.equal(buildContext({ reservation: { ...reservation, touristTaxTotal: 0 } }).vars.stayTotalWithTax, emailAmount(840.1, 'fr'));
 });
 
 test('rule 14h — a tax settled on arrival is named beside the total, so it still meets acompte + solde', () => {
+  // date-literal-ok: the stay dates only feed the night count, nothing compares them with today
   const stay = { finalPrice: 840, touristTaxTotal: 12.6, startDate: '2027-07-01', endDate: '2027-07-08' };
   const total = (reservation, lang) => buildContext({ reservation, lang }).vars.stayTotalWithTax;
   const onSite = `${emailAmount(852.6, 'fr')} (dont ${emailAmount(12.6, 'fr')} de taxe de séjour à régler sur place)`;
