@@ -67,7 +67,7 @@ function createLodgingSubject({ db }) {
             label: 'Logement proposé',
             options: (frame) => [{ value: '', label: 'Aucun' }, ...lodgingInstancesModel.listPropertyNames(db()).filter((p) => String(p.id) !== String(frame.scope)).map((p) => ({ value: String(p.id), label: p.name }))],
           },
-          { key: 'overflowDescription', type: 'bilingualText', label: 'Description', help: 'Ex. : Chambre indépendante avec salle de bain privative.', constraints: { maxLength: 200 } },
+          { key: 'overflowDescription', type: 'bilingualText', label: 'Description', help: 'Ex. : Chambre indépendante avec salle d’eau privative.', constraints: { maxLength: 200 } },
         ],
       }],
     }, {
