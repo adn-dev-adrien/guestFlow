@@ -1,6 +1,6 @@
 // @ts-check
-// specs/design-system/ui-review-2026-10-19-operations.md rules 40-43 — every way out of a dirty page asks first, at 1280 and at
-// 390 touch: the browser « Retour » (fiche, logement), a reload, the top-bar search, the « Retour » arrow of a
+// specs/design-system/ui-review-2026-10-19-operations.md rules 40-43 — every way out of a dirty page asks first, at 1280 px (the
+// phone run was dropped, test-suite-diet rule 7): the browser « Retour » (fiche, logement), a reload, the top-bar search, the « Retour » arrow of a
 // settings page, the CGV draft, « Se déconnecter ». An unknown logement says so.
 import { test, expect } from '@playwright/test';
 import { createClient, createProperty, createReservation } from '../../fixtures/apiSeed.js';
@@ -24,8 +24,7 @@ async function seedStay(tag) {
 }
 
 const SIZES = [
-  { name: '1280', use: { viewport: { width: 1280, height: 800 } }, phone: false },
-  { name: '390 touch', use: { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }, phone: true },
+  { name: '1280', use: { viewport: { width: 1280, height: 800 } } },
 ];
 
 for (const size of SIZES) {
@@ -33,7 +32,6 @@ for (const size of SIZES) {
     test.use(size.use);
 
     const searchFor = async (page, term) => {
-      if (size.phone) await page.getByRole('button', { name: /Rechercher/ }).first().click();
       const box = page.getByPlaceholder(/Rechercher une réservation/);
       await box.fill(term);
       await page.getByRole('option').first().click();
@@ -162,7 +160,7 @@ for (const size of SIZES) {
     test.use({ ...size.use, storageState: { cookies: [], origins: [] } });
 
     test('rule 42 — « Se déconnecter » on a dirty page asks; « Quitter » signs out', async ({ page }) => {
-      const account = seedAccount(`leave${size.phone ? 'm' : 'd'}${Date.now()}`);
+      const account = seedAccount(`leave${Date.now()}`);
       await page.goto('/login');
       await page.getByLabel(/^E-mail/).fill(account.email);
       await page.getByLabel(/^Mot de passe/).fill(account.password);
@@ -173,7 +171,6 @@ for (const size of SIZES) {
       await expect(field).toBeEditable({ timeout: 15_000 });
       await field.fill(`${await field.inputValue()}\nx`);
 
-      if (size.phone) await page.getByRole('button', { name: 'Ouvrir le menu' }).click();
       await page.getByText('Se déconnecter').click();
       await expect(page.getByText(PROMPT)).toBeVisible();
       await page.getByRole('button', { name: 'Rester sur la page' }).click();

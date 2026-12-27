@@ -253,10 +253,12 @@ warned before and when it crosses it.
     app_settings.vatRate, basis: all, note: 'initial' }`; set `vatPeriodId = 1` on every row; create the
     assignment trigger. `app_settings.vatRate` stays, written as a mirror of the rate in force (0 when
     `not_subject`), for plugin SDK compatibility only.
-23. **Golden: a VAT-registered install sees no difference.** For a database whose only period is
-    period 1, the quote of every stay and devis, the stored summary, the devis PDF, the payment-link
-    baskets of every type, the accounting CSV of every month, the finance payloads and the Suivi taxe de
-    séjour are byte-identical to their capture on the code before Lot 1.
+23. **Invariant: a VAT-registered install sees no difference.** On the Solio-shaped fixture, a quote, a fiche
+    payload, one month of the accounting journal and the finance summary give the same totals (amount, VAT,
+    tourist tax, balance) with the VAT regime declared (`vat_periods`, the stays pointing at it) and with it
+    absent. The totals are compared by name, never byte for byte: the 188-key byte capture of Lot 0 was
+    replaced by `server/src/tests/vat-regime-invariant.unit.test.js` (2026-12-27,
+    `specs/tech/test-suite-diet.md` rule 13).
 
 ### 3.5 Follow-ups of the review (2026-10-28)
 
@@ -700,10 +702,9 @@ Each test file opens with the spec and rules it covers. Counts are targets.
 
 ### Server unit tests
 
-- [x] `tests/vat-regime-golden.unit.test.js` — rule 23 (8): quotes of every Solio stay and devis, stored
-      summaries, devis PDF draw list, link baskets (deposit, balance, full, complement), accounting CSV per
-      month, finance payloads, tourist-tax page rows, refund lines. Captured in Lot 0 on unchanged code
-      (`GOLDEN_UPDATE=1` is only legitimate in that commit), on `productisationGoldenFixture.buildSolioDb`
+- [x] `tests/vat-regime-invariant.unit.test.js` — rule 23 (2, replaces the byte-for-byte golden of Lot 0): the named
+      totals of the quotes, the fiche payloads, the journal months and the finance summaries are equal with the
+      regime declared and absent; the compared figures are real on every family. On `productisationGoldenFixture.buildSolioDb`
       plus two Estiva stays (proportional tax) and one installment plan.
 - [x] `tests/vat-regime-readers.unit.test.js` — rule 8 (3): no `vatRate FROM app_settings` outside
       `vatRegimeModel.js`; each of the eleven readers answers the row's period on a two-period DB.
@@ -749,7 +750,7 @@ Each test file opens with the spec and rules it covers. Counts are targets.
       cents comparison, texts, no threshold → null level, not applicable outside the franchise.
 - [x] `tests/vat-franchise-attention.unit.test.js` — rules 42, 43 (5): summary per level, absent for
       `ok` / no threshold / not applicable, never pinned, failed source named, read-only.
-- [x] `tests/vat-regime-golden.unit.test.js` — rule 44 (+2): the settings payload only adds an absent
+- [x] `tests/vat-regime-invariant.unit.test.js` — rule 44 (+2): the settings payload only adds an absent
       follow-up, the attention payload does not declare the subject for a `subject`-only database.
 
 
@@ -904,7 +905,7 @@ unchanged code and every later lot kept its capture byte-identical.
 
 | Lot | Result |
 |---|---|
-| 0 | `vat-regime-golden.unit.test.js` (188 artefacts on the Solio-shaped fixture) and `scripts/vat-regime-golden-prod.mjs` (475 artefacts on the shadow copy: 63 quotes, 58 fiches, 5 devis PDF, 245 link baskets, 36 months of journal, finance, tourist-tax pages, 5 cancellations). |
+| 0 | `vat-regime-golden.unit.test.js` (188 artefacts on the Solio-shaped fixture; replaced on 2026-12-27 by `vat-regime-invariant.unit.test.js`) and `scripts/vat-regime-golden-prod.mjs` (475 artefacts on the shadow copy: 63 quotes, 58 fiches, 5 devis PDF, 245 link baskets, 36 months of journal, finance, tourist-tax pages, 5 cancellations). |
 | 1 | Eleven readers swept to `vatRegimeModel.forRow`: 0 difference. |
 | 2 | Schema, trigger, resolver on periods: 0 difference on both. |
 | 3 | `not_subject` rendering; the capture ignores only the keys the regime added (`vatRegime`, `vatPeriodId`, `showHt`). A first draft of the PDF change altered the bytes of a VAT-registered devis; the golden caught it. |

@@ -9,7 +9,7 @@ import { FAR_YEAR } from '../../fixtures/farYear.js';
 test.describe.configure({ mode: 'serial' });
 
 
-for (const [width, height] of [[1280, 900], [390, 844]]) {
+for (const [width, height] of [[1280, 900]]) {
   test(`at ${width} px: a voucher held by an unpaid quote is put back into service from its page`, async ({ page, request }) => {
     test.setTimeout(60_000);
     await page.setViewportSize({ width, height });

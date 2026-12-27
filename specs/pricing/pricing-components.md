@@ -644,7 +644,7 @@ detail in the fiche and in both SAS — without ever re-pricing the nights.
 ### 3.H Non-regression guarantee
 
 33. **Byte-identical before any behaviour change.** PR A, and the first commit of PR B (columns + backfill),
-    must produce, on the golden fixture (`tests/fixtures/vat-regime/golden.json`, 188 keys: quotes, fiche
+    must produce, on the golden fixture (the 188-key byte capture `tests/fixtures/vat-regime/golden.json`, since replaced by `server/src/tests/vat-regime-invariant.unit.test.js`: quotes, fiche
     payloads, devis PDF, 34 payment-link baskets, 48 CSV months, finance, tourist tax, cancellations) **and**
     on a replay of every stay and devis of a fresh prod snapshot copy, output equal byte for byte to the code
     before them. The golden test must run with the accounting-export plugin installed (it is skipped

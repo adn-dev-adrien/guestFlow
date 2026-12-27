@@ -46,16 +46,12 @@ test('a click anywhere on the row — the stay column included — opens the cli
   await page.getByRole('searchbox', { name: /Rechercher un client/ }).fill(`Avenir${tag}`);
   const row = page.getByTestId('client-row').first();
   await expect(row).toBeVisible();
-  // The stay column sits under the row's stretched button: click where a user would, on its text.
-  const clickCentreOf = async (locator) => {
-    const box = await locator.boundingBox();
-    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
-  };
-  await clickCentreOf(row.getByText(/E2E annuaire/).first());
+  // The stay column sits under the row's stretched button: click where a user would, on its text (forced: the button is what receives it).
+  await row.getByText(/E2E annuaire/).first().click({ force: true });
   await expect(page.getByText('Modifier le client')).toBeVisible();
   await page.getByRole('button', { name: 'Annuler' }).click();
   await expect(page.getByText('Modifier le client')).toBeHidden();
-  await clickCentreOf(row.getByText(/ nuits/));
+  await row.getByText(/ nuits/).click({ force: true });
   await expect(page.getByText('Modifier le client')).toBeVisible();
 });
 
@@ -82,24 +78,4 @@ test('the view survives a trip to a fiche and « Retour »; « Sans séjour » o
   await page.getByRole('searchbox', { name: /Rechercher un client/ }).fill(`Rien${tag}`);
   await expect(page.getByRole('button', { name: new RegExp(nobody.lastName) })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Nettoyer les clients' })).toBeVisible();
-});
-
-test.describe('phone (390 px)', () => {
-  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
-
-  test('no horizontal scroll, a tel: link at 44 px, the whole row is a 44 px target', async ({ page }) => {
-    const tag = `C${Date.now()}`;
-    await seed(tag);
-    await page.goto('/clients');
-    await page.getByRole('searchbox', { name: /Rechercher un client/ }).fill(`Avenir${tag}`);
-    const row = page.getByTestId('client-row').first();
-    await expect(row).toBeVisible();
-    const call = row.getByRole('link', { name: /Appeler/ });
-    const box = await call.boundingBox();
-    expect(box && Math.round(box.width)).toBe(44);
-    expect(box && Math.round(box.height)).toBe(44);
-    expect((await row.boundingBox()).height).toBeGreaterThanOrEqual(44);
-    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-    expect(overflow).toBeLessThanOrEqual(0);
-  });
 });

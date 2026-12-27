@@ -1,8 +1,8 @@
 // @ts-check
 // specs/planning/dashboard-planning-scroll.md rules 5-6 and specs/planning/dashboard-upcoming-events.md rule 12 — on a day without event the home folds the empty list to one
 // line and shows the next arrival with its date. The shared E2E database holds stays of other
-// specs, so the day's lists are fixed by answering GET /api/planning/today; the real answer's shape is
-// pinned alongside.
+// specs, so the day's lists are fixed by answering GET /api/planning/today (the real answer's shape:
+// server/src/tests/planning-today-payload.unit.test.js).
 import { test, expect } from '../../fixtures/test.js';
 
 const STAY = {
@@ -10,14 +10,6 @@ const STAY = {
   propertyName: 'La Granja', firstName: 'Camille', lastName: 'Rivière', doubleBeds: 1, singleBeds: 0, babyBeds: 0,
   options: [], resources: [],
 };
-
-test('GET /api/planning/today answers the events of the day in one payload', async ({ request }) => {
-  const res = await request.get('/api/planning/today');
-  expect(res.ok()).toBe(true);
-  const body = await res.json();
-  expect(Object.keys(body).sort()).toEqual(['daySummary', 'events', 'nextArrival', 'today']);
-  expect(Array.isArray(body.events)).toBe(true);
-});
 
 test('a day without event: the list folds, the next arrival shows its date', async ({ page }) => {
   await page.route('**/api/planning/today', (route) => route.fulfill({

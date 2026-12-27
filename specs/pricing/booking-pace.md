@@ -296,7 +296,7 @@ API again; the error; the tooltip lines; a non-comparable month reading « incon
 tick, écart row only with a comparison, focus ring, `aria-pressed`, Enter opens a month; scroll target;
 month lines without « à la même date » when not comparable), the updated rule 9 case of
 `BookingPaceCard.test.jsx`, and the E2E
-`e2e/specs/finance/pace-chart-phone.spec.js` (2: fixed axis, scroll on the current month and back to it
+`e2e/specs/finance/pace-chart-phone.spec.js` (removed 2026-12-27, test-suite-diet rule 5; it had 2: fixed axis, scroll on the current month and back to it
 after a metric change, one tap at 390 px opens the month with its figures in the header and no
 tooltip, the chart takes no tab stop; one click at 1280 px). Manual check at 390 px on a copy of the
 Solio database: the axis stays while the columns scroll, the scroll starts on « oct. 26 », one tap on

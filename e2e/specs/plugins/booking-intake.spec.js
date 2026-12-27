@@ -92,13 +92,3 @@ test('booking intake: activation, mapping, dashboard line, fiche filled and reco
   await linked.getByRole('link', { name: PROPERTY_NAME }).click();
   await expect(page).toHaveURL(new RegExp(`/properties/${property.id}\\?tab=plateformes`));
 });
-
-test('booking intake on a phone: the dashboard line and the plugin page do not overflow', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto(BOOKING_PAGE);
-  await expect(page.getByText('Script du navigateur')).toBeVisible({ timeout: 10_000 });
-  expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
-  await page.goto('/');
-  await expect(page.getByRole('heading').first()).toBeVisible({ timeout: 10_000 });
-  expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
-});

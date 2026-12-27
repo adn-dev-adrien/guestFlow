@@ -314,8 +314,8 @@ No schema change, no migration.
   `AccountingPage.mobile-journal.test.jsx` (rule 23), `ResourcePlanningPage.compact-bar.test.jsx`
   (rule 24), `plainWording.review-8.test.jsx` + `ClientsPage.states` + `Dashboard` +
   `self-update-plain-reason.unit.test.js` (rule 25).
-- [x] Rule 30: `utils/__tests__/touchHitArea.switch-overflow.test.js`, E2E `mobile/switch-no-sideways-scroll.spec.js`.
-- [x] E2E `mobile/narrow-bar-and-touch-targets.spec.js`: at 390 px touch, the Système bar keeps its
+- [x] Rule 30: `utils/__tests__/touchHitArea.switch-overflow.test.js` (the E2E `mobile/switch-no-sideways-scroll.spec.js` was removed 2026-12-27, test-suite-diet rule 5).
+- [x] E2E `mobile/narrow-bar-and-touch-targets.spec.js` (removed 2026-12-27, test-suite-diet rule 5: pure geometry): at 390 px touch, the Système bar keeps its
   title whole with Save beside Cancel, both 44 × 44, and the dashboard and planning have no tap
   target under 44 px; at 900 px the dashboard's date navigation takes the bar's second row.
 - [x] Review of PR #700 — `PageActionBar.title-room.test.jsx` (3, rule 19 amendment) and

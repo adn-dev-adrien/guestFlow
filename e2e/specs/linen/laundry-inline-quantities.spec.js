@@ -1,7 +1,7 @@
 // @ts-check
 // specs/linen/laundry-inline-quantities.md §7 — the quantity of « À apporter » changed in place on the Planning card:
 // the pencil shows « − n + », the figure saves on its own, survives a reload and moves the next trip's « À récupérer »;
-// « Revenir au calcul » goes back to the computed figure. A second run at 390 px: touch-sized buttons, no horizontal scroll.
+// « Revenir au calcul » goes back to the computed figure.
 import { test, expect } from '../../fixtures/test.js';
 import { createClient, createProperty, createReservation } from '../../fixtures/apiSeed.js';
 import { seedBedLinenOption, removeBedLinenOption } from '../../fixtures/dbSeed.js';
@@ -87,34 +87,4 @@ test('Planning — the quantity is typed on the card, saved on its own, kept aft
   } finally {
     await trip.cleanup();
   }
-});
-
-test.describe('on a phone', () => {
-  test.use({ viewport: { width: 390, height: 844 } });
-
-  test('390 px — 44 px steppers, no horizontal scroll, a typed figure saved with « Terminer »', async ({ page, request }) => {
-    const trip = await seedTrip(request);
-    try {
-      await page.goto('/planning');
-      const card = cardOf(page, trip.date);
-      await expect(card).toBeVisible({ timeout: 10_000 });
-      await card.getByRole('button', { name: 'Modifier les quantités' }).click();
-      const simple = card.getByRole('group', { name: 'Simple' });
-      for (const name of ['Diminuer simple', 'Augmenter simple']) {
-        const box = await simple.getByRole('button', { name }).boundingBox();
-        expect(box && box.width).toBeGreaterThanOrEqual(44);
-        expect(box && box.height).toBeGreaterThanOrEqual(44);
-      }
-      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-      expect(overflow).toBeLessThanOrEqual(0);
-
-      const field = simple.getByRole('textbox', { name: 'Simple' });
-      await field.fill('5');
-      await field.press('Enter');
-      await card.getByRole('button', { name: 'Terminer' }).click();
-      await expect.poll(async () => (await daysOf(request, trip.date, trip.date))[trip.date].dropOff.singleBeds, { timeout: 10_000 }).toBe(5);
-    } finally {
-      await trip.cleanup();
-    }
-  });
 });

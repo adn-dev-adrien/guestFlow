@@ -317,7 +317,7 @@ Dashboard/Planning/Calendar it may be extracted as a small `BarCenterStrip` help
 
 ### E2E (Playwright)
 - [x] Full suite green — **31 passed** (+1 pre-existing conditional skip). New mobile smoke
-  `mobile/planning-mobile.spec.js`: `/planning` at 390px — bar title visible on arrival
+  `mobile/planning-mobile.spec.js` (removed 2026-12-27, test-suite-diet rule 5): `/planning` at 390px — bar title visible on arrival
   (titleOnXs — since 2026-10-19 the top bar's heading, `specs/planning/shell-and-home-day-first.md` rule 15), visible date strip, no horizontal page scroll, bar still visible after window
   scroll. `auth/sidebar-navigation.spec.js` updated for the « Calendrier » retitle (rule 3).
 
