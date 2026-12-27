@@ -186,6 +186,7 @@ const EXEMPT = {
     'POST /public/v1/guest/stay-code',
     'POST /public/v1/guest/shop/resources/:id/shifts',
     'PUT /api/guest-app/bath-spaces/:resourceId',
+    'PUT /api/guest-app/ev-charging/payer',
     'PUT /api/guest-app/items/:kind/:id',
     'PUT /api/guest-app/lodgings/:propertyId',
     'PUT /api/guest-app/places/:id',

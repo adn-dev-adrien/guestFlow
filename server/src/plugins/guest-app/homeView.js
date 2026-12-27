@@ -260,4 +260,6 @@ function buildHomeView({
   };
 }
 
-module.exports = { buildHomeView, number, power, freshness, houseLive, hourly, FRESH_MS, LIVE_MS, HIDE_MS };
+module.exports = {
+  buildHomeView, number, power, parisTime, freshness, houseLive, hourly, FRESH_MS, LIVE_MS, HIDE_MS,
+};

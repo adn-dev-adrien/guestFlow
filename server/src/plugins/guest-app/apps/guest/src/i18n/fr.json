@@ -407,5 +407,11 @@
  "hours.saved": "Horaires enregistrés.",
  "hours.refunded": "À rembourser : {amount}",
  "hours.takenOff": "Retiré de la note : {amount}",
- "arrival.hide": "Masquer"
+ "arrival.hide": "Masquer",
+ "ev.title": "Recharge",
+ "ev.past": "Recharges terminées",
+ "ev.paid": "Réglé",
+ "ev.due": "À régler",
+ "ev.offered": "Offert",
+ "ev.pay": "Régler maintenant · {amount}"
 }

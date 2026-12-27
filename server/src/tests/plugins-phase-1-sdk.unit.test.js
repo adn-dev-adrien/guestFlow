@@ -297,7 +297,8 @@ test('rule 8: the jobs keep today’s intervals and boot delays, and skip their 
   // the payment link lifecycle pass: every 15 min, first at 15 min (specs/payments/payment-link-lifecycle.md rule 16);
   // the purge of expired guest sessions: daily, first at 200 s (specs/guest-app/guest-app.md §5);
   // the expiry of unpaid guest orders: every minute, first at 30 s (specs/guest-app/guest-app.md rule 36);
-  // the stock's arrival sweep: every 5 min, first at 45 s (specs/guest-app/guest-app.md rule 37ter).
+  // the stock's arrival sweep: every 5 min, first at 45 s (specs/guest-app/guest-app.md rule 37ter);
+  // the EV socket's plug-in session: every 30 s, first at 25 s (specs/guest-app/guest-app-ev-charging.md rule 13a).
   // the invoices of resource bookings: hourly, first at 5 min (specs/resources/resource-booking-pricing-and-invoicing.md rule 18).
   // the invoices of the sales paid online joined to their Mollie credits: hourly, first at 9 min (specs/accounting/online-sale-invoices.md rule 14);
   // the invoices of the gift vouchers sold: hourly, first at 310 s (specs/accounting/online-sale-invoices.md rule 6);
@@ -311,8 +312,8 @@ test('rule 8: the jobs keep today’s intervals and boot delays, and skip their 
   // the sessions ordered on the website whose 15 minutes ended unpaid lapse every minute, first at 95 s (specs/site/site-outside-resource-booking.md rule 12);
   // the quote e-mails of website requests whose 15 minutes ended: every minute, first at 50 s (specs/emails/site-quote-email.md rules 2, 19);
   // the ignition and session-start pushes of the resources: every minute, no boot pass — the first tick is the flagged first run (specs/resources/resource-ignition-and-session-push.md rules 10-11).
-  assert.deepEqual(intervals.map(([, ms]) => ms).sort((a, b) => a - b), [60 * 1000, 60 * 1000, 60 * 1000, 60 * 1000, 60 * 1000, 60 * 1000, 5 * 60 * 1000, 5 * 60 * 1000, 5 * 60 * 1000, 15 * 60 * 1000, 15 * 60 * 1000, 15 * 60 * 1000, 15 * 60 * 1000, 15 * 60 * 1000, HOUR, HOUR, HOUR, HOUR, HOUR, HOUR, HOUR, HOUR, HOUR, 8 * HOUR, 8 * HOUR, 24 * HOUR, 24 * HOUR, 24 * HOUR, 24 * HOUR, 24 * HOUR, 24 * HOUR, 24 * HOUR]);
-  assert.deepEqual(timeouts.sort((a, b) => a - b), [30 * 1000, 45 * 1000, 50 * 1000, 60 * 1000, 90 * 1000, 95 * 1000, 100 * 1000, 110 * 1000, 120 * 1000, 130 * 1000, 140 * 1000, 150 * 1000, 150 * 1000, 150 * 1000, 160 * 1000, 170 * 1000, 180 * 1000, 200 * 1000, 240 * 1000, 240 * 1000, 270 * 1000, 300 * 1000, 300 * 1000, 310 * 1000, 330 * 1000, 330 * 1000, 360 * 1000, 420 * 1000, 540 * 1000, 600 * 1000, 900 * 1000]);
+  assert.deepEqual(intervals.map(([, ms]) => ms).sort((a, b) => a - b), [30 * 1000, 60 * 1000, 60 * 1000, 60 * 1000, 60 * 1000, 60 * 1000, 60 * 1000, 5 * 60 * 1000, 5 * 60 * 1000, 5 * 60 * 1000, 15 * 60 * 1000, 15 * 60 * 1000, 15 * 60 * 1000, 15 * 60 * 1000, 15 * 60 * 1000, HOUR, HOUR, HOUR, HOUR, HOUR, HOUR, HOUR, HOUR, HOUR, 8 * HOUR, 8 * HOUR, 24 * HOUR, 24 * HOUR, 24 * HOUR, 24 * HOUR, 24 * HOUR, 24 * HOUR, 24 * HOUR]);
+  assert.deepEqual(timeouts.sort((a, b) => a - b), [25 * 1000, 30 * 1000, 45 * 1000, 50 * 1000, 60 * 1000, 90 * 1000, 95 * 1000, 100 * 1000, 110 * 1000, 120 * 1000, 130 * 1000, 140 * 1000, 150 * 1000, 150 * 1000, 150 * 1000, 160 * 1000, 170 * 1000, 180 * 1000, 200 * 1000, 240 * 1000, 240 * 1000, 270 * 1000, 300 * 1000, 300 * 1000, 310 * 1000, 330 * 1000, 330 * 1000, 360 * 1000, 420 * 1000, 540 * 1000, 600 * 1000, 900 * 1000]);
   const ran = [];
   const record = registry.get('school-holidays');
   record.jobs[0].run = () => { ran.push('tick'); };

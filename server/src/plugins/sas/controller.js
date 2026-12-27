@@ -998,6 +998,8 @@ function commitDeparture(req, res) {
   if (closed) return res.status(409).json(closed);
   const departureLock = receptionSasLock(req, reservation, 'departure');
   if (departureLock) return res.status(403).json({ error: 'SAS_LOCKED', reason: departureLock });
+  const pluginRefusal = sasCommitHooks.departureRefusal(reservation);
+  if (pluginRefusal) return res.status(pluginRefusal.status).json(pluginRefusal.body);
   const draft = normaliseDepartureDraft(req, reservation);
   if (draft.refusal) return res.status(draft.refusal.status).json(draft.refusal.body);
   const {

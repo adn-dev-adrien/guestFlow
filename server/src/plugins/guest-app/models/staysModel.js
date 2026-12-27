@@ -92,6 +92,17 @@ function createStaysModel(db) {
       `).all(Number(propertyId), String(endDate), Number(exceptId)).map(withEventClock);
     },
 
+    /**
+     * specs/guest-app/guest-app-ev-charging.md rule 4 — the live stays begun on or before `today` and not over (`endDate` today or later) whose departure SAS is not
+     * committed; the caller judges the arrival (SAS done or check-in hour passed).
+     */
+    inResidence(today) {
+      return db.prepare(`
+        SELECT ${COLUMNS}, r.arrivalSasDoneAt AS arrivalSasDoneAt FROM read_reservations r LEFT JOIN read_clients c ON c.id = r.clientId LEFT JOIN read_properties p ON p.id = r.propertyId
+        WHERE r.kind = 'reservation' AND r.departureSasDoneAt IS NULL AND r.startDate <= ? AND r.endDate >= ? ORDER BY r.startDate, r.id
+      `).all(String(today), String(today)).map(withEventClock);
+    },
+
     /** Rule 6 — every live reservation carrying the number: two stays may share one, the name tells them apart. */
     byReservationNumber(number) {
       return db.prepare(`

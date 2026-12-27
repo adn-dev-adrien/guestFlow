@@ -438,7 +438,8 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
     // (specs/sas/reopen-completed-sas.md §3 rule 3), so a mis-marked return can be corrected.
     const isEditing = mode === 'arrival' ? !!r.arrivalSasDoneAt : !!r.departureSasDoneAt;
     // Plugin steps (e.g. the weather alert), each only when its data calls for it.
-    const shownPluginSteps = pluginSteps.filter((c) => c.isShown(stepDataFor(c)));
+    // `isShown(data, value)`: a step that collected something keeps its page for the rest of the dialog session (EV charging: the stopped charge stays shown as done).
+    const shownPluginSteps = pluginSteps.filter((c) => c.isShown(stepDataFor(c), pluginStepValues[c.key]));
     if (mode === 'arrival') {
       // Arrival caution is hidden as soon as it's received, even in re-edit (specs/sas/sas-hide-settled-steps.md §3).
       // A caution answered « Non » stays reachable, so the answer can be changed on a re-edit (rule 31).
@@ -479,7 +480,7 @@ export default function ReservationSasDialog({ open, reservationId, mode = 'arri
       data.extinguisherCheck && extinguisherOk === false ? 'extinguisherItems' : null,
       'recap',
     ].filter(Boolean), shownPluginSteps);
-  }, [data, mode, r, linenOk, missingAsk, extinguisherOk, pluginSteps, pluginStepData, sasLock,
+  }, [data, mode, r, linenOk, missingAsk, extinguisherOk, pluginSteps, pluginStepData, pluginStepValues, sasLock,
     portalLead]);
 
   const goNext = useCallback(() => {
