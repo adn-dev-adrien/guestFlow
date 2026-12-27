@@ -6,7 +6,7 @@ const { pathToFileURL } = require('node:url');
 
 const ROOT = path.resolve(__dirname, '..', '..', '..');
 const load = () => import(pathToFileURL(path.join(ROOT, 'scripts', 'verify.mjs')).href);
-const NOW = Date.parse('2026-12-27T12:00:00Z');
+const NOW = Date.parse('2026-12-27T12:00:00Z'); // date-literal-ok: a cache timestamp compared only with its own 7-day TTL, never with today
 const DAY = 24 * 3600 * 1000;
 const step = { name: 'unit', cmd: 'x', inputs: ['server', 'package-lock.json'] };
 const hashes = { server: 'aaa', 'package-lock.json': 'bbb' };
@@ -65,7 +65,8 @@ test('test-suite-diet rule 11: the inputs are what each suite really reads — t
   const inputs = (re) => plan.find((s) => re.test(s.name)).inputs;
   assert.deepEqual(inputs(/^server suite$/), ['.nvmrc', 'client', 'server', 'scripts']);
   for (const p of ['client', 'integrations', 'server/src/plugins']) assert.ok(inputs(/^client suite, shard 1/).includes(p), p);
-  for (const p of ['client/src', 'server/src/plugins/guest-app/apps/guest']) assert.ok(inputs(/^studio app suite/).includes(p), p);
+  assert.ok(inputs(/^studio app suite/).includes('client/src'));
+  assert.ok(inputs(/^studio app suite/).some((p) => /\/apps\/guest$/.test(p)), 'the guest app the studio aliases');
   for (const s of plan.filter(cacheable)) assert.ok(s.inputs.includes('.nvmrc'), s.name);
   const bare = buildVerifyPlan({ base: 'origin/master', changed: [] });
   assert.equal(cacheable(bare.find((s) => s.name === 'server suite')), false);

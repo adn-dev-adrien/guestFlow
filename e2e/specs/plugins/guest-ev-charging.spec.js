@@ -95,7 +95,8 @@ test('the operator bills the stay from « Prise VE », the guest follows kWh and
 
   // Departure SAS: the charge is stopped and billed first, the other pages follow, the recap holds the line.
   await page.goto('/');
-  await page.getByRole('button', { name: 'Départ' }).first().click();
+  // This stay's own tile: with four workers another spec's stay may be in residence too, and its SAS has no charge to bill.
+  await page.getByTestId('day-event-tile').filter({ hasText: stay.propertyName }).getByRole('button', { name: 'Départ', exact: true }).click();
   await page.getByRole('button', { name: 'Commencer' }).click();
   await page.getByRole('button', { name: 'Arrêter et facturer' }).click();
   await expect(page.getByText('Facturé · 23,4 kWh · 8,19 €')).toBeVisible();

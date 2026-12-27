@@ -17,7 +17,7 @@ test('rule 20: the main project ignores every spec that rewrites global state', 
 });
 
 test('rule 20: each of those specs has its own project, after the main one and the plugin toggles, the VAT ones in a chain', () => {
-  assert.deepEqual(project('laundry-schedule').dependencies, ['plugin-toggles']);
+  assert.deepEqual(project('laundry-schedule').dependencies, ['complement-request'], 'test-suite-diet rule 2: one chain, the main project has four workers');
   assert.deepEqual(project('bank-reconciliation').dependencies, ['plugin-toggles'], 'online-payment reads a database with no provider connected');
   assert.deepEqual(project('vat-franchise').dependencies, ['vat-regime']);
   assert.deepEqual(project('vat-rate').dependencies, ['vat-franchise']);
@@ -52,7 +52,7 @@ test('rule 20: the support access flow runs in « support-access », after the p
   const file = '/repo/e2e/specs/account-security/support-access.spec.js';
   assert.ok(matches(project('chromium').testIgnore, file), 'the support flow is not left to the main project');
   assert.ok(matches(project('support-access').testMatch, file));
-  assert.deepEqual(project('support-access').dependencies, ['plugin-toggles']);
+  assert.deepEqual(project('support-access').dependencies, ['laundry-schedule'], 'test-suite-diet rule 2: after the laundry project, never beside it');
   assert.ok(!matches(project('chromium').testIgnore, '/repo/e2e/specs/account-security/hosting-h2.spec.js'), 'the rest of hosting-h2 stays in the main project');
 });
 
@@ -79,11 +79,12 @@ test('rule 20: the pre-run wipe clears the support access request beside the dat
 // Reading of 2026-11-16 (loop t9, E9-1): the VAT chain ran beside bank-reconciliation, laundry-schedule and support-access. The regime switch is
 // guarded by a fingerprint over the reservations of its period; reconciliation-assisted-matching and laundry-days create reservations, so one
 // created between the preview and the click answered « stale » and the dialog stayed open. The chain starts once all three are done.
-test('rule 20: the VAT chain starts after bank-reconciliation, laundry-schedule and support-access, never beside them', () => {
-  assert.deepEqual([...project('vat-regime').dependencies].sort(), ['bank-link-any-fiche', 'bank-reconciliation', 'complement-request', 'laundry-schedule', 'support-access']);
-  for (const name of ['bank-reconciliation', 'laundry-schedule', 'support-access']) {
-    assert.deepEqual(project(name).dependencies, ['plugin-toggles'], `${name} still runs after the plugin toggles`);
-  }
+test('rule 20: the VAT chain starts after bank-reconciliation, laundry-schedule and support-access, never beside them — one chain since test-suite-diet rule 2', () => {
+  const after = (name) => { const seen = new Set(); const walk = (n) => project(n).dependencies?.forEach((d) => { seen.add(d); walk(d); }); walk(name); return seen; };
+  const before = after('vat-regime');
+  for (const name of ['bank-reconciliation', 'bank-link-any-fiche', 'complement-request', 'laundry-schedule', 'support-access', 'plugin-toggles']) assert.ok(before.has(name), `${name} runs before the VAT chain`);
+  // Every serialised project has exactly one parent: no two of them run beside each other now that the main project has four workers.
+  for (const p of PROJECTS.filter((x) => x.name !== 'chromium')) assert.equal(p.dependencies.length, 1, `${p.name} has one parent`);
 });
 
 // specs/accounting/reconciliation-link-any-fiche.md — its spec seeds the same stored bank connection as reconciliation-assisted-matching and removes it
