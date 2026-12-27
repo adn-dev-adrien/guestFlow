@@ -80,7 +80,7 @@ or mutable state.
    - In CI, `reuseExistingServer: false`. Locally, `true` (devs already running
      `npm run dev` get fast E2E iteration against their dev DB).
 10. **No flake tolerance**: `retries: 0` in CI. Tests that go flaky get fixed or
-    removed, never masked.
+    removed, never masked; a spec red twice in 30 days for a test-only cause is deleted (`test-suite-diet` rule 10).
 
 ### 3.2 CI integration — runs automatically on every PR
 
@@ -178,6 +178,8 @@ or mutable state.
     > `plugin-toggles` over several: `online-payment.spec.js` switched its plugin off while `gift-voucher-invoice.spec.js` sold a voucher by
     > card, which then had no invoicing (`invoice: null`) — in every local run. The project declares `workers: 1` (a per-project limit
     > Playwright honours whatever the global count). Same test file (7).
+    > _Workers (`test-suite-diet` rule 2):_ `playwright.config.js` reads `E2E_WORKERS`; the Mac's `verify` passes 4 for the `chromium` project, every
+    > serialised project of `e2e/projects.js` keeps `workers: 1`, and `CI` alone (the Monday Linux run) stays at one worker.
 21. **The server log is an artifact** (2026-10-29 audit R3). The `webServer` of the main project sends the
     server's stdout/stderr to `playwright-server.log` (`GUESTFLOW_E2E_SERVER_LOG` overrides the path) instead of
     a pipe nobody reads, and the failure upload of `e2e.yml` ships it with `playwright-report/`, so a screenshot

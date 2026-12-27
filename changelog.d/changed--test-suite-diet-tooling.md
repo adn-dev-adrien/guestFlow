@@ -1,0 +1,3 @@
+- `npm run verify` runs the smoke E2E with 4 workers on the Mac (`E2E_WORKERS=4`; `CI` alone stays one worker) and puts the smoke wall time and test count in the `local/verify` description.
+- `npm run verify` skips a unit step whose input subtrees a green run on this Mac already proved (7 days; `--no-cache` forces a full run), so a second proof after a test-only fix re-runs the E2E only.
+- New `prepush` gate `scripts/check-e2e-patterns.mjs`: no sleep, mouse wheel, measured geometry, CSS assertion, literal count of 10 or more, or screenshot outside `test-results/` in `e2e/`.
