@@ -1,0 +1,1 @@
+- Le ménage est proposé au prix de la plateforme du séjour (122 € pour un séjour Airbnb au Gîte) et n'apparaît plus dans la boutique quand le séjour en a déjà un.

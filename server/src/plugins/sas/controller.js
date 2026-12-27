@@ -446,7 +446,7 @@ function getSas(req, res) {
   const cleaningSold = reservationsModel.isCleaningSoldForReservation(reservation.id);
   const isDeparture = String(req.query.mode || '') === 'departure';
   const cleaningIncluded = cleaningSold && !(!isDeparture && upsells.cleaning.sasOrigin);
-  const cleaningPrice = reservationsModel.getCleaningPriceForProperty(reservation.propertyId);
+  const cleaningPrice = reservationsModel.getCleaningPriceForProperty(reservation.propertyId, reservation.platform);
   const settings = settingsModel.read();
 
   // specs/sas/reception-sas-today-only.md §3.2 rule 9 — the read stays open on a locked SAS; the resolved

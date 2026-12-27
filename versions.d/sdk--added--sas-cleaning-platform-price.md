@@ -1,0 +1,1 @@
+- Ajoute `reservationsModel.getStayCleaningPrice` : le prix du ménage que facture la plateforme du séjour, ou null.

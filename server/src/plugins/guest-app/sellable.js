@@ -170,7 +170,7 @@ function resourceFreeMinutes(row, consumed) {
  *    minutes); a resource also needs its link (`linkedResourceIds`: its lodgings, or « Tous les logements »)
  *  items: Map `kind:id` → `guest_app_items` row
  *  offeredDefaultIds: the options the lodging offers by default
- *  stay: { isDirectBooking, grantedFreeUnitsByOption, optionLines, optionUnits, resourceMinutes, orderedUnits, composedLead? }
+ *  stay: { isDirectBooking, cleaningTaken?, grantedFreeUnitsByOption, optionLines, optionUnits, resourceMinutes, orderedUnits, composedLead? }
  *    `composedLead`: the lead property of a composed stay (its grants are keyed `<lead>:<option>` / `stay:<option>`), null for a plain one
  *  hourlyOffered(resource): whether something prices the hours (the `hourly-resources` plugin)
  * → [{ kind ('option' | 'breakfast' | 'resource'), row, item, included, includedLeft,
@@ -197,7 +197,7 @@ function shopItems({ options = [], resources = [], items, linkedResourceIds, off
     const consumed = consumedUnitsOf(row, stay);
     const inPlace = !breakfast && offeredInPlaceOf(row, item);
     const alreadyTaken = row.autoOptionType === CLEANING
-      && (carried || (stay.orderedUnits.get(keyOf('option', row.id)) || 0) > 0);
+      && (carried || stay.cleaningTaken || (stay.orderedUnits.get(keyOf('option', row.id)) || 0) > 0);
     sold.push({
       kind: breakfast ? BREAKFAST : 'option',
       row,

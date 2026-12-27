@@ -334,10 +334,26 @@ function buildShopController({
     return { ...catalogue, options: catalogue.options.map((o) => (prices[Number(o.id)] != null ? { ...o, price: prices[Number(o.id)] } : o)) };
   }
 
+  /**
+   * Rule 115 / specs/sas/sas-cleaning-platform-price.md rules 1, 7 — what the core says of the stay's cleaning: the price its platform bills
+   * (the engine's own, shown as the order will charge it) and whether the stay already has one (catalogue line, custom line, default offered).
+   */
+  function cleaningPriced(catalogue, stay) {
+    if (stay.demo || !Number(stay.id)) return catalogue;
+    const core = sdk.coreModule('reservationsModel');
+    const price = core.getStayCleaningPrice(Number(stay.id));
+    return {
+      ...catalogue,
+      cleaningTaken: core.isCleaningSoldForReservation(Number(stay.id)),
+      // Every cleaning article of the lodging, as the engine prices them.
+      options: price === null ? catalogue.options : catalogue.options.map((o) => (o.autoOptionType === 'cleaning' ? { ...o, price } : o)),
+    };
+  }
+
   /** Rules 23, 25 — the items the stay's lodging sells, with what the stay already received. */
   function soldFor({ stay, lodging }) {
     const extras = stay.demo ? demoExtras(stay) : stayLines().ofStay(stay.id);
-    const catalogue = stayWidePriced(items().catalogueFor(lodging.propertyId), stay);
+    const catalogue = cleaningPriced(stayWidePriced(items().catalogueFor(lodging.propertyId), stay), stay);
     const consumed = stayConsumption({
       optionLines: extras.optionLines,
       resourceLines: extras.resourceLines,
@@ -349,6 +365,7 @@ function buildShopController({
         isDirectBooking: isDirectChannel(extras.platform),
         grantedFreeUnitsByOption: extras.grantedFreeUnitsByOption,
         optionLines: extras.optionLines,
+        cleaningTaken: Boolean(catalogue.cleaningTaken),
         // Composed-stay-guest-lifecycle rule 5 — the lead's free units and the stay-wide ones, under the keys the composed snapshot writes.
         composedLead: composedNameOf(stay) ? Number(stay.propertyId) : null,
         ...consumed,
@@ -387,7 +404,9 @@ function buildShopController({
     const { stay, lodging } = req.guest;
     const lang = languageOf(req, stay);
     const L = LABELS[lang];
-    const { sold, extras, catalogue } = soldFor(req.guest);
+    const { sold: soldAll, extras, catalogue } = soldFor(req.guest);
+    // specs/sas/sas-cleaning-platform-price.md rule 7 — a stay that has its cleaning is not offered one (an order of it still answers « Déjà prévu »).
+    const sold = soldAll.filter((s) => !s.alreadyTaken);
     const at = now();
     const today = parisDate(at);
     const collection = collectionOf(stay);
