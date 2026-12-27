@@ -17,6 +17,7 @@
 
 const sdk = require('../sdk');
 const { createEquipment, DEFAULT_MAX_PEOPLE } = require('./equipment');
+const { prepaidBadgesOf } = require('./prepaidBadges');
 const { sessionRefOf } = require('./visitModel');
 const { buildVisitLedger } = require('./visitLedger');
 const { summaryFigures } = require('./summaryFigures');
@@ -127,6 +128,7 @@ function createFicheModel({
       payments: saleId ? core().paymentsOf(saleId).map((payment) => ({
         id: payment.id, paidAt: payment.paidAt, receivedCents: payment.receivedCents, tenders: payment.tenders.map((tender) => ({ label: lineLabel(tender), amountCents: tender.amountCents })),
       })) : [],
+      prepaid: prepaidBadgesOf(paidBy, sdk.coreModule('money').frenchEuros),
       refunds: document ? document.refundObligations : [],
       terms: termsOf(row),
       arrival: arrivalOf(row),

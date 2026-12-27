@@ -22,6 +22,10 @@ const datetimeKey = (value) => String(value || '').replace('T', ' ').slice(0, 19
 function buildController({
   reservationsModel: injectedReservationsModel = reservationsModel,
   listNewBookings = (window) => require('../../reservations/utils/newBookings').list(window),
+  // voucher-paid-badge rule 4 — what paid a stay in advance, `[{ label, amountCents, text }]`.
+  prepaidFor = (id) => require('../../pricing/utils/paymentTenders').prepaidBadges(
+    require('../../payments/models/paymentSettlementsModel').buildModel(require('../../../database')).listFor(id).flatMap((s) => s.tenders),
+  ),
   icalDateDriftModel: injectedIcalDateDriftModel = icalDateDriftModel,
   icalCancellationModel: injectedIcalCancellationModel = icalCancellationModel,
   emitPluginEvent = defaultEmitPluginEvent,
@@ -195,7 +199,7 @@ function buildController({
      * `alerts: []` when nothing arrived.
      */
     newReservations(req, res) {
-      const stays = injectedReservationsModel.listNewReservations();
+      const stays = injectedReservationsModel.listNewReservations().map((stay) => ({ ...stay, prepaid: prepaidFor(stay.reservationId) }));
       const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString().slice(0, 19).replace('T', ' ');
       const alerts = [...stays, ...listNewBookings({ since })].sort(
         (a, b) => datetimeKey(b.createdAt).localeCompare(datetimeKey(a.createdAt)),

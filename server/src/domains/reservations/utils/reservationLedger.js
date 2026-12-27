@@ -23,7 +23,7 @@ const { END_OF_STAY_BEFORE_CHECKOUT_CAPTION } = require('./endOfStayCheckout');
 const { saleChannel } = require('../../catalogue/utils/saleChannel');
 const { platformDisplay } = require('../../catalogue/utils/platformDisplay');
 const { localIsoDate, localHourMinute } = require('../../../shared/localDate');
-const { METHODS: TENDER_METHODS, PREPAID, lineLabel, targetFigures, currentCentsOf } = require('../../pricing/utils/paymentTenders');
+const { METHODS: TENDER_METHODS, PREPAID, prepaidBadges, lineLabel, targetFigures, currentCentsOf } = require('../../pricing/utils/paymentTenders');
 const { chequeSentence, isDatedCheque } = require('./chequeWording');
 const { roundedToCents: cents, frenchEuros: formatEuros } = require('../../../shared/money');
 const { netOfCommission, storedNet } = require('../../pricing/utils/pricing/platformPayment');
@@ -273,7 +273,7 @@ function retainedLabel(refund, r, planRows) {
  * @param {boolean} [p.endOfStayCollectible] the stay is checked out (utils/endOfStayCheckout): before, the mark of the
  *                                  end-of-stay complement is drawn disabled with its reason (rule 68, D20); omitted = collectible
  * @param {string} p.today          `YYYY-MM-DD`
- * @returns {{ rows: object[], remaining: number, remainingLabel: string, settled: boolean }}
+ * @returns {{ rows: object[], remaining: number, remainingLabel: string, settled: boolean, prepaid: object[] }}
  */
 function buildLedger({
   row = null, quote = null, live = {}, links = [], refunds = [], overpayment = null, obligations = null,
@@ -936,6 +936,8 @@ function buildLedger({
           : { label: 'Tout est perçu', amount: null, tone: 'done' })
       : { label: 'Reste à percevoir', amount: remaining, tone: 'due' },
     settled: remaining === 0,
+    // voucher-paid-badge rules 1-2 — what paid the stay in advance; none on a devis (a devis holds a voucher, it has not been paid by it).
+    prepaid: isDevis ? [] : prepaidBadges((settlements || []).flatMap((s) => s.tenders)),
   };
 }
 
