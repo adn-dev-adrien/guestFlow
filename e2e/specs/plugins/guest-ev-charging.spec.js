@@ -72,13 +72,16 @@ test.afterAll(async () => {
   await send('PUT', '/api/guest-app/ev-charging/payer', { reservationId: null }).catch(() => {});
   await send('PUT', '/api/plugins/guest-app/settings', { evChargerId: null, evPricePerKwh: null }).catch(() => {});
   removeEvSocket(SOCKET);
+  // Out of residence: a repeat of this spec must find its own stay alone under that name.
+  if (stay) setReservationDates(stay.reservationId, isoDay(-12), isoDay(-10));
 });
 
 test('the operator bills the stay from « Prise VE », the guest follows kWh and amount, the departure SAS bills the charge, « Ma note » carries the line', async ({ page }) => {
   test.setTimeout(90_000);
 
   await page.goto('/recharge-ve');
-  await page.getByRole('button', { name: `Facturer à Eve ${LAST_NAME} · ${stay.propertyName}` }).click();
+  // One button « Facturer à … » when this stay is the only one in residence, a row of the list when another spec's stay is too.
+  await page.getByRole('button', { name: new RegExp(`Eve ${LAST_NAME} · ${stay.propertyName}$`) }).click();
   // The payer card shows the charge once the server holds it (0,0 kWh so far): the index is raised only after that.
   await expect(page.getByText(/^0,0 kWh · /)).toBeVisible();
 

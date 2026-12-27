@@ -249,6 +249,7 @@ Read `DESIGN.md` first. Interactive summary: `docs/specs/guest-app-ev-charging.h
   after a close, the close as one unit (rollback), the settings lock in the plugin settings and in the Studio subject.
 - `server/src/plugins/guest-app/tests/guest-ev-charging-hand-over.unit.test.js` (4 tests) — a stay already the payer stays the payer past its dates, the cancelled stay's history entry,
   the session marked pushed when the operator chooses a payer while the car is plugged.
+- `server/src/plugins/guest-app/tests/guest-ev-charging-atomic.unit.test.js` (1 test) — rule 11a: a failure while the next charge opens undoes the close.
 - `server/src/plugins/guest-app/tests/guest-ev-charging-session.unit.test.js` (11 tests) — session start and end from `vehicle`,
   one push per session and none for the owner's car, moving a session to the owner or to another guest, the switch
   as boundary.

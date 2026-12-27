@@ -36,7 +36,7 @@ export default function SasEvChargeStep({
     setError(null);
     try {
       const out = await guestAppApi.setEvPayer(null);
-      if (onChange) onChange({ done: { summary: (out && out.summary) || 'Recharge arrêtée', notes: (out && out.notes) || [] } });
+      if (onChange) onChange({ done: { summary: (out && out.summary) || 'Charge arrêtée', notes: (out && out.notes) || [] } });
       if (onRefresh) await onRefresh();
     } catch (err) {
       setError(err.message || 'La recharge n’a pas pu être arrêtée.');
