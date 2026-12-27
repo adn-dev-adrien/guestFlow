@@ -10,7 +10,7 @@ const OVERFLOW = {
   offered: true, free: true, name: 'Annexe Granja', mainName: 'La Granja', maxGuests: 2, description: 'Chambre indépendante avec salle de bain privative',
   sentence: 'Chambre indépendante avec salle de bain privative : 1 lit double, jusqu’à 2 personnes',
 };
-const COMBINED = { ...QUOTE, totalCents: 33900, totalLabel: '339 €', canNote: false, buttons: { ...QUOTE.buttons, card: 'Payer 339 € et ajouter' } };
+const COMBINED = { ...QUOTE, totalCents: 33900, totalLabel: '339 €', buttons: { ...QUOTE.buttons, card: 'Payer 339 € et ajouter' } };
 
 const open = async (overflow = OVERFLOW, extra = {}) => {
   const api = stubApi(baseRoutes({ 'GET /party': page({ overflow }), 'POST /party/quote': COMBINED, ...extra }));
@@ -69,10 +69,11 @@ describe('OverflowCard', () => {
     const { calls } = await open(OVERFLOW, { 'POST /party': { orderId: 9, paymentUrl: 'https://pay.example.test/9' } });
     await user.click(more('Adultes'));
     await user.click(await screen.findByRole('switch'));
+    await user.click(await screen.findByRole('checkbox', { name: 'J’ai compris, ce supplément n’est pas remboursable.' }));
     await user.click(await screen.findByRole('button', { name: 'Payer 339 € et ajouter' }));
     await waitFor(() => expect(assign).toHaveBeenCalledWith('https://pay.example.test/9'));
     expect(calls.find((c) => c.method === 'POST' && c.path === '/party').body).toEqual({
-      add: { adults: 1, teens: 0, children: 0, babies: 0 }, overflowPersons: 1, payment: 'card', quotedTotalCents: 33900,
+      add: { adults: 1, teens: 0, children: 0, babies: 0 }, overflowPersons: 1, quotedTotalCents: 33900, nonRefundableAccepted: true,
     });
   });
 });

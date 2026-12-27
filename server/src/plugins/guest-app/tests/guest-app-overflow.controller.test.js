@@ -86,7 +86,7 @@ test('rule 34 — persons above the overflow lodging capacity or above the added
 
 test('rule 36 — card: an order awaits its payment, nothing is written; paid → main travellers + the linked reservation, the link stored once, one push naming the overflow lodging', () => withOverflow(async (ctx) => {
   const total = (await quote(ctx, { add: { adults: 3 }, overflowPersons: 2 })).body.data.totalCents;
-  const res = await book(ctx, { add: { adults: 3 }, overflowPersons: 2, payment: 'card', quotedTotalCents: total });
+  const res = await book(ctx, { add: { adults: 3 }, overflowPersons: 2, quotedTotalCents: total, nonRefundableAccepted: true });
   assert.equal(res.status, 200, JSON.stringify(res.body));
   const order = orderRows(ctx.stayId)[0];
   assert.deepEqual([order.status, order.payment, order.total], ['awaiting_payment', 'card', total / 100]);
@@ -111,7 +111,7 @@ test('rule 36 — card: an order awaits its payment, nothing is written; paid �
 
 test('rule 36 — the overflow lodging taken while the card was open: paid_conflict, nothing written, flagged for refund', () => withOverflow(async (ctx) => {
   const total = (await quote(ctx, { add: { adults: 3 }, overflowPersons: 2 })).body.data.totalCents;
-  await book(ctx, { add: { adults: 3 }, overflowPersons: 2, payment: 'card', quotedTotalCents: total });
+  await book(ctx, { add: { adults: 3 }, overflowPersons: 2, quotedTotalCents: total, nonRefundableAccepted: true });
   rival();
   const stay = row(ctx.stayId);
   fx.core.stay({ propertyId: ANNEX, clientId: 9899, startDate: stay.startDate });
@@ -122,9 +122,9 @@ test('rule 36 — the overflow lodging taken while the card was open: paid_confl
   assert.equal(db.prepare('SELECT COUNT(*) n FROM guest_overflow_links').get().n, 0);
 }));
 
-test('rule 35 — the overflow lodging is paid by card only: « note » is refused', () => withOverflow(async (ctx) => {
+test('rule 35 — the overflow lodging needs the non-refundable acceptance: refused without it', () => withOverflow(async (ctx) => {
   const total = (await quote(ctx, { add: { adults: 3 }, overflowPersons: 2 })).body.data.totalCents;
-  const res = await book(ctx, { add: { adults: 3 }, overflowPersons: 2, payment: 'note', quotedTotalCents: total });
+  const res = await book(ctx, { add: { adults: 3 }, overflowPersons: 2, quotedTotalCents: total });
   assert.equal(res.status, 400);
   assert.equal(annexStays().length, 0);
 }));
