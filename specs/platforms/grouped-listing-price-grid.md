@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Draft |
+| **Status** | Approved |
 | **Branch** | `feature/grouped-listing-price-grid` |
 | **Created** | 2026-12-27 |
 | **Author** | Adrien |
@@ -22,7 +22,9 @@ degressivity, the annexe has a flat tariff (130 € then 90 € a night) and eac
 would copy La Granja's prices and drift the day La Granja's recipe changes — the owner's stated concern (2026-12-27).
 
 Owner decisions (2026-12-27): no recipe for the listing, the grid is derived in GuestFlow and flags what must be typed again on the platforms; the platform price of
-each property starts from its net floor (`netTargetPerNight`), as on the property's own grid; the extra guests follow the degressivity, as the engine bills them.
+each property starts from its net floor (`netTargetPerNight`), as on the property's own grid; the extra guests follow the degressivity, as the engine bills them;
+**the grid keeps the recipe's logic on every row, the direct one included** (internal net, then the channel's rate); the annexe follows it too: its 130 € / 90 € is
+its displayed direct price, its net is that price less the 5 % of the direct channel, and Airbnb guests cost it 30 minutes of chores.
 
 ## 2. Goal
 
@@ -52,8 +54,9 @@ operator when they have changed since the prices were last typed.
    nights, divided by `B`, grossed up with the channel's commission read now, rounded up to the euro (`grossFromNet`, as the property grid).
 6. One **discount table** serves every channel and season, for `B + 1` to 7 nights: `1 − net(n) ÷ (n × net(B) ÷ B)`, computed on the season with the lowest
    nightly net and **rounded down to the whole percent**, so no stay falls under its net (the other seasons land slightly above it).
-7. Rows: a first row « Direct (devis) », read-only reference — what a composed devis bills at full capacity (displayed prices, no commission) — then one row per
-   commissioned platform, as the property grid (own channels are not listed).
+7. Rows: exactly those of the property grid (`tariff-recipes` rules 31-34) — the « Direct » row first, grossed up from the same net with the direct channel's
+   commission and, as a fixed cost per night, the sum of the properties' `welcomePackCost`; its caption names the own channels; then one row per commissioned
+   platform. The direct row is the price the recipe logic gives, not a devis: a composed devis bills the supplement and the cleaning at face value.
 8. Under the grid: « Pour <N> personnes, ménage compris (<somme> €) », the discount line « 3 nuits −18 % · 4 nuits −27 % · … » and, per season, the minimum stay of
    the lead.
 
@@ -65,6 +68,13 @@ operator when they have changed since the prices were last typed.
 10. The comparison is on the displayed values, so any cause is caught: a recipe applied on a property, a season edited by hand, a commission, a cleaning price, the
     capacity.
 11. The « Prix plateformes » card of a member property says « Ces prix entrent dans l'annonce groupée « <nom> ». » (one line per listing) with a link to the listing.
+
+### The annexe's recipe
+
+12. The annexe gets a tariff recipe `annexe-granja` (bundled): one season « Tarif annuel » (the label its manual season already bears, so the first apply adopts
+    it), 130 € the first night then 90 € (`progressiveTiers`), net target 123,50 € (130 × 0,95), minimum 1 night, no closure, no welcome pack, and a `cleaning` block
+    (net cost 30 €, 25 € an hour, Airbnb: 30 minutes of chores, i.e. 12,50 € net). Applying it is the operator's click, as for any recipe; until then the annexe
+    enters the grid with its displayed price as its net and no chores.
 
 **Edge cases:**
 - A listing under two properties → no grid (the listing blocks nothing either).
@@ -83,6 +93,7 @@ operator when they have changed since the prices were last typed.
 | schema | `server/src/schema.sql` | T | `ical_listings.reportedPrices TEXT` (JSON: date, prices, discounts), NULL by default |
 | migration | `server/src/migrations/icalListingReportedPricesMigration.js` | C | Idempotent boot migration adding the column |
 | db | `server/src/db/bootstrap.js` | T | Runs the migration |
+| recipes | `server/src/plugins/tariff-recipes/recipes/annexe-granja.json` | C | The annexe's recipe (rule 12) |
 | utils | `server/src/domains/pricing/utils/listingPriceGrid.js` | C | Pure: members (capacity, included guests, supplement, seasons with tiers, cleaning, chores per channel) + channels → nightly prices, discounts, refusal reasons (rules 1-8) |
 | models | `server/src/domains/calendar/models/icalListingPriceGridModel.js` | C | Reads the members through the published read views, calls the util, compares with `reportedPrices`, stores the report (rules 9-10) |
 | controllers / routes | `server/src/domains/calendar/controllers/icalListingsController.js`, `server/src/domains/calendar/routes/icalListings.js` | T | The two endpoints of §4.3, `canManage` on the write |
@@ -121,14 +132,17 @@ Mobile: the grid scrolls sideways inside its card with the channel column sticky
 
 ### Server unit tests
 
-`server/src/tests/listing-price-grid.unit.test.js` — the La Granja XXL control case (Très basse, 2 nights: direct 1 118 €, i.e. 559 € a night; Airbnb 625 € a night
-without chores; discounts 18 / 27 / 33 / 36 / 39 %), a fixed-mode season, a tiered supplement, a per-stay supplement, a second multi-season member refused, chores on
+`server/src/tests/listing-price-grid.unit.test.js` — the La Granja XXL control case with the annexe's recipe applied (Très basse: net 1 045 € for 2 nights; Direct 566 € a
+night; Airbnb 640 € a night with the chores of both properties, 35,42 € net; Booking 626 €; discounts 18 / 27 / 33 / 37 / 39 %), a fixed-mode season, a tiered supplement, a per-stay supplement, a second multi-season member refused, chores on
 one channel only, the report and its comparison.
 
 ### Manual UI verification
 
 Desktop and mobile (≤ 600 px): the grid of a listing, a season price changed on the lead → struck values and notice, « Marquer comme reporté » clears them; the
 membership line on the member's tariff page.
+
+`server/src/plugins/tariff-recipes/tests/annexe-recipe-end-to-end.unit.test.js` — the recipe loads, its single season covers the year, 1 night = 130 €, 3 nights =
+310 €, the grid's direct row gives back 130 €, the stored Airbnb chores are 12,50 €.
 
 ## 8. Out of scope
 
@@ -139,6 +153,7 @@ membership line on the member's tariff page.
 
 ## 9. Open questions
 
-- Discounts rounded down to the whole percent, or to the tenth where a platform accepts it?
-- The « Direct (devis) » reference row: kept or not?
-- Airbnb chores of the members added to the Airbnb price (rule 3), or left out?
+None.
+
+**Resolved (2026-12-27, owner):** discounts rounded down to the whole percent; the direct row is kept and follows the recipe logic (rule 7); the Airbnb chores of
+every property enter the Airbnb price (rule 3), 30 minutes for the annexe; the annexe's 130 € / 90 € is its displayed direct price (rule 12).
