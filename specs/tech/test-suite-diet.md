@@ -85,7 +85,7 @@ The hours of a release are not the unit suites: they are the whole E2E that runs
 
 ### 4.2 Client side (`client/src/`)
 
-- `client/src/hooks/__tests__/<planning loader>.endless-load.test.jsx` — new: the planning loader stops asking for days past the last stay (replaces `timeline-scroll`); the hook's name is read from `client/src/pages/PlanningPage.jsx` at implementation.
+- `client/src/hooks/__tests__/usePlanningTimeline.endless-load.test.jsx` — new: the planning loader asks its three opening windows and nothing more without a scroll, and a burst of edge requests asks one window (replaces `timeline-scroll`).
 - No production code changes.
 
 ### 4.3 Scripts, E2E and tooling
@@ -119,7 +119,7 @@ None.
 - `verify-faster`: a step whose inputs' tree shas match a cached green run is skipped and reported; a changed input runs it; E2E steps and gates are never skipped; `--no-cache` runs everything; an entry older than 7 days is ignored.
 - `e2e-patterns-gate`: one fixture per refused pattern, each refused with the file and line; the shipped suite passes.
 - `planning-today-payload`, `sas-stay-step-direct-only`: the assertions moved from E2E.
-- `vat-regime-invariant`, `productisation-invariant`: same totals with and without the regime, on each of the four payload families.
+- `vat-regime-invariant`: same named totals with and without the regime, on a quote, a fiche payload, the journal months and the finance summaries (plus the two rule 44 tests moved from the golden); `productisation-invariant`: the six sequence mails render whole, state the stay's amount and complement, and agree between French and English. `fixtures/productisation/golden.json` stays: `guest-email-html.unit.test.js` reads it as its corpus of texts.
 
 ### Manual verification
 

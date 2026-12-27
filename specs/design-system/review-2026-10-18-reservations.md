@@ -125,7 +125,7 @@ None.
 - Server: `review-2026-10-18-reservations.unit.test.js` (rules 2, 4, 5) — 5 tests.
 - Client: `PricingSummary.review-labels.test.jsx` (rules 1, 5) — 4 tests;
   `ReservationSasDialog.step-counter.test.jsx` (rule 3) — 1 test.
-- E2E: `reservations/review-2026-10-18-layout.spec.js` (rules 6, 7) — 5 tests at 390, 900 and 1280 px.
+- E2E: `reservations/review-2026-10-18-layout.spec.js` (rules 6, 7) — removed 2026-12-27 (test-suite-diet rule 5: a dated snapshot of a review).
 - Second review: server `reservation-overpayment-by-poste.unit.test.js` (5),
   `clients-duplicate-created-from-the-fiche.unit.test.js` (1),
   `reservation-number-repair-shown-until-checked.unit.test.js` (3); client

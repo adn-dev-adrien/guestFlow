@@ -679,7 +679,7 @@ the form context; `PricingSummary`, `FinanceSection`, `ExtrasSection` and `Optio
 
 | File | Tests | Rules |
 |---|---|---|
-| `productisation-golden.unit.test.js` | 1 (72 renderings) | 26 — 6 emails × 2 languages × 6 stays, byte-identical; captured before the refactor, with the option-metadata fix of #671 |
+| `productisation-invariant.unit.test.js` | 4 (72 renderings; replaced the byte-for-byte `productisation-golden`, 2026-12-27) | 26 — 6 emails × 2 languages × 6 stays render whole, state the stay's amounts, agree between languages; captured before the refactor, with the option-metadata fix of #671 |
 | `stay-texts.unit.test.js` | 7 | 1–6 |
 | `email-mentions.unit.test.js` | 8 | 7–11 |
 | `neutral-seeds.unit.test.js` | 5 | 12–17, on a new database booted by `database.js` |

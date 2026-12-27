@@ -103,7 +103,7 @@ appears, so the operator never remits a tax that was not collected.
 | `server/src/tests/` | `server/src/tests/plan-tax-declaration.unit.test.js` | C | Rules 7-8, through the real controllers. |
 | `server/src/domains/finance/models/` | `server/src/domains/finance/models/financeModel.js`, `server/src/domains/finance/models/financeTouristTaxModel.js` | T | Rule 9 (2026-11-06): `getTouristTaxRows` drops a stay whose frozen tax is 0 €. |
 | `server/src/tests/` | `server/src/tests/tourist-tax-review-fixes.unit.test.js` | C | Rule 9, on the monthly page and the report. |
-| `server/src/tests/` | `server/src/tests/fixtures/vat-regime/golden.json` | T | `tourist-tax/2027-07` regenerated, that key alone: the golden's stay 106 has a plan. |
+| `server/src/tests/` | `server/src/tests/vat-regime-invariant.unit.test.js` | T | The byte-for-byte capture this row regenerated (`tourist-tax/2027-07`, stay 106's plan) is gone (`specs/tech/test-suite-diet.md` rule 13); the invariant compares totals. |
 | `server/src/domains/finance/models/` | `server/src/domains/finance/models/financeModel.js`, `server/src/domains/finance/models/financeTouristTaxModel.js` | T | 2026-11-05 (`specs/tourist-tax/tourist-tax-report-v2.md` rule 1): this WHERE clause now lives in `getTouristTaxRows({ start, endExclusive })`, which the monthly extraction calls for its month and the period report for any window; the SQL is unchanged. |
 | `server/src/domains/finance/routes/` / `server/src/domains/finance/controllers/` | — | — | (none — endpoint contract unchanged) |
 | `server/src/database.js` | — | — | (no schema change) |

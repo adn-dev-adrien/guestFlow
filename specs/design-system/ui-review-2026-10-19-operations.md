@@ -559,8 +559,8 @@ step numbering are shown in `docs/specs/2026-10-19-ui-review-operations.html`.
   Existing suites updated for the new wording (« Caution perçue », « Rien à percevoir », the folded
   legend); the SAS fixtures carry `nothingToCollect`. Shared fixture:
   `components/__tests__/viewportFixture.js` (a width for `useMediaQuery`).
-- E2E: `reservations/ui-review-2026-10-19-operations.spec.js` (rules 11, 12, 16) — 3 tests at 390 and
-  1280 px; `review-2026-10-18-layout.spec.js` reads the filter by its label.
+- E2E: `reservations/ui-review-2026-10-19-operations.spec.js` (rules 11, 12, 16) — removed 2026-12-27 (test-suite-diet rule 5: dated review snapshot); it ran 3 tests at 390 and
+  1280 px (the E2E `review-2026-10-18-layout.spec.js` that read the filter by its label was removed 2026-12-27, test-suite-diet rule 5).
 - Manual (Playwright, neutralised copy of the Solio data): 390 / 900 / 1280 px on the quotes list, the
   calendar, a Booking and a direct fiche, an expired open quote (preview, confirm, extension) and a
   converted one (no chip), the arrival SAS walked through its 9 steps; no horizontal scroll at 390 px.
