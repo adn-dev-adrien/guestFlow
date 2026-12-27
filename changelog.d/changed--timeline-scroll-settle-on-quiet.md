@@ -1,0 +1,1 @@
+- Tests: the planning E2E « scrolling past the last booked stay does not load without end » no longer depends on the speed of the machine (it waits for the requests to stop instead of a fixed pause).

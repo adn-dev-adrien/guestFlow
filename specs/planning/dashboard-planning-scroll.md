@@ -469,6 +469,8 @@ None. No migration.
   Its « empty planning » test (rules 26-27) also mocks the plugins' day lists (resource cards, resource-booking
   events, laundry days, order cards) — 2026-12-01: other specs leave baths on today in the shared E2E
   database, which made the page tall enough that the wheel pull was no longer « near » the end and asked nothing.
+  Its « past the last booked stay » test reads its settled count once no request has left for 1.5 s (`untilQuiet`)
+  instead of after a fixed pause — 2026-12-27: on a busy machine the last windows were still being answered.
 - [x] New `e2e/specs/dashboard/next-arrival.spec.js` — a day without arrival shows « Prochaine
   arrivée » with its date; departures folded (the day's lists are fixed by answering
   `GET /api/planning/today`, the shared E2E database holding stays of other specs; the real payload's

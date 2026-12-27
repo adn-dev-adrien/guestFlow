@@ -140,8 +140,9 @@ test('scrolling past the last booked stay does not load without end', async ({ p
     await page.mouse.wheel(0, 3000);
     await page.waitForTimeout(150);
   }
-  await page.waitForTimeout(1500);
-  const settled = asked;
+  // The loads the wheel started are over when no request has left for a while, however slow the runner is:
+  // a fixed pause read the count while a busy machine was still answering the last windows.
+  const settled = await untilQuiet(() => asked);
   await page.waitForTimeout(4000);
   expect(asked).toBe(settled);
   expect(settled).toBeLessThanOrEqual(40);
