@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Approved |
+| **Status** | Implemented |
 | **Branch** | `feature/grouped-platform-listings` |
 | **Created** | 2026-12-27 |
 | **Author** | Adrien |
@@ -195,7 +195,7 @@ groupée. ». Composed fiche unchanged apart from the « Plateforme » card and 
 - `grouped-listings-import.unit.test.js` (5 tests) — rules 7-9, 12: plugin-off refusal; import composes a `multi` fiche on the lead, pristine, holds on members; date change re-composes.
 - `grouped-listings-conflicts.unit.test.js` (5 tests) — rules 10, 11, 13: conflict on any member's stay, hold, closure; closure echo; Booking cover; no takeover nor cross de-dup with the lead's own calendar; auto-applied date change only when free everywhere.
 - `grouped-listings-export.unit.test.js` (6 tests) — rules 24-25, 23: listing feed busy when any member is, privacy, one event per range, tombstones; each member's feed publishes the fiche; fiche payload `icalListing`.
-- `composed-platform-pricing.unit.test.js` (plugin tests, 11 tests) — rules 14-18: platform channel accepted on a reservation, refused on a devis; pinned rent split by tariff shares to the cent; percentage tax per share; added-guest complement per property; platform schedule.
+- `composed-platform-pricing.unit.test.js` (plugin tests, 12 tests) — rules 14-19: platform channel accepted on a reservation, refused on a devis; pinned rent split by tariff shares to the cent; percentage tax per share; added-guest complement per property; platform schedule; commission and net total fiche-level.
 - `composed-platform-intake.unit.test.js` (plugin tests, 8 tests) — rules 20-22: options adjustment by line and property; re-placement without composition (refused by hand); Booking teens; Airbnb and Gîtes de France cleaning. The empty property on a platform (rule 21) is covered by `grouped-listings-import.unit.test.js`.
 - Updated: `composed-stay-direct-only.unit.test.js` (a composed reservation keeps a platform channel, a devis does not; 12 tests), `composed-stay-legacy-channel.unit.test.js` (unchanged: the devis conversion guard stays), `db-hygiene.unit.test.js` (the iCal source index now lives in `schema.sql` and the boot migration, not in the hygiene catalogue). `property-ical-sync.unit.test.js` and `property-ical-dedup.unit.test.js` pass unchanged.
 

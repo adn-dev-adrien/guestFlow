@@ -1,4 +1,4 @@
-// specs/platforms/grouped-platform-listings.md rules 14-18 — a composed reservation on a platform: the platform statement's pinned rent is shared over the properties on their tariff
+// specs/platforms/grouped-platform-listings.md rules 14-19 — a composed reservation on a platform: the platform statement's pinned rent is shared over the properties on their tariff
 // prices (to the cent), the percentage tourist tax follows each share, the guests added since the statement owe their surcharge property by property, and the platform's own
 // deposit rules apply; a composed devis stays direct.
 
@@ -131,6 +131,16 @@ if (requirePlugins(['domain-privatization'])) {
     const withDeposit = onPlatform(db, { platformGrossAmount: 450, platformTakesDeposit: true });
     const planned = withDeposit.depositAmount / (withDeposit.depositAmount + withDeposit.balanceAmount);
     assert.equal(Math.round(planned * 100), 50, 'the property\'s own 50 %, not the plugin\'s 30 %');
+  });
+
+  test('rule 19 — the commission and the net total stay fiche-level: the pinned rent less the commission, whatever the split', () => {
+    const db = seed();
+    const single = calculateReservationQuote({
+      ...fx.FICHE, kind: 'reservation', propertyId: fx.GRANJA, db, adults: 5, platform: 'Booking', platformGrossAmount: 460, platformCommissionAmount: 46,
+    });
+    const composed = onPlatform(db, { platformGrossAmount: 460, platformCommissionAmount: 46 });
+    assert.equal(composed.sejourNetTotal, single.sejourNetTotal);
+    assert.equal(composed.sejourNetTotal, 414);
   });
 
   test('rule 14 — a composed reservation may carry a platform channel, a composed devis stays direct', () => {
