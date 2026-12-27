@@ -23,7 +23,7 @@ const columnsOf = (db, name) => db.prepare(`PRAGMA table_info(${name})`).all().m
 const plan = (db, sql) => db.prepare(`EXPLAIN QUERY PLAN ${sql}`).all().map((r) => r.detail).join('\n');
 
 const NARROW = {
-  ical_sources: ['id', 'propertyId', 'url', 'platformKey', 'isActive', 'disabled'],
+  ical_sources: ['id', 'propertyId', 'url', 'platformKey', 'isActive', 'disabled', 'listingId'],
   platforms: ['name', 'commissionPercent', 'commissionAccountNumber', 'hasVatOnCommission', 'commissionVatRegime'],
   establishment_closures: ['id', 'propertyId', 'label', 'startDate', 'endDate'],
 };

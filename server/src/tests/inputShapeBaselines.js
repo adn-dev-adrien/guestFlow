@@ -42,9 +42,10 @@ async function seed(app, admin, active) {
   const source = await post(`/api/properties/${property}/ical-sources`, { platformKey: 'greengo', platformLabel: 'GreenGo', url: '', disabled: false, feedMarksStaysClosed: false });
   const season = await post(`/api/properties/${property}/pricing`, { label: 'Haute', pricePerNight: 100, startDate: dayAt(1000), endDate: dayAt(1010), minNights: 1, maxNights: 0 });
   const other = await post('/api/properties', { name: 'Autre', maxGuests: 2, doubleBeds: 1, singleBeds: 0 });
+  const listing = await post('/api/ical-listings', { name: 'Annonce', leadPropertyId: property, propertyIds: [property, other.id] });
   const mention = await post('/api/email-mentions', { section: 'local', optionIds: [option.id], priceSource: 'min', offerFr: 'Offre', offerEn: 'Offer', bookedFr: 'Pris', bookedEn: 'Booked' });
   return {
-    property, client, other: other.id, option: option.id, resource: resource.id, booking: booking.id, closure: closure.id, absence: absence.id, stay,
+    property, client, other: other.id, listing: listing.id, option: option.id, resource: resource.id, booking: booking.id, closure: closure.id, absence: absence.id, stay,
     direct: direct.id, platformStay: platformStay.id, planned: planned.id, compensation: compensation.id, template: template.id,
     source: source.id, season: season.id, mention: mention.id, reservation: app.ids.reservation, devis: app.ids.devis,
   };
@@ -118,6 +119,9 @@ async function baselines(app, admin, active) {
     ['PUT', `${url.property}/option-defaults/${s.option}`, { quantity: 1, offered: false, enabled: true, price: 1, displayToClient: true }],
     ['POST', `${url.property}/ical-sources`, { platformKey: 'pitchup', platformLabel: 'Pitchup', platformColor: '#112233', url: '', name: 'Pitchup', disabled: false, feedMarksStaysClosed: false, isActive: true, touristTaxCollection: 'platform', collectsTouristTax: true, touristTaxRemittedByPlatform: true }],
     ['PUT', `${url.property}/ical-sources/${s.source}`, { platformKey: 'greengo', platformLabel: 'GreenGo', url: '', disabled: false, feedMarksStaysClosed: false, isActive: true }],
+    ['POST', '/api/ical-listings', (n) => ({ name: `Annonce ${n}`, leadPropertyId: s.property, propertyIds: [s.property, s.other] })],
+    ['PUT', `/api/ical-listings/${s.listing}`, { name: 'Annonce', leadPropertyId: s.property, propertyIds: [s.property, s.other] }],
+    ['PUT', `/api/ical-listings/${s.listing}/sources/pitchup`, { url: '', disabled: false, feedMarksStaysClosed: false, touristTaxCollection: 'platform' }],
     ['PUT', `${url.property}/pricing/${s.season}`, { label: 'Haute', pricePerNight: 110, netTargetPerNight: 100, extraGuestPrice: 1, startDate: dayAt(1000), endDate: dayAt(1010), minNights: 1, maxNights: 0, color: '#112233', pricingMode: 'fixed', progressiveTiers: [], extraGuestTiers: [] }],
     ['POST', `${url.property}/pricing`, (n) => ({ label: 'Saison', pricePerNight: 110, startDate: dayAt(1300 + n * 2), endDate: dayAt(1301 + n * 2), minNights: 1, maxNights: 0, color: '#112233' })],
     ['POST', `${url.property}/pricing/progressive-preview`, { pricePerNight: 100, maxNights: 3, progressiveTiers: [{ nightNumber: 2, extraNightPrice: 90 }] }],

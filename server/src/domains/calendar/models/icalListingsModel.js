@@ -55,15 +55,18 @@ function createIcalListingsModel(database) {
 
   // Rules 1, 6 — the listing's own fields, refused with the field named.
   function validate({ name, leadPropertyId, propertyIds }, ownId = null) {
-    const trimmed = String(name ?? '').trim();
+    if (typeof name !== 'string') return refusal(400, 'LISTING_NAME_INVALID', `Le nom est requis (${MAX_NAME_LENGTH} caractères au plus).`, 'name');
+    const trimmed = name.trim();
     if (!trimmed || trimmed.length > MAX_NAME_LENGTH) return refusal(400, 'LISTING_NAME_INVALID', `Le nom est requis (${MAX_NAME_LENGTH} caractères au plus).`, 'name');
     const taken = database.prepare('SELECT id FROM ical_listings WHERE lower(name) = lower(?) AND id != ?').get(trimmed, ownId ?? -1);
     if (taken) return refusal(400, 'LISTING_NAME_TAKEN', 'Une annonce groupée porte déjà ce nom.', 'name');
-    const ids = [...new Set((Array.isArray(propertyIds) ? propertyIds : []).map(Number))];
+    const given = Array.isArray(propertyIds) ? propertyIds : [];
+    if (!given.every(Number.isInteger) || !Number.isInteger(leadPropertyId)) return refusal(400, 'LISTING_PROPERTY_UNKNOWN', 'Logement inconnu.', Number.isInteger(leadPropertyId) ? 'propertyIds' : 'leadPropertyId');
+    const ids = [...new Set(given)];
     if (ids.length < 2) return refusal(400, 'LISTING_TOO_FEW_PROPERTIES', 'Une annonce groupée réunit au moins deux logements.', 'propertyIds');
     if (propertyRows(ids).length !== ids.length) return refusal(400, 'LISTING_PROPERTY_UNKNOWN', 'Logement inconnu.', 'propertyIds');
-    if (!ids.includes(Number(leadPropertyId))) return refusal(400, 'LISTING_LEAD_NOT_MEMBER', 'Le logement principal doit faire partie de l’annonce.', 'leadPropertyId');
-    return { name: trimmed, leadPropertyId: Number(leadPropertyId), propertyIds: ids };
+    if (!ids.includes(leadPropertyId)) return refusal(400, 'LISTING_LEAD_NOT_MEMBER', 'Le logement principal doit faire partie de l’annonce.', 'leadPropertyId');
+    return { name: trimmed, leadPropertyId, propertyIds: ids };
   }
 
   const writeMembers = (listingId, ids) => {
@@ -88,8 +91,8 @@ function createIcalListingsModel(database) {
       return database.prepare('SELECT propertyId FROM ical_listing_properties WHERE listingId = ? ORDER BY propertyId').all(Number(listingId)).map((r) => r.propertyId);
     },
 
-    create(body = {}) {
-      const input = validate(body);
+    create(body) {
+      const input = validate(body && typeof body === 'object' ? body : {});
       if (input.error) return input;
       let id;
       database.transaction(() => {
@@ -99,7 +102,8 @@ function createIcalListingsModel(database) {
       return { data: model.get(id), status: 201 };
     },
 
-    update(id, body = {}) {
+    update(id, rawBody) {
+      const body = rawBody && typeof rawBody === 'object' ? rawBody : {};
       const existing = database.prepare('SELECT * FROM ical_listings WHERE id = ?').get(Number(id));
       if (!existing) return refusal(404, 'LISTING_NOT_FOUND', 'Annonce groupée introuvable.');
       const input = validate({
