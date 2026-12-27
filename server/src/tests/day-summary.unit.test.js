@@ -56,13 +56,13 @@ test('tonight: a stay leaving today is out, one arriving today is in, a cancelle
   const add = (id, startDate, endDate, adults, children, babies, kind = 'reservation') => db.prepare(
     'INSERT INTO reservations (id, kind, clientId, propertyId, startDate, endDate, adults, children, babies) VALUES (?, ?, 1, 1, ?, ?, ?, ?, ?)',
   ).run(id, kind, startDate, endDate, adults, children, babies);
-  add(1, '2030-06-01', '2030-06-05', 2, 1, 1);
-  add(2, '2030-06-03', '2030-06-04', 2, 0, 0);
-  add(3, '2030-06-05', '2030-06-08', 3, 0, 0);
-  add(4, '2030-06-01', '2030-06-09', 9, 0, 0, 'cancelled');
+  add(1, '2030-06-01', '2030-06-05', 2, 1, 1); // date-literal-ok: compared with the day passed to inHouseOn, never with today
+  add(2, '2030-06-03', '2030-06-04', 2, 0, 0); // date-literal-ok: compared with the day passed to inHouseOn, never with today
+  add(3, '2030-06-05', '2030-06-08', 3, 0, 0); // date-literal-ok: compared with the day passed to inHouseOn, never with today
+  add(4, '2030-06-01', '2030-06-09', 9, 0, 0, 'cancelled'); // date-literal-ok: compared with the day passed to inHouseOn, never with today
   db.prepare('UPDATE reservations SET teens = 2 WHERE id = 3').run();
   const model = planningDaysModel.create(db);
-  assert.deepEqual({ ...model.inHouseOn('2030-06-03') }, { stays: 2, guests: 6 });
-  assert.deepEqual({ ...model.inHouseOn('2030-06-05') }, { stays: 1, guests: 5 });
+  assert.deepEqual({ ...model.inHouseOn('2030-06-03') }, { stays: 2, guests: 6 }); // date-literal-ok: compared with the day passed to inHouseOn, never with today
+  assert.deepEqual({ ...model.inHouseOn('2030-06-05') }, { stays: 1, guests: 5 }); // date-literal-ok: compared with the day passed to inHouseOn, never with today
   assert.equal(model.propertyCount(), 2);
 });

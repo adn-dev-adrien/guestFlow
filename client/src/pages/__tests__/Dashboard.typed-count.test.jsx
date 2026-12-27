@@ -20,7 +20,7 @@ import Dashboard from '../Dashboard';
 import { localIsoToday } from '../../utils/isoDay';
 import { dayLists } from './dashboardFixtures';
 
-// The stay's detail is folded behind a summary row (specs/planning/dashboard-day-strip-and-key-figures.md rule 1).
+// The stay's detail is folded behind a summary row on the home: open it first.
 const openFolds = () => screen.getAllByRole('button', { name: /^(Lits|Options|Note)/i }).forEach((b) => fireEvent.click(b));
 
 test('rule 29 — a typed line reads the people served, a line without a figure keeps its quantity', async () => {
