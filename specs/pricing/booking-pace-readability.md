@@ -78,9 +78,9 @@ date, sees it on one curve, and sees which months make the difference.
 ### 4.1 Server side
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `server/src/domains/finance/utils/` | `server/src/domains/finance/utils/bookingPace.js` | T | Horizon (year / rolling), stay-year choice (rule 1), cumulative series by booking date for a scope with the comparable cut (rules 4-5), answer sentence and tone (rule 3), rows' fields (rule 6) |
+| `server/src/domains/finance/utils/` | `server/src/domains/finance/utils/bookingPace.js` | T | Horizon (fy / rolling), the exercise holding today (rule 1), cumulative series by booking date for a scope with the comparable cut (rules 4-5), answer sentence and tone (rule 3), rows' fields (rule 6) |
 | `server/src/domains/reservations/models/` | `server/src/domains/finance/models/bookingPaceModel.js` | T | `horizon` param; one payload carries the horizon curve; `/pace/:month` returns the month's curve in the same shape |
-| `server/src/domains/finance/routes/`, `server/src/domains/finance/controllers/` | `server/src/domains/finance/routes/finance.js`, `server/src/domains/finance/controllers/financeController.js` | T | `horizon=year\|rolling` (400 otherwise); default metric `nights` |
+| `server/src/domains/finance/routes/`, `server/src/domains/finance/controllers/` | `server/src/domains/finance/routes/finance.js`, `server/src/domains/finance/controllers/financeController.js` | T | `horizon=fy\|rolling` (400 otherwise); default metric `nights` |
 
 ### 4.2 Client side
 | Layer | File | T/C | Responsibility |
@@ -93,16 +93,16 @@ date, sees it on one curve, and sees which months make the difference.
 Consumed: `YearOverYearBadge`, `LoadingState`, `ErrorAlert`, `useLatestRequest` (rule 16 of `specs/pricing/booking-pace.md` keeps holding).
 
 ### 4.3 API contract
-`GET /api/finance/pace?metric=nights&horizon=year&propertyId=` →
+`GET /api/finance/pace?metric=nights&horizon=fy&propertyId=` →
 `{ asOf, horizon: { kind, label, from, to }, metric, comparable, comparableFrom, answer: { tone, title, change, text, notice },
 curve: { from, to, today, stayFrom, points: [{ date, current|null, lastYear|null }], finalLastYear }, months: [{ month, label,
 tick, current, sameTimeLastYear|null, lastYearFinal, delta|null, tone, ariaLabel }], pickup }` — a point every 3 days (daily
 under 60 days). `GET /api/finance/pace/:month` → `{ month, label, answer, curve }`.
 
-Implemented payload, additions to the contract above: `horizons: [{ kind, label }]` (the switch's two labels, « Année 2027 » /
-« 12 prochains mois »); `curve.finalLabel` (last year's final as printed on the marker) and `curve.gap: { current, lastYear,
+Implemented payload, additions to the contract above: `horizons: [{ kind, label }]` (the switch's two labels, « Exercice 2026-2027 » /
+« 12 prochains mois »; `horizon.kind` is `fy` or `rolling`); `curve.finalLabel` (last year's final as printed on the marker) and `curve.gap: { current, lastYear,
 label, tone } | null` (the gap at today, over the comparable months — the same figures as the answer); `months[]` also carries
-`figures` (« 6 / 62 »), `deltaLabel` (« ▲ +2 », « ▼ −1 », « = », « — ») and `bar: { final, current, tick }` (percent of the shared
+`past` (true for a month already over: muted, `deltaLabel` empty), `figures` (« 6 / 62 »), `deltaLabel` (« ▲ +2 », « ▼ −1 », « = », « — ») and `bar: { final, current, tick }` (percent of the shared
 scale, `tick` null when not comparable); `answer` is `{ tone, title, change, text, notice }`. `pickup` keeps its shape, scoped to the
 stays arriving in the horizon (last year: the same range a year earlier).
 
@@ -114,10 +114,12 @@ As in the mock-up. xs: switches wrap under the title, the curve keeps 230 px hei
 rows stack, pickup under the rows. md/lg: rows and pickup side by side.
 
 ## 7. Test plan
-- `server/src/tests/booking-pace-readability.unit.test.js` (14 tests) — stay-year choice around 30 Sept / 1 Oct; curve points and the
+- `server/src/tests/booking-pace-readability.unit.test.js` (14 tests) — exercise horizon; curve points and the
   comparable cut (no import step); answer tones and sentences; rows' écart « = »; month scope; `horizon` 400.
 - `client/src/components/__tests__/BookingPaceCard.readability.test.jsx` (10 tests; shared payloads in `bookingPaceFixtures.js`) — answer, switches, rows (tick only when comparable),
   month tap toggles, aria.
+- `server/src/tests/booking-pace-exercise-horizon.unit.test.js` (4 tests) — exercise bounds and label for a September and a December closing, months over flagged `past` with no écart, curve and pickup over a horizon starting in the past.
+- `client/src/components/__tests__/PaceMonthRows.bars.test.jsx` (2 tests) — fill height from the bottom, `past` flag, whole column as the button.
 - `client/src/pages/__tests__/FinancePage.pace-horizon.test.jsx` (2 tests) — `pace=` read from and written to the URL, no dashboard reload.
 - `booking-pace.unit.test.js`, `finance-charts-readability.unit.test.js`, `BookingPaceCard.test.jsx` and `.stale-answers.test.jsx`
   moved to the new payload; the tests of the removed components (`PaceMonthChart.touch-target`, the pace cases of

@@ -15,7 +15,7 @@ import { financeApi } from '../../services/financeApi';
 import BookingPaceCard from '../BookingPaceCard';
 import { paceFixture, rowFixture, monthPaceFixture, curveFixture, answerFixture } from './bookingPaceFixtures';
 
-const card = (props = {}) => <BookingPaceCard propertyId="" refreshKey={0} horizon="year" onHorizonChange={() => {}} {...props} />;
+const card = (props = {}) => <BookingPaceCard propertyId="" refreshKey={0} horizon="fy" onHorizonChange={() => {}} {...props} />;
 const rows = [
   rowFixture(),
   rowFixture({ month: '2027-07', tick: 'juil.', current: 1, sameTimeLastYear: 2, delta: -1, tone: 'error', deltaLabel: '▼ −1', figures: '1 / 2', bar: { final: 3, current: 2, tick: 3 }, ariaLabel: 'Juillet 2027 : 1 nuit réservée' }),
@@ -28,7 +28,7 @@ test('rule 1 — the horizon switch is labelled by the server and reports the ch
   financeApi.getFinancePace.mockResolvedValue(paceFixture({ months: rows }));
   const onHorizonChange = vi.fn();
   render(card({ onHorizonChange }));
-  const year = await screen.findByRole('button', { name: 'Année 2027' });
+  const year = await screen.findByRole('button', { name: 'Exercice 2026-2027' });
   expect(year).toHaveAttribute('aria-pressed', 'true');
   await userEvent.click(screen.getByRole('button', { name: '12 prochains mois' }));
   expect(onHorizonChange).toHaveBeenCalledWith('rolling');
@@ -75,13 +75,13 @@ test('rule 4 — comparable: both lines, the gap labelled at today, the final ma
   expect(screen.getByTestId('pace-final-marker')).toHaveTextContent("final l'an dernier : 8");
 });
 
-test('rule 6 — one row per month: figures, écart and its tone; the tick only when the server sends it', async () => {
+test('rule 6 — one bar per month: figures, écart and its tone; the tick only when the server sends it', async () => {
   financeApi.getFinancePace.mockResolvedValue(paceFixture({ months: [rows[0], rowFixture({ month: '2027-09', tick: 'sept.', sameTimeLastYear: null, delta: null, deltaLabel: '—', tone: 'neutral', bar: { final: 50, current: 10, tick: null }, ariaLabel: 'Septembre 2027 : 6 nuits réservées' })] }));
   render(card());
   const june = await screen.findByRole('button', { name: /^Juin 2027 : 6 nuits réservées, l'an dernier à la même date 4/ });
   expect(within(june).getByText('6 / 62')).toBeInTheDocument();
   expect(within(june).getByText('▲ +2')).toBeInTheDocument();
-  expect(within(june).getByTestId('pace-bar-tick')).toHaveStyle({ left: 'calc(6% - 1px)' });
+  expect(within(june).getByTestId('pace-bar-tick')).toHaveStyle({ bottom: 'calc(6% - 1px)' });
   const september = screen.getByRole('button', { name: 'Septembre 2027 : 6 nuits réservées' });
   expect(within(september).getByText('—')).toBeInTheDocument();
   expect(within(september).queryByTestId('pace-bar-tick')).not.toBeInTheDocument();

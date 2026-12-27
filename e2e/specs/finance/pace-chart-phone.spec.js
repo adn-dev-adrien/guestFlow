@@ -1,6 +1,6 @@
 // @ts-check
 // specs/pricing/booking-pace-readability.md rules 6-7: « Réservations à venir, à date » is one answer, one curve and one
-// row per month, stacked on every width — no horizontal scroll — and one tap (or click) on a row opens its month, a
+// standing bar per month — the page never scrolls sideways — and one tap (or click) on a bar opens its month, a
 // second one goes back to the horizon.
 import { test, expect } from '@playwright/test';
 
@@ -26,7 +26,7 @@ async function expectOneRowOpensAMonth(page) {
 test.describe('phone (390 px, touch)', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 
-  test('rules 6-7 — rows stack without horizontal scroll; one tap opens a month, another closes it', async ({ page }) => {
+  test('rules 6-7 — bars never make the page scroll sideways; one tap opens a month, another closes it', async ({ page }) => {
     await page.goto('/finance');
     const rows = paceCard(page).getByTestId('pace-rows').getByRole('button');
     await expect(rows.first()).toBeVisible({ timeout: 15_000 });

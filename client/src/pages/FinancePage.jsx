@@ -103,10 +103,10 @@ export default function FinancePage() {
   };
   // specs/pricing/booking-pace-readability.md rule 1 — the pace card's horizon rides in the URL (`pace=`) without
   // reloading the dashboard.
-  const paceHorizon = searchParams.get('pace') === 'rolling' ? 'rolling' : 'year';
+  const paceHorizon = searchParams.get('pace') === 'rolling' ? 'rolling' : 'fy';
   const setPaceHorizon = (next) => {
     const out = new URLSearchParams(searchParams);
-    if (next === 'year') out.delete('pace'); else out.set('pace', next);
+    if (next === 'fy') out.delete('pace'); else out.set('pace', next);
     setSearchParams(out, { replace: true });
   };
   // specs/accounting/finance-revenue-by-stay-night.md rule 12 — « Revenu par mois » by the date of the stay rides in the

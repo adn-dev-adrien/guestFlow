@@ -18,7 +18,7 @@ vi.mock('../../services/reservationsApi', () => ({ __esModule: true, reservation
 vi.mock('../../components/BookingPaceCard', () => ({
   __esModule: true,
   default: ({ horizon, onHorizonChange }) => (
-    <button type="button" data-testid="booking-pace" onClick={() => onHorizonChange(horizon === 'year' ? 'rolling' : 'year')}>{horizon}</button>
+    <button type="button" data-testid="booking-pace" onClick={() => onHorizonChange(horizon === 'fy' ? 'rolling' : 'fy')}>{horizon}</button>
   ),
 }));
 vi.mock('../../components/FinanceDataChecksCard', () => ({ __esModule: true, default: () => null }));
@@ -47,7 +47,7 @@ beforeEach(() => {
   financeApi.getFinanceDashboardDetail.mockReset().mockResolvedValue({ rows: [], total: 0 });
 });
 
-test('rule 1 — « year » by default, « rolling » from the URL', async () => {
+test('rule 1 — « fy » by default, « rolling » from the URL', async () => {
   renderPage('/finance?pace=rolling');
   expect(await screen.findByTestId('booking-pace')).toHaveTextContent('rolling');
 });
@@ -56,7 +56,7 @@ test('rule 1 — the choice is written to the URL and removed for the default, w
   const user = userEvent.setup();
   renderPage('/finance?logement=2');
   const card = await screen.findByTestId('booking-pace');
-  expect(card).toHaveTextContent('year');
+  expect(card).toHaveTextContent('fy');
   const loads = financeApi.getFinanceDashboard.mock.calls.length;
   await user.click(card);
   expect(screen.getByTestId('where')).toHaveTextContent('logement=2&pace=rolling');
