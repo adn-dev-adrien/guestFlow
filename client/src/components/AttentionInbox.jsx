@@ -120,6 +120,8 @@ export default function AttentionInbox({ items, total, unavailableLabel }) {
   const headingId = useId();
   const [open, setOpen] = useState({});
   const list = items || [];
+  // Nothing to do and nothing unread → no box (specs/planning/shell-and-home-day-first.md rule 10).
+  if (list.length === 0 && !unavailableLabel) return null;
   return (
     <Box
       component="section"
@@ -133,9 +135,7 @@ export default function AttentionInbox({ items, total, unavailableLabel }) {
           {total || 0}
         </Typography>
       </Box>
-      {list.length === 0 && !unavailableLabel ? (
-        <Typography variant="body2" color="text.secondary" sx={{ py: 1 }}>Rien à traiter.</Typography>
-      ) : list.map((subject, index) => (
+      {list.map((subject, index) => (
         <InboxRow
           key={subject.key}
           subject={subject}

@@ -82,10 +82,9 @@ test('rule 10: several rows may be open; a key without a component still shows t
   expect(screen.getByText('détail unknown-subject')).toBeInTheDocument();
 });
 
-test('rule 10: nothing to do reads « Rien à traiter. »', () => {
-  wrap(<AttentionInbox items={[]} total={0} />);
-  expect(screen.getByText('Rien à traiter.')).toBeInTheDocument();
-  expect(screen.getByTestId('attention-total')).toHaveTextContent('0');
+test('rule 10: nothing to do, no box', () => {
+  const { container } = wrap(<AttentionInbox items={[]} total={0} />);
+  expect(container).toBeEmptyDOMElement();
 });
 
 test('rule 3: pinned subjects are drawn unfolded, as cards, with their content', () => {
@@ -104,7 +103,7 @@ test('rule 20: a source the server could not read is said under the rows', () =>
   wrap(<AttentionInbox items={ITEMS.slice(0, 1)} total={1} unavailableLabel="1 sujet indisponible" />);
   expect(screen.getByTestId('attention-unavailable')).toHaveTextContent('1 sujet indisponible');
   wrap(<AttentionInbox items={[]} total={0} unavailableLabel="2 sujets indisponibles" />);
-  expect(screen.queryByText('Rien à traiter.')).not.toBeInTheDocument();
+  expect(screen.getByText('2 sujets indisponibles')).toBeInTheDocument();
 });
 
 test('rule 22: a plugin contribution whose key the server did not declare (SDK < 1.4.0) renders as before', () => {

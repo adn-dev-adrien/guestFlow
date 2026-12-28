@@ -5,7 +5,7 @@
  * grey line, the ticks. The tile decides nothing: the server sent the kind, the place, the hour and whether it is done.
  *
  * Props:
- *   kind        'departure' | 'arrival' | 'session'   picks the pictogram and its tint
+ *   kind        'departure' | 'arrival' | 'session' | 'stay'   picks the pictogram and its tint
  *   name        string                                the guest
  *   meta?       string                                the grey line (the property first; for a session the resource and its hours)
  *   time        string                                the hour, as the server sends it
@@ -22,12 +22,14 @@ import React from 'react';
 import FlightLandIcon from '@mui/icons-material/FlightLand';
 import FlightTakeoffIcon from '@mui/icons-material/FlightTakeoff';
 import HotTubIcon from '@mui/icons-material/HotTub';
+import HotelIcon from '@mui/icons-material/Hotel';
 import PlanningLine from './PlanningLine';
 
 const KINDS = {
   departure: { Icon: FlightTakeoffIcon, tone: 'neutral' },
   arrival: { Icon: FlightLandIcon, tone: 'success' },
   session: { Icon: HotTubIcon, tone: 'warning' },
+  stay: { Icon: HotelIcon, tone: 'neutral' },
 };
 
 export default function DayEventTile({

@@ -1,0 +1,1 @@
+- Home: a « Séjours en cours » section follows « Événements à venir » when a stay is in progress (one tile per stay, its departure day, a click opens the fiche); the « À traiter » box is no longer drawn when there is nothing to handle.

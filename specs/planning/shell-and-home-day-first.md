@@ -105,7 +105,7 @@ the top bar says which page is open.
 10. One card titled « À traiter » with the total beside it, then one row per subject: severity glyph,
     title, count, chevron. The row is a button with `aria-expanded`; activating it unfolds the subject's
     content **in place** (its list, its actions), activating it again folds it. Several rows may be
-    open. With no subject: « Rien à traiter. »
+    open. With no subject and no unread source, the box is not drawn (amended 2026-12-28).
 11. The content of a row is loaded when it unfolds, not before. The counts are read again after every
     write the application makes (a « Reporter », an approval, a check box of the day lists), so a row
     whose last item was handled disappears and the total follows.
@@ -190,7 +190,7 @@ the top bar says which page is open.
     notifications at 390 px).
 
 **Edge cases:**
-- No subject at all → no pinned card, « À traiter » with « Rien à traiter. »
+- No subject at all → no pinned card, no « À traiter » box.
 - A plugin whose handler throws → its subject is absent; the others render.
 - A very long title (a property name in a detail, a page title on `xs`) wraps in the box and ellipsizes
   in the top bar; nothing scrolls sideways at 390 px.
@@ -296,7 +296,7 @@ None.
   actions, and disappears when it would be empty.
 - **Drawer**: 256 px, labels on two lines when needed, chevron buttons (44 px on touch), « GuestFlow
   vX.Y.Z » at its foot for an admin.
-- **Copy**: « À traiter », « Rien à traiter. », « Déplier … » / « Replier … », « Ouvrir le menu »,
+- **Copy**: « À traiter », « Déplier … » / « Replier … », « Ouvrir le menu »,
   subject titles and details of rule 6.
 
 ## 7. Test plan
