@@ -62,32 +62,6 @@ test('rule 5 — « Enregistrer quand même » overwrites the background write, 
   expect(stored.notes).toBe('Ma note forcée');
 });
 
-test.describe('phone (390 px)', () => {
-  test.use({ viewport: { width: 390, height: 860 } });
-
-  test('the dialog is reachable and nothing scrolls sideways', async ({ page }) => {
-    const property = await createProperty({ name: 'E2E stale phone villa' });
-    const client = await createClient({ firstName: 'Fiche', lastName: 'Mobile' });
-    const reservation = await createReservation({
-      propertyId: property.id, clientId: client.id, startDate: `${FAR_YEAR}-07-05`, endDate: `${FAR_YEAR}-07-08`, adults: 2,
-    });
-    await page.goto(`/reservations/${reservation.id}`);
-    const notes = page.getByLabel('Notes').first();
-    await expect(notes).toBeVisible({ timeout: 15_000 });
-    simulateBackgroundWrite(reservation.id, 'Importée');
-    await notes.fill('Saisie');
-    await page.getByRole('button', { name: 'Enregistrer', exact: true }).first().click();
-    const dialog = page.getByRole('dialog', { name: 'Fiche modifiée entre-temps' });
-    await expect(dialog).toBeVisible();
-    for (const name of ['Recharger', 'Enregistrer quand même', 'Annuler']) {
-      const box = await dialog.getByRole('button', { name }).boundingBox();
-      expect(box && box.height).toBeGreaterThanOrEqual(36);
-      expect(box && box.x + box.width).toBeLessThanOrEqual(390);
-    }
-    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
-  });
-});
-
 test('a fiche that only the operator touched saves without any refusal', async ({ page }) => {
   const property = await createProperty({ name: 'E2E fresh villa' });
   const client = await createClient({ firstName: 'Fiche', lastName: 'Fraiche' });

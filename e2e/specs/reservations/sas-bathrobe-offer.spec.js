@@ -1,6 +1,6 @@
 // @ts-check
 // specs/linen/bathrobe-stay-option.md rules 4, 9, 10 — through the real server as the admin session: the arrival SAS offers the bathrobe next to the bath linen
-// (default count adults + teens, bounded by the capacity), sells it with a changed count that the fiche then holds, and the linen stock page carries its stock field. Companion of sas-stay-step-direct-only.spec.js.
+// (default count adults + teens, bounded by the capacity), sells it with a changed count that the fiche then holds, and the linen stock page carries its stock field. Companion of the server test sas-stay-step-direct-only.spec.js.
 import { test, expect } from '../../fixtures/test.js';
 import { createClient, createProperty, createReservation } from '../../fixtures/apiSeed.js';
 

@@ -13,5 +13,6 @@ test('the complement request spec has its own project, after the bank projects, 
   assert.ok(matches(project('chromium').testIgnore, file));
   assert.ok(matches(project('complement-request').testMatch, file));
   assert.deepEqual(project('complement-request').dependencies, ['bank-link-any-fiche']);
-  assert.ok(project('vat-regime').dependencies.includes('complement-request'));
+  // test-suite-diet rule 2: one chain — the VAT chain follows it through laundry-schedule and support-access.
+  assert.ok(project('laundry-schedule').dependencies.includes('complement-request'));
 });

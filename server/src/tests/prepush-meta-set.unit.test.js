@@ -54,3 +54,12 @@ test('rule 28: the plan carries the meta step on a branch that touches no toolin
   assert.match(meta.cmd, /sdk-v2-plugin-ranges/);
   assert.match(meta.cmd, /plugin-removal-top-level-optional/);
 });
+
+// specs/tech/test-suite-diet.md rule 9
+test('test-suite-diet rule 9: the e2e patterns gate is a prepush step, right after the machine paths gate', async () => {
+  const { buildPlan } = await load();
+  const names = buildPlan({ base: 'origin/master', changed: [], metaTests: [] }).map((step) => step.name);
+  const at = names.findIndex((n) => /^machine paths/.test(n));
+  assert.match(names[at + 1], /^e2e patterns \(no sleep, no geometry, no absolute count in e2e\/\)$/);
+  assert.equal(buildPlan({ base: 'origin/master', changed: [], metaTests: [] })[at + 1].cmd, 'node scripts/check-e2e-patterns.mjs');
+});

@@ -53,7 +53,7 @@ and refuses a pull request whose last commit carries no green local proof. Actio
    3. the E2E the branch touches (rule 2; the three jobs whole only with `--full-e2e`, at the release), then the burn-in of the E2E specs
       the branch adds (`node scripts/test-runner/burn-in.mjs --base <base> --suite e2e`, only when it adds some).
    `npm run prepush` stays as the fast subset (no full suites) for intermediate local checks; it publishes nothing.
-2. **E2E scope.** Three jobs, as `e2e.yml` ran them, each with `CI=true` (one worker): `smoke` (`npm run test:e2e`),
+2. **E2E scope.** Three jobs, as `e2e.yml` ran them, each with `CI=true` (one worker, as on the runner), except that every `smoke` step (touched, whole, and the burn-in's E2E replay) also carries `E2E_WORKERS=4` on the Mac (`test-suite-diet` rule 2; `bare` and `production-build` stay at one worker), the `local/verify` description then giving the smoke wall time and test count (`test-suite-diet` rule 3): `smoke` (`npm run test:e2e`),
    `bare` (`npm run test:e2e:bare`) and `production-build` (`cd client && npm run build`,
    `node scripts/build-plugin-packages.mjs`, `npm run test:e2e:prod`). Only with `--full-e2e` do all three run **whole**:
    that is the release's run (`/guestflow-release`, which fixes any red itself before tagging). A feature or fix branch,
@@ -187,6 +187,7 @@ and refuses a pull request whose last commit carries no green local proof. Actio
 24. **The dormant Pages workflow no longer creates runs** (Approved 2026-12-21; amends `architecture-docs-site` rule 10). `architecture-docs.yml` loses its
     `push` trigger and runs on `workflow_dispatch` only: it created 51 of the 109 runs from 13 to 21 December, all skipped, and a skipped run counts in rule 18.
     The trigger comes back in the pull request that enables Pages.
+25. **`verify` remembers what this tree already proved** (Approved 2026-12-27; `test-suite-diet` rule 11). Every unit step (the server suite and the isolated pass, the client shards and build, the guest, studio and control-plane suites and builds) declares the subtrees of `HEAD` it reads; when each one's `git rev-parse HEAD:<path>` equals that of a green run of the same step on this Mac within 7 days (`~/.cache/guestflow-verify/steps.json`), the step is skipped, printed `↷ <step> — proved on <sha> at <time>`, and its test count is carried into the totals and the `local/verify` description. The gates, the burn-in and the E2E steps are never cached. A red step removes its entry. `--no-cache` forces a full run (it still writes); `--dry-run` lists the steps that would be skipped. `scripts/verify.mjs`.
 
 **Edge cases:**
 - `gh` not authenticated → `verify` runs the suites, prints « preuve non publiée : gh non authentifié », exits 1.

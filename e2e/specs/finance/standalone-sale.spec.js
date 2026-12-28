@@ -1,5 +1,5 @@
 // @ts-check
-// « Vente hors séjour » (specs/pricing/pricing-components.md rule 53; specs/sas/outside-booking-sas.md rule 8 (the client of the sale); owner M4), at 1280 and 390 px: the icon of the Suivi financier bar opens the counter dialog,
+// « Vente hors séjour » (specs/pricing/pricing-components.md rule 53; specs/sas/outside-booking-sas.md rule 8 (the client of the sale); owner M4), at 1280 px: the icon of the Suivi financier bar opens the counter dialog,
 // articles marked « Vendable hors séjour » are added with a quantity (one offered), the VAT of the external customer is shown, an invalid e-mail refuses, a partial card payment keeps a
 // « Reste à percevoir », the saved screen offers « Nouvelle vente » and the day's list shows the sale. The link needs a connected provider: absent here.
 import { test, expect } from '../../fixtures/test.js';
@@ -20,7 +20,7 @@ test.beforeAll(async () => {
   lemonade = await createCounterArticle({ title: `Limonade comptoir ${TAG}`, price: 4 });
 });
 
-for (const [label, viewport] of [['desktop', { width: 1280, height: 900 }], ['phone', { width: 390, height: 844 }]]) {
+for (const [label, viewport] of [['desktop', { width: 1280, height: 900 }]]) {
   test.describe(`vente hors séjour · ${label}`, () => {
     test.use({ viewport });
 
@@ -63,7 +63,6 @@ for (const [label, viewport] of [['desktop', { width: 1280, height: 900 }], ['ph
       await dialog.getByRole('textbox', { name: 'Montant CB' }).fill('5');
       await expect(dialog.getByText('Geste commercial')).toHaveCount(0);
       await dialog.getByRole('button', { name: /Reste à percevoir/ }).click();
-      if (label === 'phone') expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
       await dialog.getByRole('button', { name: /Enregistrer la vente · encaisser/ }).click();
 
       await expect(dialog.getByText(/^Vente n° \d+ enregistrée · Passage$/)).toBeVisible({ timeout: 15_000 });

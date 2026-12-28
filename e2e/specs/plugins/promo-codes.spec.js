@@ -9,7 +9,7 @@ const day = (offset) => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 };
 
-for (const width of [1280, 390]) {
+for (const width of [1280]) {
   test(`at ${width} px: a code is created, refused on its value, switched off and deleted`, async ({ page, request }) => {
     test.setTimeout(60_000);
     await page.setViewportSize({ width, height: 900 });

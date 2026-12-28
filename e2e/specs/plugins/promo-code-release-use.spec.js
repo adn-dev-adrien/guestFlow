@@ -10,7 +10,7 @@ test.describe.configure({ mode: 'serial' });
 
 const day = (offset) => new Date(Date.now() + offset * 24 * 60 * 60 * 1000).toLocaleDateString('sv-SE');
 
-for (const [width, height] of [[1280, 900], [390, 844]]) {
+for (const [width, height] of [[1280, 900]]) {
   test(`at ${width} px: a code held by an unpaid quote is released from its uses`, async ({ page, request }) => {
     test.setTimeout(60_000);
     await page.setViewportSize({ width, height });

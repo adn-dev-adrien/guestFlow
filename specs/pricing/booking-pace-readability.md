@@ -123,7 +123,7 @@ rows stack, pickup under the rows. md/lg: rows and pickup side by side.
 - `client/src/pages/__tests__/FinancePage.pace-horizon.test.jsx` (2 tests) — `pace=` read from and written to the URL, no dashboard reload.
 - `booking-pace.unit.test.js`, `finance-charts-readability.unit.test.js`, `BookingPaceCard.test.jsx` and `.stale-answers.test.jsx`
   moved to the new payload; the tests of the removed components (`PaceMonthChart.touch-target`, the pace cases of
-  `FinanceCharts.readability`) are deleted. Update or retire the tests of the removed components; E2E `e2e/specs/finance/pace-chart-phone.spec.js` rewritten for the
+  `FinanceCharts.readability`) are deleted. Update or retire the tests of the removed components; E2E `pace-chart-phone` rewritten (removed 2026-12-27, `specs/tech/test-suite-diet.md` rule 5: pure geometry) for the
   rows (no horizontal scroll, one tap opens a month at 390 px).
 
 ## 8. Out of scope
@@ -146,7 +146,7 @@ kind becomes `fy`; `horizons` reads « Exercice 2026-2027 » / « 12 prochains m
   answer, the gap and the final marker use the same months, so the three always agree.
 - `horizon` is held by `FinancePage` (the URL belongs to the page) and passed to the card; changing it does not reload the
   dashboard (`paramsKey` ignores `pace`).
-- E2E `e2e/specs/finance/pace-chart-phone.spec.js` rewritten for the rows but not run in this environment (needs the dev stack).
+- E2E `pace-chart-phone` rewritten for the rows (removed 2026-12-27, `specs/tech/test-suite-diet.md` rule 5).
 - **Visual check on a copy of the dev database (2026-12-07, 1280 and 390 px):** the notice now reads « … : il faut un an de dates de
   réservation. D'ici là, la courbe de l'an dernier ne part que de cette date. » (the line IS drawn from the comparable date, rule 5;
   « n'est pas tracée » contradicted the chart). The « période du séjour » label is drawn only when the band is at least 110 px wide (a

@@ -1,7 +1,7 @@
 // @ts-check
 // specs/linen/linen-laundry-days.md §7.3 — Tuesday + Thursday with a two-day turnaround, end to end: the Linge
 // page edits and saves the schedule (refusals shown before Save), the Planning then draws a card on both
-// laundry days, the Thursday one telling where its pick-up comes from. One run at 390 px.
+// laundry days, the Thursday one telling where its pick-up comes from.
 import { test, expect } from '../../fixtures/test.js';
 import { createClient, createProperty, createReservation } from '../../fixtures/apiSeed.js';
 import { seedBedLinenOption, removeBedLinenOption } from '../../fixtures/dbSeed.js';
@@ -105,51 +105,3 @@ test('Planning — a card on both laundry days, the Thursday one says where its 
     await request.delete(`/api/reservations/${stayB.id}`);
   }
 });
-
-test.describe('on a phone', () => {
-  test.use({ viewport: { width: 390, height: 844 } });
-
-  test('Linge page at 390 px — touch-sized toggles, no horizontal scroll, the schedule saved', async ({ page }) => {
-    await page.goto('/parametres/stock-blanchisserie');
-    await expect(page.getByText('Blanchisserie', { exact: true })).toBeVisible({ timeout: 20_000 });
-    const buttons = page.getByRole('group', { name: 'Jours' }).getByRole('button');
-    await expect(buttons).toHaveCount(7);
-    // The frame shows first (disabled, placeholder lines): measure the loaded card.
-    await expect(page.getByTestId('laundry-cycle-skeleton')).toBeHidden({ timeout: 20_000 });
-    await expect(buttons.first()).toBeEnabled();
-    for (let i = 0; i < 7; i += 1) {
-      const box = await buttons.nth(i).boundingBox();
-      expect(box && box.width).toBeGreaterThanOrEqual(40);
-      expect(box && box.height).toBeGreaterThanOrEqual(44);
-    }
-    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-    expect(overflow).toBeLessThanOrEqual(0);
-
-    await page.getByRole('button', { name: 'Jeudi' }).click();
-    await page.getByRole('button', { name: 'Un jour de plus' }).click();
-    await page.getByRole('button', { name: 'Enregistrer' }).click();
-    await expect(page.getByText(/Jusqu’à demain : mardi/)).toBeVisible();
-  });
-});
-
-for (const [width, rows] of [[375, 2], [340, 2], [390, 1]]) {
-  test.describe(`on a ${width} px phone`, () => {
-    test.use({ viewport: { width, height: 800 } });
-
-    test(`the seven day toggles sit on ${rows === 1 ? 'one row' : 'two rows, 4 + 3 — never a lone « D »'}`, async ({ page }) => {
-      await page.goto('/parametres/stock-blanchisserie');
-      const buttons = page.getByRole('group', { name: 'Jours' }).getByRole('button');
-      await expect(buttons).toHaveCount(7, { timeout: 20_000 });
-      await expect(page.getByTestId('laundry-cycle-skeleton')).toBeHidden({ timeout: 20_000 });
-      await expect(buttons.first()).toBeEnabled();
-      const boxes = [];
-      for (let i = 0; i < 7; i += 1) boxes.push(await buttons.nth(i).boundingBox());
-      const rowYs = [...new Set(boxes.map((b) => Math.round(b.y)))];
-      expect(rowYs.length).toBe(rows);
-      if (rows === 2) expect(boxes.filter((b) => Math.round(b.y) === rowYs[0]).length).toBe(4);
-      boxes.forEach((b) => { expect(b.width).toBeGreaterThanOrEqual(40); expect(b.height).toBeGreaterThanOrEqual(44); });
-      expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
-    });
-  });
-}
-

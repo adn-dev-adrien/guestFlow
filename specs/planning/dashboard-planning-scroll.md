@@ -187,7 +187,7 @@ any more.
     > history and the load. More than two screens away (`useInfiniteEdgeScroll.scrollToAnchor`, `behavior: 'smooth'`),
     > the smooth scroll is skipped and the item is pinned (`pinAnchor`, the path the opening of the page takes): windows
     > added and released all along a long scroll cancelled it or shifted its target, and the single correction could
-    > rest days in the past (E2E `timeline-scroll.spec.js`, CI 2026-12-09). A shorter way stays smooth and is corrected
+    > rest days in the past (the E2E `timeline-scroll.spec.js`, CI 2026-12-09, removed 2026-12-27). A shorter way stays smooth and is corrected
     > until the item has stayed in place for one settle period (a window change re-arms it), at most 3 s.
     > **Tests** — `useInfiniteEdgeScroll.goto-anchor.test.jsx` (rule 18): a long distance is pinned at once; a short one is corrected after a window is added, then after another one, and after one is released twice (the second release after the first correction: the first hook's single correction left it 200 px off).
 19. **Memory stays bounded.** At most **8 windows** (16 weeks), loaded or in flight, are kept. Adding a
@@ -285,7 +285,7 @@ any more.
     wish; if window 0 is released it reopens the timeline on today (rule 12). Any wheel, touch or key by
     the operator cancels the wish. The enabled state of the button is also recomputed when the page's
     size changes, not only on scroll events.
-    Test: `PlanningPage.today-released.test.jsx`; E2E `planning/timeline-scroll.spec.js`.
+    Test: `PlanningPage.today-released.test.jsx` (the E2E `planning/timeline-scroll.spec.js` was removed 2026-12-27, test-suite-diet rule 5; rules 26-27 are held by `hooks/__tests__/usePlanningTimeline.endless-load.test.jsx`).
 
 **Edge cases:**
 - Several arrivals on the next arrival day → all listed (rule 2), one row each.
@@ -459,23 +459,21 @@ None. No migration.
 - [x] `hooks/__tests__/useInfiniteEdgeScroll.scrolled-before-commit.test.jsx` (2) — rule 31.
 - [x] `pages/__tests__/PlanningPage.edge-layout.test.jsx` (2) — rule 20 (start-edge progress bar out of the layout), rule 31 (`overflow-anchor: none` on the timeline).
 - [x] `hooks/__tests__/useInfiniteEdgeScroll.crossing-threshold.test.jsx` (3) — rule 32.
-- [x] `e2e/bare/planning-past-progress.spec.js` — rule 20 on a bare install at 390 px (bar not drawn, progress still shown under the top bar).
+- [x] `e2e/bare/planning-past-progress.spec.js` — removed 2026-12-27 (test-suite-diet rule 5: pixel position of the progress bar); rule 20 stays held by `PlanningPage.edge-layout.test.jsx` and `PageActionBar.progress.test.jsx`.
 - [x] `components/__tests__/PageActionBar.progress.test.jsx` (4) — rule 20 (`progress` prop of the bar).
 
 ### E2E (Playwright)
-- [x] New `e2e/specs/planning/timeline-scroll.spec.js` — opens on today under the bar; wheel up shows
+- [x] New `e2e/specs/planning/timeline-scroll.spec.js` (removed 2026-12-27, test-suite-diet rule 5; « no endless load » is now `hooks/__tests__/usePlanningTimeline.endless-load.test.jsx`) — opens on today under the bar; wheel up shows
   yesterday without the view jumping; wheel down past an empty fortnight reaches a stay 8 weeks out
   (rule 14); « Aujourd'hui » comes back; no date input on the page.
   Its « empty planning » test (rules 26-27) also mocks the plugins' day lists (resource cards, resource-booking
   events, laundry days, order cards) — 2026-12-01: other specs leave baths on today in the shared E2E
   database, which made the page tall enough that the wheel pull was no longer « near » the end and asked nothing.
-  Its « past the last booked stay » test reads its settled count once no request has left for 1.5 s (`untilQuiet`)
-  instead of after a fixed pause — 2026-12-27: on a busy machine the last windows were still being answered.
 - [x] New `e2e/specs/dashboard/next-arrival.spec.js` — a day without arrival shows « Prochaine
   arrivée » with its date; departures folded (the day's lists are fixed by answering
   `GET /api/planning/today`, the shared E2E database holding stays of other specs; the real payload's
-  shape is pinned alongside).
-- [x] Updated: `mobile/planning-mobile.spec.js` (no date strip; bar still visible after scroll; no
+  shape is pinned by `server/src/tests/planning-today-payload.unit.test.js`).
+- [x] Updated (both specs since removed, 2026-12-27, test-suite-diet rule 5): `mobile/planning-mobile.spec.js` (no date strip; bar still visible after scroll; no
   horizontal scroll), `mobile/narrow-bar-and-touch-targets.spec.js` (the 900 px rule-19 pin moves from
   the dashboard's date input to `/calendar`'s centre), `auth/dashboard-loads`.
 

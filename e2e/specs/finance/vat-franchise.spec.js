@@ -58,18 +58,15 @@ test('under the franchise: refusals under the field, then the typed threshold gi
   await expect(card(page).locator('.MuiChip-label')).toHaveCount(1);
 });
 
-test('emptying the field turns the card into an invitation, and the card fits a phone', async ({ page }) => {
+test('emptying the field turns the card into an invitation', async ({ page }) => {
   await page.goto('/settings/tva-exercice');
   await page.getByLabel('Seuil de franchise').fill('');
   await saveSettings(page);
 
-  await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/finance');
   await expect(card(page)).toBeVisible({ timeout: 15_000 });
   await expect(card(page).getByRole('button', { name: 'Saisir le seuil' })).toBeVisible();
   await expect(card(page).getByRole('meter')).toHaveCount(0);
-  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-  expect(overflow).toBeLessThanOrEqual(0);
 
   await card(page).getByRole('button', { name: 'Saisir le seuil' }).click();
   await expect(page).toHaveURL(/\/settings\/tva-exercice#seuil-franchise$/);
