@@ -115,6 +115,13 @@ if [ -d "$FROM/private-documents" ]; then
   rsync -aq "$FROM/private-documents/" "$SSH_HOST:$REMOTE_DIR/data/private-documents/"
 fi
 
+# The tariff recipes sit beside the database (specs/hosting/backup-restore.md rule 4).
+if [ -d "$FROM/recipes" ]; then
+  echo "  · restoring tariff recipes…"
+  ssh "$SSH_HOST" "mkdir -p '$REMOTE_DIR/data/recipes'"
+  rsync -aq "$FROM/recipes/" "$SSH_HOST:$REMOTE_DIR/data/recipes/"
+fi
+
 # A release links current/server/{guestflow.db,.env.local} → data/ (releaseLinks.js, rule 25b). On a
 # fresh host the app may not be installed yet; only re-link when the release directory exists.
 ssh "$SSH_HOST" "

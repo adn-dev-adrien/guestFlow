@@ -107,6 +107,10 @@ rsync -aq --exclude '_guestflow_uploads_backup' \
 rsync -aq "$SSH_HOST:$REMOTE_DIR/data/private-documents/" "$DEST/private-documents/" \
   || echo "  ! no private-documents directory on the Pi — skipped"
 
+# The tariff recipes live beside the database since 4.38.0 (specs/hosting/backup-restore.md rule 4).
+rsync -aq "$SSH_HOST:$REMOTE_DIR/data/recipes/" "$DEST/recipes/" \
+  || echo "  ! no recipes directory on the Pi — skipped"
+
 # 3. Manifest: what the restore side needs to know about this snapshot.
 {
   echo "GuestFlow backup"
