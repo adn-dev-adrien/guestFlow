@@ -1,1 +1,0 @@
-- Test suites: 90 E2E tests removed or moved (geometry, API-only and dated-review specs; one viewport per behaviour; list counts read from the API) and the two byte-for-byte golden suites replaced by invariants on totals.

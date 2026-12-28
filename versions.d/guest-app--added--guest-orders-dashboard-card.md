@@ -1,1 +1,0 @@
-- Les commandes des 24 dernières heures s'affichent sur l'accueil, et la notification ouvre la fiche du séjour.

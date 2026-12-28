@@ -1,1 +1,0 @@
-- A stay or a bath session paid with a gift voucher shows a « Bon cadeau · 120 € » badge in its fiche header and on its « Nouvelles réservations » row; the session row's source no longer ends with « · Bon cadeau ».

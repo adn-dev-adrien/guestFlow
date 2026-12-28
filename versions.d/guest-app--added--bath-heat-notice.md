@@ -1,1 +1,0 @@
-- The home's bath card warns of the heat-up and asks to book ahead (`guest-app-bath-home-scheduling.md` rule 26).

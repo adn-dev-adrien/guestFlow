@@ -1,1 +1,0 @@
-- Reservation fiche: the property's capacity in « Voyageurs » is now a small grey line at the foot of the card (« Jusqu'à 5 voyageurs · 1 bébé ») instead of a large « Capacité : … » beside the title, which read as the stay's party.

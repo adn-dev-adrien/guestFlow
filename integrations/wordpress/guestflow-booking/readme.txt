@@ -3,7 +3,7 @@ Contributors: adrien
 Tags: booking, availability, quote, gutenberg
 Requires at least: 6.4
 Requires PHP: 8.0
-Stable tag: 1.42.0
+Stable tag: 1.43.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -37,6 +37,10 @@ Non. Elle est lue uniquement côté serveur (constante `wp-config` ou option mas
 Non. Elle crée un devis « brouillon » côté GuestFlow, que l'administrateur revoit puis convertit éventuellement en réservation.
 
 == Changelog ==
+
+= 1.43.0 =
+* Le calendrier de réservation s'ouvre sur le mois de réouverture quand le logement est fermé sur les deux premiers mois.
+* Le nombre de voyageurs est de nouveau déplié, placé après le calendrier.
 
 = 1.42.0 =
 * Le tiroir de réservation replie les voyageurs sur une ligne (« 2 adultes · 0 enfant ») au-dessus du calendrier et affiche la phrase « Vous économisez … » du récapitulatif.

@@ -1,1 +1,0 @@
-- Stored `reservation_confirmation` templates whose amount line still prints `{{finalPrice}}` (« - Montant du séjour : {{finalPrice}} » / « - Stay amount: {{finalPrice}} ») get the tax-inclusive line `{{stayTotalWithTax}}` at boot; a rewritten line is left alone.
