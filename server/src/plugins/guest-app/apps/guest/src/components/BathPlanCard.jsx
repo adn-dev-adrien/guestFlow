@@ -1,5 +1,5 @@
 /**
- * BathPlanCard — the home's bath card (specs/guest-app-bath-home-scheduling.md rules 4-6, §6): the night ground, the eyebrow, the
+ * BathPlanCard — the home's bath card (specs/guest-app/guest-app-bath-home-scheduling.md rules 4-6, §6): the night ground, the eyebrow, the
  * server's title and line, the sessions to come, and its buttons stacked full width at one height — never a text button beside a
  * filled one (Adrien's review of the mock-up, 2026-11-13), and the heat-up warning (rule 26) before them. Every word is the server's
  * (`/me` → `bath`).
