@@ -1770,6 +1770,8 @@ le nom et le numéro. »
 - [x] `guest-order-arrival-amend-bath` — rule 109 d (AG-1, AG-3): the supplement goes with its bath; a bath on held hours is not changed from the SAS
 - [x] `guest-order-cancelled-refunded-label` — rules 111 b, 112 b (loop t2 AG2-2, t3 A3-2): « Remboursée » once given back; two orders of one article are two keys
 - [x] `guest-order-arrival-amend-two-baths` — rule 112 a (loop t3 A3-1): an order with two baths — the supplement goes with its own bath only; a session off the unsupplemented bath is accepted
+- [x] `guest-orders-recent` (7) — rules 44, 44bis: the push opens the stay's fiche (a refund and an outside session keep `?order=`), the card lists the last 24 hours (23 h in, 25 h out), a cancelled or unpaid order never, a card order dated by its payment, `summarizeRecent` null when empty
+- [x] `client/src/plugins/guest-app/__tests__/RecentOrdersAlert.rows.test.jsx` (2) — rule 44bis: nothing when empty; one row per order, its lines and age, linked to the server's target
 - [x] `guest-app-fulfilment` — rule 41ter: the pickup push names the day of a slot past midnight
 - [x] `plugins/guest-app/tests/guest-app-current-stay.unit.test.js` (14) — rules 2, 4, 5, 6, 9 (window edges and
   DST, what the link opens from the booking / in the window / after, cancelled, a pre-arrival link session

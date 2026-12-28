@@ -15,6 +15,8 @@ const itemFields = (key) => ({
 export default {
   id: 'guest-app',
   contributes: {
+    // Rule 44bis — « Commandes clients » on the home, beside « Nouvelles réservations ».
+    'dashboard.alerts': [{ key: 'guest-orders-recent', order: 15, Component: lazy(() => import('./RecentOrdersAlert')) }],
     'settings.integrations': [{
       key: 'guest-app',
       order: 80,

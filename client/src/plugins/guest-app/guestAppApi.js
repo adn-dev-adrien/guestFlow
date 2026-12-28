@@ -37,6 +37,8 @@ const guestAppApi = {
     body.append('altEn', altEn);
     return call('/studio/media', { method: 'POST', body });
   },
+  // Rule 44bis — the home's card: `{ alerts }`, the orders that pushed in the last 24 hours.
+  getRecentOrders: () => call('/orders/recent'),
   // Rules 41bis, 43, 45 — « Commandes clients », « Marquer livrée / retirée », the planning cards.
   // specs/guest-app/guest-app-ev-charging.md rules 4, 13c — who the garage socket bills, and the move of the payer (`{ reservationId|null, fromSession }`).
   getEvCharging: () => call('/ev-charging'),
