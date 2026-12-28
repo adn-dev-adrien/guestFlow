@@ -22,14 +22,14 @@ import React from 'react';
 import FlightLandIcon from '@mui/icons-material/FlightLand';
 import FlightTakeoffIcon from '@mui/icons-material/FlightTakeoff';
 import HotTubIcon from '@mui/icons-material/HotTub';
-import HotelIcon from '@mui/icons-material/Hotel';
+import NightShelterIcon from '@mui/icons-material/NightShelter';
 import PlanningLine from './PlanningLine';
 
 const KINDS = {
   departure: { Icon: FlightTakeoffIcon, tone: 'neutral' },
   arrival: { Icon: FlightLandIcon, tone: 'success' },
   session: { Icon: HotTubIcon, tone: 'warning' },
-  stay: { Icon: HotelIcon, tone: 'neutral' },
+  stay: { Icon: NightShelterIcon, tone: 'neutral' },
 };
 
 export default function DayEventTile({
