@@ -13,6 +13,7 @@ vi.mock('../../../services/paymentsApi', () => ({ __esModule: true, paymentsApi:
 import { paymentsApi } from '../../../services/paymentsApi';
 
 const block = (over = {}) => ({
+  // date-literal-ok: a stored read stamp, never compared with today
   lastReadAt: '2026-10-23T08:00:00.000Z', lastError: null, lines: [item()], unclaimedCount: 0, ...over,
 });
 const renderCard = (props = {}) => render(

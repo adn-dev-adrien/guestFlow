@@ -10,12 +10,14 @@ const bucket = (key, label, totalCents, paidCents, ref) => ({
 const SEANCE = (paid = 0) => bucket('seance', 'Séance', 5000, paid, 'L1');
 const ARRIVAL = (paid = 0) => bucket('arrival', 'Complément d’arrivée', 1200, paid, 'L2');
 const END = (paid = 0) => bucket('end', 'Complément de fin de séance', 1800, paid, 'L3');
+// date-literal-ok: a fixed payment day, only worded as 26/12
 const payment = (id, cents, tenders = [{ method: 'card', amountCents: cents }], extra = {}) => ({ id, paidAt: '2026-12-26', receivedCents: cents, tenders, source: null, ...extra });
 const alloc = (paymentId, lineRef, amountCents) => ({ paymentId, lineRef, amountCents });
 const ledger = (buckets, payments, allocations, reconciliationOf = null) => {
   const total = buckets.reduce((s, b) => s + b.totalCents, 0);
   const paid = buckets.reduce((s, b) => s + b.paidCents, 0);
   return buildVisitLedger({
+    // date-literal-ok: the visit day, only used for the year
     booking: { date: '2026-12-26' }, document: { totals: { totalCents: total, paidCents: paid, remainingCents: total - paid }, document: { status: 'open' } }, payments, allocations, buckets, reconciliationOf,
   });
 };
@@ -76,6 +78,7 @@ test('rule 15 — the source is always named: voucher with its reference, chèqu
 test('a cancelled sale keeps its money visible: muted buckets, one row per payment received', () => {
   const buckets = [SEANCE(5000)];
   const out = buildVisitLedger({
+    // date-literal-ok: the visit day, only used for the year
     booking: { date: '2026-12-26' }, document: { totals: { totalCents: 5000, paidCents: 5000, remainingCents: 0 }, document: { status: 'cancelled' } }, payments: [payment(7, 5000)], allocations: [alloc(7, 'L1', 5000)], buckets,
   });
   assert.deepEqual(out.rows.map((r) => [r.key, r.stateLabel.startsWith('Vente') || r.stateLabel.startsWith('Perçu')]), [['seance', true], ['payment-7', true]]);

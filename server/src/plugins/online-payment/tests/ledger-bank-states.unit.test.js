@@ -46,3 +46,11 @@ test('rule 13 — the fiche block keeps only the lines that ask for an action: n
   controller.confirm({ transactionId: 't1', allocations: line.proposal.allocations, user: USER });
   assert.equal(controller.buildFicheBlock({ id }), null);
 });
+
+test('rule 14 — the reconciliation page and the home are unchanged: the awaited échéance is still a receipt of the page, with no gap counted at home', () => {
+  const id = paidBalance();
+  const { controller } = build();
+  const waiting = ['todo', 'waiting', 'done'].flatMap((view) => controller.list({ view }).body.items).filter((i) => i.reservation.id === id);
+  assert.deepEqual(waiting.map((i) => [i.ledgerKey, i.state]), [['balance', 'waiting']]);
+  assert.equal(controller.attention().gaps, 0);
+});

@@ -47,7 +47,7 @@ const PAID_SEANCE = {
   ...row('seance', 'Séance', 6000, 'Perçu le 26/12 · CB — attendu en banque'),
   state: 'paid', tone: 'pending', paidCents: 6000, remainingCents: 0, paymentId: 9, bank: { state: 'awaited', label: 'attendu en banque' },
   action: { kind: 'modify', label: 'Modifier' },
-  split: { methods: [{ value: 'card', label: 'CB' }], settlements: [{ id: 9, paidDate: '2026-12-26', label: 'Perçu le 26/12', lines: [{ label: 'CB 60,00 €' }], shortfall: null, edit: null }], remainders: [], overpaid: [] },
+  split: { methods: [{ value: 'card', label: 'CB' }], settlements: [{ id: 9, paidDate: '2026-12-26' /* date-literal-ok: a label fixture, never compared with today */, label: 'Perçu le 26/12', lines: [{ label: 'CB 60,00 €' }], shortfall: null, edit: null }], remainders: [], overpaid: [] },
 };
 const WITH_BUCKETS = {
   ...FICHE,
