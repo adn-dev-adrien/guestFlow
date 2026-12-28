@@ -1,1 +1,0 @@
-- Planning: the « Ouvrir la fiche » button is outlined with an icon, like the other card actions (`planning-two-views.md` §6).

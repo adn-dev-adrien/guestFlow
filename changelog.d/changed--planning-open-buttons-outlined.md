@@ -1,1 +1,0 @@
-- Planning: « Ouvrir la fiche » and « Fiche client » in the arrival, departure, option, resource and order lines are outlined buttons with an icon (document, person), no longer bare text pulled into the margin.

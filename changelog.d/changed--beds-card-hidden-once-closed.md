@@ -1,1 +1,0 @@
-- Guest app: the home « Couchages » card leaves once the bed plan is closed (D-3), instead of staying with « La répartition est close ».

@@ -1,2 +1,0 @@
-- Le calendrier de réservation s'ouvre sur le mois de réouverture quand le logement est fermé sur les deux premiers mois.
-- Le nombre de voyageurs est de nouveau déplié, placé après le calendrier.
