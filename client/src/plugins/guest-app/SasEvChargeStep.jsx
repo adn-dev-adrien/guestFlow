@@ -35,11 +35,13 @@ export default function SasEvChargeStep({
     setBusy(true);
     setError(null);
     try {
-      const out = await guestAppApi.setEvPayer(null);
+      const out = await guestAppApi.setEvPayer(null, { expectedPayerId: charge.reservationId });
       if (onChange) onChange({ done: { summary: (out && out.summary) || 'Charge arrêtée', notes: (out && out.notes) || [] } });
       if (onRefresh) await onRefresh();
     } catch (err) {
       setError(err.message || 'La recharge n’a pas pu être arrêtée.');
+      // Another stay pays now: this one has nothing left to stop, the SAS data says so.
+      if (err.code === 'EV_PAYER_CHANGED' && onRefresh) await onRefresh();
     } finally {
       setBusy(false);
     }

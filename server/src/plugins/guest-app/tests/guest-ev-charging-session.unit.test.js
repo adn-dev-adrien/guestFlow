@@ -48,7 +48,7 @@ test('rule 13b — one push at the first « en charge » of a session while a gu
   assert.equal(house.pushes.length, 1);
   assert.equal(house.pushes[0].title, 'Recharge VE démarrée');
   assert.equal(house.pushes[0].body, 'Recharge VE démarrée · facturée à Jean Martin · Le Gîte');
-  assert.equal(house.pushes[0].url, '/recharge-ve');
+  assert.equal(house.pushes[0].url, '/?prise-ve=1');
   house.vehicle = 'disconnected';
   evSessions.observe();
   house.vehicle = 'charging';

@@ -92,10 +92,10 @@ describe('ROUTE_ROLES + canSeeRoute', () => {
     }
   });
 
-  test('reception sees ONLY /, /planning, /recharge-ve and /mon-compte (specs/sas/reception-role-checkin-only.md)', () => {
+  test('reception sees ONLY /, /planning and /mon-compte (specs/sas/reception-role-checkin-only.md)', () => {
     const reception = { roles: ['reception'], enabledPlugins };
     const visible = Object.keys(ROUTE_ROLES).filter((p) => canSeeRoute(reception, p));
-    expect(visible.sort()).toEqual(['/', '/mon-compte', '/planning', '/recharge-ve']);
+    expect(visible.sort()).toEqual(['/', '/mon-compte', '/planning']);
     // Never the finance / clients / settings surfaces.
     for (const path of ['/finance', '/clients', '/comptabilite', '/settings', '/devis', '/emails']) {
       expect(canSeeRoute(reception, path)).toBe(false);
