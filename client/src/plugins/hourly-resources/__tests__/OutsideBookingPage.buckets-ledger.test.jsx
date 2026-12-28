@@ -80,7 +80,7 @@ test('payment-row-status rules 1-2, 6 — a paid bucket is one row carrying its 
   expect(finance.querySelectorAll('[data-row]')).toHaveLength(3);
   expect(within(finance).getByText('Perçu le 26/12 · CB — attendu en banque')).toBeInTheDocument();
   expect(within(finance).queryByText('À rapprocher')).toBeNull();
-  expect(within(finance).getByText('Perçu le 26/12')).toBeInTheDocument();
+  expect(within(finance).queryByText('Perçu le 26/12')).toBeNull(); // a lone settlement does not repeat the badge's date
 });
 
 test('rule 37 — the pencil of the arrival row freezes that bucket only: the sale write carries `ledger.arrival` in cents', async () => {
