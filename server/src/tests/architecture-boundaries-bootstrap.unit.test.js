@@ -25,6 +25,7 @@ const ADDED_SINCE_V4_32 = {
   reservations: ['lateDepartureDueTime:TEXT:0:null:0', 'complementOfferedGaps:TEXT:0:null:0'],
   reservation_options: ['insuranceMarginVatRate:REAL:0:null:0', 'insurancePremiumCents:INTEGER:0:null:0'],
   platforms: ['babyBedFree:INTEGER:1:0:0'],
+  property_options: ['alwaysVisible:INTEGER:1:0:0'],
   payment_tenders: ['plannedBankDate:TEXT:0:null:0', 'chequeNumber:TEXT:0:null:0'],
   // A new table, created by the schema replay (specs/pricing/hourly-absences.md).
   ical_sources: ['listingId:INTEGER:0:null:0'],

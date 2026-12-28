@@ -31,7 +31,7 @@ test('groupsOf — the group of "" is omitted when empty, and an empty list has 
   assert.deepEqual(groupsOf([]), []);
 });
 
-test('priced — an option carries its trimmed category and alwaysVisible, a resource article and a blank category have none', () => {
+test('priced — an option carries its trimmed category and never a pin (option-pin-per-property rule 5, the stored flag is ignored), a resource article and a blank category have none', () => {
   const drink = option({ title: 'Jus', category: '  Boissons ', alwaysVisible: 1 });
   const plain = option({ title: 'Plateau', category: '   ' });
   const priced = createAddOnPricing({ engine: { quote: () => ({ status: 200, refusals: [], document: { lines: [{ totalCents: 500 }] } }) } }).priced([
@@ -39,7 +39,7 @@ test('priced — an option carries its trimmed category and alwaysVisible, a res
     { articleRef: `option:${plain}`, label: 'Plateau', maxQty: 1 },
     { articleRef: `resource:${resource}`, label: 'Bain', maxQty: 1 },
   ]);
-  assert.deepEqual(priced.map((e) => [e.category, e.alwaysVisible]), [['Boissons', true], ['', false], ['', false]]);
+  assert.deepEqual(priced.map((e) => [e.category, e.alwaysVisible]), [['Boissons', false], ['', false], ['', false]]);
   assert.deepEqual(groupsOf(priced), [
     { category: '', articleRefs: [`option:${plain}`, `resource:${resource}`] },
     { category: 'Boissons', articleRefs: [`option:${drink}`] },

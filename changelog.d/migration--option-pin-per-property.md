@@ -1,0 +1,1 @@
+- `property_options.alwaysVisible` is added. At the first boot, every option pinned until now (`options.alwaysVisible = 1`, « Petit déjeuner » in production) has the flag copied onto all its property links, so nothing changes at install. `options.alwaysVisible` is no longer read or written; the column is dropped in a later release.

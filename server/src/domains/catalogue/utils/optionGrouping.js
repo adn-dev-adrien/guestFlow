@@ -60,7 +60,7 @@ function pinCancellationInsurance(options) {
 
 /**
  * An option renders OUTSIDE its category's collapse when it is selected on the reservation, or
- * when it carries `alwaysVisible` (specs/options/option-categories.md §3 rules 9 + 9bis). The second case
+ * when it carries `alwaysVisible` — its property's flag, set by `listForProperty` (specs/options/option-pin-per-property.md rule 1). The second case
  * is how the breakfast option keeps showing on every fiche now that it lives under
  * « Restauration »: a service the operator must be able to offer without hunting for it.
  *

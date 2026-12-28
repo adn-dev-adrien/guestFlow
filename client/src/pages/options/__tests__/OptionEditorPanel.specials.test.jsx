@@ -119,15 +119,16 @@ test('« Visible du client » off on a linen option says it is still counted in 
   expect(screen.getByText(/toujours comptée dans le linge/)).toBeInTheDocument();
 });
 
-test('category: the existing labels are one-tap suggestions; « Toujours visible » follows the category', async () => {
+test('category: the existing labels are one-tap suggestions; « Toujours visible » (per property) follows the category', async () => {
   const user = await open();
-  expect(screen.queryByRole('checkbox', { name: /Toujours visible/ })).not.toBeInTheDocument();
+  expect(screen.queryByRole('switch', { name: /Toujours visible/ })).not.toBeInTheDocument();
   await user.click(screen.getByRole('button', { name: 'Boissons' }));
   expect(screen.getByLabelText('Catégorie')).toHaveValue('Boissons');
-  await user.click(screen.getByRole('checkbox', { name: /Toujours visible/ }));
+  await user.click(screen.getByRole('switch', { name: 'Toujours visible · Estiva' }));
   const payload = await sent(user);
   expect(payload.category).toBe('Boissons');
-  expect(payload.alwaysVisible).toBe(true);
+  expect(payload.pinnedPropertyIds).toEqual([2]);
+  expect(payload.alwaysVisible).toBeUndefined();
 });
 
 test('category: typing a brand-new label is how a category is created', async () => {

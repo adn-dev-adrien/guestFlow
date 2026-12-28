@@ -39,7 +39,7 @@ const entry = () => service.resources().find((r) => r.id === bath);
 test('rule 46 — every add-on carries its trimmed category and alwaysVisible; addOnGroups lists the ungrouped first, then each category where its first article sits', () => {
   assert.equal(suggested.save('resource', bath, [`option:${wine}`, `option:${candle}`, `option:${board}`, `option:${juice}`]).status, 200);
   const { addOns, addOnGroups } = entry();
-  assert.deepEqual(addOns.map((a) => [a.label, a.category, a.alwaysVisible]), [['Vin', 'Boissons', false], ['Bougie', '', false], ['Planche', 'Restauration', false], ['Jus', 'Boissons', true]]);
+  assert.deepEqual(addOns.map((a) => [a.label, a.category, a.alwaysVisible]), [['Vin', 'Boissons', false], ['Bougie', '', false], ['Planche', 'Restauration', false], ['Jus', 'Boissons', false]]);
   assert.deepEqual(addOnGroups, [
     { category: '', articleRefs: [`option:${candle}`] },
     { category: 'Boissons', articleRefs: [`option:${wine}`, `option:${juice}`] },

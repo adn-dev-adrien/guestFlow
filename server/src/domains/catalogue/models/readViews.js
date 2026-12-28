@@ -23,7 +23,7 @@ const views = [
   {
     name: 'read_property_options',
     sql: `SELECT
-      propertyId, optionId
+      propertyId, optionId, alwaysVisible
       FROM property_options`,
   },
   {

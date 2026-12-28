@@ -2,7 +2,7 @@
  * « Catégorie » of the option editor — a free-text field with the labels already in use as one-tap
  * suggestions, so « Boissons » and « Boisson » do not diverge by a typo
  * (specs/options/option-categories.md §3 rule 6, specs/options/options-resources-ux.md rule 13). Typing a new label is how
- * a category is created. « Toujours visible » appears once the option belongs to a category (rule 9bis).
+ * a category is created. « Toujours visible » is per property, a column of « Logements et prix » (specs/options/option-pin-per-property.md).
  *
  * Below it, « Commune à tout le séjour » (specs/reservations/composed-stay-shared-options.md rules 1, 2): on a NEW option the box starts ticked when the category typed already holds a
  * stay-wide option (`stayWideCategories`, the server's list) until the operator touches it.
@@ -18,7 +18,6 @@ export default function CategoryField({
   form, setForm, suggestions = [], stayWideCategories = [], isNew = false,
 }) {
   const current = String(form.category || '').trim();
-  const grouped = Boolean(current);
   const setCategory = (category) => setForm({
     ...form,
     category,
@@ -65,20 +64,6 @@ export default function CategoryField({
           </Box>
         )}
       />
-      {grouped && (
-        <FormControlLabel
-          sx={{ mt: 1 }}
-          control={<Checkbox checked={Boolean(form.alwaysVisible)} onChange={(e) => setForm({ ...form, alwaysVisible: e.target.checked })} />}
-          label={(
-            <Box>
-              <Typography variant="body2">Toujours visible</Typography>
-              <Typography variant="caption" color="text.secondary">
-                L’option reste affichée même quand le menu est replié et qu’elle n’est pas sélectionnée.
-              </Typography>
-            </Box>
-          )}
-        />
-      )}
     </Box>
   );
 }

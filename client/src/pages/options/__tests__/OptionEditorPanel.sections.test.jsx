@@ -41,7 +41,7 @@ test('rule 12: a new option opens empty, with every property proposed and the ac
   expect(await screen.findByRole('heading', { name: 'Nouvelle option' })).toBeInTheDocument();
   expect(catalogueApi.getOption).not.toHaveBeenCalled();
   expect(screen.getByLabelText('Catégorie')).toHaveValue('Boissons');
-  expect(screen.getByRole('checkbox', { name: /Toujours visible/ })).toBeInTheDocument();
+  expect(screen.getByRole('switch', { name: 'Toujours visible · Granja' })).not.toBeChecked();
   expect(screen.getByRole('switch', { name: 'Proposée · Granja' })).toBeChecked();
   expect(screen.getByRole('switch', { name: 'Proposée · Estiva' })).toBeChecked();
 });

@@ -145,6 +145,10 @@ function validateOptionPayload(payload, {
   if (bathrobeProblem) details.push(bathrobeProblem);
   const known = knownPropertyIds ? new Set(knownPropertyIds.map(Number)) : null;
   const unknown = (pid) => !/^[1-9]\d*$/.test(String(pid)) || (known !== null && !known.has(Number(pid)));
+  if (body.pinnedPropertyIds !== undefined && body.pinnedPropertyIds !== null
+    && (!Array.isArray(body.pinnedPropertyIds) || body.pinnedPropertyIds.some((pid) => (typeof pid !== 'number' && typeof pid !== 'string') || !/^[1-9]\d*$/.test(String(pid))))) {
+    details.push({ field: 'pinnedPropertyIds', message: MESSAGES.unknownProperty });
+  }
   if (body.propertyIds !== undefined && body.propertyIds !== null && !Array.isArray(body.propertyIds)) {
     details.push({ field: 'propertyIds', message: MESSAGES.unknownProperty });
   }

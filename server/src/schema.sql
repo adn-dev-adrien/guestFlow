@@ -390,6 +390,7 @@ CREATE TABLE IF NOT EXISTS property_option_bath_mats (
 CREATE TABLE IF NOT EXISTS property_options (
     propertyId INTEGER NOT NULL,
     optionId INTEGER NOT NULL,
+    alwaysVisible INTEGER NOT NULL DEFAULT 0,
     PRIMARY KEY (propertyId, optionId),
     FOREIGN KEY (propertyId) REFERENCES properties(id) ON DELETE CASCADE,
     FOREIGN KEY (optionId) REFERENCES options(id) ON DELETE CASCADE
