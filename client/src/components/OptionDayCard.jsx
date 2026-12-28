@@ -25,6 +25,7 @@ import HotTubIcon from '@mui/icons-material/HotTub';
 import PlanningLine, { LineDetails } from './PlanningLine';
 import { partyLabel } from '../utils/stayLine';
 import { OPTION_COPY } from '../constants/planningCopy';
+import ArticleOutlinedIcon from '@mui/icons-material/ArticleOutlined';
 
 const THEMES = {
   option: { tone: 'info', Icon: EventNoteIcon },
@@ -70,8 +71,8 @@ function OccurrenceLine({ item, onItemClick, onToggleDone, theme, breakfast }) {
         <>
           <LineDetails items={detailItems} />
           {open && (
-            <Box sx={{ mt: 0.5, ml: -1 }}>
-              <Button size="small" color="inherit" onClick={open}>{breakfast ? OPTION_COPY.openPreparation : OPTION_COPY.openFiche}</Button>
+            <Box sx={{ mt: 0.5 }}>
+              <Button size="small" variant="outlined" color="inherit" startIcon={<ArticleOutlinedIcon />} onClick={open}>{breakfast ? OPTION_COPY.openPreparation : OPTION_COPY.openFiche}</Button>
             </Box>
           )}
         </>

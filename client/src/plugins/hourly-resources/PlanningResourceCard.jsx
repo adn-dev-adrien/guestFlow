@@ -13,6 +13,7 @@ import {
 } from '../sdk';
 import ResourceArrivalDialog from './ResourceArrivalDialog';
 import ResourceDepartureDialog from './ResourceDepartureDialog';
+import ArticleOutlinedIcon from '@mui/icons-material/ArticleOutlined';
 
 // « pour demain 09:00 » / « 22:00 → pour demain 06:00 » — the « démarrer » card says what it prepares
 // (specs/resources/resource-ignition-task.md §3 rule 5). A night-time ignition carries no hour of its own: the
@@ -97,7 +98,7 @@ function BookingCard({ booking, openable, reload }) {
       detail={hasDetail ? (
         <>
           <LineDetails items={[['À préparer', equipment], ['Options', options]]} />
-          {openable && <Box sx={{ mt: 0.5, ml: -1 }}><Button size="small" color="inherit" onClick={open}>{ARRIVAL_COPY.openFiche}</Button></Box>}
+          {openable && <Box sx={{ mt: 0.5 }}><Button size="small" variant="outlined" color="inherit" startIcon={<ArticleOutlinedIcon />} onClick={open}>{ARRIVAL_COPY.openFiche}</Button></Box>}
         </>
       ) : null}
     />
