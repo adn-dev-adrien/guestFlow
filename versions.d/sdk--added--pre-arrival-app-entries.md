@@ -1,0 +1,1 @@
+- `ctx.stayCodeLink` provider: optional `hasBedPlan(propertyId)` member, read by the Airbnb scheduled messages to ask for the beds in the guest app.

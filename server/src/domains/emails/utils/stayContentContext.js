@@ -193,7 +193,7 @@ function mapLinkOf(address, mapUrl) {
   return a ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(a)}` : '';
 }
 
-function buildStayContent({ reservation, client, property, options = [], facts = {}, settings = {}, lang = 'fr', sequence = {}, gateAccess = false, stayAppUrl = '', stayAppRouteUrl = '' }) {
+function buildStayContent({ reservation, client, property, options = [], facts = {}, settings = {}, lang = 'fr', sequence = {}, gateAccess = false, stayAppUrl = '', stayAppRouteUrl = '', bedPlan = {} }) {
   const L = lang === 'en' ? 'en' : 'fr';
   const en = L === 'en';
   const r = reservation || {};
@@ -242,8 +242,19 @@ function buildStayContent({ reservation, client, property, options = [], facts =
   const cleaningIncluded = Number(p.cleaningIncluded) === 1 || (p.cleaningIncluded == null && cls.included.has('cleaning'));
   const cleaningBooked = cls.booked.has('cleaning') || Boolean(facts.customCleaningBooked);
 
+  // specs/emails/pre-arrival-app-entries.md rules 2-4 — what the guest enters in the stay app, by the state the plugin declares for the stay.
+  const appUrl = safe(stayAppUrl).trim();
+  const trimEnd = (text) => text.replace(/\s+$/, '');
+  const planDate = formatDateLong(bedPlan.deadline, L).replace(/ \d{4}$/, '');
+  const planToFill = bedPlan.state === 'toFill' && Boolean(appUrl);
   let bedsParagraph = '';
-  if (bedConfigLabel && bedsMade) {
+  if (planToFill) {
+    bedsParagraph = trimEnd(say('beds.planToFill', { date: planDate, stayAppUrl: appUrl }));
+  } else if (bedPlan.state === 'done' && bedConfigLabel) {
+    bedsParagraph = say('beds.planDone', { bedConfig: bedConfigLabel, date: planDate });
+  } else if (bedPlan.generic) {
+    bedsParagraph = say('beds.planGeneric');
+  } else if (bedConfigLabel && bedsMade) {
     bedsParagraph = say('beds.made', { bedConfig: bedConfigLabel });
   } else if (bedConfigLabel && !linenUnsaid) {
     const linenOffered = cls.proposable('bedLinen');
@@ -252,7 +263,10 @@ function buildStayContent({ reservation, client, property, options = [], facts =
   }
 
   let babyParagraph = '';
-  if (babies && cls.booked.has('babyBed')) {
+  if (bedPlan.cotInApp) {
+    const cotPrice = cls.priceOf('babyBed');
+    babyParagraph = say('baby.offerInApp', priced(cotPrice), { hasPrice: hasPrice(cotPrice) });
+  } else if (babies && cls.booked.has('babyBed')) {
     babyParagraph = say('baby.booked');
   } else if (babies && cls.proposable('babyBed')) {
     const babyPrice = cls.priceOf('babyBed');
@@ -308,6 +322,8 @@ function buildStayContent({ reservation, client, property, options = [], facts =
       .join(' ')
     : '';
 
+  const bedPlanParagraph = planToFill ? say('beds.planAnnounce', { date: planDate }) : (bedPlan.generic ? say('beds.planGeneric') : '');
+
   // --- J-2
   const parkingLine = parking > 0 ? say('parkingLine', placeTokens) : '';
   // Rule 9: the confirmations follow their own order; anything it does not name goes last.
@@ -343,7 +359,6 @@ function buildStayContent({ reservation, client, property, options = [], facts =
   // --- J-2 arrival facts (specs/emails/guest-email-texts-made-simple.md rules 3–5): one paragraph per fact,
   // omitted while its facts are empty; a gate code given by the gate-access plugin is not repeated.
   const arrival = facts.arrival || {};
-  const trimEnd = (text) => text.replace(/\s+$/, '');
   // The property's own address, else the company's: nothing to type twice for a single-site owner
   // (specs/emails/guest-email-texts-made-simple.md rule 3, 2026-10-17).
   // One line: the company field is multi-line, and a break would cut the bullet and put %0A in the map query.
@@ -355,7 +370,6 @@ function buildStayContent({ reservation, client, property, options = [], facts =
   const accessParagraph = access || code ? trimEnd(say('accessParagraph', { access, code })) : '';
 
   // How the guests tell their arrival hour (specs/guest-app/guest-app-arrival-time.md rules 27-28): in the app when the stay has a link of it, else by replying. Never both.
-  const appUrl = safe(stayAppUrl).trim();
   const arrivalTimeAppParagraph = appUrl ? trimEnd(say('arrivalTimeAppParagraph', { stayAppUrl: appUrl })) : '';
   const arrivalTimeParagraph = appUrl ? '' : trimEnd(say('arrivalTimeParagraph'));
   // specs/guest-app/guest-app-early-late-booking.md rule 23 — the stay has its app: the hours can be changed there.
@@ -414,6 +428,7 @@ function buildStayContent({ reservation, client, property, options = [], facts =
       bathIncluded: durationLabel(bathMinutes, L),
       bedsParagraph,
       babyParagraph,
+      bedPlanParagraph,
       bagList: bagLines.filter(Boolean).join('\n'),
       travelLightParagraph,
       localProductsParagraph,
@@ -448,6 +463,7 @@ function buildStayContent({ reservation, client, property, options = [], facts =
       hasPropertyHook: Boolean(safe(en ? p.emailHookEn : p.emailHook).trim()),
       hasBedsParagraph: Boolean(bedsParagraph),
       hasBabyParagraph: Boolean(babyParagraph),
+      hasBedPlanParagraph: Boolean(bedPlanParagraph),
       hasBagList: bagLines.some(Boolean),
       hasTravelLight: Boolean(travelLightParagraph),
       hasLocalProducts: Boolean(localProductsParagraph),

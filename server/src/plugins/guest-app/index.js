@@ -59,6 +59,7 @@ const { buildOrdersController, ORDER_SOURCE, ORDER_REFUND_LABELS } = require('./
 const { buildArrivalTimeController, PUSH_CHANNEL } = require('./controllers/arrivalTimeController');
 const { buildArrivalSignalController } = require('./controllers/arrivalSignalController');
 const { buildBabyBedController } = require('./controllers/babyBedController');
+const bedPlan = require('./bedPlan');
 const { buildBedPlanController } = require('./controllers/bedPlanController');
 const { buildOverflowBedsController } = require('./controllers/overflowBedsController');
 const { buildPartyController } = require('./controllers/partyController');
@@ -357,6 +358,12 @@ function buildGuestApi({
     return { shop: true, bath, gate };
   }
 
+  /** specs/emails/pre-arrival-app-entries.md rules 1, 3 — what the stay still has to enter in the app, for the pre-arrival e-mails. */
+  function emailEntries(reservationId) {
+    const stay = stays().byId(reservationId);
+    return stay ? { bedPlan: bedPlanApi.emailStateOf(stay), cotInApp: babyBed.offeredTo(stay) } : { bedPlan: null, cotInApp: false };
+  }
+
   /** specs/guest-app/guest-app-come-to-estate.md — `/me`'s « Venir au domaine » card, or null: a live stay in its window, a destination set; a demo shows it before the arrival. */
   const estateCardOf = (guest, at, lang) => {
     const { stay } = guest;
@@ -551,6 +558,8 @@ function buildGuestApi({
     cancelOrdersOf,
     cancelOrdersOfGoneSessions,
     emailFacts,
+    emailEntries,
+    hasBedPlan: (propertyId) => bedPlan.hasBeds(lodgings().bedPlanOf(Number(propertyId))),
     // specs/guest-app/guest-app-come-to-estate.md rule 14 — the J-2 e-mail's route line needs a destination to open on.
     // Rule 13 — and the stay's lodging must show the card.
     estateRouteFor: (reservationId) => {
@@ -605,6 +614,8 @@ function register(ctx) {
   ctx.stayCodeLink({
     urlFor: (propertyId, code) => (guestHost() && api.lodgingEnabled(propertyId) ? `https://${guestHost()}/a/${code}` : ''),
     hostSet: () => Boolean(guestHost()),
+    // specs/emails/pre-arrival-app-entries.md rule 6 — the lodging has a bed plan in the Studio: its Airbnb messages ask for the beds without a date.
+    hasBedPlan: (propertyId) => api.lodgingEnabled(propertyId) && api.hasBedPlan(propertyId),
   });
   ctx.absenceImpact(api.absenceImpact);
   ctx.absenceWording(require('./absenceWording'));
@@ -708,9 +719,10 @@ function register(ctx) {
     build: (reservationId) => {
       const stayUrl = api.stayAppUrl(reservationId);
       const facts = stayUrl ? api.emailFacts(reservationId) : {};
+      const entries = stayUrl ? api.emailEntries(reservationId) : {};
       return stayAppEmail.stayAppEmailContext({
         stayUrl, gateUrl: gate.keyUrlOf(reservationId), shop: facts.shop, bath: facts.bath, gate: facts.gate,
-        destination: api.estateRouteFor(reservationId),
+        destination: api.estateRouteFor(reservationId), bedPlan: entries.bedPlan, cotInApp: entries.cotInApp,
       });
     },
   });

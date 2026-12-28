@@ -1,0 +1,1 @@
+- Les e-mails d'avant l'arrivée (J-7, confirmation) annoncent les couchages et le lit bébé à saisir dans l'application séjour, et rappellent la répartition déjà faite.

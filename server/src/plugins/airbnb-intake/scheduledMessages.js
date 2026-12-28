@@ -41,7 +41,10 @@ function cardOf({ message, propertyId, render, link, hostSet, copies }) {
     propertyId,
     markers: MARKERS,
     extraTokens: { stayAppUrl: code },
-    extraFlags: { hasStayApp: Boolean(code), isDirectStay: false },
+    // specs/emails/pre-arrival-app-entries.md rule 6 — a property with a bed plan asks for the beds in the J-7 and the confirmation, without a date.
+    extraFlags: {
+      hasStayApp: Boolean(code), isDirectStay: false, hasBedPlanGeneric: Boolean(code && link.hasBedPlan && link.hasBedPlan(propertyId)),
+    },
   });
   const base = { key: message.key, title: message.title, schedule: message.schedule };
   if (!hostSet) return { ...base, state: 'noHost' };
