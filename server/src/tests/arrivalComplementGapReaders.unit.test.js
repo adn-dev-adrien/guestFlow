@@ -79,14 +79,14 @@ test('rule 6 — the sale detail splits its « Complément d\'arrivée » adjust
   assert.equal(sale.lines.some((line) => line.kind === 'adjustment'), false, 'the plan lines already carry this money: no line is added to the list');
 });
 
-test('rule 6 — the arrival SAS lists the gap lines in the existing group; the tax no added person explains stays read-only (offer-whole-complement rules 1, 6)', () => {
+test('rule 6 — the arrival SAS lists the gap lines in the existing group; the tax the added person explains is offerable with them (offer-whole-complement rules 1, 16)', () => {
   const id = stayRaisedAfterTheSolde();
   const plan = model.planArrivalSas(id, {});
   const gap = plan.lines.filter((line) => line.group === 'existing' && String(line.key || 'gap:').startsWith('gap:') && line.label !== 'Taxe de séjour');
   assert.deepEqual(gap.map((line) => [line.label, line.detail, line.real, line.key, line.offerable, line.offered]), [
     ['Voyageur supplémentaire', '1 × 25 € × 3 nuits', 75, 'gap:accommodation', true, false],
     ['Linge de toilette', '2 × 8 €', 16, `gap:${gap[1].key.slice(4)}`, true, false],
-    ['Complément de taxe de séjour', '1,20 € × 1 adulte × 3 nuits', 3.6, null, false, false],
+    ['Complément de taxe de séjour', '1,20 € × 1 adulte × 3 nuits', 3.6, 'gap:tax', true, false],
   ]);
   assert.equal(plan.existingTotal, 94.6);
 });
