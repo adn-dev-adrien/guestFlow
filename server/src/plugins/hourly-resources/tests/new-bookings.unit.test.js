@@ -31,7 +31,7 @@ test('rule 11 — lists an outside-stay session of the window, shaped for the ca
   const [row] = createNewBookings(db).list({ since: since() });
   assert.deepEqual(row, {
     kind: 'session', key: `hourly-resources:${id}`, to: `/passages/${id}`, clientName: 'Claire Martin', propertyName: 'Bain nordique',
-    date: day, startTime: '18:00', endTime: '20:00', people: 2, platformLabel: 'Direct', createdAt: row.createdAt,
+    date: day, startTime: '18:00', endTime: '20:00', people: 2, platformLabel: 'Direct', prepaid: [], createdAt: row.createdAt,
   });
 });
 

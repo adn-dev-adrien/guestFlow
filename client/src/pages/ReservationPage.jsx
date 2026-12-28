@@ -10,6 +10,7 @@ import LanguageBadge from '../components/LanguageBadge';
 import ReservationConflictBadge from '../components/ReservationConflictBadge';
 import ConfirmDialog from '../components/ConfirmDialog';
 import DatesTakenBadge from '../components/DatesTakenBadge';
+import PrepaidBadges from '../components/PrepaidBadges';
 import EmailManualSendDialog from '../components/EmailManualSendDialog';
 import FicheLayout from '../components/fiche/FicheLayout';
 import FicheSectionCard from '../components/fiche/FicheSectionCard';
@@ -110,7 +111,7 @@ export default function ReservationPage() {
     stayIdentity, selectedClient, actionBarBefore, isClosedFiche, handleSaveClick, saving, saveBlocked, isDirty,
     touristTaxRefreshRequested, rereading, switchingProperty, panelWriting, manualPriceReviewAwaited, actionBarAfter,
     barActions, barDialogKey, reservationId, setBarDialogKey, pluginDrafts, shownQuote, stayRefusal, pricingSummary,
-    editingReservationId, historyEntries, historyLoading, historyOpen, toggleHistory, setReloadToken,
+    editingReservationId, storedLedger, historyEntries, historyLoading, historyOpen, toggleHistory, setReloadToken,
     isSupersededReservation, isAdmin, restoring, handleRestoreSuperseded, settingAside, setConfirmSetAside,
     confirmSetAside, handleSetAsideAsDuplicate, isReservationLocked, extrasWindowOpen, unlockFiche, rereadFailed,
     rereadFiche, pastUnlocked, pastNewReservation, formReadOnly, formContextValue, formSectionCardSx,
@@ -123,6 +124,7 @@ export default function ReservationPage() {
     handleManualPriceReviewCancel, unsavedDialog, stickyHeadline, collect, emailSendOpen, setEmailSendOpen, cancelDialogOpen, cancelBusy,
     pricingQuote, heldQuote, setCancelDialogOpen, handleCancelReservation, showSuccess,
   } = ctx;
+  const prepaid = (storedLedger && storedLedger.prepaid) || [];
   const ClientCard = editingReservationId && !isDevisMode ? FoldableClientCard : ClientSectionCard;
 
   return (
@@ -131,7 +133,7 @@ export default function ReservationPage() {
       <PageActionBar
         title={computedTitle}
         onBack={goBackToOrigin}
-        subtitle={(useCurrentPricing || form.bookingConflictAt || devisValidityChip || isCancelledReservation || datesTaken)
+        subtitle={(useCurrentPricing || form.bookingConflictAt || devisValidityChip || isCancelledReservation || datesTaken || prepaid.length > 0)
           ? (
             <>
               {isCancelledReservation && (
@@ -139,6 +141,7 @@ export default function ReservationPage() {
               )}
               {useCurrentPricing && <Chip size="small" color="warning" variant="outlined" label="Tarifs actuels appliqués (non sauvegardé)" />}
               {devisValidityChip}
+              <PrepaidBadges prepaid={prepaid} />
               <DatesTakenBadge datesTaken={datesTaken} />
               <ReservationConflictBadge conflictAt={form.bookingConflictAt} />
             </>

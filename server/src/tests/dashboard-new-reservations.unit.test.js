@@ -106,8 +106,8 @@ test('rule 6 — orders most recent first', () => {
 
 test('controller wraps the list as { alerts }', () => {
   const fakeRows = [{ reservationId: 9, clientName: 'X', propertyName: 'Y', platformLabel: 'Airbnb', startDate: 'a', endDate: 'b', createdAt: 'c' }];
-  const controller = buildController({ reservationsModel: { listNewReservations: () => fakeRows } });
+  const controller = buildController({ reservationsModel: { listNewReservations: () => fakeRows }, prepaidTendersOf: () => new Map() });
   let body = null;
   controller.newReservations({}, { json: (b) => { body = b; } });
-  assert.deepEqual(body, { alerts: fakeRows });
+  assert.deepEqual(body, { alerts: fakeRows.map((r) => ({ ...r, prepaid: [] })) });
 });

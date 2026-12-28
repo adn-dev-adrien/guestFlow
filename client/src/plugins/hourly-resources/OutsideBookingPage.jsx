@@ -91,6 +91,7 @@ function FicheScreen({
   const savingRef = useRef(false);
 
   const booking = fiche ? fiche.booking : null;
+  const prepaid = (fiche && fiche.prepaid) || [];
   const mailOffered = Boolean(booking && booking.cancellationMail && booking.cancellationMail.offered);
   const editable = !(booking && booking.frozen) && !(booking && booking.noShow);
   const canSave = dirty && gate.ready && !saving;
@@ -351,7 +352,7 @@ function FicheScreen({
       <PageActionBar
         title={isNew ? 'Nouvelle séance' : 'Modifier la séance'}
         onBack={() => requestLeave(goBack)}
-        subtitle={!isNew && (cardState || invoicedTip || (booking && booking.arrivalSasDone)) ? (
+        subtitle={!isNew && (cardState || invoicedTip || (booking && booking.arrivalSasDone) || prepaid.length > 0) ? (
           <>
             {cardState && <StatusBadge status={CARD_TONES[cardState.state] || 'neutral'} label={cardState.label} />}
             {invoicedTip && (
@@ -359,6 +360,7 @@ function FicheScreen({
                 <Box component="span" role="note" aria-label={invoicedTip} tabIndex={0} sx={{ display: 'inline-flex' }}><StatusBadge status="neutral" label="Facturée" /></Box>
               </Tooltip>
             )}
+            {prepaid.map((badge) => <StatusBadge key={badge.label} status="success" label={badge.text} />)}
             {booking.arrivalSasDone && !booking.departureSasDone && <StatusBadge status="success" label="Arrivé" />}
             {booking.departureSasDone && <StatusBadge status="neutral" label="Parti" />}
           </>
