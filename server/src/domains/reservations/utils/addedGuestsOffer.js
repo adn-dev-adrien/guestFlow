@@ -19,18 +19,38 @@ function soldPartyOf(row) {
   return { adults: Math.max(1, int(adults)), occupants: Math.max(1, int(occupants)) };
 }
 
+// The tax mode the stay was priced under (its stored tourist-tax figures); null when the stay stores none.
+function taxModeOf(row) {
+  let stored = row.storedTouristTax;
+  try { if (typeof stored === 'string') stored = JSON.parse(stored); } catch { stored = null; }
+  const breakdown = stored && stored.figures && stored.figures.touristTaxBreakdown;
+  return breakdown ? breakdown.touristTaxMode : null;
+}
+
 /**
- * §3.5 rule 15 — the people the complement names when the stay records no sold party: the added adults = the tax gap ÷ (rate × nights), a whole
- * number ≥ 1; the added occupants = the extra-guest count of the accommodation gap, never fewer than the adults. Null when no whole number of adults explains the tax.
+ * §3.5 rule 15 — the people the complement names when the stay records no sold party. Every money gap must be explained by them, or nobody is named:
+ * - the tax is per person per night, its gap is A × rate × nights (A whole, ≥ 1) and what was paid is exactly the tax of the other adults
+ *   (added nights leave a remainder, and a rate other than the one frozen at payment names nobody);
+ * - the accommodation gap is nothing, or exactly O « Voyageur supplémentaire » × unit × nights (O ≥ A) — added nights are no extra guest.
  */
 function gapPartyOf(row) {
   const basis = row && row.complementGapBasis;
   if (!basis || !(basis.nights > 0) || !basis.tax || !(basis.tax.rateCents > 0)) return null;
-  const adults = Math.max(0, basis.tax.currentCents - basis.tax.contribCents) / (basis.tax.rateCents * basis.nights);
+  if (taxModeOf(row) !== 'per_day_per_person') return null;
+  // A rate that moved since the tax was frozen at payment explains the gap by itself (3 × 1,00 € = 2 × 1,50 €): nobody is named.
+  if (row.touristTaxFrozenUnitAmount != null && Math.round(Number(row.touristTaxFrozenUnitAmount) * 100) !== basis.tax.rateCents) return null;
+  const perAdult = basis.tax.rateCents * basis.nights;
+  const adults = (basis.tax.currentCents - basis.tax.contribCents) / perAdult;
   if (!Number.isInteger(adults) || adults < 1) return null;
+  const liveAdults = Math.max(1, int(row.adults || 1));
+  if (adults >= liveAdults || basis.tax.contribCents !== (liveAdults - adults) * perAdult) return null;
+  const accommodationCents = Number(basis.parts && basis.parts.accommodationCents) || 0;
+  if (accommodationCents === 0) return { adults, occupants: adults };
   const guest = basis.extraGuest;
-  const count = guest && guest.unitCents > 0 ? basis.parts.accommodationCents / (guest.unitCents * basis.nights) : 0;
-  return { adults, occupants: Math.max(adults, Number.isInteger(count) && count >= 1 && count <= guest.count ? count : 0) };
+  if (!guest || !(guest.unitCents > 0)) return null;
+  const count = accommodationCents / (guest.unitCents * basis.nights);
+  if (!Number.isInteger(count) || count < adults || count > guest.count) return null;
+  return { adults, occupants: count };
 }
 
 /** Rule 15 — the live party less the gap's people: adults first, then children, then teens. */
@@ -81,19 +101,30 @@ function restoredPartyOf(row) {
   };
 }
 
+// Rule 17 — the per-person price types, and how many units one person raises on each.
+const UNITS_PER_PERSON = { per_person: () => 1, per_person_per_night: (nights) => nights };
+
 /**
- * Rule 17 — per extra key, the units the removed people raised: the gap units of each line (cents ÷ unit price), at most one per removed person.
- * Fed to the frozen-extras judge so « Tout offrir » may lower exactly those units on a started stay.
+ * Rule 17 — per extra key, the units the removed people raised on a per-person line: its gap units (cents ÷ unit price), at most what the
+ * removed people account for (one per person, or one per person and night). `row.options` / `row.resources` give the price types
+ * (`getByIdWithDetails` shape); a line of any other price type releases nothing. Fed to the frozen-extras judge so « Tout offrir » may lower
+ * exactly those units on a started stay.
  */
 function releasedExtraUnitsOf(row) {
-  const restored = restoredPartyOf(row);
-  const items = restored && row.complementGapBasis ? row.complementGapBasis.parts.items : [];
-  const people = restored ? restored.removedAdults + restored.removedOthers : 0;
+  const restored = row && Number(row.complementPaid || 0) !== 1 ? restoredPartyOf(row) : null;
+  if (!restored || !row.complementGapBasis) return {};
+  const people = restored.removedAdults + restored.removedOthers;
+  const nights = Number(row.complementGapBasis.nights) || 0;
+  const priceTypes = new Map([
+    ...(row.options || []).filter((o) => o.optionId != null).map((o) => [`opt:${o.optionId}`, o.priceType]),
+    ...(row.resources || []).map((r) => [`res:${r.resourceId}`, r.priceType]),
+  ]);
   const units = {};
-  for (const item of items) {
+  for (const item of row.complementGapBasis.parts.items || []) {
+    const perPerson = UNITS_PER_PERSON[priceTypes.get(item.key)];
     const unit = Math.round(Number(item.unitPrice || 0) * 100);
     const whole = unit > 0 ? item.cents / unit : 0;
-    if (Number.isInteger(whole) && whole >= 1) units[item.key] = Math.min(whole, people);
+    if (perPerson && Number.isInteger(whole) && whole >= 1) units[item.key] = Math.min(whole, people * perPerson(nights));
   }
   return units;
 }

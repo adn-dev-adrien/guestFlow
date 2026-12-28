@@ -281,9 +281,11 @@ function applyUpdate(req, res, pastUnlocked, {
   let releasedUnits = {};
   let addedGuestsRemoved = false;
   if (req.body.removeAddedGuests === true) {
-    const storedWithBasis = { ...storedBefore, complementGapBasis: (model.getByIdWithDetails(Number(req.params.id)) || {}).complementGapBasis };
+    const details = model.getByIdWithDetails(Number(req.params.id)) || {};
+    const storedWithBasis = { ...storedBefore, complementGapBasis: details.complementGapBasis, options: details.options, resources: details.resources };
     releasedUnits = releasedExtraUnitsOf(storedWithBasis);
-    addedGuestsRemoved = Boolean(restoredPartyOf(storedWithBasis));
+    // Only an unpaid complement gives people back (withAddedGuestsRemoved leaves the body as is otherwise): nothing is unlocked then.
+    addedGuestsRemoved = Number(storedBefore.complementPaid || 0) !== 1 && Boolean(restoredPartyOf(storedWithBasis));
     req.body = withAddedGuestsRemoved(req.body, storedWithBasis);
   }
   const financeError = validateStayFinance(req.body, storedBefore);
@@ -756,7 +758,9 @@ function applyUpdate(req, res, pastUnlocked, {
     // Rule 8 — the guest who is late says a later hour: the hour is the only field this gesture adds, the module has judged it.
     if (arrivalTimeChange) { allowedLockedFields.add('checkInTime'); allowedLockedFields.add('checkOutTime'); }
     // Offer-whole-complement §3.5 rule 17 — « Tout offrir » on a started stay takes the added people back: the party the save carries is the one the server restored.
-    if (guestsAdded || addedGuestsRemoved) ['adults', 'teens', 'children', 'babies'].forEach((field) => allowedLockedFields.add(field));
+    if (guestsAdded) ['adults', 'teens', 'children', 'babies'].forEach((field) => allowedLockedFields.add(field));
+    // The restored counts overwrite the body's (withAddedGuestsRemoved), babies untouched: only those three fields open.
+    if (addedGuestsRemoved) ['adults', 'teens', 'children'].forEach((field) => allowedLockedFields.add(field));
     const forbiddenChanges = computeAuditChanges(beforeAuditSnapshot, afterAuditSnapshot)
       .filter((change) => !allowedLockedFields.has(change.field));
     if (!midStayWindow) customTextChanges.forEach(() => forbiddenChanges.push({ field: 'optionsSignature' }));

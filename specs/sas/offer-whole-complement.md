@@ -145,16 +145,24 @@ them (« 1,20 € × 1 adulte × 2 nuits », « 1 × 25 € × 2 nuits »).
     tariff with a single per-night extra-guest price, `extraGuest.count` of the gap, k × unit × nights), never fewer than the
     added adults. The restored party is the live party less those people — adults first, then children, then teens (rule 9's
     order). A recorded sold party (platform stays) keeps precedence: rules 5-9 unchanged.
+    **Every money gap must be explained by those people, or nobody is named** (review of 2026-12-28): what the solde paid
+    in tax is exactly the tax of the other adults; the accommodation gap is nothing (an adult within the included guests) or
+    exactly the « Voyageur supplémentaire » count × unit × nights; the rate frozen at payment (`touristTaxFrozenUnitAmount`)
+    is the current one. Added nights (6 adults from 2 to 3 nights: the tax gap is a whole « 2 adults ») and a rate change
+    (3 × 1,00 € = 2 × 1,50 €) therefore name nobody.
 16. **The tax line of those people becomes offerable and joins the « guests:removed » gesture** (rule 5): offering it, or
     « Tout offrir », removes the people, re-quotes, and the tax gap disappears because they are gone — the declaration counts
     the party left. When no whole number of adults explains the tax gap (percentage mode, rate change, partial gap), nothing
     changes: the tax keeps « Taxe de séjour due : non offrable » and the accommodation gap stays a money offer (rule 10).
 17. **The per-person lines the removed people raised go down with them** (owner, 2026-12-28: « les baisser aussi »): an
-    option or resource priced per person whose gap units are covered by the removed people has its billed count lowered by
-    those units — the line returns to what the solde paid, no 0 € unit is left behind, and the party-change refusal of rule 7
+    option or resource priced per person (one unit per removed person) or per person and night (one per removed person and
+    night) whose gap units are covered by the removed people has its billed count lowered by those units, any other price
+    type releasing nothing — the line returns to what the solde paid, no 0 € unit is left behind, and the party-change refusal of rule 7
     is not met. This holds on a started or past stay as long as the complement is unpaid: the removal is the operator's
     gesture, not a reduction of a sold extra, so `ARRIVAL_EXTRAS_FROZEN` does not refuse those units (any other reduction
-    still does). Units beyond the removed people stay as gap lines, offerable as money (rule 10).
+    still does). Units beyond the removed people stay as gap lines, offerable as money (rule 10). On a locked fiche the
+    removal opens `adults`, `teens` and `children` only, and only while the complement is unpaid and the server derived a
+    removal: the counts written are the restored ones, never the body's.
 
 **Edge cases:**
 - Everything offered, no tax left → total 0 €, no « Règlement » block, the commit settles nothing.
@@ -238,7 +246,7 @@ preview, platform line as removal in both SAS, history « (offert) », tax reaso
 (1: collected end of stay closed), `offer-whole-complement-review-end-of-stay.unit.test.js` (3: the fiche offers the stored end-of-stay lines).
 Client Vitest: `ReservationSasDialog.offer-whole-complement.test.jsx` (2), `ReservationSasDialog.offer-whole-complement-departure.test.jsx` (1),
 `FinanceSection.offer-whole-complement.test.jsx` (6), `OfferableLine.reason.test.jsx` (2), `reservationPageHelpers.party-gesture.test.js` (3).
-Amendment §3.5 (`offer-whole-complement-gap-party.unit.test.js`, 8 tests; the unrecorded-party fixtures of `offer-whole-complement*.unit.test.js` now zero the tax rate so no whole number of adults explains the gap): the 202611001 shape (direct, 9 adults + 2 children, solde paid for 8, gap 50 + 8 + 2,40) → « Tout offrir » leaves 8 adults, towel linen 10, tax 19,20 €, complement 0, through the fiche save and the arrival and departure SAS commits; a past stay (departure SAS done) accepts it; a tax gap of 1,5 adult stays not offerable; an extra-guest count above the tax adults removes a child; a recorded sold party wins over the gap. Former limit (lifted by §3.5): a stay whose paid party is unknown (hand-created `direct`, no sold party stored) offers « Voyageur supplémentaire » as
+Amendment §3.5 (`offer-whole-complement-gap-party.unit.test.js`, 13 tests, review fixes included — added nights, rate change, percentage tax, per-night line, a paid complement opens nothing; the unrecorded-party fixtures of `offer-whole-complement*.unit.test.js` now zero the tax rate so no whole number of adults explains the gap): the 202611001 shape (direct, 9 adults + 2 children, solde paid for 8, gap 50 + 8 + 2,40) → « Tout offrir » leaves 8 adults, towel linen 10, tax 19,20 €, complement 0, through the fiche save and the arrival and departure SAS commits; a past stay (departure SAS done) accepts it; a tax gap of 1,5 adult stays not offerable; an extra-guest count above the tax adults removes a child; a recorded sold party wins over the gap. Former limit (lifted by §3.5): a stay whose paid party is unknown (hand-created `direct`, no sold party stored) offers « Voyageur supplémentaire » as
 money only, the tax staying due; the sold party's age split exists for sales priced after this version (an older record falls back to
 the occupants less the adults). Manual: SAS arrival and departure (deferred complement) on a
 stay with one added adult, mobile check at 390 px.

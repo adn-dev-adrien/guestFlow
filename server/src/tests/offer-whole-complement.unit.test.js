@@ -32,7 +32,7 @@ function save(id, edit) {
 }
 
 // `sold` = the party the solde was paid for, as the platform stays record it (the trigger only fires for them). Without it the tax rate is zeroed on the row: no whole
-// number of adults explains the tax gap (a rate change), so nothing names the people (§3.5 rule 16 — the stays whose tax the gap does explain are in offer-whole-complement-gap-party).
+// number of adults explains the tax gap (a zero rate on the row, not a real rate change: that one is in offer-whole-complement-gap-party), so nothing names the people (§3.5 rule 16 — the stays whose tax the gap does explain are in offer-whole-complement-gap-party).
 function stayRaised({ sold = true } = {}) {
   const id = createStay({ options: [{ optionId: LINEN, quantity: 2 }], selectedOptions: [{ optionId: LINEN, quantity: 2 }] });
   assert.equal(mark(id, { depositPaid: true, depositPaidDate: TODAY }).statusCode, 200);
