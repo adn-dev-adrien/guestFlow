@@ -4,23 +4,25 @@ const assert = require('node:assert/strict');
 const planningDaysModel = require('../domains/calendar/models/planningDaysModel');
 const { buildController } = require('../domains/calendar/controllers/planningController');
 const { testDb, insertRow } = require('./testDb');
+const { addDays } = require('../shared/dateDays');
 
 // specs/planning/dashboard-day-strip-and-key-figures.md rule 14 — GET /api/planning/today's `inProgress`: the stays begun
 // before today and leaving after it, the soonest departure first; today's arrivals and departures stay in `events`.
 
-const DAY = '2026-10-28';
+const DAY = '2026-10-28'; // date-literal-ok: the controller's `today` is injected, the real calendar is never read
+const d = (n) => addDays(DAY, n);
 
 test('rule 14 — begun before today, leaving after it, soonest departure first; arrivals, departures, devis and cancelled left out', () => {
   const db = testDb();
   insertRow(db, 'clients', { id: 1, firstName: 'Jean', lastName: 'Dupont' });
   insertRow(db, 'properties', { id: 1, name: 'Gite' });
   const add = (id, startDate, endDate, kind = 'reservation') => insertRow(db, 'reservations', { id, kind, propertyId: 1, clientId: 1, startDate, endDate });
-  add(1, '2026-10-20', '2026-11-05');
-  add(2, '2026-10-26', '2026-10-30');
-  add(3, DAY, '2026-10-31');
-  add(4, '2026-10-25', DAY);
-  add(5, '2026-10-25', '2026-10-30', 'devis');
-  add(6, '2026-10-25', '2026-10-30', 'cancelled');
+  add(1, d(-8), d(8));
+  add(2, d(-2), d(2));
+  add(3, DAY, d(3));
+  add(4, d(-3), DAY);
+  add(5, d(-3), d(2), 'devis');
+  add(6, d(-3), d(2), 'cancelled');
   const controller = buildController({
     planningDaysModel: planningDaysModel.create(db),
     detailOf: (id) => db.prepare('SELECT id, startDate, endDate FROM reservations WHERE id = ?').get(id),
