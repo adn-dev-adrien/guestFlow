@@ -6,6 +6,8 @@ const { createFicheModel } = require('../ficheModel');
 const { createLineMarksModel } = require('../lineMarksModel');
 const { createVisitController } = require('../visitController');
 const suggestedArticles = require('../../../domains/emails/utils/suggestedArticles');
+const registry = require('../../sdk/registry');
+const { createContext } = require('../../sdk/createContext');
 
 const marks = createLineMarksModel(f.db);
 const fiche = createFicheModel({
@@ -44,9 +46,15 @@ function bookWithDrinks(extra = {}) {
   return f.book({ resourceId, ...extra });
 }
 
+/** What the online-payment plugin declares while it follows the bank (payment-row-status rule 9): the suites whose badges rest on a reconciliation call it once. */
+function watchBank() {
+  registry.configure({ isActive: () => true, allows: () => true });
+  createContext('online-payment', { db: null }).ledgerBankStates(() => null, { watches: () => true });
+}
+
 // The rows of a ledger that carry a payment (payment-row-status rule 1): one per payment received.
 const paidRows = (ledger) => ledger.rows.filter((row) => row.paymentId != null);
 
 module.exports = {
-  ...f, paidRows, fiche, hourly, page, callPage, callHourly, proposeDrinks, bookWithDrinks, reply,
+  ...f, watchBank, paidRows, fiche, hourly, page, callPage, callHourly, proposeDrinks, bookWithDrinks, reply,
 };

@@ -5,6 +5,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { optionalPlugin, skipWithout } = require('../../sdk/testing');
 const f = require('./ficheFixture');
+
+f.watchBank();
 const standaloneSale = require('../../../domains/payments/utils/standaloneSale');
 
 const reco = optionalPlugin(() => require('../../online-payment/tests/reconciliationFixture'));

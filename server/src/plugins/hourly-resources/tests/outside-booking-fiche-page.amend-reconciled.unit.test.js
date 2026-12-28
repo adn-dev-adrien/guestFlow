@@ -5,6 +5,8 @@ const assert = require('node:assert/strict');
 const { optionalPlugin, skipWithout } = require('../../sdk/testing');
 const f = require('./ficheFixture');
 
+f.watchBank();
+
 const reco = optionalPlugin(() => require('../../online-payment/tests/reconciliationFixture'));
 const skip = { skip: skipWithout(['online-payment']) };
 

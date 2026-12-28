@@ -1340,6 +1340,12 @@ function createReconciliationController({ db, settings, transactions, model, wri
       return Object.keys(rows).length ? { rows } : null;
     },
 
+    /** payment-row-status rule 9 — whether the bank is followed on that day: connected, and from the reconciliation start date. */
+    watchesDay(dayIso) {
+      const start = day(settings.get('reconciliationStartDate'));
+      return connected() && Boolean(start) && Boolean(day(dayIso)) && day(dayIso) >= start;
+    },
+
     /** Rule 31 — a penalty declared or removed: a platform balance its lines now cover is marked received. */
     afterPenalty(reservationId) {
       if (!connected()) return false;

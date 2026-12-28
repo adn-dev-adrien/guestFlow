@@ -601,10 +601,13 @@ function createContext(id, {
     // specs/payments/payment-row-status.md rule 17 — ({ reservationId }) → { rows: { [ledgerKey]: { state: 'awaited' | 'done' | 'gap', label?, tone? } } } | null: what the bank says of a paid row of the
     // payments ledger — « attendu en banque » (`awaited`), reconciled (`done`, `label` « Rapproché le 27/12 »), or a gap to resolve (`gap`, `label` its words, `tone` `gap` | `warning`). The core colours the row with it;
     // a row the plugin does not name is collected and stays green. Synchronous, reads the plugin's own tables.
-    ledgerBankStates(provider) {
+    // `watches(dayIso) → boolean` (rule 9) says whether the plugin follows the money of that day on the bank (live, connected, from its start date): a collected payment of an unwatched day is green, never « attendu en banque ».
+    ledgerBankStates(provider, { watches } = {}) {
       if (typeof provider !== 'function') throw new Error(`${prefix} ledgerBankStates needs a function`);
+      if (watches !== undefined && typeof watches !== 'function') throw new Error(`${prefix} ledgerBankStates watches needs a function`);
       if (record.ledgerBankStates) throw new Error(`${prefix} ledgerBankStates is already declared`);
       record.ledgerBankStates = provider;
+      record.ledgerBankWatches = watches || null;
     },
     // SDK 2.29.0 (rule 23) — ({ recent }) → [item]: the sums the plugin expects on the bank account (or, with `recent`,
     // received in the last 30 days), for « Versements à venir ». Synchronous.

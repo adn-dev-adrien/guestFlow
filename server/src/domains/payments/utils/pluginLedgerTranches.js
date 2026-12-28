@@ -113,6 +113,19 @@ function ledgerInvoiceNumbers(reservationId, logger = console, field = 'numbers'
   return numbers;
 }
 
+/** Rule 9 of payment-row-status — whether a live plugin follows the bank on that day (`ctx.ledgerBankStates`' `watches`); false when none does, so a collected payment is simply green. */
+function bankWatchesDay(dayIso, logger = console) {
+  return registry.all().some((record) => {
+    if (!record.ledgerBankWatches || !registry.isLive(record.id)) return false;
+    try {
+      return Boolean(record.ledgerBankWatches(String(dayIso).slice(0, 10)));
+    } catch (err) {
+      logger.error(`[plugin:${record.id}] ledger bank watches failed: ${err.message}`);
+      return false;
+    }
+  });
+}
+
 const ledgerInvoiceDays = (reservationId, logger) => ledgerInvoiceNumbers(reservationId, logger, 'days');
 
-module.exports = { decorateLedger, ledgerInvoiceNumbers, ledgerInvoiceDays };
+module.exports = { decorateLedger, bankWatchesDay, ledgerInvoiceNumbers, ledgerInvoiceDays };

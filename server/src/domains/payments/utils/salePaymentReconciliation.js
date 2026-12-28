@@ -14,6 +14,7 @@
 const database = () => require('../../../database');
 const salePaymentReconciliationModel = require('../models/salePaymentReconciliationModel');
 const { datedChequeOf } = require('../../pricing/utils/paymentTenders');
+const { bankWatchesDay } = require('./pluginLedgerTranches');
 
 const PENDING = Object.freeze({ tone: 'pending', label: 'À rapprocher' });
 const DONE = Object.freeze({ tone: 'done', label: 'Rapproché' });
@@ -54,14 +55,15 @@ function coveredCheques(db, ids) {
 
 function badgesOf(payments) {
   const db = database();
-  // payment-row-status rule 9 — with no bank reconciliation installed nothing can be waited for: no badge, the payment is simply collected.
+  // payment-row-status rule 9 — with no bank reconciliation to wait for (tables absent, plugin off or removed, Qonto disconnected, a payment before its start date) the payment is simply collected: no badge.
   if (!hasTable(db, 'bank_reconciliation_lines')) return new Map(payments.map((payment) => [payment.id, null]));
-  const banked = payments.filter(reachesBank);
+  const watched = (payment) => bankWatchesDay(payment.paidAt);
+  const banked = payments.filter((payment) => reachesBank(payment) && watched(payment));
   const byBatch = coveredByBatch(db, banked.map((p) => Number(p.id)));
   const byMollie = coveredByMollie(db, banked);
   const byCheque = coveredCheques(db, banked.filter(datedChequeOf).map((p) => Number(p.id)));
   return new Map(payments.map((payment) => {
-    if (!reachesBank(payment)) return [payment.id, null];
+    if (!reachesBank(payment) || !watched(payment)) return [payment.id, null];
     const done = (!reachesBankNow(payment) || byBatch.has(Number(payment.id)) || byMollie.has(payment.id))
       && (!datedChequeOf(payment) || byCheque.has(Number(payment.id)));
     return [payment.id, done ? DONE : PENDING];

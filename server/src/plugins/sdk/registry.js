@@ -119,6 +119,8 @@ function emptyRecord(id) {
     ledgerBankTranches: null,
     // specs/payments/payment-row-status.md rule 17 — `({ reservationId }) => { rows: { [ledgerKey]: { state, label?, tone? } } }`: what the bank says of the paid rows of the payments ledger.
     ledgerBankStates: null,
+    // Rule 9 — `(dayIso) => boolean`, declared with `ledgerBankStates`: whether the plugin follows the bank on that day.
+    ledgerBankWatches: null,
     ledgerInvoices: null,
     confirmationAttachments: null,
     incomingPayments: null,

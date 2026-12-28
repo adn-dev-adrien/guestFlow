@@ -4,7 +4,9 @@ const assert = require('node:assert/strict');
 const {
   f, saleIdOf, paymentsOf, creditCheque, chequeTender,
 } = require('./chequeVisitFixture');
-const { callPage } = require('./ficheFixture');
+const { callPage, watchBank } = require('./ficheFixture');
+
+watchBank();
 const { addDaysToIsoDate } = require('../../../domains/pricing/utils/devisHelpers');
 
 const planned = addDaysToIsoDate(f.DAY, 20);
