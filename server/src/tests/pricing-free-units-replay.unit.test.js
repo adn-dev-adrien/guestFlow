@@ -23,7 +23,7 @@ function replay(db, args, optionId, saves) {
 test('« Jus 6 € × 3, 1 offert » stays 12 € over three saves (was 12 → 8 → 5,34 → 3,56)', () => {
   const db = pricingAuditDb({ included: 10 });
   db.prepare("INSERT INTO options (id, title, priceType, price) VALUES (12, 'Jus de pomme 1L', 'per_stay', 6)").run();
-  db.prepare('INSERT INTO property_options VALUES (1, 12)').run();
+  db.prepare('INSERT INTO property_options (propertyId, optionId) VALUES (1, 12)').run();
   db.prepare('INSERT INTO property_option_prices (propertyId, optionId, price, freeUnits) VALUES (1, 12, 6, 1)').run();
   const { quote, totals } = replay(db, { selectedOptions: [{ optionId: 12, quantity: 3 }] }, 12, 3);
   assert.deepEqual(totals, [12, 12, 12, 12]);
@@ -42,7 +42,7 @@ test('per person per night, 8 € with 2 free: 32 € stays 32 € (was 21,32 on
 test('one more unit on a sold line is priced once, the free unit deducted once', () => {
   const db = pricingAuditDb({ included: 10 });
   db.prepare("INSERT INTO options (id, title, priceType, price) VALUES (12, 'Jus de pomme 1L', 'per_stay', 6)").run();
-  db.prepare('INSERT INTO property_options VALUES (1, 12)').run();
+  db.prepare('INSERT INTO property_options (propertyId, optionId) VALUES (1, 12)').run();
   db.prepare('INSERT INTO property_option_prices (propertyId, optionId, price, freeUnits) VALUES (1, 12, 6, 1)').run();
   const sold = calculateReservationQuote({ ...STAY, db, platform: 'direct', selectedOptions: [{ optionId: 12, quantity: 3 }] });
   const more = calculateReservationQuote({

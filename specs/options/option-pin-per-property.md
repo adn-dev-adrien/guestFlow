@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Approved |
+| **Status** | Implemented |
 | **Branch** | `feature/option-pin-per-property` |
 | **Created** | 2026-12-28 |
 | **Author** | Adrien |

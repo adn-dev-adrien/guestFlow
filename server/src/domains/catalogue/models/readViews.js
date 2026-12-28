@@ -57,7 +57,7 @@ const views = [
       autoFullNightThreshold, optionProgressiveTiers, countsAsBedLinen, countsAsBathroomLinen, linenIncludesSingle,
       linenIncludesDouble, linenIncludesBaby, towelLargePerPerson, towelMediumPerPerson, towelSmallPerPerson,
       breakfastTime, archivedAt, showsPlanningCard, cardRepeat, planningCardDate, planningCardTimes, scopeMigratedV2,
-      countsAsBathMat, displayToClient, breakfastNotifyLeadMinutes, category, seedKey,
+      countsAsBathMat, displayToClient, breakfastNotifyLeadMinutes, category, seedKey, alwaysVisible,
       isCancellationInsurance, countsAsBathrobe, stayWide, vatClass, sellableExternally, momentPricing, momentPrices,
       momentClockResourceId
       FROM options`,

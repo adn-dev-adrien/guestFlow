@@ -10,7 +10,7 @@ function db() {
   const d = pricingAuditDb({ depositPercent: 30, included: 10 });
   d.prepare('UPDATE pricing_rules SET pricePerNight = 100 WHERE id = 1').run();
   d.prepare("INSERT INTO options (id, title, priceType, price) VALUES (12, 'Bois', 'per_stay', 30)").run();
-  d.prepare('INSERT INTO property_options VALUES (1, 12)').run();
+  d.prepare('INSERT INTO property_options (propertyId, optionId) VALUES (1, 12)').run();
   return d;
 }
 const ARGS = {
