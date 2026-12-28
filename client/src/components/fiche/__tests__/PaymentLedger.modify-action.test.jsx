@@ -13,6 +13,7 @@ const ROW = {
   amountEdit: { editable: false, mode: 'locked', reason: 'Montant figé' },
   split: {
     methods: [{ value: 'card', label: 'CB' }],
+    // date-literal-ok: a fixed payment day, only worded as 26/12
     settlements: [{ id: 9, paidDate: '2026-12-26', label: 'Perçu le 26/12', lines: [{ label: 'CB 50,00 €' }], shortfall: null, edit: { dueCents: 5000, tenders: [{ method: 'card', amountCents: 5000, internal: false }], shortfallKind: null } }],
     remainders: [], overpaid: [],
   },

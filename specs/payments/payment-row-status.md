@@ -140,7 +140,7 @@ bank account, or done.
   `buildFicheBlock` keeps only the lines that ask for an action — a proposal, a gap, a penalty to declare — and no block otherwise (rule 13); `allReconciled` is gone.
 - `server/src/plugins/online-payment/reconciliation/ledgerBankStates.js` — maps each receipt back to the ledger row it paid (a Mollie link by its immediate tranche, a settlement by `settlementLedgerRow`), keeps the least advanced state per row (gap, awaited, done), and memoizes one `compute()` for the two readers of a fiche (this tick, while the fiche's own data has not moved).
 - `server/src/plugins/online-payment/reconciliation/index.js` — declares `ctx.ledgerBankStates` with `{ watches }` (`controller.watchesDay`).
-- `server/src/domains/payments/utils/salePaymentReconciliation.js` — its `À rapprocher` / `Rapproché` feed rule 7 on a session; with no bank reconciliation table, or for a day no live plugin watches (`bankWatchesDay`, in `pluginLedgerTranches.js`), nothing is awaited (rule 9): `badgesOf` answers `null`.
+- `server/src/domains/payments/utils/salePaymentReconciliation.js` — its `À rapprocher` / `Rapproché` feed rule 7 on a session; with no bank reconciliation table, or for a day no live plugin watches (`bankWatchesDay`, in `server/src/domains/payments/utils/pluginLedgerTranches.js`), nothing is awaited (rule 9): `badgesOf` answers `null`.
 - `server/src/plugins/hourly-resources/ficheModel.js` — also hands `buildVisitLedger` the sale's allocations (`standaloneSale.paidByOf`) to compute each payment's share per bucket.
 
 ### Client
