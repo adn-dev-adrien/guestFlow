@@ -1,1 +1,0 @@
-- Le devis public accepte la prime et le taux de TVA de la marge fournis par le prestataire d'assurance.

@@ -1,1 +1,0 @@
-- Nouveau compte « Prime d'assurance annulation » du Plan comptable : la prime de l'assureur sort du chiffre d'affaires, hors TVA.

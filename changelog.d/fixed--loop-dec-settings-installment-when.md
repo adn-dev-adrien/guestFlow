@@ -1,1 +1,0 @@
-- The two automatic installment e-mails read their real sentence (« 7 jours avant chaque échéance », « 3 jours après une échéance impayée ») and sit under « Avant l'arrivée ».

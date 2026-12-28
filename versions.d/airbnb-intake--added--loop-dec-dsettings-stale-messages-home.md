@@ -1,1 +1,0 @@
-- Les messages programmés Airbnb à recopier après un changement de modèle d’e-mail apparaissent dans « À traiter » sur l’accueil.

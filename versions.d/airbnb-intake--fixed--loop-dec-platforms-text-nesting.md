@@ -1,1 +1,0 @@
-- Les textes des messages programmés s’affichent sans erreur de structure dans la page.

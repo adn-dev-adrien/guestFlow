@@ -1,7 +1,7 @@
 {
   "id": "guest-app",
   "name": "Application clients",
-  "version": "1.31.0",
+  "version": "1.32.0",
   "description": "L’application « Mon séjour » des clients : livret d’accueil, portail, Soliomap et boutique du séjour.",
   "icon": "door",
   "group": "stay",
@@ -23,7 +23,7 @@
   ],
   "requires": [],
   "guestflow": ">=3.10.0",
-  "sdk": "^2.96.0",
+  "sdk": "^2.97.0",
   "changelog": {
     "1.27.1": [
       "Aucun changement visible : rangement interne.",
@@ -487,6 +487,38 @@
       "Les achats de la boutique restent sur une ligne discrète « Votre note » sous les raccourcis.",
       "Les cartes du portail disparaissent de l'accueil : la tuile suffit.",
       "Demande le SDK 2.96.0 de GuestFlow."
+    ],
+    "1.32.0": [
+      "Plan des couchages du logement dans le Studio (annotations de chambre et de lit comprises) ; le voyageur répartit les personnes dans les lits depuis « Couchages » (lit double = 2 personnes, répartition précédente conservée) et la répartition validée apparaît sur la fiche.",
+      "Recharge du véhicule électrique : la prise du garage se facture à un séjour en cours (page « Recharge VE », tuile « Recharge » et prix du kWh réglé dans Studio › Établissement).",
+      "Le client suit sa recharge en direct (kWh et montant) et la règle avec sa note.",
+      "Voyageurs ajoutés : l’Annexe (logement d’appoint choisi dans le Studio) est proposée en option, au prix de la période, avec un seul total et un seul paiement par carte ; sa répartition des couchages est un onglet de « Couchages ».",
+      "Le voyageur ajoute des personnes à son séjour depuis « Voyageurs », dans la limite de la capacité, au prix de la fiche ; un ajout payant se règle en ligne par carte et n'est pas remboursable.",
+      "Les lignes « boutique » et « Commandes à livrer » de la page Fermetures & absences viennent désormais du plugin ; l’écran se lit comme avant.",
+      "Appli séjour : « Nous contacter » en bas de l’accueil, pages du livret sans photo en lignes compactes, « Horaires non renseignés » masqué là où aucun lieu n’a d’horaires, bandeau « Paiement en attente » sur le panier et la boutique, un seul écran pour réserver le bain (peignoirs compris), bouton « Payer » collé en bas du panier, plus d’unité « au séjour » sous un article.",
+      "Le bouton de création et la flèche de retour des pages de réglages suivent désormais le gabarit commun.",
+      "Les exemples d’adresse des réglages (domaine du séjour, adresse de la carte) sont neutres.",
+      "L'icône d'actualisation des commandes est celle des autres écrans.",
+      "Le ménage est proposé au prix de la plateforme du séjour (122 € pour un séjour Airbnb au Gîte) et n'apparaît plus dans la boutique quand le séjour en a déjà un.",
+      "Recharge du véhicule électrique : facturation sur le compteur cumulé de la prise, et détection d'une recharge à la puissance quand la prise ne dit pas si un véhicule est branché.",
+      "La barre de page garde la place du titre sans la réserver au sous-titre quand il n'y en a pas.",
+      "Le peignoir du bain n’est proposé que si le logement vend l’article, et une commande qui en demande sans qu’il soit vendu est refusée.",
+      "Le linge de toilette s’ouvre sur ce qu’il reste à servir au séjour ; « Déjà prévu pour tout le monde » quand il n’en reste plus.",
+      "Les lignes de commande, la note et les promesses sont lues dans la langue du client, peignoir compris.",
+      "L’heure offerte n’est plus annoncée à la fois « à programmer » et « déjà utilisée » ; « Offert » ne marque que les premières heures encore comprises.",
+      "Le choix des peignoirs tient sur une ligne à deux colonnes sur téléphone, sans être masqué par le bouton.",
+      "Un article épuisé à la commande est nommé et la ligne se ferme ; une photo qui ne charge pas laisse la place au fond habituel ; les jours passés ne sont plus proposés pour la livraison.",
+      "Studio : texte du module Mes commandes (« Ma note »), titre de l’écran sur téléphone, cartes de la boutique.",
+      "Le livret et la liste « Pratique » sont gardés pour le hors connexion dès l'accueil, sans avoir à ouvrir « Livret » avant.",
+      "Une maison domotique silencieuse ne répète plus la même heure sur chaque carte ; l'heure ne se coupe plus en deux lignes.",
+      "Tablette en portrait : les tuiles de l'accueil gardent la taille d'un téléphone.",
+      "La photo du logement est chargée à la taille de l'écran ; l'écran d'ouverture n'embarque plus de photo.",
+      "En anglais, un seul mot (« Guide ») pour le livret ; le bouton de fin de séjour dit « Ouvrir le livret » (celui de « Mon bain » aussi, au lieu de « Infos pratiques »).",
+      "Un lien de séjour périmé a ses propres mots, sans demander de scanner un QR.",
+      "Plus de nom du logement sur chaque carte du livret ; un point fort sans photo n'a plus de vignette.",
+      "L'application nomme l'établissement du serveur (fin de séjour, partage, remerciements « Mon bain », carte d'installation), plus « Domaine Solio » en dur.",
+      "Studio : entre 600 et 899 px, le titre de l’écran n’est plus affiché deux fois.",
+      "Demande le SDK 2.97.0 de GuestFlow."
     ]
   }
 }

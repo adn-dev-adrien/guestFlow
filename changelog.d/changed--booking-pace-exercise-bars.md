@@ -1,2 +1,0 @@
-- Suivi financier, « Réservations à venir, à date » : the card now reads the current exercise (« Exercice 2026-2027 ») instead of the calendar stay year, months already over included and muted.
-- The months are twelve standing bars side by side (a scrollable row on a phone) instead of stacked rows, so the card is much less tall; the curve is unchanged.

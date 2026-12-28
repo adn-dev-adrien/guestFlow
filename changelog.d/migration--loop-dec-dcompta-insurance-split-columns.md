@@ -1,1 +1,0 @@
-- `reservation_options` gains `insurancePremiumCents` and `insuranceMarginVatRate` (NULL on every existing line; nothing already exported or invoiced is rewritten).

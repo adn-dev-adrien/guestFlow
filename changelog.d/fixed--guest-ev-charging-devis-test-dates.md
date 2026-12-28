@@ -1,1 +1,0 @@
-- Tests: the devis creation test no longer fails between midnight and 2 a.m. when its dates cross the change of hour.

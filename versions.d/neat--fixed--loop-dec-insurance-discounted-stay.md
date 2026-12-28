@@ -1,1 +1,0 @@
-- Le montant assuré suit ce que le client paie après remise ou code promo ; une ligne à 0 € non offerte n'est plus souscrite.

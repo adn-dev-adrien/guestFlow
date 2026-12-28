@@ -1,1 +1,0 @@
-- La vente d'un bon cadeau en ligne indique la commande de son paiement, pour être datée sur son crédit bancaire.

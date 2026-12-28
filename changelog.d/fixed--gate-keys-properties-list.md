@@ -1,1 +1,0 @@
-- Gate keys for Sowel: the list now names every property (contract v4), so a lodging with no stay in the coming week — closed for the season — no longer shows offline in Sowel.

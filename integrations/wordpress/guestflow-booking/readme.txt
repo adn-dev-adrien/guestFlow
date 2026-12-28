@@ -3,7 +3,7 @@ Contributors: adrien
 Tags: booking, availability, quote, gutenberg
 Requires at least: 6.4
 Requires PHP: 8.0
-Stable tag: 1.41.0
+Stable tag: 1.42.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -37,6 +37,18 @@ Non. Elle est lue uniquement côté serveur (constante `wp-config` ou option mas
 Non. Elle crée un devis « brouillon » côté GuestFlow, que l'administrateur revoit puis convertit éventuellement en réservation.
 
 == Changelog ==
+
+= 1.42.0 =
+* Le tiroir de réservation replie les voyageurs sur une ligne (« 2 adultes · 0 enfant ») au-dessus du calendrier et affiche la phrase « Vous économisez … » du récapitulatif.
+* La page bain dit le nombre de personnes comprises et le prix par personne en plus.
+* Le bon cadeau libre annonce le vrai minimum accepté, les montants ronds s’écrivent sans décimales et le bouton « Payer » reprend celui du tiroir.
+* Le dos du bon, quand GuestFlow n’envoie pas ses textes, ferme ses trois étapes par « Savourez votre parenthèse », sans région.
+* Le script du tiroir de réservation est réparti en quatre fichiers (même comportement) pour tenir sous le plafond de 1 500 lignes.
+* Le formulaire de séjour envoie le jeton de la demande en cours avec le calcul de prix, pour garder un code promo à usage limité.
+* La relance d’une commande de séance lit sa référence dans l’adresse seule, jamais dans le corps de la requête.
+* Le calendrier du tiroir ne reste plus vide : le défilement des mois n’entraîne plus le corps du tiroir.
+* Une page restée ouverte trop longtemps l’indique (« La page a expiré. Rechargez-la, votre saisie est conservée. ») au lieu d’un message d’erreur sans issue.
+* La barre de la page bain n’affiche plus « Choisissez un créneau » au-dessus du bouton « Choisir un créneau ».
 
 = 1.41.0 =
 * Bon cadeau, séance et séjour : le formulaire est gardé dans l’onglet quand le paiement n’aboutit pas.

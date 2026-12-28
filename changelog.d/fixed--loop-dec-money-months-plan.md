@@ -1,1 +1,0 @@
-- The finance dashboard's monthly revenue (and the exercise total it adds up to) now counts the stays paid through an installment plan.

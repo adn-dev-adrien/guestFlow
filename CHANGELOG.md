@@ -4,6 +4,176 @@ All notable changes to GuestFlow are documented in this file. Format: [Keep a Ch
 
 ## [Unreleased]
 
+## [4.38.0] - 2026-12-27
+
+### Summary
+- Annonces groupées : une annonce vendue sur plusieurs logements (Granja, Annexe, Billard) a ses calendriers iCal et arrive en fiche composée.
+- Appli séjour : plan des couchages, ajout de voyageurs payé par carte (Annexe proposée en option) et recharge VE facturée au séjour.
+- Accueil : bandeau « Aujourd'hui », détail des séjours replié, « Encaissé ce mois » et « Occupation du mois » en tête de page.
+- SAS et fiche : chaque ligne du complément d'arrivée peut être offerte ; offrir les personnes ajoutées les retire de la réservation et de la taxe.
+- Assurance annulation : la prime (hors TVA, compte de tiers) est séparée de la marge sur les factures, dans le journal et les exports.
+- Recettes tarifaires copiées dans data/recipes au démarrage : ce dossier doit entrer dans la sauvegarde avant la release suivante.
+
+### Added
+- Paramètres › Plateformes: a card "Annonces groupées" to create, edit and delete grouped listings, copy or regenerate their export link and set their calendars per platform; a property's "Plateformes & iCal" tab names the listings it belongs to.
+- Grouped platform listings: Paramètres › Plateformes now holds the listings the platforms sell over several properties (La Granja, its annexe and the billard as one). Each listing has its own iCal calendars per platform and its export link; an imported booking becomes a composed fiche over all its properties, held everywhere, and the listing's export is busy as soon as any of its properties is. A listing's properties cannot change while an upcoming stay comes from it.
+- A multi-property fiche may carry a platform (a devis stays direct).
+- Stay app: a lodging's bed plan (floors, rooms, beds, cots) is drawn in the Studio; the guest spreads the travellers over the beds on a « Couchages » page, and the validated plan sets the single and double bed counts of the fiche and shows on it.
+- Stay app: a double bed always counts two people and bunk beds one or two; the plan opens with a counter of the travellers and cots left to place, keeps what was already placed, « Proposer une répartition pour les voyageurs restants » fills only the free beds, and « Plus de voyageurs que prévu ? » leads to the Voyageurs page.
+- Studio: a room and each bed of a bed plan can carry an annotation (« Lit bébé non adapté au grenier »), shown in the room's box on the guest's plan.
+- Guest app: when travellers are added from « Voyageurs », the lodging named in the Studio as its overflow lodging (the Annexe of La Granja) is offered as an option, free on every night of the stay, at the price of the period. One quote and one card payment cover the supplement of the travellers left in the main lodging and the overflow lodging; once paid a linked reservation is created (same client, dates and hours) and its bed plan is an extra tab of « Couchages ». Both fiches show the link.
+- Stay app: the guest adds travellers to the whole stay from a « Voyageurs » page, within the lodging's capacity, priced by the fiche's own save (card or arrival complement, babies free); the fiche history records it and staff get a push.
+- Stay app: extra travellers are always paid online, by card, and are not refundable (a notice under the total and a box to tick before paying); there is no « À l'arrivée » or « sur votre solde » any more, and the card works whatever the stay's money state.
+- Guest app: the garage EV socket (Sowel `ev_charger`) is billed to a stay in residence or to the owner; the guest follows the charge live and pays it with the note; the departure SAS stops and bills it first.
+- Home « À traiter » shows « Messages Airbnb à recopier : n » when an e-mail template change made a scheduled Airbnb message out of date.
+- The Booking banner on a fiche links to the reservation on the Booking extranet (« Voir sur Booking »).
+- The avoir of a split insurance line is cut over the premium (third-party account, no VAT) and the margin (options revenue at its rate), derived when the journal is read; a full refund brings every account back to 0.
+- The arrival and departure SAS and the reservation fiche offer every unpaid line of the arrival complement, or the whole complement at once (« Tout offrir »).
+- Offering the people added after payment removes them from the reservation, so their tourist tax is neither billed nor declared.
+- The reservation fiche also offers the end-of-stay lines the departure SAS wrote (ménage, serviettes manquantes, extincteur), until that complement is collected.
+
+### Changed
+- The website's session offer (`GET /public/v1/sessions/resources`) now says how many people the bath price covers and what each extra person pays, so the site stops claiming the price is the same whatever the number of people.
+- Suivi financier, « Réservations à venir, à date » : the card now reads the current exercise (« Exercice 2026-2027 ») instead of the calendar stay year, months already over included and muted.
+- The months are twelve standing bars side by side (a scrollable row on a phone) instead of stacked rows, so the card is much less tall; the curve is unchanged.
+- Home: a stay's beds, options and note are folded behind a summary row; the caution badge and what is left to collect stay visible.
+- Home: an « Aujourd'hui » strip counts the day's arrivals, departures, stays in progress and people on site.
+- Home: « Encaissé ce mois » and « Occupation du mois » sit at the top, each opening the Suivi financier on the month.
+- A composed reservation (several properties on one fiche) can now be sold on a platform: the platform statement's accommodation is shared over the properties in proportion to their tariff prices, to the cent, and the percentage tourist tax, the guests added after the statement and the deposit follow the platform's rules.
+- The platform's options adjustment matches a composed fiche's lines by property; Booking's teens count as children on a composed fiche and a party changed without a composition is placed again automatically; the cleaning fee of Airbnb and Gîtes de France adds no stay-level line on a composed fiche.
+- The reservation quote serves each resource line's unit multiplier and the occupancy view serves the night-block flags, so the fiche no longer recounts persons × nights nor the 10 h / 17 h thresholds; the fiche reads today from the server's day; the default e-mail template bodies move into one data file per family (no change to the shipped texts).
+- « Fermetures & absences » : the core no longer names a plugin's words. Each plugin declares its own « stops / goes on » lines, empty-state purpose and dialog group titles through `ctx.absenceWording`; the core words the nights only, and « Absences » is listed only while a live plugin answers. With every plugin on the screen reads as before.
+- A cancellation-insurance line priced by a processor (Meetch, Neat) is split on the server into the insurer's premium (VAT-exempt, booked on a third-party account of the chart, not revenue) and the margin (VAT rate from the plugin setting « TVA de la marge », 20 % by default). The guest-facing line and price are unchanged; the devis VAT recap, the sale detail, the accounting export, the sales connector, the FEC route and the stay invoices follow the split.
+- Client sheet on a phone: only « Annuler » and « Enregistrer » stay pinned; « Fusionner » and « Supprimer » move to the end of the content.
+- « Ajouter une indemnité d'annulation »: the platform and the lodging are picked from the configured lists, free typing stays possible.
+- Devis offering installments: the single-payment line reads « Paiement en une fois » (ledger and summary), the summary hides « Acompte 0,00 € », and the printed hold sentence is captioned « Mention imprimée sur le devis ».
+- Reservation fiche: below the large breakpoint « Reste à percevoir » is no longer repeated in the summary when the bottom bar already carries it, and the « Client » card keeps « Changer le client » / « Nouveau client » behind « Modifier » on a stored reservation.
+- The 1 500-line cap now also covers the WordPress connector and the control plane; the booking block's script was split into four files with the same behaviour, and the money, dates and families formula guards also read the browser code.
+- `docs:check` prints, as a notice, the files a branch adds to the shared UI kit.
+- The release skill cuts the release branch first, opens its PR at once and runs the removal matrix and the full proof once on that tree; an open `release:` PR tells every session not to merge into `master`. An urgent-fix path (last published release, full proof, no matrix) is documented.
+- The release workflow creates the GitHub release as a draft; `sign-release.mjs` checks the archive hash against the CI log, signs and publishes it, so an unsigned release is never offered to an installation.
+- `npm run removal:all -- --redo "<jobs>" --fix-from <ref>` reruns only the red jobs after a fix that holds test files alone.
+- `CLAUDE.md` §5.1 step 7: the merge command waits for `ci lite` and requires both `ci lite` and `local/verify` in `pass`.
+- `npm run verify` runs the guest app, studio and control-plane suites and the four builds in a second lane beside the server suite (one step at a time, at most 4 test workers), about 50 s shorter.
+- Guest app (owner decisions of the December review): « Nous contacter » at the foot of the home, booklet pages without a cover as compact rows, no « Horaires non renseignés » in a place category without hours, a « Paiement en attente — Reprendre le paiement / Revenir au panier » banner on the basket and the shop, one bath page (the shop tile opens « programmer », which now asks the bathrobes and replaces the former slot picker), the pay button stuck to the bottom of the basket (the terms hint turns red only after a tap without the box), and no « au séjour » unit under a per-stay article.
+- The core's texts call the hourly resource « séance » instead of « bain » (quote refusals, heating lock, closure and absence lists, e-mail section and token labels, preview samples). The guest app's brand « Mon bain » and every stored template, mail or sale line are untouched.
+- On a quote or a fiche being created, each property's options card of a privatization is one line with « Modifier »; only the lead property's card is open at once.
+- The payment link mailed in answer to a gift-voucher payment request lives 48 hours (the direct « Nouveau bon » link keeps one hour); the mail says it through `{{linkValidity}}`, a boot migration swaps the shipped sentence of the stored template, and « Écarter » waits as long. The core's cap for a sale link moves from 24 h to 48 h.
+- The session fiche takes the stay fiche's declutter: price tiles under « Ajuster le prix », « Ventes de la séance » on one line with « Détail », a summary without « Déjà payé » / « Reste à payer » / payment chips, a locked session read as text.
+- Planning « Occupation »: a closure bar opens the closure, the two views share one toolbar and day cell, and the property filter shows its name on a phone.
+- Suivi taxe de séjour: the bottom banner is hidden when a single logement card is shown.
+- « Lit bébé gratuit » is now a platform setting (Settings › Plateformes › Lit bébé) instead of a platform name written in the price rule. Booking is ticked by default.
+- Lodging › Tarifs shows one summary line per season (price, minimum nights, next range) instead of the full table of ranges.
+- The pricing calendar opens on the 12 coming months instead of the current calendar year.
+- Logements cards no longer carry « Supprimer »: deleting a lodging stays in its sheet.
+- A plugin in « Erreur » shows the reason the plugin gave, under « Échec du démarrage. ».
+- Site booking drawer: travellers folded on one line above the calendar; the public quote carries `degressiveSaving` and a « Vous économisez … » sentence drawn in the recap; the bath says the included people and the price per extra person; the free-amount voucher announces its real minimum (`minAmountCents`, not the cheapest idea stay); round amounts print without decimals and the voucher's pay button matches the drawer's.
+- The create action is one shared bar prop (`create`): labelled from `sm`, a « + » icon on a phone, on every list page.
+- Every settings page carries the back arrow to Paramètres; settings and form pages snap to 900 or 1 240 px.
+- The logement sheet draws Enregistrer and Annuler greyed while clean; the save rule is written in DESIGN.md.
+- A phone bar holding only its tabs draws no empty strip; a gap separates the two first cards of Système.
+- Two-button dialogs (client clean-up, e-mail creation and preview, two-factor set-up, laundry trip) stack their buttons on a phone; the laundry dialog takes the standard title.
+- The back of gift vouchers and merchant cards closes on a `backClosingLine` plugin setting (neutral « Savourez votre parenthèse »); an instance that already has vouchers or campaigns keeps its current sentence through a boot step.
+- Default « Lien de l'application » mail names the gate and the shop only when the stay's app shows them (`appHasGate`, `appHasShop`).
+- Default session and gift-voucher confirmations hold no bath sentence: it comes from the resource's own « phrase une fois réservée » (`sessionResourceText`), and « Votre séance est réservée (<activity>) » agrees whatever the activity is called. Stored templates and resource texts are untouched.
+- Example addresses in the guest-app settings are neutral.
+- Back from a fiche opened in « Occupation · Tous les logements » returns to « Tous », no longer to the stay's property.
+- The closure dialog disables Save and hides its effect while a reservation or an open payment request stands on the dates; the absence dialog says under « Retour » the refusal a save would give (period over, overlap) and disables Save (`GET /api/absences/conflicts` answers `refusal`).
+- The closure and absence dialogs use the house native date input.
+- The lists of « Fermetures & absences » are headed « En cours et à venir » and show each row's state as the first badge at every width.
+- The absence duration badge reads « durée 11 h »; school-holiday periods say the year when it is not the present one and a one-day period once.
+- A closure bar of « Occupation · Tous les logements » names its property (« Estiva fermé · … »).
+- A cancelled stay keeps its processor-priced insurance line (premium and margin): the refund dialog offers every other line first and flags it as kept, it stays tickable by hand.
+- A composed devis or fiche on a phone pins only the page bar with « Annuler » / « Enregistrer »: the sleeping strip and the total bar scroll with the page (pinned bands 42 % → 23 % of the screen).
+- The release pre-flight is one command (`npm run release:preflight`) and no longer replays the suites that the release proof runs; the release compares plugin packages with the newest published release, the merge guard requires both `ci lite` and `local/verify`, and a failed release is recovered by a new patch version.
+- Four server tests no longer rest on the real month (they went red on 1 January); the touched-spec E2E run, the burn-in and the prepush selection run with `--no-deps`; the control-plane release copy and the test-database template key skip `node_modules`; the plugin removal matrix starts its two sweeps outside the `--jobs` cap; the weekly E2E jobs cache the Playwright browsers.
+- Tests: the planning E2E « scrolling past the last booked stay does not load without end » no longer depends on the speed of the machine (it waits for the requests to stop instead of a fixed pause).
+- The page bar is 64 px tall from `sm` whatever it holds, so titles no longer jump between pages.
+- Raw `h6` section titles use the shared serif section header (Linge, Mon compte, Système, Messages Airbnb, Plugins, SAS bath, promo-code cards, update overlay).
+- Icon-only buttons gain a French tooltip through the new `IconAction` (and the copy button of the iCal card gains its accessible name); the Sync, Delete (error), Edit, Download and Close icons are the same on every screen; « Rafraîchir la liste » reads « Actualiser ».
+- The selected segment of every toggle group is filled fir, defined once in the theme.
+- A refused client e-mail reads « Adresse e-mail invalide. ».
+- The arrival SAS and the guest app sell the cleaning at the price the guest's platform bills for it (122 € for an Airbnb stay at the Gîte, the catalogue price elsewhere); the guest app lists the cleaning only while the stay has none (a custom « ménage » line or the lodging's default offered cleaning count).
+
+### Fixed
+- Gate keys for Sowel: the list now names every property (contract v4), so a lodging with no stay in the coming week — closed for the season — no longer shows offline in Sowel.
+- Tests: the devis creation test no longer fails between midnight and 2 a.m. when its dates cross the change of hour.
+- Guest app: the EV charge is billed from the socket's cumulative counter (`energy_forward` when it has one), and a socket that reports no plug state has its charges detected from its power, so the staff is told and can move the charge.
+- A payment marked « caisse interne » with no tender of its own no longer gets a Qonto stay invoice (acompte, solde, complements, mid-stay notes).
+- A gift voucher sold online is dated on its bank credit day in the journal, and its credit is explained in the `/receipts` export; `/receipts` also gives the stay invoice number.
+- « Encaissements du mois » follows the bank day; journal cards name every kind and show the Pièce; the Écritures tab shows the server's refusal; the Journal Mollie joins the Plan comptable save.
+- The tax-only notice and the drinks account label follow the account plan.
+- An invoice already issued on a payment later marked « caisse interne » is no longer cancelled by the next sync; a stay credit's invoice in `/receipts` carries its issue day and is found for every receipt key (complement at check-out, split settlement, group, basket); a counter sale card no longer repeats its kind.
+- Cancellation insurance split: on a composed stay the premium is shared over the property lines to the cent (it was counted in full on each line); the premium is booked under its own pass-through role, so the VAT return, the revenue-by-account table and the sales connector no longer count it as revenue; a sale outside a stay paid by a payment link shows as « Lien de paiement » in the means breakdown; a refused « TVA de la marge » shows under the Neat field.
+- Cancellation insurance with a stay discount on the other options: the premium, the margin and the invoice's insurance share keep their own amounts (the discount used to lower them in the books and on the invoice). The books and the invoices allocate over the same weights, so they agree to the cent, and a stay without a split insurance line is cut exactly as before.
+- The « Encaissé » tile of the accounting synthesis counts the sales outside a stay (baths, vouchers, counter) on a « Ventes hors séjour » line of the breakdown, so it matches the VAT table; their avoirs count as refunds.
+- A tourist-tax fall under 1 € with nobody (and no night) fewer no longer leaves a cent of trop-perçu: the tax the paid solde collected is kept.
+- Guest app shop: the bath equipment is offered only where the lodging sells it, the linen count opens on what the stay can still be served, order lines, bill and promises read in the guest's language, one state of the included bath hour for the home, the shop and the picker, the picker's equipment rows fit 390 px, a sold-out article is named and closes its line, a failed photo falls back, delivery days start today, and three Studio wording/phone fixes.
+- Guest app: the booklet pages and the « Pratique » list are read at idle from the home, so they open offline without having opened « Livret » first (spec rules 21, 117, 120).
+- Guest app: a silent house says its hour once (non-breaking spaces, none on a value); the Domotique hero's eyebrow reads on a bright photo.
+- Guest app: tablet portrait tiles are capped at 132 px; `GET /lodging` sends `heroSizes` and the hero is read at the screen's size; the opening screen draws the CSS ground.
+- Guest app: one English word « Guide » (tile included) and a farewell button « Ouvrir le livret » / « Open the guide » (« Mon bain »'s farewell button too, one shared key, was « Infos pratiques »); a dead stay link has its own words and `/a/<code>` is upper-cased.
+- Guest app: no lodging name on booklet cards; a highlight without a cover has no thumbnail.
+- Guest app: the establishment's name comes from the server (farewell title, share text, « Mon bain » thanks, hero brand, opening screen, install manifest description and language) instead of « Domaine Solio »; dead key `shop.bathFeature` removed.
+- Session fiche: the party-size stepper is readable from 900 px (it was 0 px wide); a new session names its equipment and included people before the first save (new `GET /resource-bookings/new-resource`); the hour tiles are at least 44 px wide on a phone (4 per row).
+- Gift vouchers list: the « Campagne » column and the campaign prefix of the phone card are gone, the table starts at `lg` and no longer scrolls sideways; « De la part de » and « Pour » share one column; « 3 · Règlement » and a non-breaking price on the offer buttons.
+- Wording: « séance » everywhere for a session (planning page, mail history of new e-mails, client purchases, finance nature, departure step), « E-mail » in the notices, the absence dialog names each hourly resource with its own heat-up, and the terms seed of a new install takes the establishment's name from the settings. Stored rows are not rewritten.
+- Cancellation insurance: the amount declared to the insurer and its premium are what the guest really pays for the stay after every discount and promo code (the margin can no longer go negative: the insurer is asked on that net amount and the guest line is exactly its price, no share of the discount); the line follows the stay until the first payment; a paid line on a started stay without a policy is flagged; refused on a platform stay while a plugin subscribes policies; a processor price on a composed stay is shared between the property lines; Neat no longer subscribes a 0 € line that is not offered. The public quote and booking request drop the line from the arrival day.
+- The finance dashboard's « Trésorerie de l'exercice » now includes the plugin activity entries (bath sessions…) that the tiles above it already count on « Tout le domaine ».
+- The « Demande de complément » payment link now carries its VAT components (prestations at the stay's rate, the tourist tax it holds at 0 %) instead of one line at 0 %.
+- A tourist-tax-only arrival complement's excess is refunded on « Taxe de séjour » instead of « Prestations complémentaires ».
+- The Devis list no longer breaks the client's name letter by letter at laptop width.
+- A tax or price lowered after the solde, refunded on the trop-perçu, then raised back now owes the refund again as the arrival complement (open complement only); the books split the complement's tax correctly.
+- The finance dashboard's monthly revenue (and the exercise total it adds up to) now counts the stays paid through an installment plan.
+- A direct stay paid through an installment plan is now subscribed to the cancellation insurance (Meetch and Neat) from its first paid installment.
+- The promo-code dialog freezes the fields the server keeps frozen for a code whose only use was given back.
+- A gift voucher held on a quote is given back to its balance when the guest pays the « Acompte » of the installment offer, instead of staying frozen on the stay.
+- `/planning?date=2027-02-31` is ignored like any invalid date instead of opening on 3 March.
+- Mail intakes (Airbnb, Gîtes de France): the settings card says why the last pass read nothing (no mailbox, no gîte number, unreadable mailbox) instead of « Dernière relève », shows « Boîte lue » only with a mailbox password, and dates the last pass in the local zone.
+- A promo code at its cap stays valid for the visitor who holds its last use: changing or resending the website request (and re-quoting with its token) no longer counts their own held use against them.
+- WordPress proxy: the session-order request relay reads its reference from the URL only.
+- « Canaux et séjours »: the month in progress reads « en cours » instead of « à venir ».
+- Airbnb scheduled messages: no more `<div>` inside `<p>` console error.
+- The closing avoir of an insured stay debits the insurance premium on the third-party account instead of leaving it on the last VAT account.
+- On a composed stay of three lodgings or more, the insurance premiums of the property lines add up to the processor's premium to the cent.
+- A receipt of an insured stay takes its share of the cancellation-insurance premium only when its moment collects the line: mid-stay notes and the arrival complement take none, the plan's receipts carry the whole premium (invoices and journal agree to the cent).
+- The e-mail history names a counter sale « Vente du 12/12/2026 » (bottles and shop items are not sessions); a session keeps « Séance du … ».
+- The alert line of the manual e-mail dialog keeps a gap above the buttons on a wide screen.
+- Studio: between 600 and 899 px the screen's title was printed twice (top bar and page bar); the top bar now carries it under 600 px only.
+- The manual e-mail dialog opens on the template that matches the fiche's state (confirmation for a platform booking), named by the server; « Devis » is no longer the default of a fiche that is not a devis.
+- A season range of a single day shows one date (« 24/12/2027 ») instead of « 24/12/2027 → 24/12/2027 ».
+- Planning: switching to « Occupation » from « À faire » scrolls to the top, so « Aujourd'hui » and « Légende » are no longer half hidden under the sticky bar.
+- Fiche reservation: « Reste à percevoir » and « Encaisser » stay in view at the foot of the summary; no dangling « · » under « Prix hébergement »; « Dates » / « Composition » facts and « Modifier » on the title line of both reading cards; a plugin's bar action reads its own tooltip in the phone menu.
+- Planning and arrival cards read « Complément perçu : X » once the complement is collected.
+- A single cheque covering a whole row is no longer written twice on the ledger row.
+- Clients: « Fiches fusionnées. » confirms a merge.
+- The company phone (Établissement and start assistant) is judged like a guest contact's number; a stored value is exempt.
+- Deactivating a user account always asks for confirmation; the one-click toggle remains only as « Réactiver ».
+- The two automatic installment e-mails read their real sentence (« 7 jours avant chaque échéance », « 3 jours après une échéance impayée ») and sit under « Avant l'arrivée ».
+- Plugins: list and plugin page side by side from 1200 px only; a status row stacks its label over its value in a narrow card (the Airbnb page was unreadable between 900 and 1100 px).
+- Paramètres summary counts the options the Options tab lists; the settings search finds « acompte » on Établissement; the start assistant's address is multiline; Plateformes says the general « Aucun acompte » once; E-mails history fits at 1280.
+- Settings screens: back arrow on six pages, « Automatique » badge, commission and unit price formats, no internal key (season chip, stay-app tokens), « e-mail » spelling, wider fields at 1280, French labels on the top search field.
+- WordPress connector: the booking calendar no longer opens blank (the month strip scrolls itself, not the drawer body); a stale page (expired nonce) says to reload instead of a generic retry; the bath bar drops the duplicated « Choisissez un créneau ».
+- Public API: the gift-voucher payment kind and the bath add-on headings are served in the page's language.
+- Tourist-tax list: a composed stay's per-logement accommodation follows each logement's price, the phone row names its amount « HT », the card counts « n séjour(s) », the stored fiche prints the platform's tax from the sold party, else from the report's reading.
+- Mollie and reconciliation cards, the Mollie journal card and the pending-booking alert had no spacing between fields and buttons (`<Stack gap>` is ignored by MUI 9); the guard test now refuses `gap` as a direct Stack prop.
+- Settings › « Fermetures & absences »: the « Ce qui s'arrête » and « Ce qui continue » blocks stack when the content column is narrow (around 900 px, beside the side menu and the sub-menu) instead of overflowing it in two cramped columns.
+- The quote mail, the deposit and balance requests and their reminders give the stay's total with the tourist tax included (« Montant total du séjour (taxe de séjour incluse) »), instead of the price without it.
+- When the tourist tax is paid on arrival, the total names it: « (dont X € de taxe de séjour à régler sur place) ».
+
+### Removed
+- The « Réservations à venir » page (`/reservations/upcoming`), which no screen linked to any more, is removed with its endpoint; the Planning « À faire » covers it.
+- The Wi-Fi name and password are no longer asked on the lodging sheet nor in the start assistant: nothing read them since the e-mails dropped the Wi-Fi; the guest app takes it from the Studio. The two stored columns stay untouched until the next release.
+
+### Migration
+- Grouped platform listings: `ical_sources.listingId` and the tables `ical_listings` / `ical_listing_properties` are added, and the unique index of the calendars now covers `(propertyId, platformKey, listingId)`. No existing row changes: their listing is empty.
+- `reservation_options` gains `insurancePremiumCents` and `insuranceMarginVatRate` (NULL on every existing line; nothing already exported or invoiced is rewritten).
+- Tariff recipes: a boot step copies the recipes bundled with the plugin (`aventura-lodge-2026`, `gite-2027`) into the data directory (`<data dir>/recipes/`) as local recipes, byte for byte, never overwriting an existing file. The properties then use the local copy; no applied tariff, season or price changes. The bundled files stay in this release; they are deleted in the next one (release 2 of genericity-6), once every instance has booted this one.
+- Before the next release deletes the bundled recipes, `data/recipes/` must be part of the backup and the restore (today only `guestflow.db`, `.env.local`, `certs/` and `uploads/` are saved): the local copies will then be the only copy of the Gîte and Estiva tariffs.
+- Adds `platforms.babyBedFree` and ticks it for the Booking platform (any spelling), so no stay changes price; an operator's later choice is kept.
+- New nullable column `reservations.complementOfferedGaps` (JSON array of offered gap keys); added on boot, no existing row changes.
+- At boot, the five stored mail templates that still hold the shipped line « Montant total du séjour : {{finalPrice}} » get the total with the tourist tax (`{{stayTotalWithTax}}`); a rewritten line is left alone.
+
 ## [4.37.0] - 2026-12-25
 
 ### Summary

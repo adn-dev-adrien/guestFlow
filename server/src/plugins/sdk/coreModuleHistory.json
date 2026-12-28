@@ -784,7 +784,7 @@
       }
     },
     {
-      "version": "next",
+      "version": "2.97.0",
       "modules": [],
       "names": {
         "refundJournal": [

@@ -1,1 +1,0 @@
-- `saleLink` accepte une validité jusqu’à 2 880 minutes (48 heures) au lieu de 1 440.

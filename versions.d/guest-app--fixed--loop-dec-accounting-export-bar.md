@@ -1,1 +1,0 @@
-- La barre de page garde la place du titre sans la réserver au sous-titre quand il n'y en a pas.

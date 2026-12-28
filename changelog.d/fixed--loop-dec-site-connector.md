@@ -1,2 +1,0 @@
-- WordPress connector: the booking calendar no longer opens blank (the month strip scrolls itself, not the drawer body); a stale page (expired nonce) says to reload instead of a generic retry; the bath bar drops the duplicated « Choisissez un créneau ».
-- Public API: the gift-voucher payment kind and the bath add-on headings are served in the page's language.

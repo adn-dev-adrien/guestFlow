@@ -1,1 +1,0 @@
-- Studio: between 600 and 899 px the screen's title was printed twice (top bar and page bar); the top bar now carries it under 600 px only.

@@ -1,1 +1,0 @@
-- Les lignes « boutique » et « Commandes à livrer » de la page Fermetures & absences viennent désormais du plugin ; l’écran se lit comme avant.

@@ -1,1 +1,0 @@
-- La liste des clés lue par la maison nomme aussi tous les logements : un logement sans séjour dans la semaine (fermé pour la saison) n'apparaît plus « hors ligne » dans Sowel.

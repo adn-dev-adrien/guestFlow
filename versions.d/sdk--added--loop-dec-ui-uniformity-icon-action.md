@@ -1,1 +1,0 @@
-- Client SDK: IconAction exported (icon-only button with its French tooltip and accessible name).

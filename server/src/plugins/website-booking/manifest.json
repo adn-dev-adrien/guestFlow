@@ -1,7 +1,7 @@
 {
   "id": "website-booking",
   "name": "Réservation depuis le site",
-  "version": "1.16.0",
+  "version": "1.17.0",
   "description": "Le moteur de réservation du site WordPress.",
   "icon": "language",
   "group": "sales-channels",
@@ -13,7 +13,7 @@
   ],
   "requires": [],
   "guestflow": ">=3.10.0",
-  "sdk": "^2.96.0",
+  "sdk": "^2.97.0",
   "changelog": {
     "1.14.1": [
       "Aucun changement visible : les écritures passent par le cœur.",
@@ -254,6 +254,14 @@
     "1.16.0": [
       "Le client créé par une demande du site suit la fiche conservée quand deux fiches sont fusionnées.",
       "Demande le SDK 2.96.0 de GuestFlow."
+    ],
+    "1.17.0": [
+      "Le devis public indique ce que les nuits dégressives font économiser (`degressiveSaving` et la phrase « Vous économisez … »).",
+      "Le devis public accepte la prime et le taux de TVA de la marge fournis par le prestataire d'assurance.",
+      "Le site ne propose ni ne facture l'assurance annulation le jour de l'arrivée ; la remise d'un code promo est jugée avant le prix de l'assurance.",
+      "Un code promo à usage limité reste valable pour le voyageur qui modifie ou renvoie sa demande de séjour.",
+      "Le moyen de paiement prépayé du devis (« Bon cadeau ») se dit en anglais sur une page anglaise.",
+      "Demande le SDK 2.97.0 de GuestFlow."
     ]
   }
 }

@@ -1,1 +1,0 @@
-- `mailIntake.mount`: `GET /mailbox` also returns `lastOutcome` (why the last pass read nothing), kept in an internal plugin setting `lastOutcome` the mail-intake plugins declare; the settings card (`MailIntakeSettings`) shows it.

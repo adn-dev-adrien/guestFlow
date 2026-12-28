@@ -1,1 +1,0 @@
-- Le dialogue d'un code promo grise les champs figés dès que le code a servi, même si l'utilisation a été rendue.
