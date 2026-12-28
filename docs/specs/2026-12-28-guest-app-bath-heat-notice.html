@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Appli séjour — la tuile bain prévient du temps de chauffe</title>
+<style>
+  :root { --paper:#F5F0E6; --card:#FDFAF3; --ink:#22271F; --soft:#5C6153; --line:#E3DCCB; --sapin:#2E3B2A; --gold:#E8C286;
+    --display: Marcellus, Georgia, serif; --body: -apple-system, "Helvetica Neue", Arial, sans-serif; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--paper); color:var(--ink); font:15px/1.5 var(--body); }
+  main { max-width:960px; margin:0 auto; padding:28px 18px 60px; }
+  h1 { font:400 30px/1.15 var(--display); margin:0 0 6px; }
+  h2 { font:400 21px/1.2 var(--display); margin:34px 0 10px; }
+  .lead { color:var(--soft); margin:0 0 18px; }
+  .box { background:var(--card); border:1px solid var(--line); border-radius:4px; padding:18px 20px; margin:12px 0; }
+  .cols { display:grid; grid-template-columns: 300px 1fr; gap:22px; align-items:start; }
+  @media (max-width: 760px) { .cols { grid-template-columns:1fr; } }
+  .phone { width:300px; background:#F5F0E6; border:1px solid var(--line); border-radius:28px; padding:14px 0 18px; box-shadow:0 10px 30px rgba(0,0,0,.08); }
+  .phone .top { font:400 17px var(--display); text-align:center; margin:0 0 10px; }
+  .tile { background:var(--card); border:1px solid var(--line); border-radius:4px; height:58px; display:flex; align-items:flex-end; padding:8px; font-size:12px; color:var(--soft); }
+  .tiles { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:14px 16px 0; }
+  .bath { margin:14px 16px 0; border-radius:4px; overflow:hidden; color:#F5F0E6; background: linear-gradient(160deg, rgba(14,18,30,.2), rgba(14,18,30,.75)), radial-gradient(100% 120% at 80% 0%, #3d4a6b 0%, #1c2234 55%, #12151f 100%); padding:18px 16px 16px; display:grid; gap:6px; }
+  .bath em { font:700 11px var(--body); letter-spacing:.32em; text-transform:uppercase; color:var(--gold); font-style:normal; }
+  .bath b { font:400 23px/1.15 var(--display); letter-spacing:-.005em; }
+  .bath p { margin:0; font-size:14px; color:rgba(245,240,230,.84); }
+  .bath ul { list-style:none; margin:2px 0 0; padding:0; font-variant-numeric:tabular-nums; }
+  .bath li { padding:8px 0; border-top:1px solid rgba(245,240,230,.16); font-size:14px; }
+  .bath li:first-child { border-top:0; }
+  .bath .notice { display:flex; gap:8px; align-items:flex-start; margin-top:4px; padding:9px 10px; border-radius:4px; background:rgba(232,194,134,.14); border:1px solid rgba(232,194,134,.45); color:#F5F0E6; font-size:13px; line-height:1.35; }
+  .bath .notice svg { flex:none; width:16px; height:16px; margin-top:1px; stroke:var(--gold); fill:none; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+  .bath .notice.plain { background:none; border:0; padding:0; color:var(--gold); }
+  .bath .acts { display:grid; gap:8px; margin-top:8px; }
+  .bath .btn { height:44px; border:0; border-radius:4px; font:600 15px var(--body); background:var(--gold); color:#161C16; }
+  .bath .btn.light { background:transparent; color:var(--gold); box-shadow:inset 0 0 0 1px var(--gold); }
+  .seg { display:inline-flex; background:#EBE4D3; border-radius:10px; padding:3px; margin:0 0 10px; }
+  .seg button { border:0; background:transparent; padding:7px 12px; border-radius:8px; font:500 13px var(--body); color:var(--soft); }
+  .seg button[aria-pressed="true"] { background:var(--card); color:var(--ink); box-shadow:0 1px 3px rgba(0,0,0,.12); }
+  label.q { display:block; padding:8px 0; border-top:1px solid var(--line); cursor:pointer; }
+  label.q:first-of-type { border-top:0; }
+  label.q input { margin-right:10px; }
+  label.q small { display:block; color:var(--soft); margin-left:26px; }
+  .reco { color:var(--sapin); font-weight:600; }
+  .range { display:flex; gap:12px; align-items:center; }
+  .range input { flex:1; }
+  .copy { height:40px; padding:0 16px; border:0; border-radius:4px; background:var(--sapin); color:#fff; font:600 14px var(--body); cursor:pointer; }
+  pre { white-space:pre-wrap; background:#EBE4D3; border-radius:4px; padding:12px; font-size:13px; }
+  .muted { color:var(--soft); font-size:13.5px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>La tuile bain prévient du temps de chauffe</h1>
+  <p class="lead">Les clients croient réserver le bain une heure avant. La tuile « Bien-être » de l'accueil dit désormais, avec la vraie durée réglée sur la ressource, que le bain met des heures à chauffer et se réserve à l'avance.</p>
+
+  <div class="box">
+    <b>Constat.</b> La tuile n'explique rien : elle propose « Un bain nordique ce soir ? · Premier créneau libre à 20 h ». Le client qui ouvre l'appli à 17 h ne comprend pas pourquoi 18 h n'est pas proposé.<br>
+    <b>Proposition.</b> Une ligne d'avertissement dans la tuile, écrite par le serveur à partir de « Montée en chauffe » (et de « Prévenance client » quand elle est réglée). Le client la voit avant de toucher « Réserver » ou « Programmer ».<br>
+    <b>On ne fait pas.</b> Aucune règle de réservation ne change : les créneaux proposés tiennent déjà compte de la chauffe. Pas de nouveau réglage Studio : le texte suit la ressource.<br>
+    <b>Risque.</b> Aucun sur les données. Une tuile un peu plus haute (une ligne de plus).
+  </div>
+
+  <h2>La tuile, telle qu'elle réagira</h2>
+  <div class="cols">
+    <div class="phone" aria-label="Aperçu téléphone">
+      <p class="top">Le Lodge</p>
+      <div class="tiles"><div class="tile">Livret</div><div class="tile">Boutique</div></div>
+      <section class="bath" id="card"></section>
+    </div>
+    <div>
+      <div class="seg" role="group" aria-label="État de la tuile">
+        <button type="button" data-state="offer" aria-pressed="true">Offre</button>
+        <button type="button" data-state="toSchedule" aria-pressed="false">Heures à programmer</button>
+        <button type="button" data-state="scheduled" aria-pressed="false">Séance placée</button>
+      </div>
+      <div class="box">
+        <div class="range"><span>Montée en chauffe</span><input id="heat" type="range" min="1" max="8" value="5"><b id="heatLabel">5 h</b></div>
+        <div class="range"><span>Prévenance client</span><input id="notice" type="range" min="0" max="12" value="0"><b id="noticeLabel">0 h</b></div>
+        <p class="muted" style="margin:8px 0 0">Les deux réglages existent déjà sur la ressource ; la tuile les lit, rien à saisir en plus. Avec une prévenance, le délai annoncé est chauffe + prévenance.</p>
+      </div>
+
+      <div class="box">
+        <b>Q1 — Le texte</b>
+        <label class="q"><input type="radio" name="text" value="A" checked><span class="reco">A (recommandé)</span> — « Le bain met 5 h à chauffer : réservez votre séance à l'avance. »<small>Une phrase, la cause puis la consigne. Avec une prévenance : « … : réservez au moins 7 h à l'avance. »</small></label>
+        <label class="q"><input type="radio" name="text" value="B">B — « Mise en chauffe 5 h · à réserver au moins 5 h à l'avance »<small>Plus télégraphique, dans le ton des autres lignes de la tuile.</small></label>
+        <label class="q"><input type="radio" name="text" value="C">C — « Prévoyez 5 h de chauffe : pour ce soir, réservez avant 15 h. »<small>Donne l'heure limite du jour (calculée par le serveur : dernier début possible − chauffe). Disparaît quand plus rien n'est réservable aujourd'hui.</small></label>
+      </div>
+      <div class="box">
+        <b>Q2 — La forme</b>
+        <label class="q"><input type="radio" name="style" value="framed" checked><span class="reco">Encadré doré (recommandé)</span> — fond et liseré ambrés, icône horloge.<small>Se détache du reste de la tuile ; c'est ce qu'on veut : qu'il soit lu.</small></label>
+        <label class="q"><input type="radio" name="style" value="plain">Ligne dorée simple — texte doré, icône horloge, sans fond.<small>Plus discret ; proche du bandeau « Bien-être ».</small></label>
+      </div>
+      <div class="box">
+        <b>Q3 — Dans quels états</b>
+        <label class="q"><input type="radio" name="states" value="offer-toSchedule" checked><span class="reco">Offre + heures à programmer (recommandé)</span><small>Le client n'a pas encore choisi d'heure : c'est là que l'erreur se fait. Une séance déjà placée n'a plus besoin de l'avertissement.</small></label>
+        <label class="q"><input type="radio" name="states" value="all">Toujours, même avec une séance placée<small>Rappel utile pour « Ajouter une heure », mais redondant quand la séance existe.</small></label>
+      </div>
+      <div class="box">
+        <b>Q4 — Aussi sur l'écran de programmation ?</b>
+        <label class="q"><input type="radio" name="page" value="tile" checked><span class="reco">La tuile seulement (recommandé)</span><small>L'écran de programmation ne montre déjà que les créneaux atteignables ; la demande porte sur la tuile.</small></label>
+        <label class="q"><input type="radio" name="page" value="tile+page">La tuile et l'en-tête de l'écran de programmation<small>Même phrase, sous la ligne « 1 h offerte · … ».</small></label>
+      </div>
+      <div class="box">
+        <button type="button" class="copy" id="copy">Copier le résumé des choix</button>
+        <pre id="summary"></pre>
+      </div>
+    </div>
+  </div>
+</main>
+<script>
+  const CLOCK = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
+  const h = (n) => `${n} h`;
+  const state = { card: 'offer' };
+  const val = (name) => document.querySelector(`input[name="${name}"]:checked`).value;
+  const notice = () => {
+    const heat = Number(document.getElementById('heat').value);
+    const extra = Number(document.getElementById('notice').value);
+    const lead = heat + extra;
+    const t = val('text');
+    if (t === 'A') return extra ? `Le bain met ${h(heat)} à chauffer : réservez au moins ${h(lead)} à l’avance.` : `Le bain met ${h(heat)} à chauffer : réservez votre séance à l’avance.`;
+    if (t === 'B') return `Mise en chauffe ${h(heat)} · à réserver au moins ${h(lead)} à l’avance`;
+    const limit = 20 - lead;
+    return limit > 8 ? `Prévoyez ${h(heat)} de chauffe : pour ce soir, réservez avant ${limit} h.` : `Prévoyez ${h(heat)} de chauffe : plus de séance possible aujourd’hui, réservez pour demain.`;
+  };
+  const CARDS = {
+    offer: { title: 'Un bain nordique ce soir ?', detail: 'Premier créneau libre à 20 h · 30 € l’heure · 50 € en soirée', acts: ['Réserver'] },
+    toSchedule: { title: '1 h offerte à programmer', detail: 'En journée, ou en soirée avec 20 € de supplément', acts: ['Programmer'] },
+    scheduled: { title: 'Vos séances', list: ['ven. 14 nov., 18 h – 19 h'], acts: ['Ajouter une heure', 'Changer une séance'] },
+  };
+  function render() {
+    const c = CARDS[state.card];
+    const shows = val('states') === 'all' || state.card !== 'scheduled';
+    document.getElementById('card').innerHTML = `<em>Bien-être</em><b>${c.title}</b>${c.detail ? `<p>${c.detail}</p>` : ''}${c.list ? `<ul>${c.list.map((l) => `<li>${l}</li>`).join('')}</ul>` : ''}${shows ? `<div class="notice ${val('style')}">${CLOCK}<span>${notice()}</span></div>` : ''}<div class="acts">${c.acts.map((a, i) => `<button type="button" class="btn${i ? ' light' : ''}">${a}</button>`).join('')}</div>`;
+    document.getElementById('heatLabel').textContent = h(document.getElementById('heat').value);
+    document.getElementById('noticeLabel').textContent = h(document.getElementById('notice').value);
+    document.getElementById('summary').textContent = [
+      'Tuile bain — temps de chauffe (28/12/2026)',
+      `Q1 texte : ${val('text')} — « ${notice()} »`,
+      `Q2 forme : ${val('style') === 'framed' ? 'encadré doré' : 'ligne dorée simple'}`,
+      `Q3 états : ${val('states') === 'all' ? 'tous' : 'offre + heures à programmer'}`,
+      `Q4 écran de programmation : ${val('page') === 'tile' ? 'non, la tuile seulement' : 'oui, aussi dans l’en-tête'}`,
+    ].join('\n');
+  }
+  document.querySelectorAll('.seg button').forEach((b) => b.addEventListener('click', () => {
+    document.querySelectorAll('.seg button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    state.card = b.dataset.state; render();
+  }));
+  document.querySelectorAll('input').forEach((i) => i.addEventListener('input', render));
+  document.getElementById('copy').addEventListener('click', async () => {
+    await navigator.clipboard.writeText(document.getElementById('summary').textContent);
+    document.getElementById('copy').textContent = 'Copié';
+    setTimeout(() => { document.getElementById('copy').textContent = 'Copier le résumé des choix'; }, 1500);
+  });
+  render();
+</script>
+</body>
+</html>

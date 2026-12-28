@@ -528,6 +528,8 @@ summary::-webkit-details-marker{display:none}
 .bathcard ul{list-style:none;margin:2px 0 0;padding:0;font-variant-numeric:tabular-nums}
 .bathcard li{padding:8px 0;border-top:1px solid rgba(245,240,230,.16);font-size:14px}
 .bathcard li:first-child{border-top:0}
+.bathcard .notice{display:flex;gap:8px;align-items:flex-start;margin-top:4px;padding:9px 10px;border-radius:4px;background:rgba(232,194,134,.14);border:1px solid rgba(232,194,134,.45);color:#F5F0E6;font-size:13px;line-height:1.35}
+.bathcard .notice svg{flex:none;width:16px;height:16px;margin-top:1px;color:#E8C286}
 .bathcard .acts{display:grid;gap:8px;margin-top:8px}
 .bathcard .btn{background:#E8C286;color:#161C16;min-height:48px}
 .bathcard .btn.light{background:transparent;color:#E8C286;border-color:#E8C286}
