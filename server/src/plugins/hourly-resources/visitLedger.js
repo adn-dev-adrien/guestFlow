@@ -197,6 +197,16 @@ function buildVisitLedger({
       key: `payment-${payment.id}`, label: `Paiement du ${shortDate(payment.paidAt, year)}`, amount: payment.receivedCents / 100, amountCents: payment.receivedCents, ...facts(payment), amountEdit: FROZEN,
     });
   });
+  // Rule 5 — what a placed payment received beyond the shares it filed on the buckets (a bucket lowered after it was paid) is money in hand to give back: a « Trop-perçu » row, so the rows always add up to what was received.
+  payments.filter((payment) => placed.has(payment.id)).forEach((payment) => {
+    const filed = [...payers.values()].flat().filter((payer) => payer.payment === payment).reduce((sum, payer) => sum + payer.cents, 0);
+    if (payment.receivedCents <= filed) return;
+    const extra = payment.receivedCents - filed;
+    rows.push({
+      key: `overpayment-${payment.id}`, label: 'Trop-perçu', amount: extra / 100, amountCents: extra, state: 'due', tone: 'warning', stateLabel: 'À rembourser',
+      action: null, amountEdit: NONE, detail: { lines: [`${formatEuros(extra / 100)} perçus le ${shortDate(payment.paidAt, year)} · ${originOf(payment)}, au-delà du montant dû`] },
+    });
+  });
   const nextDue = rows.find((row) => row.action && row.action.kind === 'mark');
   const awaitedCents = rows.filter((row) => row.tone === 'pending').reduce((sum, row) => sum + row.amountCents, 0);
   const settled = remainingCents === 0;

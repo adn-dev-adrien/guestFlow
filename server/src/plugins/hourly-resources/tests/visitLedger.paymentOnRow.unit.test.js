@@ -83,3 +83,12 @@ test('a cancelled sale keeps its money visible: muted buckets, one row per payme
   });
   assert.deepEqual(out.rows.map((r) => [r.key, r.stateLabel.startsWith('Vente') || r.stateLabel.startsWith('Perçu')]), [['seance', true], ['payment-7', true]]);
 });
+
+test('rule 5 — 50 € paid by card, the bucket lowered to 40 € afterwards: Séance 40 € and a « Trop-perçu » 10 € naming the payment, the rows add up to what was received', () => {
+  const lowered = bucket('seance', 'Séance', 4000, 4000, 'L1');
+  const { rows } = ledger([lowered], [payment(7, 5000)], [alloc(7, 'L1', 4000)]);
+  assert.deepEqual(rows.map((r) => [r.key, r.label, r.amountCents, r.tone]), [['seance', 'Séance', 4000, 'done'], ['overpayment-7', 'Trop-perçu', 1000, 'warning']]);
+  assert.equal(rows[1].stateLabel, 'À rembourser');
+  assert.match(rows[1].detail.lines[0], /10,00.€ perçus le 26\/12 · CB/);
+  assert.equal(rows.reduce((sum, r) => sum + r.amountCents, 0), 5000);
+});
