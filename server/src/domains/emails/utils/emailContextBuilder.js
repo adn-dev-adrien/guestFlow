@@ -150,6 +150,11 @@ function buildContext({ reservation, client, property, options = [], resources =
   const named = composedDisplay
     ? { ...(property || {}), name: normaliseLang(lang) === 'en' && composedDisplay.stayNameEn ? composedDisplay.stayNameEn : composedDisplay.stayName, nameArticle: composedDisplay.nameArticle || 'au' }
     : property;
+  // The owner's answer on the property wins; unanswered after the start assistant, nothing is said (specs/emails/guest-email-texts-made-simple.md rule 28).
+  const linenPending = pendingFactsOf(named || {}).has('linen');
+  const bedLinenProvided = !linenPending
+    && (Number((named || {}).bedLinenProvided) === 1 || ((named || {}).bedLinenProvided == null && Boolean(bedLinenProvidedByDefault)));
+  const pluginFlags = (pluginContext && pluginContext.flags) || {};
   const stayContent = buildStayContent({
     reservation, client, property: named, options, facts: { ...(stayFacts || {}), customCleaningBooked }, settings, lang, sequence: sequence || {},
     // specs/emails/guest-email-texts-made-simple.md rule 5 — the gate key already says how to get in.
@@ -158,6 +163,13 @@ function buildContext({ reservation, client, property, options = [], resources =
     stayAppUrl: pluginContext && pluginContext.flags && pluginContext.flags.hasStayApp ? pluginContext.tokens && pluginContext.tokens.stayAppUrl : '',
     // specs/guest-app/guest-app-come-to-estate.md rule 14 — that link opening on the « Venir au domaine » card, only while the plugin says so.
     stayAppRouteUrl: pluginContext && pluginContext.flags && pluginContext.flags.hasStayAppRoute ? pluginContext.tokens && pluginContext.tokens.stayAppRouteUrl : '',
+    // specs/emails/pre-arrival-app-entries.md rules 1, 6 — what the guest enters in the stay app: the plugin's state of the stay, or for a platform message the property's plan and linen by default.
+    bedPlan: {
+      state: pluginFlags.hasBedPlanToFill ? 'toFill' : (pluginFlags.hasBedPlanDone ? 'done' : ''),
+      deadline: pluginContext && pluginContext.tokens ? pluginContext.tokens.bedPlanDeadline : '',
+      cotInApp: Boolean(pluginFlags.hasBabyBedInApp),
+      generic: Boolean(pluginFlags.hasBedPlanGeneric) && bedLinenProvided,
+    },
   });
   // Internal-only options (specs/linen/laundry-bath-mat.md §3 rule 11) never appear in client emails —
   // drop them up-front so every option-derived list/flag/complement line below ignores them.
@@ -165,7 +177,6 @@ function buildContext({ reservation, client, property, options = [], resources =
   const r = reservation || {};
   const c = client || {};
   const p = named || {};
-  const linenByDefault = Boolean(bedLinenProvidedByDefault);
   // specs/emails/email-language-fr-en.md §3 rule 4 — every composed string below is emitted in `lang`.
   const L = normaliseLang(lang);
   const isEn = L === 'en';
@@ -220,9 +231,6 @@ function buildContext({ reservation, client, property, options = [], resources =
   // list (it isn't a chosen extra). `optionsList` itself is left intact for other templates (e.g. J-7).
   // The owner's answer on the property wins; unanswered after the start assistant, nothing is said
   // (specs/emails/guest-email-texts-made-simple.md rule 28, 2026-10-18).
-  const linenPending = pendingFactsOf(p).has('linen');
-  const bedLinenProvided = !linenPending
-    && (Number(p.bedLinenProvided) === 1 || (p.bedLinenProvided == null && linenByDefault));
   const reservedOptionsTitles = (options || [])
     .filter((o) => !(bedLinenProvided && safeStr(o.autoOptionType) === 'bed_linen'))
     .filter(isListedInEmail)

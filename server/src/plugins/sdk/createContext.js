@@ -356,6 +356,7 @@ function createContext(id, {
     },
     // SDK 2.94.0 — the guest's link carrying a confirmation code, handed out as `ctx.core.stayCodeLink()`; one per instance:
     //   urlFor(propertyId, code) → `https://<guest host>/a/<code>`, or '' while the guest host is not set or the property is not in the guest app.
+    //   hasBedPlan?(propertyId) → whether the property has a bed plan the guest fills in the app (the platform messages then ask for the beds without a date); optional.
     stayCodeLink(provider) {
       STAY_CODE_LINK_MEMBERS.forEach((m) => {
         if (provider == null || typeof provider[m] !== 'function') throw new Error(`${prefix} stay code link lacks "${m}"`);

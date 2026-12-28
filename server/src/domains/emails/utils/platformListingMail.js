@@ -4,7 +4,7 @@
  */
 
 const { buildContext } = require('./emailContextBuilder');
-const { renderPlatformMessage } = require('./platformMessageRender');
+const { renderPlatformMessage, PROPERTY_LEVEL } = require('./platformMessageRender');
 const { loadStayFacts } = require('../../reservations/models/stayFactsModel');
 const { loadTermsVersion } = require('../../reservations/utils/reservationEmailGraph');
 const reservationEmailGraphModel = require('../../reservations/models/reservationEmailGraphModel');
@@ -33,7 +33,9 @@ function renderForListing({
     // The core builds its in-app paragraphs (J-2 « heure d'arrivée dans l'application ») from the link the caller gives.
     pluginContext: { tokens: extraTokens, flags: extraFlags },
   });
-  return { ok: true, ...renderPlatformMessage({ template, ...context, markers, extraTokens, extraFlags }) };
+  // specs/emails/pre-arrival-app-entries.md rule 6 — the beds sentence is the property's own once its plan is known; otherwise the stay itself has to carry it.
+  const keep = extraFlags.hasBedPlanGeneric ? [...PROPERTY_LEVEL, 'bedsParagraph', 'bedPlanParagraph'] : PROPERTY_LEVEL;
+  return { ok: true, ...renderPlatformMessage({ template, ...context, markers, extraTokens, extraFlags, keep }) };
 }
 
 module.exports = { renderForListing };

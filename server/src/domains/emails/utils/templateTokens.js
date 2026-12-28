@@ -170,6 +170,7 @@ const VARIABLES = Object.freeze([
   { name: 'arrivalTimeParagraph', label: 'Heure d’arrivée, par réponse', in: ['j2'] },
   { name: 'arrivalTimeAppParagraph', label: 'Heure d’arrivée, dans l’application', in: ['j2'] },
   { name: 'stayHoursParagraph', label: 'Horaires modifiables dans l’application', in: ['confirmation'] },
+  { name: 'bedPlanParagraph', label: 'Couchages à indiquer dans l’application', in: ['confirmation'] },
   { name: 'routeAppParagraph', label: 'Itinéraire, dans l’application', in: ['j2'] },
   { name: 'complementLine', label: 'Ligne complément', in: ['j2'] },
   { name: 'bookedOptionsParagraph', label: 'Confirmations des options', in: ['j2'] },
@@ -268,6 +269,7 @@ const FLAGS = Object.freeze([
   { name: 'hasArrivalTimeParagraph', label: 'Si heure d’arrivée par réponse', in: ['j2'] },
   { name: 'hasArrivalTimeAppParagraph', label: 'Si heure d’arrivée dans l’application', in: ['j2'] },
   { name: 'hasStayHoursParagraph', label: 'Si horaires modifiables dans l’application', in: ['confirmation'] },
+  { name: 'hasBedPlanParagraph', label: 'Si couchages à indiquer dans l’application', in: ['confirmation'] },
   { name: 'hasRouteAppParagraph', label: 'Si itinéraire dans l’application', in: ['j2'] },
   { name: 'hasComplementLine', label: 'Si ligne complément', in: ['j2'] },
   { name: 'hasBookedOptionsParagraph', label: 'Si confirmations', in: ['j2'] },
@@ -322,7 +324,7 @@ const STAY_FLAG_LABELS = Object.freeze({
  * rule 25): a sentence whose variable no stored template of its email uses never leaves.
  */
 const VARIABLE_OF_TEXT = Object.freeze([
-  ['beds.', 'bedsParagraph'], ['baby.', 'babyParagraph'], ['bag.', 'bagList'], ['travelLight', 'travelLightParagraph'],
+  ['beds.planAnnounce', 'bedPlanParagraph'], ['beds.', 'bedsParagraph'], ['baby.', 'babyParagraph'], ['bag.', 'bagList'], ['travelLight', 'travelLightParagraph'],
   ['offers.', 'localProductsParagraph'], ['parkingLine', 'parkingLine'], ['house', 'coffeeParagraph'],
   ['cleaning.', 'cleaningParagraph'], ['complement.', 'complementLine'], ['booked.', 'bookedOptionsParagraph'],
   ['review.', 'reviewParagraph'], ['instagram', 'instagramParagraph'], ['quietSinceDeparture', 'quietSinceDeparture'],

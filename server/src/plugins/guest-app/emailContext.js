@@ -17,6 +17,8 @@ const SCOPE = Object.freeze(['confirmation', 'j7', 'j2']);
 const TOKENS = Object.freeze([
   { name: 'stayAppUrl', label: 'Lien Mon séjour', in: SCOPE },
   { name: 'stayAppRouteUrl', label: 'Lien Mon séjour vers l’itinéraire', in: SCOPE },
+  // specs/emails/pre-arrival-app-entries.md rule 1 — the last day the beds can be entered (`YYYY-MM-DD`).
+  { name: 'bedPlanDeadline', label: 'Dernier jour pour les couchages', in: ['confirmation', 'j7'] },
 ]);
 const FLAGS = Object.freeze([
   { name: 'hasStayApp', label: 'Si lien Mon séjour', in: SCOPE },
@@ -26,21 +28,27 @@ const FLAGS = Object.freeze([
   { name: 'hasStayAppBath', label: 'Si bain nordique à programmer', in: SCOPE },
   // The renderer's conditionals do not nest: the J-7 paragraph is two flat blocks, with the bath and without it.
   { name: 'hasStayAppShopOnly', label: 'Si boutique Mon séjour sans bain', in: SCOPE },
+  { name: 'hasBedPlanToFill', label: 'Si couchages à répartir dans l’application', in: ['confirmation', 'j7'] },
+  { name: 'hasBedPlanDone', label: 'Si couchages déjà répartis dans l’application', in: ['confirmation', 'j7'] },
+  { name: 'hasBabyBedInApp', label: 'Si lit bébé à réserver dans l’application', in: ['j7'] },
 ]);
 
 // specs/guest-app/guest-app-come-to-estate.md rule 14 — the query the app reads to open on its « Venir au domaine » card.
 const ROUTE_QUERY = '?ouvrir=venir';
 
 function stayAppEmailContext({
-  stayUrl, gateUrl, gate = false, shop = false, bath = false, destination = false,
+  stayUrl, gateUrl, gate = false, shop = false, bath = false, destination = false, bedPlan = null, cotInApp = false,
 }) {
   const own = stayUrl ? String(stayUrl) : '';
   const routeUrl = own && destination ? `${own}${ROUTE_QUERY}` : '';
   const hasShop = Boolean(own) && Boolean(shop);
   return {
-    tokens: { stayAppUrl: own || (gateUrl ? String(gateUrl) : ''), stayAppRouteUrl: routeUrl },
+    tokens: { stayAppUrl: own || (gateUrl ? String(gateUrl) : ''), stayAppRouteUrl: routeUrl, bedPlanDeadline: own && bedPlan ? bedPlan.deadline : '' },
     flags: {
       hasStayApp: Boolean(own), hasStayAppGate: Boolean(own) && Boolean(gate), hasStayAppRoute: Boolean(routeUrl), hasStayAppShop: hasShop, hasStayAppBath: hasShop && Boolean(bath), hasStayAppShopOnly: hasShop && !bath,
+      hasBedPlanToFill: Boolean(own && bedPlan && bedPlan.state === 'toFill'),
+      hasBedPlanDone: Boolean(own && bedPlan && bedPlan.state === 'done'),
+      hasBabyBedInApp: Boolean(own) && Boolean(cotInApp),
     },
   };
 }

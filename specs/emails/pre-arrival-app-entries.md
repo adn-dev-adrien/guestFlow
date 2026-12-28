@@ -48,15 +48,16 @@ The confirmation and the J-7 tell the guest what is theirs to enter in the stay 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
 | plugin utils | `server/src/plugins/guest-app/emailContext.js` | T | New token `bedPlanDeadline` (`YYYY-MM-DD`) and flags `hasBedPlanToFill`, `hasBedPlanDone`, `hasBabyBedInApp`, from facts given by the caller |
-| plugin | `server/src/plugins/guest-app/index.js` | T | Feeds those facts (bed plan state via `server/src/plugins/guest-app/bedPlan.js` and the stored assignment, cot offer via the existing offer facts); publishes the property-level fact « has a bed plan » for rule 6 |
-| plugin SDK | `server/src/plugins/sdk/createContext.js`, `server/src/plugins/sdk/eventBus.js` | T | An email-context provider may also answer for a property (no stay): merged like the per-reservation contributions |
+| plugin | `server/src/plugins/guest-app/index.js` | T | `emailEntries(reservationId)` (bed plan state and cot offer, feeding the e-mail context only for a stay with the app's own link); the `stayCodeLink` provider gains `hasBedPlan(propertyId)` for rule 6 |
+| plugin controllers | `server/src/plugins/guest-app/controllers/bedPlanController.js`, `server/src/plugins/guest-app/controllers/babyBedController.js` | T | `emailStateOf(stay)` reuses the page's own context (plan, linen, freeze, assignment); `offeredTo(stay)` reuses the home card's rule |
+| plugin SDK | `server/src/plugins/sdk/createContext.js` | T | The `stayCodeLink` provider may also answer `hasBedPlan(propertyId)` (optional member, documented; no new SDK surface) |
 | core utils | `server/src/domains/emails/utils/emailContextBuilder.js` | T | Passes the plugin's bed-plan state, deadline and cot flag to `buildStayContent` |
 | core utils | `server/src/domains/emails/utils/stayContentContext.js` | T | Rules 2-4: composes `bedsParagraph`, `babyParagraph`, `bedPlanParagraph` |
 | core utils | `server/src/domains/reservations/utils/stayTextCatalogue.js` | T | The five texts of rules 2-4, 6 and 8 |
 | core utils | `server/src/domains/emails/utils/templateTokens.js` | T | `bedPlanParagraph` / `hasBedPlanParagraph` (confirmation) |
 | core utils | `server/src/domains/emails/utils/guestEmailSequenceTemplates.js` | T | Default confirmation places `bedPlanParagraph` after `stayHoursParagraph` (FR and EN) |
-| core utils | `server/src/domains/emails/utils/platformMessageRender.js` | T | Accepts the caller's `bedsParagraph` / `bedPlanParagraph` as supplied tokens (already generic: `extraTokens`) |
-| plugin | `server/src/plugins/airbnb-intake/scheduledMessages.js`, `server/src/plugins/airbnb-intake/index.js` | T | Rule 6: supplies `beds.planGeneric` for a property with a bed plan and linen by default |
+| core utils | `server/src/domains/emails/utils/platformListingMail.js` | T | Keeps `bedsParagraph` / `bedPlanParagraph` (instead of leaving them out) when the caller's flag `hasBedPlanGeneric` is set |
+| plugin | `server/src/plugins/airbnb-intake/scheduledMessages.js` | T | Rule 6: passes `hasBedPlanGeneric` when the link provider says the property has a bed plan; the core adds the linen-by-default test and writes `beds.planGeneric` |
 
 **Notes:** no route, no model, no SQL. Versions: fragments in `versions.d/` for `guest-app`, `airbnb-intake` and `sdk` — never a version.
 
@@ -82,9 +83,9 @@ No screen changes. The five texts appear on « Textes des emails » under « Con
 
 ### Server unit tests
 
-- `server/src/tests/pre-arrival-app-entries.unit.test.js` (planned): `buildStayContent` — `toFill` (request with date and link, FR and EN), `done` (reminder with `bedConfig`), none (today's sentence), cot offered in the app with and without a price, `bedPlanParagraph` only in `toFill`.
-- `server/src/plugins/guest-app/tests/guest-app-email-bed-plan.unit.test.js` (planned): the state from the plan, the linen, the assignment and the freeze (open, partial after an addition, done, frozen, no plan).
-- `server/src/plugins/airbnb-intake/tests/scheduled-messages-bed-plan.unit.test.js` (planned): the generic sentence for a property with a plan and linen by default, nothing listed in `leftOut`; left out otherwise.
+- `server/src/tests/pre-arrival-app-entries.unit.test.js`: `buildStayContent` — `toFill` (request with date and link, FR and EN), `done` (reminder with `bedConfig`), none (today's sentence), cot offered in the app with and without a price, `bedPlanParagraph` only in `toFill`.
+- `server/src/plugins/guest-app/tests/guest-app-email-bed-plan.unit.test.js` : the state from the plan, the linen, the assignment and the freeze (open, partial after an addition, done, frozen, no plan).
+- `server/src/plugins/airbnb-intake/tests/scheduled-messages-bed-plan.unit.test.js` : the generic sentence for a property with a plan and linen by default, nothing listed in `leftOut`; left out otherwise.
 
 ### Manual UI verification
 

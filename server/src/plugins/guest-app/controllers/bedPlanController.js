@@ -72,6 +72,18 @@ function buildBedPlanController({
     }, lang);
   }
 
+  /**
+   * specs/emails/pre-arrival-app-entries.md rule 1 — what the pre-arrival e-mails say of a stay's bed plan: `toFill` (offered, not frozen, someone or a cot still to place), `done`
+   * (everyone placed), or null; with the last open day.
+   */
+  function emailStateOf(stay) {
+    const ctx = contextOf({ stay, mode: 'preArrival' });
+    if (!ctx || ctx.frozen) return null;
+    const { assignment } = standingOf(ctx);
+    const complete = assignment && sum(assignment.beds) === ctx.travellers && sum(assignment.cots) === bedPlan.cotsToPlace(ctx.plan, ctx.babyBeds);
+    return { state: complete ? 'done' : 'toFill', deadline: bedPlan.lastOpenDay(stay.startDate) };
+  }
+
   function viewOf(ctx, lang) {
     const { assignment, planChanged } = standingOf(ctx);
     return {
@@ -205,7 +217,7 @@ function buildBedPlanController({
   }
 
   return {
-    cardOf, read, suggest, write, staffRead,
+    cardOf, emailStateOf, read, suggest, write, staffRead,
   };
 }
 
