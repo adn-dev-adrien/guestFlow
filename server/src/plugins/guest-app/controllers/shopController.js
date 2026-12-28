@@ -653,6 +653,8 @@ function buildShopController({
         upcoming: bathPlan.upcomingSessions(extras.resourceLines, resourceId, nowIso),
         bookable: days.some((d) => d.slots.length),
         maxQuantity: Number(s.item.maxQuantity),
+        heatUpMinutes: s.row.heatUpMinutes,
+        noticeHours: s.row.bookingNoticeHours,
         firstSlotToday: ((days.find((d) => d.date === today) || { slots: [] }).slots.map((slot) => slot.start).sort()[0]) || null,
         rates: ratesOf(days),
         priceLabel: (amount) => priceLabel(amount, lang),

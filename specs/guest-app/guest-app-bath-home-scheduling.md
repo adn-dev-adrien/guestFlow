@@ -178,6 +178,15 @@ exact amount due (evening supplement, extra hours), computed by the server.
     When the article carries equipment (rule 21 of `specs/resources/per-person-equipment.md`) each picked session has a count stepper; the count rides on the session sent to the quote, the price stays the server's. The sessions the basket already holds
     for this bath come back (once): a single session longer than one hour as the « À la suite » block, otherwise as picks of « Réparties ». A session the quote says is no longer free carries a « Retirer » button that takes it off; in « Réparties » its hour leaves the extra ones too, in « À la suite » the hours stay the guest's choice. The former `SlotPickerPage` no longer exists.
     Tests: `ShopPage.bath-door.test.jsx` (1), `BathPlanPage.shop-door-equipment.test.jsx` (1), `BathPlanPage.shop-door-closed.test.jsx` (1), `cart.integrity.test.jsx` (rule 29 case).
+26. **The card warns of the heat-up** _(Adrien, 2026-12-28; mock-up `docs/specs/2026-12-28-guest-app-bath-heat-notice.html`)_. Guests
+    think an hour's notice books the bath. While the card is in the « to schedule » or « offer » state (rule 5), one line, written by the
+    server from the resource's own « Montée en chauffe » and « Prévenance client » (`specs/resources/hourly-resource-booking-notice.md`),
+    stands between the detail (or the sessions) and the buttons: « Le bain met 5 h à chauffer : réservez votre séance à l'avance. »,
+    or, when the notice is the longer of the two, « … : réservez au moins 7 h à l'avance. » (the stricter of heat-up and notice holds a
+    cold slot, `hourly-resource-booking-notice.md` rule 4; a notice under the heat-up changes nothing). No line
+    when the resource needs no heat-up, nor in the « scheduled » state: a placed session needs no warning. The line is a gold-framed
+    row (`.bathcard .notice`, the clock glyph); it changes no booking rule — the slots offered already count the heat-up — and adds
+    no setting. Not on the scheduling screen, which offers reachable slots only.
 
 ## 4. Architecture
 
@@ -197,13 +206,14 @@ dropped for that reason)_.
 | plugins / guest-app | `server/src/plugins/guest-app/homeHighlight.js` | the `bath` highlight removed (rule 6). |
 | plugins / guest-app | `server/src/plugins/guest-app/routes/public.js`, `server/src/plugins/guest-app/index.js` | the `blocks` route; `bathCards` wired into the session controller. |
 | plugin / guest-app | `server/src/plugins/guest-app/bathPlan.js`, `server/src/plugins/guest-app/controllers/shopController.js`, `server/src/plugins/guest-app/routes/public.js` | rule 23 _(2026-11-29)_: `movable` (pure) and `GET /shop/resources/:id/move-check`. |
+| plugin / guest-app | `server/src/plugins/guest-app/bathPlan.js`, `server/src/plugins/guest-app/controllers/shopController.js` | rule 26 _(2026-12-28)_: `heatNotice` (pure, FR/EN) gives the card's `notice` from `heatUpMinutes` / `noticeHours`; `bathCards` passes the resource's `heatUpMinutes` and `bookingNoticeHours`. |
 | plugins / guest-app | `server/src/plugins/guest-app/manifest.json` | 1.2.0 and its French changelog. |
 
 ### 4.2 Client (guest app, `server/src/plugins/guest-app/apps/guest/src/`)
 
 | Layer | File | Change |
 |---|---|---|
-| components | `server/src/plugins/guest-app/apps/guest/src/components/BathPlanCard.jsx` | **new**, specific: the home card, three states (rule 5), buttons stacked. |
+| components | `server/src/plugins/guest-app/apps/guest/src/components/BathPlanCard.jsx` | **new**, specific: the home card, three states (rule 5), buttons stacked; the heat-up warning row before the buttons (rule 26, `.bathcard .notice` in `server/src/plugins/guest-app/apps/guest/src/styles.css`). |
 | components | `server/src/plugins/guest-app/apps/guest/src/components/Segmented.jsx` | **new**, generic: a two-or-more-way switch with a sliding thumb. |
 | components | `server/src/plugins/guest-app/apps/guest/src/components/QuantityStepper.jsx` | reused for « Heures en plus ». |
 | components | `server/src/plugins/guest-app/apps/guest/src/components/TermsAcceptance.jsx` | reused above the sticky button at 0 € (rule 17). |
@@ -221,7 +231,7 @@ No change in the GuestFlow admin client: the sessions show on the planning, the 
 
 ```
 GET  /public/v1/guest/me
-  → { …, bath?: [{ resourceId, name, state: 'toSchedule'|'scheduled'|'offer', eyebrow, title, detail,
+  → { …, bath?: [{ resourceId, name, state: 'toSchedule'|'scheduled'|'offer', eyebrow, title, detail, notice: string | null,
        ownedMinutes, offeredMinutes, heldMinutes, maxExtraHours, priceLine, firstSlotToday?,
        upcoming: [{ date, start, end, label }], actions: [{ key: 'schedule'|'add'|'change', label }] }] }
 GET  /public/v1/guest/shop/resources/:id/blocks?hours=N      (2 ≤ N ≤ 12)
@@ -255,13 +265,18 @@ The interactive mock-up is the reference: `docs/specs/2026-11-13-guest-app-bath-
 - **Mobile** (< 900 px): full-screen page, sticky button in the thumb zone. **Desktop** (≥ 900 px): a page beside the
   rail like the bath picker, slot grid on 4 columns _(implementation, 2026-11-15: the existing bath picker is a page,
   not a dialog; the two screens stay alike)_.
+- **Heat-up warning** (rule 26, mock-up `docs/specs/2026-12-28-guest-app-bath-heat-notice.html`): a gold-framed row (amber tint and
+  hairline, 13 px, the clock glyph) between the detail and the buttons, in the « to schedule » and « offer » states.
 - Strings: card « 1 h offerte à programmer » / « 3 h à programmer » / « 1 h offerte, 2 h comprises dans le séjour » / « Programmer » /
-  « Vos séances » / « Ajouter une heure » / « Changer une séance » / « Réserver » ; screen « À la suite » / « Réparties » / « 2 sur 3 placées » /
+  « Vos séances » / « Ajouter une heure » / « Changer une séance » / « Réserver » / « Le bain met 5 h à chauffer : réservez votre séance à
+  l'avance. » / « … réservez au moins 7 h à l'avance. » ; screen « À la suite » / « Réparties » / « 2 sur 3 placées » /
   « Heures en plus » / « Supplément soirée » / « Confirmer mes séances » / « Confirmer · 20 € ». English in `en.json` and in `bathPlan.js`.
 
 ## 7. Test plan
 
-Server (`server/src/plugins/guest-app/tests/`, 24 cases):
+Server (`server/src/plugins/guest-app/tests/`, 27 cases):
+- `guest-bath-heat-notice.unit.test.js` (3) — rule 26: the warning from the heat-up alone or with the notice, FR/EN, none without heat-up or
+  once a session is placed.
 - `guest-bath-move-check.unit.test.js` (5) — rule 23: the move-check route answers from the stay's sessions, in the stay's language.
 - `guest-bath-plan-units.unit.test.js` (6) — owned minutes, sessions to come, the states, the words of each state, the
   offer's « aujourd'hui / ce soir », the « à la suite » chains.
@@ -273,8 +288,9 @@ Server (`server/src/plugins/guest-app/tests/`, 24 cases):
 - Existing suites moved to the card: `guest-app-home` (the bath has no highlight), `guest-app-slots` rule 11 (the card's
   « aujourd'hui / ce soir »), `guest-app-first-bath-slot-heat` (`firstSlotToday` counts the heat-up from now).
 
-Guest app (Vitest, `apps/guest/src/__tests__/`, 28 cases, fixtures in `bathPlanFixtures.jsx`; `BathPlanPage.refusals.test.jsx` (6) is rule 22):
+Guest app (Vitest, `apps/guest/src/__tests__/`, 30 cases, fixtures in `bathPlanFixtures.jsx`; `BathPlanPage.refusals.test.jsx` (6) is rule 22):
 - `BathPlanCard.states.test.jsx` (3) — states, place above or below the tiles, stacked buttons, contacts sheet.
+- `BathPlanCard.heat-notice.test.jsx` (2) — rule 26: the server's warning with its clock before the buttons; nothing without one.
 - `HomePage.change-session-lock.test.jsx` (5) — rule 23: the server's sentence beside the tapped card, the contacts of a movable or unreadable check, the refusal dropped when a fresh `/me` arrives (language switch).
 - `BathPlanPage.modes.test.jsx` (4) — no switch at 1 h, blocks asked with `hours=N`, no block → « Réparties », the
   over-count refusal and « ajoutez une heure » (the mode stays « Réparties »).

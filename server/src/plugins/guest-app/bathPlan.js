@@ -95,6 +95,8 @@ const WORDS = Object.freeze({
     addHour: 'Ajouter une heure',
     change: 'Changer une séance',
     book: 'Réserver',
+    heatNotice: (heat) => `Le bain met ${heat} à chauffer : réservez votre séance à l’avance.`,
+    leadNotice: (heat, lead) => `Le bain met ${heat} à chauffer : réservez au moins ${lead} à l’avance.`,
   }),
   en: Object.freeze({
     eyebrow: 'Wellness',
@@ -114,8 +116,22 @@ const WORDS = Object.freeze({
     addHour: 'Add an hour',
     change: 'Change a session',
     book: 'Book',
+    heatNotice: (heat) => `The bath takes ${heat} to heat up: book your session ahead.`,
+    leadNotice: (heat, lead) => `The bath takes ${heat} to heat up: book at least ${lead} ahead.`,
   }),
 });
+
+/**
+ * Rule 26 — the heat-up warning of a bath whose heat-up is set, from the resource's own « Montée en chauffe » and « Prévenance
+ * client » (hours): the stricter of the two holds a cold slot (hourly-resource-booking-notice rule 4). `null` when the bath needs no heat-up.
+ */
+function heatNotice({ heatUpMinutes = 0, noticeHours = 0 }, W) {
+  const heat = Math.max(0, Math.round(Number(heatUpMinutes) || 0));
+  if (!heat) return null;
+  const notice = Math.max(0, Math.round(Number(noticeHours) || 0)) * 60;
+  const lead = Math.max(heat, notice);
+  return lead > heat ? W.leadNotice(hoursLabel(heat), hoursLabel(lead)) : W.heatNotice(hoursLabel(heat));
+}
 
 // « aujourd'hui » while the first free slot starts before the evening, « ce soir » from it (the former home highlight's words).
 const EVENING = '18:00';
@@ -123,10 +139,10 @@ const EVENING = '18:00';
 /**
  * Rules 4-6 — one card ready to render. `rates`: `{ day, evening }` in euros (evening 0 when the resource has no evening band);
  * `firstSlotToday`: `HH:MM` of the first slot still bookable today, or null; `priceLabel(amount)` and `sessionLabel(session)` are the
- * shop's own words.
+ * shop's own words; `heatUpMinutes` and `noticeHours` are the resource's (rule 26).
  */
 function cardView({
-  resource, owned, upcoming, bookable, rates, priceLabel, sessionLabel, firstSlotToday = null, maxQuantity = 1, lang = 'fr',
+  resource, owned, upcoming, bookable, rates, priceLabel, sessionLabel, firstSlotToday = null, maxQuantity = 1, heatUpMinutes = 0, noticeHours = 0, lang = 'fr',
 }) {
   const state = cardState({ ownedMinutes: owned.totalMinutes, upcoming, bookable });
   if (!state) return null;
@@ -145,6 +161,8 @@ function cardView({
     // Rule 13 — the stepper « Heures en plus » never goes beyond what the shop sells in one order.
     maxExtraHours: Math.max(1, Number(maxQuantity) || 1),
     priceLine: prices,
+    // Rule 26 — a session already placed no longer needs the warning.
+    notice: state === 'scheduled' ? null : heatNotice({ heatUpMinutes, noticeHours }, W),
     upcoming: upcoming.map((s) => ({ ...s, label: sessionLabel(s) })),
   };
   if (state === 'toSchedule') {
