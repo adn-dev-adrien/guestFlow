@@ -94,7 +94,7 @@ regular catalogue options, editable afterwards like any other.
    on the reservation render *first* and stay visible even while the section is collapsed.
    Collapsing hides only the not-enabled remainder. Reopening a reservation with 2 drinks ticked
    shows exactly those 2 cards under « Boissons », the other 7 folded away.
-9bis. **An option can be pinned permanently.** `alwaysVisible` on the option makes it render outside
+9bis. **An option can be pinned permanently.** *(Amended 2026-12-28: the flag is per property — `property_options.alwaysVisible`, see [option-pin-per-property.md](option-pin-per-property.md).)* `alwaysVisible` on the option makes it render outside
     the collapse whether or not it is selected — for a service the operator must be able to offer on
     every stay without hunting for it. « Petit déjeuner » ships that way under « Restauration ».
     The flag is opt-in (off by default) and only meaningful inside a category, since an ungrouped

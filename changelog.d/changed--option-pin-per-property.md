@@ -1,0 +1,1 @@
+- Options: « Toujours visible » is now set per property, in a column of the « Logements et prix » table (shown once the option has a category), instead of one checkbox for all properties. It applies to the site's booking drawer and to the reservation fiche. « Petit déjeuner » can stay unfolded on L'Estiva only.

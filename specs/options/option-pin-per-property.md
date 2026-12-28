@@ -45,13 +45,14 @@ The operator decides, property by property, whether an option of a category stay
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
 | `schema.sql` | `server/src/schema.sql` | T | `property_options` gains `alwaysVisible INTEGER NOT NULL DEFAULT 0` |
-| `migrations/` | `server/src/migrations/optionPinPerProperty.js` (planned) | C | Idempotent: add the column, copy `options.alwaysVisible = 1` onto the option's links (rule 6) |
-| `db/` | `server/src/db/bootstrap.js` | T | Runs the migration |
+| `migrations/` | `server/src/migrations/optionPinPerPropertyMigration.js` | C | Idempotent: add the column, copy `options.alwaysVisible = 1` onto the option's links (rule 6) |
+| `migrations/` | `server/src/migrations/steps/sinceInstalledRelease.js` | T | Runs the migration |
 | `models/` | `server/src/domains/catalogue/models/optionsModel.js` | T | `pinnedPropertyIds` on each option of the catalogue payload; `create` / `update` take `pinnedPropertyIds` (kept only among the proposed properties); `listForProperty` reads the link's flag as `alwaysVisible`; `persistAlwaysVisible` removed |
 | `models/` | `server/src/domains/catalogue/models/readViews.js` | T | `read_property_options` exposes `alwaysVisible`; `read_options` stops exposing it |
-| `utils/` | `server/src/domains/catalogue/utils/optionGrouping.js` | T | `isPinnedOption(option, propertyId)` reads `pinnedPropertyIds` |
+| `utils/` | `server/src/domains/catalogue/utils/optionGrouping.js` | T | `isPinnedOption` keeps reading `alwaysVisible`, which is now the flag of the option's property link (set by `listForProperty`); the admin payload loses it |
 | `utils/` | `server/src/domains/catalogue/utils/publicCatalogProjection.js` | T | `alwaysVisible` of the public option = the property's flag (fed by `listForProperty`) |
 | `utils/` | `server/src/domains/payments/utils/addOnPricing.js` | T | `placeOf` returns `alwaysVisible: false` (rule 5) |
+| `models/` | `server/src/domains/reservations/models/pricingInputModel.js` | T | The stay-wide group's options carry `alwaysVisible: 0` (outside a property, rule 5) |
 
 The architecture map (`docs/architecture/model.mjs`) is updated for the new migration file.
 
@@ -62,7 +63,7 @@ The architecture map (`docs/architecture/model.mjs`) is updated for the new migr
 | `pages/` | `client/src/pages/options/OptionPropertyTable.jsx` | T | « Toujours visible » column (rule 2), cleared with « Proposée » |
 | `pages/` | `client/src/pages/options/CategoryField.jsx` | T | Checkbox removed (rule 3) |
 | `pages/` | `client/src/pages/options/optionForm.js` | T | `pinnedPropertyIds` replaces `alwaysVisible` in the form and the payload |
-| `components/` | `client/src/components/reservation/ExtrasSection.jsx` | T | Pinned = `pinnedPropertyIds` includes the card's property, or enabled |
+| `components/` | `client/src/components/reservation/ExtrasSection.jsx` | - | Unchanged: each property's catalogue (`listForProperty`) already carries that property's `alwaysVisible`, so a composed card pins per property without client derivation |
 
 ### 4.3 WordPress plugin
 
@@ -99,7 +100,7 @@ Interactive summary: [docs/specs/option-pin-per-property.html](../../docs/specs/
 
 ### Client tests
 - `client/src/pages/options/__tests__/OptionPropertyTable.pin.test.jsx`: column hidden without category; switch disabled when not proposed; « Proposée » off clears the pin.
-- `ExtrasSection`: an option pinned on property 2 only is folded on a property 1 card.
+- `client/src/components/reservation/__tests__/ExtrasSection.pin-per-property.test.jsx`: the same option pinned in one property's catalogue is above the fold, folded in the other's.
 
 ### Manual UI verification
 - Editor at ≤600, ~900, ≥1200: turn off La Granja, save, reopen.
