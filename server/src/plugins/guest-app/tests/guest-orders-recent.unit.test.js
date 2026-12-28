@@ -67,13 +67,16 @@ withOrder('rule 44bis: a cancelled order leaves, and a card order still awaiting
   assert.equal(alertsOf(api).length, 0);
 });
 
-withOrder('rule 44bis: an order paid but impossible to honour opens the order, and a card order is dated by its payment', async ({ stayId, api }) => {
-  const now = new Date();
-  const old = new Date(now.getTime() - 30 * HOUR).toISOString();
-  const { lastInsertRowid } = db.prepare("INSERT INTO guest_orders (reservationId, payment, status, linesJson, total, createdAt, confirmedAt, paidAt) VALUES (?, 'card', 'paid_conflict', '[]', 6, ?, ?, ?)")
-    .run(stayId, old, old, now.toISOString());
-  const found = alertsOf(api).find((a) => a.key === `guest-order:${lastInsertRowid}`);
-  assert.equal(found.to, `/commandes-app?order=${lastInsertRowid}`);
+withOrder('rule 44bis: an order to refund is dated by its closing and listed even for an arrival hour; a card order by the moment GuestFlow saw its payment', async ({ stayId, api }) => {
+  const now = new Date().toISOString();
+  const old = new Date(Date.now() - 30 * HOUR).toISOString();
+  const insert = db.prepare('INSERT INTO guest_orders (reservationId, payment, status, linesJson, total, createdAt, confirmedAt, paidAt, closedAt) VALUES (?, \'card\', ?, ?, 6, ?, ?, ?, ?)');
+  const conflict = Number(insert.run(stayId, 'paid_conflict', '[]', old, old, old, now).lastInsertRowid);
+  const arrival = Number(insert.run(stayId, 'paid_conflict', '[{"kind":"arrivalTime","title":"Arrivée 14 h","quantity":1,"total":6}]', old, null, old, now).lastInsertRowid);
+  const lateSeen = Number(insert.run(stayId, 'paid', '[]', old, now, old, null).lastInsertRowid);
+  const keys = alertsOf(api).map((a) => a.key);
+  for (const id of [conflict, arrival, lateSeen]) assert.ok(keys.includes(`guest-order:${id}`), `order ${id} listed`);
+  assert.equal(alertsOf(api).find((a) => a.key === `guest-order:${conflict}`).to, `/commandes-app?order=${conflict}`);
 });
 
 test('rule 44bis: the subject is information, and absent when nothing was ordered', () => {

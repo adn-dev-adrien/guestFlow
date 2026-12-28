@@ -557,7 +557,8 @@ is pushed every order.
     in the words of its push (« Ménage (sur la note) »), its age (« il y a 2 h »); a click opens the same page as its
     push (the stay's fiche, or the order on *Commandes clients*). Read-only, no « Vu »: a row leaves at the end of its
     24 hours; an order cancelled since leaves at once. The window is read from the moment the order pushed
-    (`confirmedAt` for an order on the note or at 0 €, `paidAt` for a card order). Nothing new is stored.
+    (`confirmedAt`: for a card order, when GuestFlow saw its payment; `closedAt` for an order to refund, an arrival-hour or
+    travellers one included). Nothing new is stored.
 45. **Orders list in GuestFlow.** A page *Commandes clients* (the same name as the push channel, review of
     2026-11-05) (contributed by the plugin; sidebar, under the
     day-to-day group) lists orders by delivery time, filter « À préparer / Toutes », each row: lodging, guest,
@@ -1338,8 +1339,8 @@ plugins only through the functions they export to other plugins (no direct table
 | `server/src/plugins/guest-app/controllers/` | `server/src/plugins/guest-app/controllers/shopController.js` | C | Sellable catalogue for the stay's lodging, slots, delivery slots, quote, create order |
 | `server/src/plugins/guest-app/controllers/` | `server/src/plugins/guest-app/controllers/itemsController.js` | C | Read/write `guest_app_items` (the switch + fields shown in GuestFlow's editors and the studio) |
 | `server/src/plugins/guest-app/controllers/` | `server/src/plugins/guest-app/controllers/studioController.js` | C | CRUD pages / blocks / media / settings / service hours, publish, QR poster |
-| `server/src/plugins/guest-app/controllers/` | `server/src/plugins/guest-app/controllers/ordersController.js` | C | Quote, order, follow-up, abandon (rules 24-38, 41); the order's side of its paid card link (`paid`, rules 35-36) and the expiry pass; the staff push and its target page (rule 44); the dashboard subject `guest-orders-recent` (rule 44bis) |
-| `server/src/plugins/guest-app/controllers/` | `server/src/plugins/guest-app/controllers/ordersAdminController.js` | C | Orders list, mark delivered, the planning's « Commande client » cards — the `planning.days` server feed (rules 43, 45) |
+| `server/src/plugins/guest-app/controllers/` | `server/src/plugins/guest-app/controllers/ordersController.js` | C | Quote, order, follow-up, abandon (rules 24-38, 41); the order's side of its paid card link (`paid`, rules 35-36) and the expiry pass; the staff push and its target page (rule 44) |
+| `server/src/plugins/guest-app/controllers/` | `server/src/plugins/guest-app/controllers/ordersAdminController.js` | C | Orders list, mark delivered, the planning's « Commande client » cards — the `planning.days` server feed (rules 43, 45); the dashboard subject `guest-orders-recent` and its feed `GET /api/guest-app/orders/recent` (`recent`, `summarizeRecent`, read by `ordersModel.pushedSince`, rule 44bis) |
 | `server/src/plugins/guest-app/` | `server/src/plugins/guest-app/orderLabels.js` | C | Pure: the chips, notices, line labels and the staff push text (rules 38, 44) |
 | `server/src/plugins/guest-app/controllers/` | `server/src/plugins/guest-app/controllers/lodgingsController.js` | C | Read/write the per-lodging configuration, validated at the boundary (rules 11bis-11quater) |
 | `server/src/plugins/guest-app/models/` | `server/src/plugins/guest-app/models/lodgingsModel.js`, `server/src/plugins/guest-app/models/sessionsModel.js`, `server/src/plugins/guest-app/models/staysModel.js`, `server/src/plugins/guest-app/models/itemsModel.js`, `server/src/plugins/guest-app/models/bookletModel.js`, `server/src/plugins/guest-app/models/ordersModel.js`, `server/src/plugins/guest-app/models/mediaModel.js`, `server/src/plugins/guest-app/models/serviceHoursModel.js` | C | DB access (prepared statements). `server/src/plugins/guest-app/models/staysModel.js` holds the only SELECT of a reservation on the session path: rule 8's minimisation is its column list |
