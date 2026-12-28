@@ -27,13 +27,15 @@ test('rule 70: every bundled recipe is copied byte for byte, and a second run co
 
 test('rule 70: an existing local file is never overwritten, nor shadowed by a same-id file under another name', () => {
   const localDir = tmp();
-  const [first, second] = BUNDLED;
+  const [first, ...shadowed] = BUNDLED;
   fs.writeFileSync(path.join(localDir, first), '{"edited":true}');
-  const other = JSON.parse(fs.readFileSync(path.join(BUNDLED_DIR, second), 'utf8'));
-  fs.writeFileSync(path.join(localDir, 'my-own-name.json'), JSON.stringify({ ...other, version: '9.9.9' }));
+  shadowed.forEach((file, i) => {
+    const other = JSON.parse(fs.readFileSync(path.join(BUNDLED_DIR, file), 'utf8'));
+    fs.writeFileSync(path.join(localDir, `my-own-name-${i}.json`), JSON.stringify({ ...other, version: '9.9.9' }));
+  });
   assert.deepEqual(copyBundledToLocal({ localDir }), []);
   assert.equal(fs.readFileSync(path.join(localDir, first), 'utf8'), '{"edited":true}');
-  assert.equal(fs.existsSync(path.join(localDir, second)), false);
+  for (const file of shadowed) assert.equal(fs.existsSync(path.join(localDir, file)), false);
 });
 
 test('rule 70: the store lists each recipe once, as local, and an identical copy overrides nothing', () => {

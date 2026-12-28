@@ -28,8 +28,8 @@ const ADDED_SINCE_V4_32 = {
   payment_tenders: ['plannedBankDate:TEXT:0:null:0', 'chequeNumber:TEXT:0:null:0'],
   // A new table, created by the schema replay (specs/pricing/hourly-absences.md).
   ical_sources: ['listingId:INTEGER:0:null:0'],
-  // New tables, created by the schema replay (specs/platforms/grouped-platform-listings.md).
-  ical_listings: ["createdAt:TEXT:0:datetime('now'):0", 'icalToken:TEXT:1:null:0', 'id:INTEGER:0:null:1', 'leadPropertyId:INTEGER:1:null:0', 'name:TEXT:1:null:0', "updatedAt:TEXT:0:datetime('now'):0"],
+  // New tables, created by the schema replay (specs/platforms/grouped-platform-listings.md); `reportedPrices` by the boot migration (specs/platforms/grouped-listing-price-grid.md).
+  ical_listings: ["createdAt:TEXT:0:datetime('now'):0", 'icalToken:TEXT:1:null:0', 'id:INTEGER:0:null:1', 'leadPropertyId:INTEGER:1:null:0', 'name:TEXT:1:null:0', 'reportedPrices:TEXT:0:null:0', "updatedAt:TEXT:0:datetime('now'):0"],
   ical_listing_properties: ['listingId:INTEGER:1:null:1', 'propertyId:INTEGER:1:null:2'],
   operator_absences: ["createdAt:TEXT:0:datetime('now'):0", 'endAt:TEXT:1:null:0', 'id:INTEGER:0:null:1', "label:TEXT:1:'Absence':0", 'startAt:TEXT:1:null:0', "updatedAt:TEXT:0:datetime('now'):0"],
 };

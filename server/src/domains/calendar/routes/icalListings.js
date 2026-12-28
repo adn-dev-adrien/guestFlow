@@ -6,6 +6,8 @@ router.get('/', ctrl.list);
 router.post('/', ctrl.create);
 router.put('/:id', ctrl.update);
 router.delete('/:id', ctrl.remove);
+router.get('/:id/price-grid', ctrl.getPriceGrid);
+router.post('/:id/price-grid/reported', ctrl.markPricesReported);
 router.post('/:id/regenerate-token', ctrl.regenerateToken);
 router.put('/:id/sources/:platformKey', ctrl.saveSource);
 router.delete('/:id/sources/:platformKey', ctrl.removeSource);

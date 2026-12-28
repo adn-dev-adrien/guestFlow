@@ -121,6 +121,8 @@ async function baselines(app, admin, active) {
     ['PUT', `${url.property}/ical-sources/${s.source}`, { platformKey: 'greengo', platformLabel: 'GreenGo', url: '', disabled: false, feedMarksStaysClosed: false, isActive: true }],
     ['POST', '/api/ical-listings', (n) => ({ name: `Annonce ${n}`, leadPropertyId: s.property, propertyIds: [s.property, s.other] })],
     ['PUT', `/api/ical-listings/${s.listing}`, { name: 'Annonce', leadPropertyId: s.property, propertyIds: [s.property, s.other] }],
+    // specs/platforms/grouped-listing-price-grid.md rule 9 — a stamp that is not the shown grid's stops at « prix modifiés ».
+    ['POST', `/api/ical-listings/${s.listing}/price-grid/reported`, { stamp: 'shown' }, { ok: [409] }],
     ['PUT', `/api/ical-listings/${s.listing}/sources/pitchup`, { url: '', disabled: false, feedMarksStaysClosed: false, touristTaxCollection: 'platform' }],
     ['PUT', `${url.property}/pricing/${s.season}`, { label: 'Haute', pricePerNight: 110, netTargetPerNight: 100, extraGuestPrice: 1, startDate: dayAt(1000), endDate: dayAt(1010), minNights: 1, maxNights: 0, color: '#112233', pricingMode: 'fixed', progressiveTiers: [], extraGuestTiers: [] }],
     ['POST', `${url.property}/pricing`, (n) => ({ label: 'Saison', pricePerNight: 110, startDate: dayAt(1300 + n * 2), endDate: dayAt(1301 + n * 2), minNights: 1, maxNights: 0, color: '#112233' })],

@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prix à saisir d'une annonce groupée — résumé de spec</title>
+<style>
+:root{--fir:#2F5D46;--honey:#C99038;--paper:#F8F5EF;--white:#fff;--ink:#27251F;--muted:#6E6A5E;--div:rgba(60,54,36,.1);
+--ok:#3E7D54;--ok-s:#E3EFE6;--warn:#8F6A1D;--warn-s:#F5ECD8;--err:#A8433A;--err-s:#F6E2DF;--r:14px;--shadow:0 3px 16px rgba(60,54,36,.09)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Inter","Segoe UI",sans-serif}
+main{max-width:900px;margin:0 auto;padding:24px 16px 80px}
+h1,h2{font-family:"Source Serif 4",Georgia,serif;font-weight:600;line-height:1.25}
+h1{font-size:1.35rem;margin:0 0 4px}
+h2{font-size:1.2rem;margin:0 0 12px}
+h3{font-size:1rem;font-weight:600;margin:16px 0 8px}
+.sub{color:var(--muted);margin:0 0 20px}
+.card{background:var(--white);border-radius:var(--r);box-shadow:var(--shadow);padding:20px;margin:0 0 20px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tile{border:1px solid var(--div);border-radius:var(--r);padding:12px 14px}
+.lbl{font-size:.74rem;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+.tile p{margin:0;font-size:.92rem}
+ul{padding-left:20px;margin:6px 0}
+li{margin:3px 0}
+button{font:inherit;cursor:pointer;min-height:44px;border-radius:var(--r);padding:8px 16px;border:1px solid var(--div);background:var(--white);color:var(--ink)}
+button.pri{background:var(--fir);color:#fff;border-color:var(--fir);font-weight:600}
+button.out{border-color:var(--fir);color:var(--fir);font-weight:500}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,input:focus-visible{outline:3px solid rgba(47,93,70,.35);outline-offset:2px}
+label{font-size:.85rem;color:var(--muted);display:block}
+input[type=text]{font:inherit;width:100%;min-height:44px;border:1px solid rgba(60,54,36,.25);border-radius:10px;padding:8px 10px;background:#fff;color:var(--ink)}
+input.bad{border-color:var(--err)}
+.inputs{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.errtxt{color:var(--err);font-size:.85rem;min-height:1.3em;margin-top:6px}
+.mock{border:1px solid var(--div);border-radius:var(--r);padding:16px}
+.notice{background:var(--warn-s);color:var(--warn);border-radius:10px;padding:8px 12px;font-size:.9rem;margin:0 0 10px;display:none}
+.notice.on{display:block}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:640px;font-variant-numeric:tabular-nums}
+th,td{padding:8px 10px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--div);font-size:.92rem}
+th{font-size:.74rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+th:first-child,td:first-child{text-align:left;position:sticky;left:0;background:var(--white)}
+td small{color:var(--muted);font-weight:400}
+tr.direct td{color:var(--muted)}
+s{color:var(--muted);margin-right:6px}
+td.chg{color:var(--warn);font-weight:600}
+.cap{color:var(--muted);font-size:.88rem;margin:10px 0 0}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-top:12px}
+.q{border-top:1px solid var(--div);padding:14px 0}
+.q:first-of-type{border-top:none}
+.opt{display:flex;gap:10px;align-items:flex-start;padding:8px 0;min-height:44px}
+.opt input{width:20px;height:20px;margin-top:3px}
+.opt small{display:block;color:var(--muted)}
+textarea{width:100%;min-height:110px;font:inherit;font-size:.85rem;border:1px solid rgba(60,54,36,.25);border-radius:10px;padding:10px}
+@media(max-width:600px){.grid{grid-template-columns:1fr}.inputs{grid-template-columns:1fr 1fr}.row button{width:100%}}
+</style>
+</head>
+<body>
+<main>
+<h1>Prix à saisir d'une annonce groupée</h1>
+<p class="sub">Résumé de la spec <code>specs/platforms/grouped-listing-price-grid.md</code> — brouillon du 27/12/2026.</p>
+
+<div class="card">
+  <div class="grid">
+    <div class="tile"><div class="lbl">Constat</div><p>Une réservation XXL se chiffre déjà seule, logement par logement. Mais rien ne calcule le prix à saisir sur Airbnb, Booking et les autres.</p></div>
+    <div class="tile"><div class="lbl">Proposition</div><p>Chaque annonce groupée affiche son prix par nuit et ses remises de durée, par plateforme, recalculés depuis les tarifs de ses logements.</p></div>
+    <div class="tile"><div class="lbl">Ce qu'on ne fait pas</div><p>Pas de recette XXL à part, aucune écriture sur les plateformes, pas de taxe de séjour.</p></div>
+    <div class="tile"><div class="lbl">Risque</div><p>Faible : lecture seule des tarifs. Une colonne ajoutée pour mémoriser les prix déjà saisis.</p></div>
+  </div>
+  <h2 style="margin-top:20px">La recette du prix</h2>
+  <ul>
+    <li>Chaque logement à pleine capacité : la Granja à 13 (3 personnes en plus), l'annexe à 2.</li>
+    <li>La Granja part de son net plancher et garde sa dégressivité ; les 3 personnes en plus la suivent.</li>
+    <li>L'annexe garde son tarif fixe : 130 € puis 90 € la nuit.</li>
+    <li>Le ménage des deux logements (80 + 30 €) est dans le prix, sans ligne à part.</li>
+    <li>Le tout est divisé par (1 − commission), arrondi à l'euro supérieur.</li>
+  </ul>
+</div>
+
+<div class="card">
+  <h2>Essayer : changer le tarif de la Granja</h2>
+  <p class="sub">Net plancher par nuit de la Granja seule. Modifier une valeur montre ce que l'annonce XXL signale.</p>
+  <div class="inputs" id="inputs"></div>
+  <div class="errtxt" id="err" role="alert"></div>
+
+  <div class="mock">
+    <div class="lbl">Paramètres › Plateformes › Annonces groupées</div>
+    <h3 style="margin-top:4px">La Granja XXL — Prix à saisir</h3>
+    <div class="notice" id="notice">Prix modifiés depuis le report du 27/12/2026 : à saisir sur les plateformes.</div>
+    <div class="scroll"><table id="grid"></table></div>
+    <p class="cap" id="disc"></p>
+    <p class="cap">Pour 15 personnes, ménage compris (110 €). Minimum 2 nuits, 4 en Très haute.</p>
+    <div class="row"><span class="cap" style="margin:0">Prix par nuit, à saisir tels quels.</span><button class="out" type="button" id="report" disabled>Marquer comme reporté</button></div>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Arbitrages</h2>
+  <div class="q"><b>1. Précision des remises de durée</b>
+    <label class="opt"><input type="radio" name="q1" value="entier" checked><span>Pourcentage entier, arrondi vers le bas (recommandé)<small>Saisissable partout. Jamais sous le net ; jusqu'à environ 45 € au-dessus sur une semaine d'été.</small></span></label>
+    <label class="opt"><input type="radio" name="q1" value="dixieme"><span>Au dixième de pour cent<small>Plus juste, mais à vérifier plateforme par plateforme : certaines n'acceptent que des entiers.</small></span></label>
+  </div>
+  <div class="q"><b>2. Ligne « Direct (devis) » dans la grille</b>
+    <label class="opt"><input type="radio" name="q2" value="oui" checked><span>Oui, en référence (recommandé)<small>Ce que facture un devis composé à 15 personnes, pour comparer d'un coup d'œil.</small></span></label>
+    <label class="opt"><input type="radio" name="q2" value="non"><span>Non<small>Seulement les plateformes.</small></span></label>
+  </div>
+  <div class="q"><b>3. Corvées Airbnb (22,92 € net sur la Granja)</b>
+    <label class="opt"><input type="radio" name="q3" value="oui" checked><span>Ajoutées au prix Airbnb de la XXL (recommandé)<small>Airbnb interdit de demander vaisselle et poubelles, comme sur la Granja seule.</small></span></label>
+    <label class="opt"><input type="radio" name="q3" value="non"><span>Laissées de côté<small>Même net sur toutes les plateformes.</small></span></label>
+  </div>
+  <h3>Résumé des choix</h3>
+  <textarea id="summary" readonly></textarea>
+  <div class="row" style="justify-content:flex-end"><button class="pri" type="button" id="copy">Copier</button></div>
+</div>
+</main>
+<script>
+// Mock of the spec's formulas; the real computation is server-side.
+const SEASONS=[['Très basse',288,0],['Moyenne',302,0],['Haute',341,0],['Très haute',413,0],['Noël',908,1],['Nouvel An',843,1]];
+const CH=[['Direct (devis)',null],['Airbnb',15.5],['Booking',16.44],['Greengo',14.5],['Abritel',12],['Abracadaroom',20],['Gîtes de France',8.56],['Campspace',6]];
+const MULT={2:2,3:2.4,4:2.8,5:3.2,6:3.6,7:4};
+const fr=n=>n.toLocaleString('fr-FR')+' €';
+const q=n=>document.querySelector(`input[name=${n}]:checked`).value;
+let nets=SEASONS.map(s=>s[1]), reported=null;
+
+const annexe=n=>130+90*(n-1);
+const stay=(base,fixed,n,chores)=>(base+75)*(fixed?n:MULT[n])+annexe(n)+110+(chores||0);
+function compute(){
+  const cells=CH.map(([name,c])=>SEASONS.map((s,i)=>{
+    if(c==null) return Math.round(stay(Math.ceil((nets[i]+15)/.95),s[2],2)/2);
+    const chores=name==='Airbnb'&&q('q3')==='oui'?22.92:0;
+    return Math.ceil(stay(nets[i],s[2],2,chores)/2/(1-c/100));
+  }));
+  const low=Math.min(...nets), unit=q('q1')==='entier'?1:10;
+  const disc=[3,4,5,6,7].map(n=>Math.floor(100*unit*(1-stay(low,0,n)/(n*stay(low,0,2)/2)))/unit);
+  return {cells,disc};
+}
+function render(){
+  const g=compute(), direct=q('q2')==='oui';
+  let h='<tr><th>Canal</th>'+SEASONS.map(s=>`<th>${s[0]}</th>`).join('')+'</tr>', changed=false;
+  CH.forEach(([name,c],r)=>{
+    if(c==null&&!direct) return;
+    h+=`<tr class="${c==null?'direct':''}"><td>${name}${c==null?'':` <small>${String(c).replace('.',',')} %</small>`}</td>`;
+    g.cells[r].forEach((v,i)=>{
+      const old=reported&&reported.cells[r][i];
+      if(old&&old!==v){changed=true;h+=`<td class="chg"><s>${fr(old)}</s>${fr(v)}</td>`;} else h+=`<td>${fr(v)}</td>`;
+    });
+    h+='</tr>';
+  });
+  document.getElementById('grid').innerHTML=h;
+  const dchg=reported&&reported.disc.join()!==g.disc.join();
+  document.getElementById('disc').innerHTML='Remises de durée : '+g.disc.map((d,i)=>`${i+3} nuits −${String(d).replace('.',',')} %`).join(' · ')+(dchg?' <b style="color:var(--warn)">(modifiées)</b>':'');
+  changed=changed||dchg;
+  document.getElementById('notice').classList.toggle('on',!!changed);
+  document.getElementById('report').disabled=reported&&!changed;
+  document.getElementById('summary').value=
+`Spec grouped-listing-price-grid — choix du ${new Date().toLocaleDateString('fr-FR')}
+1. Remises de durée : ${q('q1')==='entier'?'pourcentage entier, arrondi vers le bas':'au dixième de pour cent'}
+2. Ligne « Direct (devis) » : ${q('q2')}
+3. Corvées Airbnb dans le prix XXL : ${q('q3')}`;
+}
+document.getElementById('inputs').innerHTML=SEASONS.map((s,i)=>`<label>${s[0]}<input type="text" inputmode="numeric" data-i="${i}" value="${s[1]}"></label>`).join('');
+document.getElementById('inputs').addEventListener('input',e=>{
+  const v=e.target.value.trim(), n=Number(v.replace(',','.')), ok=v!==''&&Number.isFinite(n)&&n>0&&n<=5000;
+  e.target.classList.toggle('bad',!ok);
+  const anyBad=document.querySelector('#inputs .bad');
+  document.getElementById('err').textContent=anyBad?'Un prix par nuit entre 1 et 5 000 € est attendu : la grille garde la dernière valeur valide.':'';
+  if(ok){nets[+e.target.dataset.i]=n;render();}
+});
+document.querySelectorAll('input[type=radio]').forEach(r=>r.onchange=render);
+document.getElementById('report').onclick=()=>{reported=compute();render();};
+document.getElementById('copy').onclick=async()=>{const t=document.getElementById('summary');try{await navigator.clipboard.writeText(t.value)}catch{t.select();document.execCommand('copy')}const b=document.getElementById('copy');b.textContent='Copié';setTimeout(()=>b.textContent='Copier',1500)};
+reported=compute();render();
+</script>
+</body>
+</html>

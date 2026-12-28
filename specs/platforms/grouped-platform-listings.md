@@ -66,7 +66,8 @@ platforms.
 8. A new event of a listing calendar creates a reservation through the existing sync engine (client, platform, number, mapping, notifications, the anti-overbooking
    contract `ical-anti-overbooking` in full), then **composes it** as a fiche of mode `multi` over every property of the listing, through the same core save as a fiche
    (`performUpdate` with a `stayComposition`, as the SDK's core services do), in the sync's transaction. Its `propertyId` is the listing's lead. The party of the feed
-   (1 adult when the feed gives none) is placed automatically (`placement.propose`, `spread`).
+   (1 adult when the feed gives none) is placed automatically (`placement.propose`, `spread`). Each property's cleaning is carried as an offered line, the
+   listing's price holding it (`grouped-listing-price-grid` rule 13).
 9. Composing at import is not an operator edit: the stay stays pristine (`icalSyncLocked = 0`). A date change from the feed on a pristine composed stay re-runs the
    composition over the new dates; on a locked one it follows the drift paths (rule 13).
 10. A new or moved event of a listing calendar is judged against **all the listing's properties**: their stays from any other origin, their holds (except those of this

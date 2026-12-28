@@ -1,0 +1,1 @@
+- Nouvelle recette livrée « Annexe Granja — tarif annuel » : 130 € la première nuit puis 90 €, ménage de 30 €, corvées Airbnb de 30 minutes.

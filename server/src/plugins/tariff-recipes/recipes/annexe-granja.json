@@ -1,0 +1,34 @@
+{
+  "id": "annexe-granja",
+  "version": "1.0.0",
+  "label": "Annexe Granja — tarif annuel",
+  "description": "Tarif fixe toute l'année : 130 € la première nuit, puis 90 € chaque nuit suivante, ménage de 30 €. Le prix de 130 € est le prix affiché en direct ; le net en est déduit en retirant les 5 % du moteur de réservation.",
+  "horizonYears": 3,
+  "_comment_pivot": "netTargetPerNight = pricePerNight × 0,95 = 123,50 : le prix affiché est celui du canal propre, les autres canaux sont regrossis depuis ce net. Le tarif ne varie ni selon la saison ni selon le jour : une seule saison, qui reprend le libellé de la saison manuelle déjà saisie pour que la première application l'adopte.",
+  "seasons": [
+    {
+      "key": "annual",
+      "label": "Tarif annuel",
+      "rank": 1,
+      "color": "#1B9E3E",
+      "pricePerNight": 130,
+      "netTargetPerNight": 123.5,
+      "pricingMode": "progressive",
+      "progressiveTiers": [{ "nightNumber": 2, "extraNightPrice": 90 }],
+      "minNights": 1,
+      "maxNights": null,
+      "changeover": null
+    }
+  ],
+  "calendar": {
+    "baseSeason": "annual",
+    "periods": []
+  },
+  "closures": [],
+  "_comment_cleaning": "Ménage de l'annexe : 30 € net. Airbnb interdit de demander vaisselle, poubelles et lits défaits : ses frais de ménage couvrent les 30 € plus 30 minutes de corvées à 25 € l'heure, soit 12,50 € net (annonce groupée de La Granja XXL, specs/platforms/grouped-listing-price-grid.md rule 12).",
+  "cleaning": {
+    "netCost": 30,
+    "hourlyRate": 25,
+    "platformFees": [{ "platform": "Airbnb", "chargesCleaning": true, "choresMinutes": 30 }]
+  }
+}
