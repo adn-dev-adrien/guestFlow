@@ -38,6 +38,8 @@ The confirmation and the J-7 tell the guest what is theirs to enter in the stay 
 **Edge cases:**
 - A J-7 queued late (booking taken inside the week) after the freeze → state none → today's sentences.
 - A stay with a bed plan but no bed linen → none: the app shows no plan either (party-and-beds rule 13).
+- A cot booked in the app after the beds were validated → `toFill` again in the mail (the cot is to place); the app's home card keeps counting travellers only (party-and-beds rule 15), unchanged here.
+- Bed linen « by default » in rule 6 is the property's own answer (`bedLinenProvided`), else its offered bed-linen option default — the test the real mails use.
 - Plugin `guest-app` inactive → every new token empty, every new flag false; the mails read as before.
 - The freeze stays at D-3 23:59 Europe/Paris (confirmed 2026-12-28) and the home card stays removed after it (rule 27 as amended by #1450).
 
@@ -50,7 +52,7 @@ The confirmation and the J-7 tell the guest what is theirs to enter in the stay 
 | plugin utils | `server/src/plugins/guest-app/emailContext.js` | T | New token `bedPlanDeadline` (`YYYY-MM-DD`) and flags `hasBedPlanToFill`, `hasBedPlanDone`, `hasBabyBedInApp`, from facts given by the caller |
 | plugin | `server/src/plugins/guest-app/index.js` | T | `emailEntries(reservationId)` (bed plan state and cot offer, feeding the e-mail context only for a stay with the app's own link); the `stayCodeLink` provider gains `hasBedPlan(propertyId)` for rule 6 |
 | plugin controllers | `server/src/plugins/guest-app/controllers/bedPlanController.js`, `server/src/plugins/guest-app/controllers/babyBedController.js` | T | `emailStateOf(stay)` reuses the page's own context (plan, linen, freeze, assignment); `offeredTo(stay)` reuses the home card's rule |
-| plugin SDK | `server/src/plugins/sdk/createContext.js` | T | The `stayCodeLink` provider may also answer `hasBedPlan(propertyId)` (optional member, documented; no new SDK surface) |
+| plugin SDK | `server/src/plugins/sdk/createContext.js` | T | The `stayCodeLink` provider may also answer `hasBedPlan(propertyId)` (optional member, documented: an addition to the SDK, fragment `versions.d/sdk--added--pre-arrival-app-entries.md`) |
 | core utils | `server/src/domains/emails/utils/emailContextBuilder.js` | T | Passes the plugin's bed-plan state, deadline and cot flag to `buildStayContent` |
 | core utils | `server/src/domains/emails/utils/stayContentContext.js` | T | Rules 2-4: composes `bedsParagraph`, `babyParagraph`, `bedPlanParagraph` |
 | core utils | `server/src/domains/reservations/utils/stayTextCatalogue.js` | T | The five texts of rules 2-4, 6 and 8 |

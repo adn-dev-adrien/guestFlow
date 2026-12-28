@@ -30,8 +30,10 @@ test('rule 1: everyone placed: done; travellers added after: toFill again', () =
   assert.equal(stateOf(ctx).state, 'toFill');
 }));
 
-test('rule 1: a cot still to place keeps the plan to fill', () => withBeds({ adults: 8, babies: 1, babyBeds: 1, plan: { floors: PLAN.floors.map((f) => ({ ...f, rooms: f.rooms.map((r, i) => ({ ...r, cots: i === 0 ? 1 : r.cots })) })) } }, async (ctx) => {
-  assert.equal((await putBeds(ctx, SEND)).status, 400, 'the cot is part of the plan');
+test('rule 1: a cot booked after the validation is still to place: toFill again', () => withBeds({ adults: 8, babies: 1 }, async (ctx) => {
+  assert.equal((await putBeds(ctx, SEND)).status, 200);
+  assert.equal(stateOf(ctx).state, 'done');
+  db.prepare('UPDATE reservations SET babyBeds = 1 WHERE id = ?').run(ctx.stayId);
   assert.equal(stateOf(ctx).state, 'toFill');
 }));
 

@@ -86,6 +86,13 @@ test('rule 6: a platform message of a property with a plan and linen by default 
   f.db.prepare('UPDATE properties SET bedLinenProvided = 0 WHERE id = 1').run();
   const noLinen = renderForListing({ ...args, stableKey: 'arrival_reminder_7d', extraFlags: { ...flags, hasBedPlanGeneric: true } });
   assert.ok(!noLinen.text.includes(generic), 'no linen provided: no bed to make from a plan');
+  assert.ok(noLinen.leftOut.includes('Paragraphe des lits'), 'the stay itself has to carry it');
+  f.db.prepare('UPDATE properties SET bedLinenProvided = NULL WHERE id = 1').run();
+  const byDefault = () => renderForListing({ ...args, stableKey: 'arrival_reminder_7d', extraFlags: { ...flags, hasBedPlanGeneric: true } }).text.includes(generic);
+  assert.equal(byDefault(), false, 'no answer and no offered default: nothing');
+  f.db.prepare("INSERT INTO options (id, title, priceType, price, autoOptionType) VALUES (59, 'Linge de lit compris', 'per_stay', 0, 'bed_linen')").run();
+  f.db.prepare('INSERT INTO property_option_defaults (propertyId, optionId, offered) VALUES (1, 59, 1)').run();
+  assert.equal(byDefault(), true, 'linen left to the offered option default counts as provided, as in the real mails');
 });
 
 test('rule 1: the plugin\'s flags and deadline reach the builder; without the plugin the mail reads as before', () => {
