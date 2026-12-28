@@ -97,5 +97,7 @@ test('a credit whose amount equals a finished fiche\'s perçue row finds that fi
   await expect(page.getByText('GREENGO E2E')).toBeHidden();
 
   const fiche = await (await request.get(`/api/reservations/${id}`)).json();
-  expect(fiche.pluginBlocks['online-payment'].lines.map((l) => [l.ledgerKey, l.state])).toEqual([['endOfStayComplement', 'reconciled']]);
+  // payment-row-status rule 13 — a reconciled line asks for nothing: no card block; the row itself carries the bank's word.
+  expect(fiche.pluginBlocks['online-payment'] || null).toBeNull();
+  expect(fiche.ledger.rows.find((row) => row.key === 'endOfStayComplement').bank).toMatchObject({ state: 'done' });
 });
