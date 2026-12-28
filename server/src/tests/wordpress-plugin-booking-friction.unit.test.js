@@ -58,9 +58,9 @@ test('rule 6 — booking-requested says which action was taken', () => {
   assert.match(view, /GF\.track\('booking-requested', \{[^}]*mode: paying \? 'pay' : 'request'/);
 });
 
-test('rule 7 — the travellers block comes before the calendar', () => {
-  const form = /var form = GF\.el\('div', \{ class: 'gf-booking' \},[\s\S]*?\n\s+(guestsBox, calBox[^)]*)\)/.exec(view);
-  assert.ok(form, 'the form is assembled with guestsBox first');
+test('rules 7, 23 — the travellers block comes after the calendar and its date rows', () => {
+  const form = /var form = GF\.el\('div', \{ class: 'gf-booking' \},[\s\S]*?\n\s+(calBox, datesRow, timesRow, guestsBox[^)]*)\)/.exec(view);
+  assert.ok(form, 'the form is assembled with the calendar first, then the travellers');
 });
 
 test('rule 9 — the price per person is drawn from the server value, never computed', () => {

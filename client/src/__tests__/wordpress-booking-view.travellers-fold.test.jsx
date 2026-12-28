@@ -1,4 +1,4 @@
-// specs/site/booking-drawer-friction.md rules 23-24 — the travellers are folded on one line above the calendar and open on tap; the recap draws
+// specs/site/booking-drawer-friction.md rules 23-24 — the travellers are unfolded after the calendar; the recap draws
 // GuestFlow's « vous économisez » sentence. specs/resources/per-person-equipment.md rule 37 — the bath hint is built from the served party price.
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -9,20 +9,13 @@ const days = nextMonthDays(10, 13);
 
 afterEach(() => { document.body.innerHTML = ''; delete window.GFBooking; });
 
-test('rule 23 — the travellers are one folded line above the calendar; a tap opens the steppers and the line follows them', async () => {
+test('rule 23 — the travellers are unfolded after the calendar, the steppers in view', async () => {
   bookingContainer();
   loadBlock('blocks/booking/view.js', { routes: catalogueRoutes() });
-  const toggle = await screen.findByRole('button', { name: '2 adultes · 0 enfant' });
-  expect(toggle.getAttribute('aria-expanded')).toBe('false');
-  expect(screen.queryByRole('button', { name: 'Ajouter : Adultes' })).toBeNull();
-  expect(toggle.compareDocumentPosition(document.querySelector('.gf-cal-box')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-  await userEvent.click(toggle);
-  expect(toggle.getAttribute('aria-expanded')).toBe('true');
-  await userEvent.click(screen.getByRole('button', { name: 'Ajouter : Adultes' }));
-  await userEvent.click(screen.getByRole('button', { name: 'Ajouter : Enfants' }));
-  expect(toggle.textContent).toContain('3 adultes · 1 enfant');
-  await userEvent.click(toggle);
-  expect(screen.queryByRole('button', { name: 'Ajouter : Adultes' })).toBeNull();
+  const add = await screen.findByRole('button', { name: 'Ajouter : Adultes' });
+  expect(document.querySelector('.gf-section-title')).toBeTruthy();
+  expect(document.querySelector('.gf-travelers-toggle')).toBeNull();
+  expect(document.querySelector('.gf-cal-box').compareDocumentPosition(add) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 });
 
 test('rule 24 — the recap draws the sentence GuestFlow built, and nothing when it sends none', async () => {

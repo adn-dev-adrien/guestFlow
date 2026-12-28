@@ -33,7 +33,7 @@ One single, professional booking widget on each lodging page: pick the dates on 
 5. Arrival/departure **time** selects (defaults from the property's `defaultCheckIn`/`defaultCheckOut`) are kept, as in the current popup.
 
 ### Guests
-6. Adultes (min 1) / Ados (12–18) / Enfants (2–12) / Bébés (0–2) are configured with **stepper controls** (− value +), age range as a small subtitle. No free-text number inputs. *Amended 2026-10-19 (`specs/site/booking-drawer-friction.md` rule 7): the travellers block comes first, above the calendar.*
+6. Adultes (min 1) / Ados (12–18) / Enfants (2–12) / Bébés (0–2) are configured with **stepper controls** (− value +), age range as a small subtitle. No free-text number inputs. *Amended 2026-10-19 (`specs/site/booking-drawer-friction.md` rule 7): the travellers block comes first, above the calendar.* *Amended 2026-12-28 (same spec, rule 23): it comes after the calendar, unfolded.*
 
 ### Options & supplements — one uniform list
 7. Options and resources render in **one visually uniform list**, every row with the same layout: **title left (with age/unit subtitle), price + unit label in italic to its right, stepper far right**. No mixed plain/framed rows.

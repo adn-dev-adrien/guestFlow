@@ -1,1 +1,2 @@
 - Booking widget: opened during a closed season, the calendar starts on the month of the first bookable arrival instead of showing « Prochaine disponibilité ».
+- Booking widget: the travellers block is unfolded again and sits after the calendar.

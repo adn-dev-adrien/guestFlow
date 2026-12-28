@@ -222,6 +222,7 @@
       var first = firstOfMonth(new Date());
       if (target < first) target = first;
       if (last && target > last) target = last;
+      openOnNext = false;
       if (target.getTime() === calBase.getTime()) return;
       slideDir = target > calBase ? 1 : -1;
       calBase = target;
@@ -257,6 +258,7 @@
       var target = firstOfMonth(new Date(iso + 'T00:00:00'));
       var last = lastBase();
       if (last && target > last) target = last;
+      openOnNext = false;
       slideDir = target > calBase ? 1 : -1;
       calBase = target;
       focusDay = iso;
@@ -306,7 +308,8 @@
     // to go there. The date is the server's — it knows the minimum stay and the arrival days, which a
     // free cell does not show. The answers already received are reused; a window with no free cell
     // and no answer about it asks once more.
-    // Rule 35: the calendar opened on a closed season, no stay picked yet, starts on the first bookable arrival's month.
+    // Rule 35: the calendar opened on a closed season, no stay picked yet, starts on the first bookable arrival's month;
+    // a month the visitor already asked for (arrows, chips) wins.
     var openOnNext = true;
     function renderNextFree(seq, windowStart, windowEnd, hint) {
       calNext.innerHTML = '';
@@ -476,7 +479,6 @@
       // (a cap lowered it), and re-quoting from here would loop.
       function repaint() {
         val.textContent = String(get());
-        paintTravelers();
         inc.disabled = get() >= ceiling();
         if (typeof min === 'function') dec.disabled = get() <= floor();
       }
@@ -595,17 +597,9 @@
       ? GF.t('includedGuestsNote', includedGuests)
       : null;
 
-    // Folded on one line (« 2 adultes · 0 enfant ▾ ») so the calendar and the first price stay on the
-    // first screen; the steppers open on tap (specs/site/booking-drawer-friction.md rule 23).
-    var travelersToggle = GF.el('button', {
-      type: 'button', class: 'gf-travelers-toggle', 'aria-expanded': 'false',
-      onClick: function () {
-        var open = travelersToggle.getAttribute('aria-expanded') !== 'true';
-        travelersToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
-        travelersBody.hidden = !open;
-      },
-    });
-    var travelersBody = GF.el('div', { class: 'gf-travelers-body' },
+    // Unfolded, after the dates: the steppers stay in view (specs/site/booking-drawer-friction.md rule 23).
+    var guestsBox = GF.el('div', { class: 'gf-section' },
+      GF.el('div', { class: 'gf-section-title' }, GF.t('travelers')),
       GF.el('div', { class: 'gf-line-sub' }, capacityNote),
       includedNote ? GF.el('div', { class: 'gf-line-sub' }, includedNote) : null,
       GF.el('div', { class: 'gf-lines' },
@@ -616,20 +610,6 @@
         babyBedsHolder
       )
     );
-    travelersBody.hidden = true;
-    var guestsBox = GF.el('div', { class: 'gf-section gf-travelers' }, travelersToggle, travelersBody);
-    // Counting words, not figures: « 0 enfant » in French, « 0 children » in English.
-    function plural(n, one, many) { return n + ' ' + GF.t(n === 1 || (n === 0 && /^fr/.test(GF.locale)) ? one : many); }
-    function paintTravelers() {
-      if (!travelersToggle) return;
-      var kids = (state.teens || 0) + (state.children || 0);
-      var text = plural(state.adults || 0, 'adultOne', 'adultMany') + ' · ' + plural(kids, 'childOne', 'childMany')
-        + (state.babies ? ' · ' + plural(state.babies, 'babyOne', 'babyMany') : '');
-      travelersToggle.textContent = '';
-      travelersToggle.appendChild(GF.el('span', {}, text));
-      travelersToggle.appendChild(GF.el('span', { class: 'gf-travelers-caret', 'aria-hidden': 'true' }, '▾'));
-    }
-    paintTravelers();
 
     var opt = GF.bookingOptions({
       state: state, pickable: pickable, supplements: supplements, optionGroups: optionGroups, openGroups: openGroups,
@@ -816,7 +796,7 @@
       GF.el('h3', { class: 'gf-booking-name' }, detail.name || ''),
       // The party decides the price and the capacity, so it is asked before the dates
       // (specs/site/booking-drawer-friction.md rule 7).
-      guestsBox, calBox, datesRow, timesRow, supplementsBox, insuranceBox, summary, voucherBox, promo.el, warn, contact, cgvBox, altHint, f.submit, f.submitAlt, feedback, barAnchor, bar
+      calBox, datesRow, timesRow, guestsBox, supplementsBox, insuranceBox, summary, voucherBox, promo.el, warn, contact, cgvBox, altHint, f.submit, f.submitAlt, feedback, barAnchor, bar
     );
     // Every direct child is an engine element (specs/site/wordpress-plugin.md rule 29): it carries the
     // colour tokens wherever the Solio drawer moves it, and the stylesheet never reaches the site's

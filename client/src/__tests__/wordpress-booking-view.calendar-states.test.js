@@ -65,13 +65,35 @@ test('rule 35: opened on two closed months, the calendar starts on the first boo
   expect(document.querySelector('.gf-cal-hint').textContent).toBe('Sélectionnez votre date d’arrivée');
 });
 
+test('rule 35: dates from the link keep the calendar on their own month', async () => {
+  const today = todayIso();
+  const closed = [];
+  for (let i = 0; i < 70; i++) closed.push(isoAdd(today, i));
+  const start = isoAdd(today, 40);
+  const fr = (iso) => iso.split('-').reverse().join('/');
+  window.history.replaceState(null, '', `/?checkin=${fr(start)}&checkout=${fr(isoAdd(start, 2))}`);
+  try {
+    bookingContainer();
+    loadBlock('blocks/booking/view.js', {
+      routes: (method, p) => (p === '/properties/1/availability'
+        ? { status: 200, body: { data: { blockedDates: closed, nextAvailableDate: isoAdd(today, 120) } } }
+        : catalogueRoutes()(method, p)),
+    });
+    await waitFor(() => expect(document.querySelector(`[data-gf-day="${start}"]`)).toBeTruthy());
+    await new Promise((r) => setTimeout(r, 50));
+    expect(document.querySelector(`[data-gf-day="${start}"]`)).toBeTruthy();
+  } finally {
+    window.history.replaceState(null, '', '/');
+  }
+});
+
 test('rule 30: back on two closed months → « Prochaine disponibilité » with the server date, and « Voir » goes there', async () => {
   const today = todayIso();
   const closed = [];
   for (let i = 0; i < 70; i++) closed.push(isoAdd(today, i));
   const next = isoAdd(today, 120);
   bookingContainer();
-  loadBlock('blocks/booking/view.js', {
+  const { calls } = loadBlock('blocks/booking/view.js', {
     routes: (method, p) => {
       if (p === '/properties/1/availability') return { status: 200, body: { data: { blockedDates: closed, nextAvailableDate: next } } };
       return catalogueRoutes()(method, p);
@@ -88,6 +110,8 @@ test('rule 30: back on two closed months → « Prochaine disponibilité » with
   expect(box.textContent).toBe(`Prochaine disponibilité : ${expected}`);
   // The pick-a-date prompt would contradict the box.
   expect(document.querySelector('.gf-cal-hint').textContent).toBe('');
+  // The answer that loaded the first window already carried the date: never asked again (review, minor 7).
+  expect(calls.filter((c) => c.path.startsWith('/properties/1/availability?from=' + today))).toHaveLength(1);
 
   await userEvent.click(screen.getByRole('button', { name: 'Voir' }));
   await waitFor(() => expect(document.querySelector(`[data-gf-day="${next}"]`)).toBeTruthy());
