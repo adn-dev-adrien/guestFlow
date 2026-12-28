@@ -60,6 +60,16 @@ and « Occupation du mois » · figures at the top.
 9. A tick on a tile (« Arrivé », « Parti ») updates the strip from the next load, like the list's order (existing rule 13
    of `dashboard-upcoming-events`).
 
+### 3.D « Séjours en cours » (added 2026-12-28)
+
+14. `GET /api/planning/today` adds `inProgress`: the stays begun **before** today and leaving **after** it
+    (`startDate < today < endDate`, same stay filter as rule 7), the soonest departure first, each
+    `{ key, untilLabel, reservation }` (`untilLabel` « jusqu'au <day> », written by the server). A stay arriving or leaving
+    today is not in it: it is already a tile of « Événements à venir ». On the home, the section « Séjours en cours » is
+    drawn right after « Événements à venir », in the same tile format (`DayEventTile`, kind `stay`, no tick), only when
+    `inProgress` is not empty; a tile opens the stay's fiche (admin), reception's tiles open nothing. The strip's tiles stay
+    static (rule 8).
+
 > **Sans test** — no behaviour of its own: the strip is rebuilt by every load of `GET /api/planning/today` (rule 6, tested) and nothing updates it in between.
 
 ### 3.C Key figures
@@ -93,18 +103,19 @@ and « Occupation du mois » · figures at the top.
 | Layer | File | New (N) / Touched (T) | Responsibility |
 |---|---|---|---|
 | utils | `server/src/domains/calendar/utils/daySummary.js` | N | Pure: the four counts and their captions from today's stay events and tonight's stays (rules 6-7). |
-| controllers | `server/src/domains/calendar/controllers/planningController.js` | T | `today()` adds `daySummary`. |
-| models | `server/src/domains/calendar/models/planningDaysModel.js` | T | `inHouseOn(date)` (stays occupying the night and their people) and `propertyCount()`, on the same `read_reservations` filter as the day's arrivals and departures. |
+| controllers | `server/src/domains/calendar/controllers/planningController.js` | T | `today()` adds `daySummary` and `inProgress` (rule 14). |
+| models | `server/src/domains/calendar/models/planningDaysModel.js` | T | `inProgressOn(date)` (rule 14), `inHouseOn(date)` (stays occupying the night and their people) and `propertyCount()`, on the same `read_reservations` filter as the day's arrivals and departures. |
 | controllers | `server/src/domains/dashboard/controllers/keyFiguresController.js` | N | Rule 10-11: asks the finance dashboard model for the month window and shapes the two figures. |
 | routes | `server/src/domains/dashboard/routes/dashboard.js` | T | `GET /key-figures`, finance guard. |
-| tests | `server/src/tests/day-summary.unit.test.js`, `server/src/tests/dashboard-key-figures.unit.test.js` | N | Counts, captions, plural, edge cases; equality with the finance dashboard payload. |
+| tests | `server/src/tests/day-summary.unit.test.js`, `server/src/tests/dashboard-key-figures.unit.test.js`, `server/src/tests/dashboard-stays-in-progress.unit.test.js` | N | Counts, captions, plural, edge cases; equality with the finance dashboard payload. |
 
 ### 4.2 Client side
 
 | Layer | File | New (N) / Touched (T) | Responsibility |
 |---|---|---|---|
-| pages | `client/src/pages/Dashboard.jsx` | T | Strip and key figures above the pinned subjects. |
+| pages | `client/src/pages/Dashboard.jsx` | T | Strip and key figures above the pinned subjects; « Séjours en cours » right after « Événements à venir » (rule 14). |
 | components | `client/src/components/DaySummaryStrip.jsx` | N | The four static tiles (`SelectableTile` without `onClick`). |
+| components | `client/src/components/StaysInProgressList.jsx` | N | Rule 14: « Séjours en cours », one `DayEventTile` per stay, nothing when empty. |
 | components | `client/src/components/DashboardKeyFigures.jsx` | N | Loads and draws the two tiles (`SelectableTile`, `LoadingState`, `ErrorAlert`). |
 | components | `client/src/components/PlanningLine.jsx` | T | `detailSummary` prop: with an `onClick`, the detail folds behind a summary row and its own chevron button; `status` prop: what asks for action, drawn under the line and never folded. |
 | components | `client/src/components/StayEventBody.jsx`, `client/src/components/DayEventTile.jsx` | T | Pass the summary words; collection status passed as `status`, outside the fold (rule 3). |
@@ -131,11 +142,11 @@ note wraps, never scrolls sideways.
 
 ## 7. Test plan
 
-- Server: `day-summary.unit.test.js` (counts, done / remaining captions, plurals, leaving-today not in house, cancelled
+- Server: `dashboard-stays-in-progress.unit.test.js` (rule 14: window, order, today's arrivals and departures out); `day-summary.unit.test.js` (counts, done / remaining captions, plurals, leaving-today not in house, cancelled
   ignored); `dashboard-key-figures.unit.test.js` (values equal the finance dashboard's on the month window, guard, no
   comparison).
 - Client: `StayEventBody.folded-detail.test.jsx` (folded by default, chevron opens, line click still opens the fiche,
-  caution and collection visible closed); `DaySummaryStrip.test.jsx`; `DashboardKeyFigures.test.jsx` (skeleton, error +
+  caution and collection visible closed); `DaySummaryStrip.test.jsx`; `StaysInProgressList.test.jsx` (empty → nothing, click opens the fiche); `DashboardKeyFigures.test.jsx` (skeleton, error +
   retry, href); `Dashboard` reception test: strip shown, no key figures call.
 - E2E: none reads a home tile's detail; no spec changed.
 - Manual at 390 / 900 / 1280: a 800-character note folded then open; reception account; month with no last year.

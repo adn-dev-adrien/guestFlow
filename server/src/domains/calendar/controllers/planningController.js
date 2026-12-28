@@ -110,7 +110,13 @@ function buildController({
       const arranged = arrangeDayEvents(events, current);
       // Rule 6-7 of dashboard-day-strip-and-key-figures — the strip counts the stays drawn in `events`, plus who sleeps here tonight.
       const summary = daySummary({ events: arranged, inHouse: injectedDaysModel.inHouseOn(current), properties: injectedDaysModel.propertyCount() });
-      return res.json({ today: current, events: arranged, daySummary: summary, nextArrival });
+      // Rule 14 — the stays begun before today and leaving after it, the soonest departure first; today's arrivals are in `events`.
+      const inProgress = cardsOf(stays(injectedDaysModel.inProgressOn(current).map((row) => row.id), read)).cards.map((reservation) => ({
+        key: `stay-${reservation.cardKey || reservation.id}`,
+        untilLabel: `jusqu'au ${frenchDayLabel(reservation.endDate, current)}`,
+        reservation,
+      }));
+      return res.json({ today: current, events: arranged, daySummary: summary, inProgress, nextArrival });
     },
 
     /**

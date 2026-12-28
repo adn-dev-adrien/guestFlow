@@ -20,6 +20,7 @@ import { reservationsApi } from '../services/reservationsApi';
 import useServerToday from '../hooks/useServerToday';
 import NextArrivalBlock from '../components/NextArrivalBlock';
 import UpcomingEventsList from '../components/UpcomingEventsList';
+import StaysInProgressList from '../components/StaysInProgressList';
 import SasLaunchButton from '../components/SasLaunchButton';
 import StayEventBody, { bedsLabel } from '../components/StayEventBody';
 import DaySummaryStrip from '../components/DaySummaryStrip';
@@ -46,6 +47,7 @@ export default function Dashboard() {
   const eventKinds = useSlot('dashboard.events');
   const [events, setEvents] = useState([]);
   const [nextArrival, setNextArrival] = useState(null);
+  const [inProgress, setInProgress] = useState([]);
   const [daySummary, setDaySummary] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
@@ -97,6 +99,7 @@ export default function Dashboard() {
       if (!isCurrent()) return;
       setEvents(data.events);
       setNextArrival(data.nextArrival);
+      setInProgress(data.inProgress || []);
       setDaySummary(data.daySummary || []);
       setLoadError(false);
     } catch (e) {
@@ -187,6 +190,7 @@ export default function Dashboard() {
                 />
               )}
             />
+            <StaysInProgressList stays={inProgress} onOpen={receptionMode ? undefined : openReservation} />
           </Stack>
 
           <Slot

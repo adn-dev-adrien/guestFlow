@@ -5,6 +5,7 @@ export const NO_EVENT_TODAY = "Aucun événement aujourd'hui";
 // specs/planning/dashboard-upcoming-events.md rule 9 — the header band of a tile names what happens.
 export const EVENT_KIND_LABELS = Object.freeze({ departure: 'Départ', arrival: 'Arrivée', session: 'Séance' });
 export const NEXT_ARRIVAL_TITLE = 'Prochaine arrivée';
+export const STAYS_IN_PROGRESS_TITLE = 'Séjours en cours';
 
 export const NOTHING_PLANNED = 'Rien de prévu';
 export const NOTHING_PLANNED_TODAY = "Rien de prévu aujourd'hui";

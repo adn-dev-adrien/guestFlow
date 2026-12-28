@@ -37,7 +37,7 @@ function controllerWith({ departures = [], arrivals = [], sasLive = true, recept
   const rows = (list) => list.map(({ id }) => ({ id, date: TODAY }));
   const all = [...departures, ...arrivals];
   const controller = buildController({
-    planningDaysModel: { arrivalsInRange: () => rows(arrivals), departuresInRange: () => rows(departures), nextArrivalDayAfter: () => null, inHouseOn: () => ({ stays: 0, guests: 0 }), propertyCount: () => 0 },
+    planningDaysModel: { arrivalsInRange: () => rows(arrivals), departuresInRange: () => rows(departures), nextArrivalDayAfter: () => null, inHouseOn: () => ({ stays: 0, guests: 0 }), inProgressOn: () => [], propertyCount: () => 0 },
     detailOf: (id) => all.find((r) => r.id === id),
     today: () => TODAY,
     dayEventsOfPlugins: () => [],
