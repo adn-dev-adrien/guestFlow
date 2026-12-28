@@ -248,13 +248,8 @@ final class GF_Blocks
                 'minNightsExtend' => __('Cliquez une date plus tard pour allonger le séjour.', 'guestflow-booking'),
                 'clearDates'      => __('Effacer les dates', 'guestflow-booking'),
                 'clearDatesShort' => __('Effacer', 'guestflow-booking'),
-                // specs/site/booking-drawer-friction.md rule 23 — the folded travellers line (« 2 adultes · 0 enfant »).
-                'adultOne'        => __('adulte', 'guestflow-booking'),
-                'adultMany'       => __('adultes', 'guestflow-booking'),
-                'childOne'        => __('enfant', 'guestflow-booking'),
-                'childMany'       => __('enfants', 'guestflow-booking'),
-                'babyOne'         => __('bébé', 'guestflow-booking'),
-                'babyMany'        => __('bébés', 'guestflow-booking'),
+                // specs/site/booking-drawer-friction.md rule 23 — the travellers block, after the calendar.
+                'travelers'       => __('Voyageurs', 'guestflow-booking'),
                 'guestsUnit'      => __('voyageurs', 'guestflow-booking'),
                 'babiesUnit'      => __('bébés', 'guestflow-booking'),
                 'supplements'     => __('Options & suppléments', 'guestflow-booking'),
