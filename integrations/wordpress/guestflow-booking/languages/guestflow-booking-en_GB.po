@@ -499,8 +499,8 @@ msgid "voyageurs"
 msgstr "guests"
 
 #: includes/class-gf-blocks.php:137
-msgid "À planifier avec l’hôte."
-msgstr "To be arranged with your host."
+msgid "À planifier dans l’appli séjour du domaine (lien reçu par e-mail à la réservation)."
+msgstr "To be scheduled in the estate’s stay app (link emailed with your booking)."
 
 #: includes/class-gf-settings.php:326
 msgid "Échec d'authentification : clé invalide."

@@ -151,7 +151,7 @@ now includes them.
   inline under the row on `md+`.
 - **Admin:** the new-site-devis notification email gains a line « À planifier : Petit déjeuner ×2, … ».
   The devis/reservation shows the options as unscheduled planning cards (existing UI). No new screen.
-- **Copy (FR):** `toBeScheduled` = « À planifier avec l'hôte » ; notification « Options à planifier : %s ».
+- **Copy (FR):** `toBeScheduled` = « À planifier dans l’appli séjour du domaine (lien reçu par e-mail à la réservation) » on the hourly supplements (bain nordique, free hour included), since the guest books the slot there ; notification « Options à planifier : %s ».
 
 ## 7. Test plan
 
