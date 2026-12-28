@@ -1,7 +1,7 @@
 {
   "id": "tariff-recipes",
   "name": "Recettes tarifaires",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "description": "Génère les saisons et les prix à partir d’une recette.",
   "icon": "trending-up",
   "group": "calendar-pricing",
@@ -12,7 +12,7 @@
   ],
   "requires": [],
   "guestflow": ">=3.10.0",
-  "sdk": "^2.97.0",
+  "sdk": "^2.98.0",
   "changelog": {
     "1.4.10": [
       "Aucun changement visible : les écritures passent par le cœur.",
@@ -101,6 +101,10 @@
       "Le bouton de création et la flèche de retour des pages de réglages suivent désormais le gabarit commun.",
       "Une plage d'un seul jour s'affiche avec une seule date.",
       "Demande le SDK 2.97.0 de GuestFlow."
+    ],
+    "1.7.0": [
+      "Nouvelle recette livrée « Annexe Granja — tarif annuel » : 130 € la première nuit puis 90 €, ménage de 30 €, corvées Airbnb de 30 minutes.",
+      "Demande le SDK 2.98.0 de GuestFlow."
     ]
   }
 }
