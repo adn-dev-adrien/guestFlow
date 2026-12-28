@@ -6,6 +6,7 @@
  *   GET  /api/guest-app/orders?status=todo|all        rule 45 — by delivery time; « À préparer » by default
  *   POST /api/guest-app/orders/:id/delivered          rule 45 — `{ status: 'delivered' }`
  *   GET  /api/guest-app/planning/order-cards?from&to[&propertyId]  rule 43 — the cards of each planning day
+ *   GET  /api/guest-app/orders/recent                 rule 44bis — the orders that pushed in the last 24 hours (the home's card)
  */
 
 const sdk = require('../../sdk');
@@ -197,7 +198,38 @@ function buildOrdersAdminController({
     return res.json({ days: [...byDay.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([date, cards]) => ({ date, cards })) });
   }
 
-  return { list, delivered, planningCards };
+  /** Rule 44bis — the home's « Commandes clients » card: what the push of each order of the last 24 hours said, and the page it opens. Never throws into the home. */
+  function recent(req, res) {
+    try {
+      lodgingNames.clear();
+      const at = now();
+      const alerts = orders().pushedSince(new Date(at.getTime() - DAY_MS).toISOString()).map((order) => {
+        const session = sessionOf(order);
+        const stay = stays().byId(order.reservationId) || {};
+        // The bath's own push reads « à régler sur place » for a note.
+        const lines = labels.pushLines(order, { now: at });
+        return {
+          key: `guest-order:${order.id}`,
+          to: labels.staffTarget(order, { conflict: order.status === 'paid_conflict' }),
+          clientName: session ? session.guest : [stay.clientFirstName, stay.clientLastName].filter(Boolean).join(' '),
+          propertyName: session ? session.lodging : stayNameOf(stay),
+          linesLabel: session ? lines.replace('(sur la note)', '(à régler sur place)') : lines,
+          createdAt: order.pushedAt,
+        };
+      });
+      return res.json({ alerts });
+    } catch {
+      return res.json({ alerts: [] });
+    }
+  }
+
+  return { list, delivered, planningCards, recent };
 }
 
-module.exports = { buildOrdersAdminController };
+/** Rule 44bis — the home's subject, from the card's own payload: information only, never pinned. */
+function summarizeRecent(payload) {
+  const count = Array.isArray(payload && payload.alerts) ? payload.alerts.length : 0;
+  return count ? { count, title: 'Commandes clients', detail: 'Sur les dernières 24 h', severity: 'info' } : null;
+}
+
+module.exports = { buildOrdersAdminController, summarizeRecent };

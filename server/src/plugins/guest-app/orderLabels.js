@@ -308,12 +308,8 @@ function lineLabel(line, lang = 'fr') {
   return line.quantity === undefined ? line.title : `${line.quantity} × ${line.title}`;
 }
 
-/**
- * Rule 44 — « L'Estiva · Marie — 2 × Cidre pour 18 h, 1 h bain nordique ven. 20 h (sur la note) ». The staff reads
- * it in French; the breakfast is the breakfast card's, the bath the resource planning's, and both still say what
- * was ordered.
- */
-function pushText(order, { lodging, firstName, now = new Date() }) {
+/** Rule 44 — what the push says of the order's lines and how it is paid: « Ménage (sur la note) ». */
+function pushLines(order, { now = new Date() } = {}) {
   // Rule 75 — a time that is not today names its day: an order taken a week ahead is for another date.
   const moment = order.deliverAt ? parisMoment(order.deliverAt) : null;
   const day = moment && moment.date !== parisMoment(now.toISOString()).date ? `${dayLabel(moment.date)} ` : '';
@@ -337,8 +333,20 @@ function pushText(order, { lodging, firstName, now = new Date() }) {
   const mode = order.collectAt === 'arrival' && order.payment === 'note'
     ? 'à régler à l’arrivée'
     : ({ card: 'payée par carte', note: 'sur la note', none: 'offerte' }[order.payment] || '');
-  return `${lodging}${firstName ? ` · ${firstName}` : ''} — ${what}${mode ? ` (${mode})` : ''}`;
+  return `${what}${mode ? ` (${mode})` : ''}`;
 }
+
+/**
+ * Rule 44 — « L'Estiva · Marie — 2 × Cidre pour 18 h, 1 h bain nordique ven. 20 h (sur la note) ». The staff reads
+ * it in French; the breakfast is the breakfast card's, the bath the resource planning's, and both still say what
+ * was ordered.
+ */
+function pushText(order, { lodging, firstName, now = new Date() }) {
+  return `${lodging}${firstName ? ` · ${firstName}` : ''} — ${pushLines(order, { now })}`;
+}
+
+/** Rule 44 — the page a staff push (and its dashboard row) opens: the stay's fiche, or the order itself when it is to refund or has no stay. */
+const staffTarget = (order, { conflict = false } = {}) => (!conflict && order.reservationId ? `/reservations/${order.reservationId}` : `/commandes-app?order=${order.id}`);
 
 /** Rule 71 — one article line of an order as the arrival SAS reads it: « 2 × 6,00 € » (the quantity and the unit price). */
 function unitLabel(line, lang = 'fr') {
@@ -359,5 +367,5 @@ function unitLabel(line, lang = 'fr') {
 
 module.exports = {
   inLanguage,
-  unitLabel, TEXT, dayLabel, deliveryChip, deliveryQuestion, hoursLabel, promiseOf, relativeDay, lineLabel, momentLabel, movedNotice, parisMoment, priceLabel, fromPriceLabel, pushText, sessionLabel, statusKey, statusLabel, textOf, timeLabel,
+  unitLabel, TEXT, dayLabel, deliveryChip, deliveryQuestion, hoursLabel, promiseOf, relativeDay, lineLabel, momentLabel, movedNotice, parisMoment, priceLabel, fromPriceLabel, pushLines, pushText, staffTarget, sessionLabel, statusKey, statusLabel, textOf, timeLabel,
 };

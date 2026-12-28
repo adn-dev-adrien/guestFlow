@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Commandes Mon séjour : tableau de bord et clic sur la notification</title>
+<style>
+  :root { --fir:#2F5D46; --fir-d:#214131; --paper:#F8F5EF; --ink:#27251F; --muted:#6E6A5E; --line:#E4DED2;
+          --info:#31556E; --info-soft:#E3ECF2; --ok:#3E7D54; --ok-soft:#E2F0E6; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--paper); color:var(--ink); font:16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  main { max-width:960px; margin:0 auto; padding:24px 16px 64px; }
+  h1 { font-size:1.6rem; line-height:1.25; margin:0 0 4px; }
+  h2 { font-size:1.15rem; margin:32px 0 8px; }
+  p.lead { color:var(--muted); margin:0 0 16px; }
+  .facts { display:grid; gap:12px; grid-template-columns:repeat(auto-fit, minmax(210px,1fr)); }
+  .fact { background:#fff; border:1px solid var(--line); border-radius:12px; padding:12px 14px; }
+  .fact b { display:block; font-size:.8rem; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); margin-bottom:4px; }
+  .demo { display:grid; gap:20px; grid-template-columns:1fr; }
+  @media (min-width:820px) { .demo { grid-template-columns:300px 1fr; } }
+  /* phone */
+  .phone { background:#1d1d1f; border-radius:36px; padding:14px; max-width:300px; margin:0 auto; }
+  .screen { background:linear-gradient(160deg,#5b6f86,#2c3a4a); border-radius:26px; min-height:420px; padding:44px 10px 10px; position:relative; }
+  .clock { color:#fff; text-align:center; font-size:3rem; font-weight:200; margin-bottom:20px; }
+  .notif { width:100%; text-align:left; border:0; background:rgba(255,255,255,.94); backdrop-filter:blur(12px); border-radius:16px; padding:10px 12px; cursor:pointer; font:inherit; color:var(--ink);
+           transition:transform .15s ease; }
+  .notif:active { transform:scale(.97); }
+  .notif small { color:var(--muted); display:flex; justify-content:space-between; font-size:.72rem; }
+  .notif strong { display:block; font-size:.9rem; }
+  .notif span { font-size:.85rem; }
+  .hint { color:#fff; text-align:center; font-size:.78rem; margin-top:10px; }
+  .toggle { display:flex; gap:6px; justify-content:center; margin:12px 0 0; }
+  .toggle button { border:1px solid var(--line); background:#fff; border-radius:999px; padding:6px 12px; font:inherit; font-size:.85rem; cursor:pointer; min-height:36px; }
+  .toggle button[aria-pressed="true"] { background:var(--fir); color:#fff; border-color:var(--fir); }
+  /* app */
+  .app { background:#fff; border:1px solid var(--line); border-radius:14px; overflow:hidden; min-height:420px; }
+  .bar { display:flex; align-items:center; gap:10px; padding:10px 14px; border-bottom:1px solid var(--line); }
+  .bar .back { border:0; background:none; font-size:1.3rem; cursor:pointer; width:44px; height:44px; border-radius:50%; }
+  .bar .back:hover { background:var(--paper); }
+  .bar h3 { margin:0; font-size:1rem; }
+  .url { margin-left:auto; font:12px ui-monospace, Menlo, monospace; color:var(--muted); }
+  .body { padding:14px; background:var(--paper); min-height:370px; }
+  .box { background:#fff; border:1px solid var(--line); border-radius:12px; }
+  .box > header { padding:10px 14px; font-weight:700; border-bottom:1px solid var(--line); }
+  .subject { width:100%; display:flex; align-items:center; gap:10px; padding:12px 14px; border:0; border-bottom:1px solid var(--line); background:none; font:inherit; text-align:left; cursor:pointer; min-height:44px; }
+  .subject:last-child { border-bottom:0; }
+  .subject:hover { background:#FBFAF7; }
+  .dot { width:10px; height:10px; border-radius:50%; background:var(--info); flex:none; }
+  .subject .t { font-weight:600; }
+  .subject .d { color:var(--muted); font-size:.88rem; }
+  .count { margin-left:auto; background:var(--info-soft); color:var(--info); border-radius:999px; padding:1px 9px; font-weight:700; font-size:.85rem; }
+  .chev { color:var(--muted); transition:transform .2s ease; }
+  .subject[aria-expanded="true"] .chev { transform:rotate(90deg); }
+  .card { padding:4px 14px 10px; border-bottom:1px solid var(--line); }
+  .row { display:block; width:100%; text-align:left; border:0; border-left:3px solid var(--info); background:#fff; padding:8px 10px; margin:8px 0; border-radius:4px; font:inherit; cursor:pointer; }
+  .row:hover { background:#F4F7F9; }
+  .row .n { font-weight:700; font-size:.92rem; }
+  .row .l { color:var(--muted); font-size:.88rem; }
+  .row .a { color:var(--muted); font-size:.75rem; }
+  /* fiche */
+  .line { display:flex; justify-content:space-between; gap:10px; padding:10px 14px; border-bottom:1px solid var(--line); }
+  .line:last-child { border-bottom:0; }
+  .line.new { background:var(--ok-soft); animation:flash 1.4s ease; }
+  @keyframes flash { from { background:#C6E3CF; } to { background:var(--ok-soft); } }
+  @media (prefers-reduced-motion: reduce) { .line.new { animation:none; } .notif, .chev { transition:none; } }
+  .chip { font-size:.72rem; background:var(--info-soft); color:var(--info); border-radius:999px; padding:1px 8px; margin-left:6px; white-space:nowrap; }
+  .orders { background:#fff; border:1px solid var(--line); border-radius:12px; padding:14px; }
+  .orders .o { border-left:3px solid var(--fir); padding:6px 10px; background:var(--paper); }
+  /* questions */
+  fieldset { background:#fff; border:1px solid var(--line); border-radius:12px; padding:12px 16px 14px; margin:0 0 14px; }
+  legend { font-weight:700; padding:0 6px; }
+  fieldset p { margin:4px 0 8px; color:var(--muted); font-size:.92rem; }
+  label { display:flex; gap:10px; align-items:flex-start; padding:8px 4px; min-height:44px; cursor:pointer; }
+  label input { margin-top:4px; accent-color:var(--fir); width:18px; height:18px; flex:none; }
+  label em { color:var(--fir); font-style:normal; font-weight:600; }
+  textarea { width:100%; min-height:120px; font:13px ui-monospace, Menlo, monospace; border:1px solid var(--line); border-radius:8px; padding:10px; background:#fff; }
+  .copy { margin-top:8px; background:var(--fir); color:#fff; border:0; border-radius:10px; padding:12px 18px; font:inherit; font-weight:600; cursor:pointer; min-height:44px; width:100%; }
+  @media (min-width:600px) { .copy { width:auto; } }
+  ul.tight li { margin:3px 0; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Commandes « Mon séjour » : une carte au tableau de bord, et la notification qui ouvre la fiche</h1>
+  <p class="lead">Déclencheur : ce matin, le client Airbnb du séjour 22326 a pris le ménage (122 € sur la note). La notification est bien arrivée sur le téléphone, mais rien n'est apparu au tableau de bord, et un toucher sur la notification ouvrait la page « Commandes clients » au lieu de la fiche.</p>
+
+  <div class="facts">
+    <div class="fact"><b>Constat</b>Le push « Commande client #3 » pointe vers <code>/commandes-app?order=3</code>. Le tableau de bord n'a aucun sujet pour les commandes de l'appli.</div>
+    <div class="fact"><b>Ce qu'on propose</b>Le push ouvre la fiche du séjour, où la ligne « Ménage » figure déjà. Une carte « Commandes clients » dans « À traiter », sur le modèle de « Nouvelles réservations ».</div>
+    <div class="fact"><b>Ce qu'on ne fait pas</b>Pas de bouton « Vu », rien de stocké en base, pas de changement pour les alertes de stock ni pour les précommandes sans stock.</div>
+    <div class="fact"><b>Risque</b>Faible : on change une URL et on ajoute un sujet en lecture seule. Le rôle accueil ne voit pas la carte (elle affiche des montants).</div>
+  </div>
+
+  <h2>À essayer</h2>
+  <p class="lead">Touche la notification, ou déplie la carte et clique sur une ligne. Le bouton « Avant / Après » montre où menait le même toucher jusqu'ici.</p>
+  <div class="demo">
+    <div>
+      <div class="phone"><div class="screen">
+        <div class="clock">11:55</div>
+        <button class="notif" id="notif" type="button">
+          <small><span>GUESTFLOW</span><span>il y a 1 min</span></small>
+          <strong>Commande client #3</strong>
+          <span>La Granja · Julien — Ménage (sur la note)</span>
+        </button>
+        <div class="hint">Touche la notification</div>
+      </div></div>
+      <div class="toggle" role="group" aria-label="Comportement montré">
+        <button type="button" data-mode="before" aria-pressed="false">Avant</button>
+        <button type="button" data-mode="after" aria-pressed="true">Après</button>
+      </div>
+    </div>
+
+    <div class="app" aria-live="polite">
+      <div class="bar">
+        <button class="back" id="back" type="button" aria-label="Retour au tableau de bord" hidden>‹</button>
+        <h3 id="title">Tableau de bord</h3>
+        <span class="url" id="url">/</span>
+      </div>
+      <div class="body" id="view"></div>
+    </div>
+  </div>
+
+  <h2>Arbitrages</h2>
+  <form id="q">
+    <fieldset>
+      <legend>1. Combien de temps une commande reste sur la carte ?</legend>
+      <label><input type="radio" name="q1" value="24 h, comme « Nouvelles réservations » (aucun bouton, rien de stocké)" checked><span><em>24 heures, puis elle disparaît seule (recommandé)</em>. Même règle que « Nouvelles réservations » et « Paiements reçus » : rien à acquitter.</span></label>
+      <label><input type="radio" name="q1" value="Jusqu'à un clic « Vu » (une colonne de plus en base)"><span>Jusqu'à ce que je clique « Vu ». Il faut une colonne de plus en base et un bouton sur chaque ligne.</span></label>
+      <label><input type="radio" name="q1" value="Jusqu'à « Marquer livrée »"><span>Jusqu'à « Marquer livrée ». Un ménage pris sur la note n'est jamais marqué livré, il resterait donc jusqu'au départ.</span></label>
+    </fieldset>
+    <fieldset>
+      <legend>2. Quelles notifications ouvrent la fiche ?</legend>
+      <label><input type="radio" name="q2" value="Toutes les commandes d'un séjour ; celles à rembourser et celles d'un bain hors séjour restent sur « Commandes clients »" checked><span><em>Toute commande d'un séjour (recommandé)</em>. Exceptions : une commande payée qu'on ne peut pas honorer (le remboursement se fait sur « Commandes clients ») et celle d'un bain réservé hors séjour (sans fiche de séjour).</span></label>
+      <label><input type="radio" name="q2" value="Seulement les commandes sur la note ; les commandes payées par carte restent sur « Commandes clients »"><span>Seulement les commandes sur la note. Les commandes payées par carte (bois, boissons à livrer…) continuent d'ouvrir « Commandes clients ».</span></label>
+    </fieldset>
+    <fieldset>
+      <legend>3. Qui voit la carte ?</legend>
+      <label><input type="radio" name="q3" value="Administrateur seulement" checked><span><em>Administrateur seulement (recommandé)</em>. C'est déjà le cas de toute la boîte « À traiter » ; l'accueil n'a pas accès aux montants.</span></label>
+      <label><input type="radio" name="q3" value="Administrateur et accueil, sans montant"><span>L'accueil aussi, sans montant. Il faut une version de la carte propre à l'accueil.</span></label>
+    </fieldset>
+    <textarea id="summary" readonly aria-label="Résumé des choix"></textarea>
+    <button type="button" class="copy" id="copy">Copier</button>
+  </form>
+
+  <h2>Ce qui change dans le code</h2>
+  <ul class="tight">
+    <li>Serveur, plugin <code>guest-app</code> : l'URL du push des commandes, plus un sujet d'attention <code>guest-orders-recent</code> (commandes poussées depuis moins de 24 h, lu depuis <code>confirmedAt</code> / <code>paidAt</code>). Tests unitaires dans un fichier dédié.</li>
+    <li>Client : la carte <code>RecentOrdersAlert</code>, sur les composants partagés <code>PolledAlertList</code> + <code>ReservationLinkLine</code>, déclarée dans <code>dashboard.alerts</code>.</li>
+    <li>Spec <code>specs/guest-app/guest-app.md</code> : règle 44 amendée, nouvelle règle 44 bis. Fragment de changelog et de version du plugin.</li>
+  </ul>
+</main>
+<script>
+  const view = document.getElementById('view'), title = document.getElementById('title'), url = document.getElementById('url'), back = document.getElementById('back');
+  let mode = 'after', open = false;
+  const orders = [
+    { n:'Julien Marchand · La Granja', l:'Ménage (sur la note)', a:'il y a 1 min', fiche:true },
+    { n:'Claire Dubois · L\'Estiva', l:'2 × Cidre pour 18 h (payé par carte)', a:'il y a 3 h', fiche:true },
+  ];
+  function dashboard() {
+    title.textContent = 'Tableau de bord'; url.textContent = '/'; back.hidden = true;
+    view.innerHTML = `<div class="box"><header>À traiter</header>
+      <button class="subject" type="button" id="subj" aria-expanded="${open}"><span class="dot"></span>
+        <span><span class="t">Commandes clients</span><br><span class="d">Sur les dernières 24 h</span></span>
+        <span class="count">${orders.length}</span><span class="chev" aria-hidden="true">›</span></button>
+      ${open ? `<div class="card">${orders.map((o, i) => `<button type="button" class="row" data-i="${i}"><div class="n">${o.n}</div><div class="l">${o.l}</div><div class="a">Commandée ${o.a}</div></button>`).join('')}</div>` : ''}
+      <button class="subject" type="button" disabled style="cursor:default"><span class="dot"></span><span><span class="t">Nouvelles réservations</span><br><span class="d">Sur les dernières 24 h</span></span><span class="count">1</span><span class="chev">›</span></button>
+    </div>`;
+    document.getElementById('subj').onclick = () => { open = !open; dashboard(); };
+    view.querySelectorAll('.row').forEach((b) => { b.onclick = () => fiche(); });
+  }
+  function fiche() {
+    title.textContent = 'Réservation 22326 · Julien Marchand'; url.textContent = '/reservations/22326'; back.hidden = false;
+    view.innerHTML = `<div class="box"><header>Options du séjour</header>
+      <div class="line"><span>Linge de lit ×7</span><span>77 €</span></div>
+      <div class="line new"><span>Ménage <span class="chip">Mon séjour · ce matin</span></span><span>122 €</span></div>
+    </div>`;
+  }
+  function ordersPage() {
+    title.textContent = 'Commandes clients'; url.textContent = '/commandes-app?order=3'; back.hidden = false;
+    view.innerHTML = `<div class="orders"><div class="o"><b>#3 · La Granja · Julien</b><br>Ménage · sur la note · à préparer</div>
+      <p style="color:var(--muted);font-size:.9rem">Jusqu'ici, la notification menait ici : il fallait ensuite chercher la fiche pour voir la ligne ajoutée.</p></div>`;
+  }
+  document.getElementById('notif').onclick = () => (mode === 'after' ? fiche() : ordersPage());
+  back.onclick = dashboard;
+  document.querySelectorAll('.toggle button').forEach((b) => { b.onclick = () => {
+    mode = b.dataset.mode; document.querySelectorAll('.toggle button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); dashboard();
+  }; });
+  const form = document.getElementById('q'), summary = document.getElementById('summary');
+  function sum() {
+    const v = (n) => form.querySelector(`input[name="${n}"]:checked`).value;
+    summary.value = `Commandes Mon séjour — tableau de bord + clic notification\n1. Durée sur la carte : ${v('q1')}\n2. Notifications vers la fiche : ${v('q2')}\n3. Qui voit la carte : ${v('q3')}`;
+  }
+  form.onchange = sum; sum();
+  document.getElementById('copy').onclick = async (e) => {
+    try { await navigator.clipboard.writeText(summary.value); } catch { summary.select(); document.execCommand('copy'); }
+    e.target.textContent = 'Copié'; setTimeout(() => { e.target.textContent = 'Copier'; }, 1500);
+  };
+  dashboard();
+</script>
+</body>
+</html>

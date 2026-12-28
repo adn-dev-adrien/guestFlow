@@ -45,6 +45,8 @@ export { default as DayEventTile } from '../../components/DayEventTile';
 export { default as SasLaunchButton } from '../../components/SasLaunchButton';
 // The identity line of a row about one reservation, linking to its fiche (specs/planning/mobile-dashboard-exercise-cash.md rule 8) — SDK 2.34.0.
 export { default as ReservationLinkLine } from '../../components/ReservationLinkLine';
+// A home card fed by one read-only endpoint, polled every 5 minutes (specs/guest-app/guest-app.md rule 44bis).
+export { default as PolledAlertList } from '../../components/PolledAlertList';
 // The banner every intake plugin shows on the fiche (specs/platforms/airbnb-mail-intake.md §4.1).
 export { default as IntakeBanner } from '../../components/IntakeBanner';
 export { displayDate } from '../../utils/formatters';

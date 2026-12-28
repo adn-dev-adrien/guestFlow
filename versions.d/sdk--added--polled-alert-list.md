@@ -1,0 +1,1 @@
+- Client SDK: `PolledAlertList` (a home card fed by one read-only endpoint, polled every 5 minutes) is exported to plugins.

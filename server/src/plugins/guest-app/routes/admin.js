@@ -36,6 +36,8 @@ function buildAdminRouter({
   router.put('/items/:kind/:id', items.write);
   router.get('/stock', items.stockList);
   router.get('/orders', orders.list);
+  // Rule 44bis — the home's card of the orders of the last 24 hours (admin only: the reception's list is not widened).
+  router.get('/orders/recent', orders.recent);
   router.post('/orders/:id/delivered', orders.delivered);
   router.post('/orders/:id/amend', orders.amend);
   router.post('/orders/:id/cancel', orders.cancel);

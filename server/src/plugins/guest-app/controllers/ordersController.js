@@ -609,7 +609,7 @@ function buildOrdersController({
     const reason = trueReason || (isArrivalOrder(order) ? 'heure ou séance plus disponible' : 'créneau, article ou prix plus disponible');
     const body = conflict ? `${text} — payée, mais ${reason} : à rembourser` : refund;
     Promise.resolve()
-      .then(() => push().sendToPref('guest-orders', { title: conflict ? 'Commande client à rembourser' : `Commande client #${order.id}`, body, url: `/commandes-app?order=${order.id}` }))
+      .then(() => push().sendToPref('guest-orders', { title: conflict ? 'Commande client à rembourser' : `Commande client #${order.id}`, body, url: labels.staffTarget(order, { conflict }) }))
       .catch(() => {});
   }
 

@@ -284,6 +284,19 @@ function createOrdersModel(db) {
       `).all(...TO_PREPARE).map(({ linesJson, ...order }) => ({ ...order, breakfasts: parseLines(linesJson).filter((l) => l.kind === 'breakfast') }));
     },
 
+    /**
+     * Rule 44bis — the orders that pushed to the staff since `fromIso`, newest first, each with `pushedAt`: the moment GuestFlow
+     * confirmed it (for a card, when it saw the payment, not the provider's payment time) or, for one to refund, when it closed it.
+     * An order never paid or no longer standing, and an arrival-hour or travellers payment (their own pushes) unless it is to refund, are not listed.
+     */
+    pushedSince(fromIso) {
+      return db.prepare(`
+        SELECT * FROM (SELECT o.*, CASE WHEN o.status = 'paid_conflict' THEN o.closedAt ELSE o.confirmedAt END AS pushedAt FROM guest_orders o
+         WHERE o.status NOT IN ('awaiting_payment', 'expired', 'abandoned', 'cancelled') AND (${NOT_ARRIVAL('o.linesJson')} OR o.status = 'paid_conflict'))
+         WHERE pushedAt >= ? ORDER BY pushedAt DESC, id DESC LIMIT 100
+      `).all(fromIso).map(toOrder);
+    },
+
     /** Rule 43 — the orders that stand, delivered between two instants (the planning's days). */
     deliveriesBetween(fromIso, toIso) {
       // Rule 72 — a cancelled stay's orders leave the planning.
