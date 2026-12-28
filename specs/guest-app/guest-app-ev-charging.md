@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Implemented (amendment § 3.B ter: Draft) |
+| **Status** | Approved (amendment § 3.B ter of 2026-12-28; the rest is implemented) |
 | **Branch** | `feature/guest-ev-charging` |
 | **Created** | 2026-12-26 |
 | **Author** | Adrien |
@@ -122,10 +122,10 @@ kWh charged and what they cost.
 13d. A session that started before the guest became the payer cannot be moved further back than the switch: the
      switch is the boundary.
 
-### 3.B ter Amendment of 2026-12-28 — Draft, awaiting the owner's approval, nothing coded
+### 3.B ter Amendment of 2026-12-28 — approved by the owner the same day
 
 The owner rejects the page « Prise VE » and its entry in the side menu: a whole screen for one gesture, « who pays? », used now and then.
-Once approved, these rules replace the page of rules 4, 13b and 13c in place. Interactive summary: `docs/specs/2026-12-28-ev-charging-on-home.html`.
+These rules replace the page of rules 4, 13b and 13c. Interactive summary: `docs/specs/2026-12-28-ev-charging-on-home.html`.
 
 A1. **No page, no menu entry.** `/recharge-ve` and its `nav.items` entry are removed, with no redirect.
 A2. **One line on the home** (« Tableau de bord », admin and « Accueil » roles), under the day strip: « Prise VE », the payer (« Votre véhicule » or
@@ -337,9 +337,6 @@ Read `DESIGN.md` first. Interactive summary: `docs/specs/guest-app-ev-charging.h
 - Billing by the kWh on a meter that is not MID-certified: to be checked by the owner with his accountant; a flat
   fee per charge would be the fallback and is out of scope here.
 
-- 2026-12-28 — amendment § 3.B ter: the home and the fiche (recommended), the home alone, or the fiche alone (the « Accueil » role opens no fiche);
-  the line shown as soon as a stay can pay (recommended) or only while a guest pays.
-
 ### Resolved
 
 - 2026-12-26 — who decides the payer: the operator, on one page, among the stays in residence (name, first name,
@@ -353,3 +350,4 @@ Read `DESIGN.md` first. Interactive summary: `docs/specs/guest-app-ev-charging.h
 - 2026-12-26 (review) — a list click never takes the session back; only « Ce n'est pas X » does, towards the owner or any other stay in residence. A charge is never stuck: « Votre véhicule » always closes it (`no-index`), a refused line closes it (`sale-refused`). The charge's state is its own line's.
 - 2026-12-27 — read on the real house before the first use: the garage charger's `energy` is not a cumulative counter and it reports no plug
   state. The index is `energy_forward` when present; a metered socket's session is read from its power (500 W, 30 minutes).
+- 2026-12-28 — amendment § 3.B ter: the socket is on the home and on the fiche of a stay in residence; the home line shows as soon as a stay can pay.
