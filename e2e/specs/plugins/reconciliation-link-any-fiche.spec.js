@@ -63,7 +63,7 @@ test('a Mollie credit is linked to a perçue complement of a finished fiche foun
 
   await page.goto(`/reservations/${id}`);
   await expect(page.getByText('Paiements').first()).toBeVisible({ timeout: 20_000 });
-  // The row's own dated lines (rules 18-19 of the Mollie spec) are still on the ledger: the card no longer repeats them.
+  // The row's own dated lines are still on the ledger: the card no longer repeats them.
   await expect(page.getByText('Versement immédiat').first()).toBeVisible();
   await expect(page.getByText(/Retenue Mollie/).first()).toBeVisible();
 });
