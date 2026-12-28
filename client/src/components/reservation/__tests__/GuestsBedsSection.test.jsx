@@ -39,14 +39,14 @@ test('editing the adults count calls updateForm', () => {
 });
 
 // specs/reservations/property-capacity-single-total.md §6 — ONE total for everyone over 2, babies apart.
-test('shows the capacity of the property next to the title', () => {
+test('shows the capacity of the property as a caption under the party', () => {
   renderGuests({ maxGuestsAllowed: 5, maxBabiesAllowed: 1 });
-  expect(screen.getByText('Capacité : 5 voyageurs · 1 bébé')).toBeInTheDocument();
+  expect(screen.getByText('Jusqu\'à 5 voyageurs · 1 bébé')).toBeInTheDocument();
 });
 
 test('hides the capacity caption when the property has no configured capacity', () => {
   renderGuests({ maxGuestsAllowed: 0 });
-  expect(screen.queryByText(/Capacité :/)).not.toBeInTheDocument();
+  expect(screen.queryByText(/Jusqu'à/)).not.toBeInTheDocument();
 });
 
 test('shows the over-capacity warning when the context flags it', () => {

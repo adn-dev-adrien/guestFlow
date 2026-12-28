@@ -19,7 +19,7 @@ test('rule 25 — « Voyageurs » reads « Composition », « Modifier » shares
   expect(screen.getByText('Composition')).toBeInTheDocument();
   const modify = screen.getByRole('button', { name: 'Modifier' });
   expect(modify.parentElement).toContainElement(screen.getByText('Voyageurs'));
-  expect(modify.parentElement).not.toContainElement(screen.getByText(/Capacité/));
+  expect(modify.parentElement).not.toContainElement(screen.getByText(/Jusqu.à/));
 });
 
 test('rule 25 — the stay card names its date fact « Dates » and the bar contributions have no « Action de plugin » label', () => {
