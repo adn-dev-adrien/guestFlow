@@ -157,8 +157,8 @@ The former J+7 satisfaction survey and the « season reminder, 8 weeks before th
     - *proposable* = options available for the property (`property_options`), client-visible, minus
       included, minus booked; priced at the property's unit price (`property_option_prices`).
 21. An option already booked or included is **never** proposed again, in any mail.
-22. Prices are always **unit prices** (« 8 € par personne », « à partir de 17 € »). The stay amount
-    (`finalPrice`) appears in the confirmation only.
+22. Prices are always **unit prices** (« 8 € par personne », « à partir de 17 € »). The stay amount appears in the confirmation only, as the
+    total tourist tax included (`stayTotalWithTax`, `specs/emails/site-quote-email.md` rule 14h).
 23. The nordic bath is mentioned without heating, slot or price: included duration in the
     confirmation (« 1 h de bain nordique privatif », the same in both properties — from the
     property's `freeMinutes` on the bath resource), and « maillots de bain et serviettes » in the J-7.
@@ -431,7 +431,7 @@ Votre séjour :
 - Arrivée : le samedi 10 juillet 2027 à partir de 16 h
 - Départ : le samedi 17 juillet 2027 avant 10 h
 [- Option(s) réservée(s) : Petit-déjeuner]
-- Montant du séjour : 1 240,00 €
+- Montant total du séjour (taxe de séjour incluse) : 1 240,00 €
 
 Ce qui vous attend sur place :
 - Les lits faits à votre arrivée
