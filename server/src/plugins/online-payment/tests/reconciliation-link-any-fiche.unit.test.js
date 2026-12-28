@@ -340,7 +340,8 @@ test('rule 9 — the other rows of a finished fiche stay out: no gap is ever rai
   assert.equal(controller.linkBatch({ pairs: [pair('x1', id, 'endOfStayComplement', 1400)], user: USER }).status, 201);
   const mine = controller.list({ view: 'done' }).body.items.filter((i) => i.reservation.id === id);
   assert.deepEqual(mine.map((i) => i.ledgerKey), ['endOfStayComplement']);
-  assert.equal(controller.buildFicheBlock({ id }).lines.length, 1, 'the fiche shows its reconciliation block once a line is linked');
+  assert.equal(controller.buildFicheBlock({ id }), null, 'linked and reconciled: nothing asks for an action, no card (payment-row-status rule 13)');
+  assert.equal(controller.ledgerBankStates(id).rows.endOfStayComplement.state, 'done', 'the state is the colour of its row');
 });
 
 test('rule 9 — a row already perçue, linked short of its amount, expects what is linked: reconciled, never a gap, never proposed', () => {
