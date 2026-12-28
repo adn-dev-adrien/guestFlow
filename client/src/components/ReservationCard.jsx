@@ -30,6 +30,8 @@ import { formatCurrency, displayQuantity } from '../utils/formatters';
 import { bedsText, stayMeta } from '../utils/stayLine';
 import { statusLockTooltip } from '../constants/receptionSasLock';
 import { ARRIVAL_COPY } from '../constants/planningCopy';
+import ArticleOutlinedIcon from '@mui/icons-material/ArticleOutlined';
+import PersonOutlineIcon from '@mui/icons-material/PersonOutlined';
 
 const formatQty = (item) => {
   return displayQuantity(Number(item.billedUnits ?? item.quantity ?? 0));
@@ -92,9 +94,9 @@ export default function ReservationCard({ reservation, onToggleReady, alertInfo,
         <>
           <LineDetails items={detailItems} />
           {hasLinks && (
-            <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', mt: 0.5, ml: -1 }}>
-              {onOpenReservation && !opensFiche && <Button size="small" color="inherit" onClick={() => onOpenReservation(r.id)}>{ARRIVAL_COPY.openFiche}</Button>}
-              {onOpenClient && r.clientId && <Button size="small" color="inherit" onClick={() => onOpenClient(r.clientId)}>{ARRIVAL_COPY.openClient}</Button>}
+            <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', mt: 0.5 }}>
+              {onOpenReservation && !opensFiche && <Button size="small" variant="outlined" color="inherit" startIcon={<ArticleOutlinedIcon />} onClick={() => onOpenReservation(r.id)}>{ARRIVAL_COPY.openFiche}</Button>}
+              {onOpenClient && r.clientId && <Button size="small" variant="outlined" color="inherit" startIcon={<PersonOutlineIcon />} onClick={() => onOpenClient(r.clientId)}>{ARRIVAL_COPY.openClient}</Button>}
             </Box>
           )}
         </>

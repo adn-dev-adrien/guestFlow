@@ -26,6 +26,8 @@ import { stayMeta } from '../utils/stayLine';
 import { formatCurrency } from '../utils/formatters';
 import { statusLockTooltip } from '../constants/receptionSasLock';
 import { ARRIVAL_COPY, DEPARTURE_COPY } from '../constants/planningCopy';
+import ArticleOutlinedIcon from '@mui/icons-material/ArticleOutlined';
+import PersonOutlineIcon from '@mui/icons-material/PersonOutlined';
 
 export function departureBadges(alertInfo, due) {
   const badges = [];
@@ -65,9 +67,9 @@ export default function DepartureMiniRow({ reservation, onToggleDone, alertInfo,
             </Typography>
           )}
           {hasLinks && (
-            <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', mt: 0.5, ml: -1 }}>
-              {onOpenReservation && <Button size="small" color="inherit" onClick={() => onOpenReservation(r.id)}>{ARRIVAL_COPY.openFiche}</Button>}
-              {onOpenClient && r.clientId && <Button size="small" color="inherit" onClick={() => onOpenClient(r.clientId)}>{ARRIVAL_COPY.openClient}</Button>}
+            <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', mt: 0.5 }}>
+              {onOpenReservation && <Button size="small" variant="outlined" color="inherit" startIcon={<ArticleOutlinedIcon />} onClick={() => onOpenReservation(r.id)}>{ARRIVAL_COPY.openFiche}</Button>}
+              {onOpenClient && r.clientId && <Button size="small" variant="outlined" color="inherit" startIcon={<PersonOutlineIcon />} onClick={() => onOpenClient(r.clientId)}>{ARRIVAL_COPY.openClient}</Button>}
             </Box>
           )}
         </>
