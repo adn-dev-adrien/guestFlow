@@ -13,7 +13,7 @@ vi.mock('../../../services/paymentsApi', () => ({ __esModule: true, paymentsApi:
 import { paymentsApi } from '../../../services/paymentsApi';
 
 const block = (over = {}) => ({
-  lastReadAt: '2026-10-23T08:00:00.000Z', lastError: null, allReconciled: false, lines: [item()], unclaimedCount: 0, ...over,
+  lastReadAt: '2026-10-23T08:00:00.000Z', lastError: null, lines: [item()], unclaimedCount: 0, ...over,
 });
 const renderCard = (props = {}) => render(
   <DialogProvider>
@@ -64,12 +64,16 @@ test('a refusal of the core is worded and the card stays', async () => {
   expect(await screen.findByText('Le montant a changé entre-temps : relire la fiche.')).toBeTruthy();
 });
 
-test('rule 33 — fully reconciled folds to one line, the detail opens on demand', () => {
-  renderCard({ pluginBlocks: { 'online-payment': block({ allReconciled: true, lines: [done()] }) } });
-  expect(screen.getByText('Tout est rapproché.')).toBeTruthy();
-  expect(screen.queryByText('Versement Booking')).toBeNull();
-  fireEvent.click(screen.getByRole('button', { name: 'Voir le détail' }));
-  expect(screen.getByText('Versement Booking')).toBeTruthy();
+test('payment-row-status rule 13 — the card draws only what the server kept: action lines, no « tout est rapproché » fold', () => {
+  renderCard({ pluginBlocks: { 'online-payment': block({ lines: [gap()] }) } });
+  expect(screen.queryByText('Tout est rapproché.')).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Voir le détail' })).toBeNull();
+  expect(screen.getByRole('button', { name: 'Rattacher des virements' })).toBeTruthy();
+});
+
+test('payment-row-status rule 13 — no block when nothing asks for an action: nothing drawn', () => {
+  const { container } = renderCard({ pluginBlocks: { 'online-payment': null } });
+  expect(container.textContent).toBe('');
 });
 
 test('rule 39 — unsaved edits refuse the writes with the reason', () => {

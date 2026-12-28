@@ -1,5 +1,5 @@
 // specs/resources/outside-booking-fiche-page.md rules 36-37 — the Finance ledger has one row per bucket (Séance, Complément d'arrivée, Complément de fin de séance), each with its own
-// « Montant ajusté » pencil writing `ledger.<key>`; the payments come from `ledger.payments`; the summary groups the lines by moment.
+// « Montant ajusté » pencil writing `ledger.<key>`; a payment received is told on the row it settled (payment-row-status); the summary groups the lines by moment.
 import React from 'react';
 import { vi } from 'vitest';
 import { screen, waitFor, fireEvent, within } from '@testing-library/react';
@@ -42,9 +42,12 @@ const row = (key, label, cents, stateLabel, extra = {}) => ({
 });
 
 const BUCKETS = [bucket('seance', 'Séance', 'Séance', 6000), bucket('arrival', 'Complément d’arrivée', 'À l’arrivée', 400), bucket('end', 'Complément de fin de séance', 'En fin de séance', 650)];
-const PAYMENT = {
-  key: 'payment-9', label: 'Paiement', amount: 10, amountCents: 1000, state: 'paid', tone: 'ok', stateLabel: 'Payé · Carte · 01/12', action: { kind: 'modify', label: 'Modifier' },
-  amountEdit: { editable: false, mode: 'locked', reason: null }, detail: { reconciliation: { tone: 'todo', label: 'À rapprocher' } }, paymentId: 9,
+// A card payment of 60 €, not yet seen on the bank account: the « Séance » row is its row (payment-row-status rules 2, 6).
+const PAID_SEANCE = {
+  ...row('seance', 'Séance', 6000, 'Perçu le 26/12 · CB — attendu en banque'),
+  state: 'paid', tone: 'pending', paidCents: 6000, remainingCents: 0, paymentId: 9, bank: { state: 'awaited', label: 'attendu en banque' },
+  action: { kind: 'modify', label: 'Modifier' },
+  split: { methods: [{ value: 'card', label: 'CB' }], settlements: [{ id: 9, paidDate: '2026-12-26', label: 'Perçu le 26/12', lines: [{ label: 'CB 60,00 €' }], shortfall: null, edit: null }], remainders: [], overpaid: [] },
 };
 const WITH_BUCKETS = {
   ...FICHE,
@@ -52,10 +55,10 @@ const WITH_BUCKETS = {
   summary: { ...SUMMARY, totalCents: 7050, remainingCents: 7050, buckets: BUCKETS },
   ledger: {
     rows: [row('seance', 'Séance', 6000, 'À payer à l’arrivée'), row('arrival', 'Complément d’arrivée', 400, 'À payer à l’arrivée'), row('end', 'Complément de fin de séance', 650, 'À payer en fin de séance')],
-    payments: [PAYMENT],
     remaining: { label: 'Reste à percevoir', amount: 70.5, tone: 'due', settled: false },
   },
 };
+const PAID = { ...WITH_BUCKETS, ledger: { ...WITH_BUCKETS.ledger, rows: [PAID_SEANCE, ...WITH_BUCKETS.ledger.rows.slice(1)], remaining: { label: 'Reste à percevoir', amount: 10.5, tone: 'due', settled: false } } };
 
 async function open(fiche = WITH_BUCKETS) {
   apiMock.getResourceBookingFiche.mockResolvedValue({ fiche });
@@ -64,13 +67,20 @@ async function open(fiche = WITH_BUCKETS) {
   return screen.getByTestId('card-finance');
 }
 
-test('rule 36 — one ledger row per bucket, the payments listed after them with « Modifier » and the reconciliation badge', async () => {
+test('rule 36 — one ledger row per bucket, each « Encaisser » while owed', async () => {
   const finance = await open();
-  const labels = within(finance).getAllByText(/^(Séance|Complément d’arrivée|Complément de fin de séance|Paiement)$/).map((el) => el.textContent);
-  expect(labels).toEqual(['Séance', 'Complément d’arrivée', 'Complément de fin de séance', 'Paiement']);
+  const labels = within(finance).getAllByText(/^(Séance|Complément d’arrivée|Complément de fin de séance|Paiement du .*)$/).map((el) => el.textContent);
+  expect(labels).toEqual(['Séance', 'Complément d’arrivée', 'Complément de fin de séance']);
   expect(within(finance).getAllByRole('button', { name: /^Encaisser/ })).toHaveLength(3);
-  expect(within(finance).getByRole('button', { name: 'Modifier : Paiement' })).toBeInTheDocument();
-  expect(within(finance).getByText('À rapprocher')).toBeInTheDocument();
+});
+
+test('payment-row-status rules 1-2, 6 — a paid bucket is one row carrying its payment and its bank state: no « Paiement du … » row of its own', async () => {
+  const finance = await open(PAID);
+  expect(within(finance).queryByText(/^Paiement du /)).toBeNull();
+  expect(finance.querySelectorAll('[data-row]')).toHaveLength(3);
+  expect(within(finance).getByText('Perçu le 26/12 · CB — attendu en banque')).toBeInTheDocument();
+  expect(within(finance).queryByText('À rapprocher')).toBeNull();
+  expect(within(finance).getByText('Perçu le 26/12')).toBeInTheDocument();
 });
 
 test('rule 37 — the pencil of the arrival row freezes that bucket only: the sale write carries `ledger.arrival` in cents', async () => {

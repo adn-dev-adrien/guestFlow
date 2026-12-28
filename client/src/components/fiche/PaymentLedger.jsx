@@ -92,6 +92,12 @@ export default function PaymentLedger({
   const handleAction = (row) => {
     const action = row.action || {};
     if (action.kind === 'mark') { setPanel({ key: row.key, kind: 'mark' }); return undefined; }
+    // payment-row-status rule 2 — a paid row's « Modifier » opens the form of the settlement it carries.
+    if (action.kind === 'modify') {
+      const [settlement] = (row.split && row.split.settlements) || [];
+      if (settlement && settlement.edit) setSplitPanel({ rowKey: row.key, kind: 'modify', settlementId: settlement.id });
+      return undefined;
+    }
     return onAction(row);
   };
 
@@ -220,7 +226,7 @@ export default function PaymentLedger({
     const groupFirst = row.state === 'paid-group' && rows.find((r) => r.state === 'paid-group')?.key === row.key;
     const foldableRow = Boolean(d.slot) || row.state === 'paid-group';
     const hasFold = foldable(row, { groupFirst });
-    if (bits.length === 0 && warnings.length === 0 && lines.length === 0 && !penalties && !d.reconciliation && !d.note && !row.bankTranches && !row.invoice && !hasFold && !d.link?.resend && !d.request && !d.link?.withdraw && !d.link?.settle && otherLinks.length === 0) return null;
+    if (bits.length === 0 && warnings.length === 0 && lines.length === 0 && !penalties && !d.note && !row.bankTranches && !row.invoice && !hasFold && !d.link?.resend && !d.request && !d.link?.withdraw && !d.link?.settle && otherLinks.length === 0) return null;
     const open = folds.has(row.key);
     return (
       <Box sx={{ mt: 0.5 }}>
@@ -237,7 +243,6 @@ export default function PaymentLedger({
             </Button>
           )}
           {d.link && linkActions(d.link)}
-          {d.reconciliation && <StatusBadge status={d.reconciliation.tone === 'done' ? 'success' : 'warning'} label={d.reconciliation.label} />}
           {warnings.map((w) => <StatusBadge key={w.label} status="warning" label={w.label} wrap />)}
           {foldableRow && hasFold && (
             <Button size="small" variant="text" onClick={() => toggleFold(row.key)} aria-expanded={open} sx={linkButtonSx}>
