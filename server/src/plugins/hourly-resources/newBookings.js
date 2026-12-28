@@ -2,8 +2,8 @@
  * The sessions booked outside any stay, for the dashboard's « Nouvelles réservations » card
  * (specs/planning/dashboard-ical-new-reservations.md rules 11, 13, 14). A session added to a stay (`reservationId` set) is not a new
  * reservation. Origin: `Site` when a website order (`resource_session_orders`, state `booked`) produced it, else the channel the
- * session's terms were accepted on (`site` → `Site`, `mon-bain` → `Mon bain`), else `Direct`; followed by what paid it in advance
- * (« Site · Bon cadeau »), in the instrument's own words: `badgesOf(id)` → `[{ label }]`.
+ * session's terms were accepted on (`site` → `Site`, `mon-bain` → `Mon bain`), else `Direct`. What paid it in advance goes in
+ * `prepaid` (voucher-paid-badge rule 4), in the instrument's own words: `badgesOf(id)` → `[{ label, amountCents, text }]`.
  */
 
 const CHANNEL_LABELS = Object.freeze({ site: 'Site', 'mon-bain': 'Mon bain' });
@@ -34,7 +34,8 @@ function createNewBookings(db, { badgesOf = () => [] } = {}) {
         startTime: row.startTime,
         endTime: row.endTime,
         people: row.people == null ? null : Number(row.people),
-        platformLabel: [row.fromSite ? 'Site' : (CHANNEL_LABELS[row.termsChannel] || 'Direct'), ...badgesOf(row.id).map((badge) => badge.label)].join(' · '),
+        platformLabel: row.fromSite ? 'Site' : (CHANNEL_LABELS[row.termsChannel] || 'Direct'),
+        prepaid: badgesOf(row.id),
         createdAt: row.createdAt || '',
       };
     });

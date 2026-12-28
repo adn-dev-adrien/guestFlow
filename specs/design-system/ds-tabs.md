@@ -185,7 +185,7 @@ None — no server-side logic (CLAUDE.md §9 "tests not required for pure stylin
       page reaches for MUI's tabs again.
 
 ### E2E (Playwright) — 2 new tests, suite green at 84 passed / 1 skipped
-- [x] `e2e/specs/mobile/page-tabs.spec.js` — at 390 px on `/parametres/options-ressources`: the page title
+- [x] `e2e/specs/mobile/page-tabs.spec.js` (removed 2026-12-27, test-suite-diet rule 5) — at 390 px on `/parametres/options-ressources`: the page title
       is visible, the tabs come **after** the title in the DOM, switching tab keeps both visible, `?tab=`
       still drives the selection (rule 10), and the document has no horizontal overflow (guards §1).
 - [x] Full suite re-run: no selector moved (CSS casing does not change an accessible name).

@@ -1,1 +1,0 @@
-- L'icône d'actualisation des commandes est celle des autres écrans.

@@ -14,6 +14,7 @@ const { isValidEmailAddress } = sdk.coreModule('emailAddress');
 const { priceBookingLines, offeredRefusal, vatOf } = require('./bookingPricing');
 const { windowOf, normalizeWindow } = require('./weekendWindow');
 const { createEquipment } = require('./equipment');
+const { prepaidBadgesOf } = require('./prepaidBadges');
 const visitBuckets = require('./visitBuckets');
 const { bookingCardState } = require('./planningCardsModel');
 
@@ -214,15 +215,16 @@ function createModel(database, { standaloneVatRate = () => 20, now = () => new D
 
   /**
    * The preparation ticket of an outside booking's planning card (specs/gift-vouchers/gift-voucher-campaigns.md rule 35): every option of the booking's sale, whoever paid it, and a
-   * badge per instrument that paid in advance — the instrument's own label, read from its tender, never named here. Empty for a booking with no sale document.
+   * badge per instrument that paid in advance (`badges`: the label alone, for the planning; `prepaid`: label, amount and text for the fiche and the new-bookings card, voucher-paid-badge rule 1) — the instrument's own label, read from its tender, never named here. Empty for a booking with no sale document.
    */
   function preparationOf(b, money) {
-    if (!money) return { options: [], badges: [] };
+    if (!money) return { options: [], badges: [], prepaid: [] };
     const options = money.document.lines
       .filter((line) => !line.fulfilmentRef && line.status !== 'cancelled' && line.source !== 'paidElsewhere')
       .map((line) => ({ label: line.label, quantity: line.quantity }));
-    const labels = [...new Set(sdk.coreModule('standaloneSale').paidByOf(money.saleId).filter((paid) => paid.kind === 'prepaid').map((paid) => paid.label))];
-    return { options, badges: labels.map((label) => ({ label })) };
+    const paidBy = sdk.coreModule('standaloneSale').paidByOf(money.saleId);
+    const prepaid = prepaidBadgesOf(paidBy, sdk.coreModule('money').frenchEuros);
+    return { options, badges: prepaid.map(({ label }) => ({ label })), prepaid };
   }
 
   /**

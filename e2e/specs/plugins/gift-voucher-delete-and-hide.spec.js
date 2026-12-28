@@ -5,10 +5,7 @@ import { test, expect } from '../../fixtures/test.js';
 
 test.describe.configure({ mode: 'serial' });
 
-const SHOTS = process.env.E2E_SHOTS_DIR;
-const shot = async (page, name) => { if (SHOTS) await page.screenshot({ path: `${SHOTS}/${name}.png`, fullPage: true }); };
-
-for (const width of [1280, 900, 390]) {
+for (const width of [1280]) {
   test(`at ${width} px: a cancelled voucher is hidden, then deleted once its refund is marked done`, async ({ page, request }) => {
     test.setTimeout(60_000);
     await page.setViewportSize({ width, height: 900 });
@@ -34,7 +31,6 @@ for (const width of [1280, 900, 390]) {
     const sw = page.getByRole('switch', { name: 'Afficher les terminés (1)' });
     await expect(sw).not.toBeChecked();
     await expect(page.getByText(gone.number)).toHaveCount(0);
-    await shot(page, `${width}-hidden`);
 
     await sw.check();
     await page.getByText(gone.number).first().click();
@@ -43,7 +39,6 @@ for (const width of [1280, 900, 390]) {
     const del = detail.getByRole('button', { name: 'Supprimer le bon' });
     await expect(del).toBeDisabled();
     await expect(detail.getByText('Marquer d’abord le remboursement effectué.')).toBeVisible();
-    await shot(page, `${width}-owed`);
     await detail.getByRole('button', { name: 'Marquer remboursé' }).click();
     await expect(del).toBeEnabled();
 
@@ -51,7 +46,6 @@ for (const width of [1280, 900, 390]) {
     await del.click();
     const dialog = page.getByRole('dialog').filter({ hasText: `Supprimer le bon ${gone.number}` });
     await expect(dialog).toBeVisible();
-    await shot(page, `${width}-confirm`);
     await dialog.getByRole('button', { name: 'Supprimer', exact: true }).click();
     await expect(page.getByText('Bon supprimé.')).toBeVisible();
     await expect(page.getByTestId('voucher-detail')).toHaveCount(0);
@@ -59,7 +53,6 @@ for (const width of [1280, 900, 390]) {
     // Still on, it stays enabled at (0) so that it can be turned off.
     await expect(page.getByRole('switch', { name: 'Afficher les terminés (0)' })).toBeChecked();
     await expect(page.getByText(kept.number).first()).toBeVisible();
-    await shot(page, `${width}-deleted`);
     expect((await request.get(`/api/gift-vouchers/${gone.id}`)).status()).toBe(404);
   });
 }

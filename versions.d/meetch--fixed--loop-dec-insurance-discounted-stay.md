@@ -1,1 +1,0 @@
-- Le montant assuré, la prime et la marge suivent ce que le client paie vraiment après remise ou code promo ; « Assurance payée, non souscrite » quand le séjour a commencé sans police.

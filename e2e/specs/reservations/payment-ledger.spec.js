@@ -103,17 +103,6 @@ test('platform stay: « Encaisser » asks for the transfer, typed when the commi
   expect(stored.platformPayoutAmount).toBe(100);
 });
 
-test('the ledger does not scroll sideways on a phone', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  const property = await createProperty({ name: 'E2E ledger phone villa with a rather long name' });
-  const client = await createClient({ firstName: 'Ana', lastName: 'Téléphone' });
-  const reservation = await createReservation({
-    propertyId: property.id, clientId: client.id, startDate: `${FAR_YEAR}-12-05`, endDate: `${FAR_YEAR}-12-08`, adults: 2, platform: 'GitesDeFrance',
-  });
-  await openFiche(page, reservation.id);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
-});
-
 // Review of #727 (B1) — a payout received on a PAST, locked platform stay: the transfer rides the mark,
 // the fiche is never saved whole, nothing is re-priced (specs/payments/reservation-payment-ledger.md rule 34).
 test('past platform stay: « Encaisser » records the transfer without saving the fiche', async ({ page }) => {

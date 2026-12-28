@@ -1,7 +1,7 @@
 {
   "id": "promo-codes",
   "name": "Codes promo",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "Des codes de réduction, en pourcentage ou en montant, que les visiteurs saisissent sur le site pour un séjour, un bon cadeau ou une séance.",
   "icon": "sell",
   "group": "payment-insurance",
@@ -11,7 +11,7 @@
   ],
   "requires": [],
   "guestflow": ">=3.18.0",
-  "sdk": "^2.92.0",
+  "sdk": "^2.97.0",
   "changelog": {
     "1.1.0": [
       "Rangé dans le nouveau groupe « Offres » du menu latéral.",
@@ -28,6 +28,12 @@
       "Un code retenu par un devis non réglé est libéré à la main depuis la liste des utilisations, jamais automatiquement tant que le devis existe.",
       "Une confirmation tardive ne dépasse plus le nombre maximal d'utilisations.",
       "Demande le SDK 2.92.0 de GuestFlow."
+    ],
+    "1.3.0": [
+      "Le code d'une carte s'affiche dans le titre de carte habituel.",
+      "Le dialogue d'un code promo grise les champs figés dès que le code a servi, même si l'utilisation a été rendue.",
+      "Le code d’un voyageur n’est plus refusé à cause de l’usage que sa propre demande retient déjà.",
+      "Demande le SDK 2.97.0 de GuestFlow."
     ]
   }
 }

@@ -1,1 +1,0 @@
-- The company phone (Établissement and start assistant) is judged like a guest contact's number; a stored value is exempt.

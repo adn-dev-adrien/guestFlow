@@ -1,1 +1,0 @@
-- Le devis public indique ce que les nuits dégressives font économiser (`degressiveSaving` et la phrase « Vous économisez … »).

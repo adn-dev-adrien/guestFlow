@@ -1,1 +1,0 @@
-- New nullable column `reservations.complementOfferedGaps` (JSON array of offered gap keys); added on boot, no existing row changes.

@@ -16,6 +16,7 @@
  *
  * API:
  *   listFor(reservationId)                     → settlements with `tenders[]` and parsed `parts[]`, oldest first
+ *   prepaidTendersOf(reservationIds)           → Map<reservationId, prepaid tenders[]> in ONE statement (the dashboard's new-bookings card)
  *   findById(id)                               → one settlement, or null
  *   listForTarget(reservationId, kind, key)
  *   insert({ reservationId, targetKind, targetKey, paidDate, dueCents, shortfallCents, shortfallKind, parts, lines })
@@ -209,7 +210,17 @@ function buildModel(database) {
     sync(reservationId);
   }
 
-  return { listFor, findById, listForTarget, insert, replace, removeForTarget, removeByIds, sync, syncAll, projectedAggregates, droppedBy };
+  // One statement whatever the number of stays (heavy-endpoints budget): the prepaid tenders still recorded, per stay.
+  const prepaidTendersOf = (reservationIds) => {
+    const ids = reservationIds.map(Number);
+    const byStay = new Map(ids.map((id) => [id, []]));
+    database.prepare(`SELECT s.reservationId, t.method, t.amountCents, t.label FROM payment_tenders t JOIN payment_settlements s ON s.id = t.settlementId
+      WHERE t.method = 'prepaid' AND s.reservationId IN (${ids.map(() => '?').join(',')}) ORDER BY s.id, t.position`).all(...ids)
+      .forEach(({ reservationId, ...tender }) => byStay.get(reservationId).push(tender));
+    return byStay;
+  };
+
+  return { listFor, prepaidTendersOf, findById, listForTarget, insert, replace, removeForTarget, removeByIds, sync, syncAll, projectedAggregates, droppedBy };
 }
 
 exportDefaultModel(module, buildModel, () => require('../../../database'));

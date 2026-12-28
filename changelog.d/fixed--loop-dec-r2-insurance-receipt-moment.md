@@ -1,1 +1,0 @@
-- A receipt of an insured stay takes its share of the cancellation-insurance premium only when its moment collects the line: mid-stay notes and the arrival complement take none, the plan's receipts carry the whole premium (invoices and journal agree to the cent).

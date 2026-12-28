@@ -1,1 +1,0 @@
-- Guest app: the EV charge is billed from the socket's cumulative counter (`energy_forward` when it has one), and a socket that reports no plug state has its charges detected from its power, so the staff is told and can move the charge.

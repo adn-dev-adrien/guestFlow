@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pastille « Bon cadeau » — fiche et Nouvelles réservations</title>
+<style>
+  :root { --fir:#2F5D46; --paper:#F8F5EF; --ink:#27251F; --muted:#6E6A5E; --line:#E4DED2;
+          --info:#31556E; --info-soft:#E4EDF3; --ok:#2F6A43; --ok-soft:#E6EFE7; --err:#A8433A; --err-soft:#F7E8E5;
+          --warn:#6F5112; --warn-soft:#F6EDD7; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background:var(--paper); color:var(--ink); }
+  main { max-width:960px; margin:0 auto; padding:24px 16px 64px; }
+  h1 { font:600 26px/1.25 Georgia, "Times New Roman", serif; margin:0 0 6px; }
+  h2 { font:600 19px/1.3 Georgia, serif; margin:36px 0 10px; }
+  p.lead { color:var(--muted); margin:0 0 20px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:14px; padding:16px 18px; margin:12px 0; }
+  ul.tight { margin:6px 0; padding-left:20px; } ul.tight li { margin:3px 0; }
+  .controls { display:flex; flex-wrap:wrap; gap:14px 22px; align-items:center; margin:8px 0 14px; }
+  .seg { display:inline-flex; border:1px solid var(--line); border-radius:10px; overflow:hidden; background:#fff; }
+  .seg button { border:0; background:none; padding:9px 14px; min-height:44px; font:inherit; color:var(--muted); cursor:pointer; }
+  .seg button[aria-pressed="true"] { background:var(--fir); color:#fff; }
+  label.inline { display:inline-flex; gap:8px; align-items:center; color:var(--muted); }
+  input[type=text] { font:inherit; width:90px; padding:8px 10px; min-height:44px; border:1px solid var(--line); border-radius:10px; }
+  input.bad { border-color:var(--err); }
+  .err { color:var(--err); font-size:13px; min-height:18px; }
+  .btn { border:1px solid var(--line); background:#fff; border-radius:10px; padding:9px 14px; min-height:44px; font:inherit; cursor:pointer; }
+  .btn.primary { background:var(--fir); color:#fff; border-color:var(--fir); }
+  .stage { background:var(--paper); border:1px dashed var(--line); border-radius:14px; padding:14px; overflow:hidden; }
+  .frame { margin:0 auto; background:var(--paper); transition:max-width .25s ease; }
+  @media (prefers-reduced-motion: reduce) { .frame { transition:none; } }
+  .bar { background:#fff; border-bottom:1px solid var(--line); display:flex; align-items:flex-start; gap:10px; padding:10px 12px; border-radius:10px 10px 0 0; }
+  .back { width:44px; height:44px; border-radius:50%; display:grid; place-items:center; color:var(--muted); flex:none; font-size:20px; }
+  .titles { flex:1; min-width:0; }
+  .title { font:600 18px/1.3 Georgia, serif; }
+  .sub { display:flex; flex-wrap:wrap; gap:6px; margin-top:4px; }
+  .who { margin-left:auto; text-align:right; font-size:13px; }
+  .who b { display:block; font-size:14px; }
+  .chip { display:inline-flex; align-items:center; height:24px; padding:0 10px; border-radius:12px; font-size:13px; font-weight:500; white-space:nowrap; }
+  .chip.info { background:var(--info-soft); color:var(--info); }
+  .chip.success { background:var(--ok-soft); color:var(--ok); }
+  .chip.error { background:var(--err-soft); color:var(--err); }
+  .chip.neutral { background:#EEEBE4; color:var(--muted); }
+  .body { background:#fff; padding:12px; border-radius:0 0 10px 10px; color:var(--muted); font-size:13px; }
+  .ghost { height:10px; background:#F0ECE4; border-radius:5px; margin:8px 0; }
+  .attn { background:#fff; border:1px solid var(--line); border-radius:12px; }
+  .attn h3 { margin:0; padding:12px 14px; font-size:15px; border-bottom:1px solid var(--line); display:flex; justify-content:space-between; }
+  .row { padding:10px 14px; border-bottom:1px solid var(--line); }
+  .row:last-child { border-bottom:0; }
+  .row .l1 { font-weight:700; }
+  .row .l2 { color:var(--muted); font-size:14px; }
+  .row .l3 { margin:4px 0 2px; }
+  .row .l4 { color:var(--muted); font-size:12px; }
+  .old { text-decoration:line-through; color:var(--err); }
+  .q { margin:14px 0; }
+  .q fieldset { border:0; padding:0; margin:0; }
+  .q legend { font-weight:600; margin-bottom:6px; }
+  .q label { display:flex; gap:10px; align-items:flex-start; padding:10px 12px; border:1px solid var(--line); border-radius:10px; margin:6px 0; background:#fff; cursor:pointer; min-height:44px; }
+  .q small { color:var(--muted); display:block; }
+  pre#summary { white-space:pre-wrap; background:#fff; border:1px solid var(--line); border-radius:10px; padding:12px; font-size:13px; }
+  table { border-collapse:collapse; width:100%; font-size:14px; }
+  th, td { text-align:left; padding:6px 8px; border-bottom:1px solid var(--line); vertical-align:top; }
+  .yes { color:var(--ok); } .no { color:var(--err); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Pastille « Bon cadeau » sur la fiche et la notification</h1>
+  <p class="lead">Spec <code>specs/gift-vouchers/voucher-paid-badge.md</code> · brouillon du 27/12/2026</p>
+
+  <div class="card">
+    <strong>Constat</strong>
+    <table>
+      <tr><th></th><th>Bain nordique</th><th>Séjour</th></tr>
+      <tr><td>Planning, tuile du jour</td><td class="yes">« Bon cadeau » (déjà là)</td><td>— (on n'y touche pas)</td></tr>
+      <tr><td>En-tête de la fiche</td><td class="no">rien</td><td class="no">rien</td></tr>
+      <tr><td>Nouvelles réservations</td><td>dans le texte « Source : Site · Bon cadeau », sans montant</td><td class="no">rien</td></tr>
+    </table>
+    <p style="margin:10px 0 0">Aujourd'hui, il faut descendre jusqu'aux paiements pour savoir qu'un bon cadeau a payé.</p>
+  </div>
+
+  <div class="card">
+    <strong>Ce qu'on propose</strong>
+    <ul class="tight">
+      <li>Une pastille <span class="chip info">Bon cadeau · 120 €</span> dans l'en-tête de la fiche (séjour et séance), à côté des pastilles existantes.</li>
+      <li>La même pastille sur chaque ligne de « Nouvelles réservations », séjour comme bain ; le « · Bon cadeau » du texte « Source » disparaît (jamais deux fois la même info).</li>
+      <li>Le montant est la part payée par le bon ; un paiement par bon annulé ou recrédité fait disparaître la pastille.</li>
+      <li>Calculée par le serveur (texte prêt à afficher) ; aucun changement de base de données.</li>
+    </ul>
+    <strong>Ce qu'on ne fait pas</strong>
+    <ul class="tight">
+      <li>Pas de pastille sur le planning ou la tuile du jour pour un séjour (ton choix).</li>
+      <li>Pas de code du bon ni de lien vers le bon depuis la pastille ; push et e-mail de nouvelle réservation inchangés.</li>
+      <li>Pas de pastille sur un devis : il réserve le bon, il n'est pas encore payé par lui.</li>
+    </ul>
+    <strong>Risque</strong> : faible, lecture seule. Le seul changement visible ailleurs est le texte « Source » des séances dans « Nouvelles réservations ».
+  </div>
+
+  <h2>Essayer</h2>
+  <div class="controls">
+    <div class="seg" role="group" aria-label="Type">
+      <button type="button" data-kind="stay" aria-pressed="true">Séjour</button>
+      <button type="button" data-kind="bath" aria-pressed="false">Bain nordique</button>
+    </div>
+    <div class="seg" role="group" aria-label="Largeur">
+      <button type="button" data-w="1100" aria-pressed="true">Ordinateur</button>
+      <button type="button" data-w="390" aria-pressed="false">Mobile 390 px</button>
+    </div>
+    <label class="inline">Payé par bon <input type="text" id="amount" value="120" inputmode="decimal" aria-describedby="amountErr"> €</label>
+    <button type="button" class="btn" id="undo">Annuler le paiement par bon</button>
+  </div>
+  <div class="err" id="amountErr" role="alert"></div>
+
+  <div class="stage">
+    <div class="frame" id="frame" style="max-width:1100px">
+      <p style="margin:0 0 6px;color:var(--muted);font-size:13px">Fiche</p>
+      <div class="bar">
+        <div class="back" aria-hidden="true">‹</div>
+        <div class="titles">
+          <div class="title" id="ficheTitle">Modifier la réservation</div>
+          <div class="sub" id="ficheSub"></div>
+        </div>
+        <div class="who" id="who"><b>Marie Dupont</b>N° 6600000124</div>
+      </div>
+      <div class="body"><div class="ghost" style="width:60%"></div><div class="ghost" style="width:80%"></div><div class="ghost" style="width:40%"></div></div>
+
+      <p style="margin:18px 0 6px;color:var(--muted);font-size:13px">Tableau de bord</p>
+      <div class="attn">
+        <h3><span>Nouvelles réservations</span><span style="color:var(--muted)">2</span></h3>
+        <div class="row" id="rowMain"></div>
+        <div class="row">
+          <div class="l1">Lucas Bernard · Le Lodge</div>
+          <div class="l2">Du <b>03/01</b> au <b>05/01</b> · Source : <b>Booking</b></div>
+          <div class="l4">Arrivée il y a 3 h</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <h2>Arbitrage</h2>
+  <div class="q">
+    <fieldset>
+      <legend>Couleur de la pastille</legend>
+      <label><input type="radio" name="tone" value="info"> <span>Bleu « info » (Recommandé)<small>Comme la pastille « Bon cadeau » du planning du bain : une information, pas une alerte.</small></span></label>
+      <label><input type="radio" name="tone" value="success" checked> <span>Vert « succès »<small>Lit « payé », mais se confond avec les pastilles d'état réglé.</small></span></label>
+      <label><input type="radio" name="tone" value="neutral"> <span>Gris neutre<small>Le plus discret ; se remarque moins vite.</small></span></label>
+    </fieldset>
+  </div>
+
+  <h2>Résumé des choix</h2>
+  <pre id="summary"></pre>
+  <button type="button" class="btn primary" id="copy">Copier</button> <span id="copied" style="color:var(--ok)" aria-live="polite"></span>
+</main>
+<script>
+  const state = { kind: 'stay', w: 1100, amount: '120', paid: true, tone: 'success' };
+  const $ = (id) => document.getElementById(id);
+  const euros = (v) => (Number.isInteger(v) ? String(v) : v.toFixed(2).replace('.', ',')) + ' €';
+  function parseAmount(raw) {
+    const s = String(raw).trim().replace(',', '.');
+    if (!/^\d+(\.\d{1,2})?$/.test(s)) return { error: 'Montant invalide : un nombre en euros, deux décimales au plus.' };
+    const v = Number(s);
+    if (v <= 0) return { error: 'Un bon cadeau paie un montant positif. Sans paiement, il n’y a pas de pastille.' };
+    if (v > 5000) return { error: 'Au-delà de ce que doit la réservation : refusé, comme sur la fiche.' };
+    return { value: v };
+  }
+  function chip(text, tone) { return `<span class="chip ${tone}">${text}</span>`; }
+  function render() {
+    const parsed = parseAmount(state.amount);
+    $('amount').classList.toggle('bad', Boolean(parsed.error));
+    $('amountErr').textContent = parsed.error || '';
+    const badge = state.paid && !parsed.error ? chip('Bon cadeau · ' + euros(parsed.value), state.tone) : '';
+    const bath = state.kind === 'bath';
+    $('ficheTitle').textContent = bath ? 'Modifier la séance' : 'Modifier la réservation';
+    $('ficheSub').innerHTML = (bath ? chip('Arrivée faite', 'success') : '') + badge;
+    $('who').style.display = state.w < 600 ? 'none' : '';
+    $('rowMain').innerHTML = bath
+      ? `<div class="l1">Paul Martin · Bain nordique</div>
+         <div class="l2"><b>sam. 03/01</b> · <b>18:00 → 20:00</b> · 2 pers. · Source : <b>Site</b>${state.paid ? ' <span class="old">· Bon cadeau</span>' : ''}</div>
+         ${badge ? `<div class="l3">${badge}</div>` : ''}
+         <div class="l4">Arrivée il y a 12 min</div>`
+      : `<div class="l1">Marie Dupont · La Granja</div>
+         <div class="l2">Du <b>12/01</b> au <b>14/01</b> · Source : <b>Site</b></div>
+         ${badge ? `<div class="l3">${badge}</div>` : ''}
+         <div class="l4">Arrivée il y a 12 min</div>`;
+    $('frame').style.maxWidth = state.w + 'px';
+    $('undo').textContent = state.paid ? 'Annuler le paiement par bon' : 'Repayer par bon';
+    $('summary').textContent = [
+      'Spec voucher-paid-badge — mes choix :',
+      '- Contenu : « Bon cadeau · montant » (validé dans le dialogue)',
+      '- Planning / tuile du jour d’un séjour : inchangés (validé dans le dialogue)',
+      '- Couleur de la pastille : ' + { info: 'bleu « info »', success: 'vert « succès »', neutral: 'gris neutre' }[state.tone],
+    ].join('\n');
+  }
+  document.querySelectorAll('[data-kind]').forEach((b) => b.addEventListener('click', () => {
+    state.kind = b.dataset.kind;
+    document.querySelectorAll('[data-kind]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    render();
+  }));
+  document.querySelectorAll('[data-w]').forEach((b) => b.addEventListener('click', () => {
+    state.w = Number(b.dataset.w);
+    document.querySelectorAll('[data-w]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    render();
+  }));
+  $('amount').addEventListener('input', (e) => { state.amount = e.target.value; render(); });
+  $('undo').addEventListener('click', () => { state.paid = !state.paid; render(); });
+  document.querySelectorAll('input[name=tone]').forEach((r) => r.addEventListener('change', () => { state.tone = r.value; render(); }));
+  $('copy').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText($('summary').textContent); $('copied').textContent = 'Copié'; }
+    catch { const r = document.createRange(); r.selectNodeContents($('summary')); getSelection().removeAllRanges(); getSelection().addRange(r); $('copied').textContent = 'Sélectionné : ⌘C pour copier'; }
+    setTimeout(() => { $('copied').textContent = ''; }, 2500);
+  });
+  render();
+</script>
+</body>
+</html>

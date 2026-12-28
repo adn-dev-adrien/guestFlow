@@ -411,7 +411,7 @@ header (title + progress + ✕ = Quitter) and pinned footer actions are unchange
       « encaissé » and settled; a cash acompte leaves only the solde counted; a cash solde on a
       platform booking takes **its own commission** with it (no negative turnover), invariant
       `encaissé + reste = total` asserted on each.
-- [x] `tests/sas-stay-step-direct-only.unit.test.js` (new, 4 — added 2026-09-08) — rule 6 revised:
+- [x] `tests/sas-stay-step-direct-only.unit.test.js` (new, 4 — added 2026-09-08; rebuilt 2026-12-27 as 2 controller tests when the E2E of the same name moved here, test-suite-diet rule 6) — rule 6 revised:
       a platform booking with an unpaid solde gets **no** step; direct (`direct`, `Lodgify`, blank)
       keeps it; a platform stay settled **by this SAS** still gets the step to undo it (rule 14);
       a platform stay paid elsewhere stays out.

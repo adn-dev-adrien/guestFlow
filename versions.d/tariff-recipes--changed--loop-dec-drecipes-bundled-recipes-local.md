@@ -1,1 +1,0 @@
-- Les recettes livrées avec le plugin sont recopiées au démarrage dans le dossier de données de l'instance, comme recettes locales identiques ; aucun tarif appliqué ne change.

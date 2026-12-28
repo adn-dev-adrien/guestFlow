@@ -101,6 +101,7 @@ const VARIABLES = Object.freeze([
   { name: 'babyBedNotice', label: 'Phrase lit bébé', in: STAY },
   // Paiement
   { name: 'finalPrice', label: 'Montant du séjour', in: STAY },
+  { name: 'stayTotalWithTax', label: 'Montant du séjour, taxe de séjour incluse', in: STAY },
   { name: 'depositAmount', label: 'Acompte', in: STAY },
   { name: 'depositDueDate', label: 'Échéance de l’acompte', in: STAY },
   { name: 'balanceAmount', label: 'Solde', in: STAY },

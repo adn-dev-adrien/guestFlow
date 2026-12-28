@@ -1,1 +1,0 @@
-- Le départ ne peut pas être validé tant qu’une recharge de véhicule électrique est en cours sur le séjour.

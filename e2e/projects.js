@@ -13,7 +13,7 @@ const BANK_LINK_ANY_FICHE_SPEC = /reconciliation-link-any-fiche\.spec\.js$/;
 const LAUNDRY_SCHEDULE_SPEC = /laundry-days\.spec\.js$/;
 // Specs that switch a plugin off and on again (global state: its routes answer 404 and its pages show their empty state meanwhile). Run beside the
 // specs that use the plugin (domain-privatization.spec.js closes every property for its dates), hourly-resources.spec.js made outside-visit and hourly-resources-client-picker fail in every parallel run (loop t2).
-const PLUGIN_TOGGLE_SPECS = [/(^|\/)hourly-resources\.spec\.js$/, /(^|\/)neat\.spec\.js$/, /(^|\/)online-payment\.spec\.js$/, /(^|\/)plugins-page\.spec\.js$/, /(^|\/)booking-intake\.spec\.js$/, /(^|\/)domain-privatization\.spec\.js$/, /(^|\/)gift-voucher-delete-and-hide\.spec\.js$/, /(^|\/)gift-voucher-invoice\.spec\.js$/, /(^|\/)promo-codes\.spec\.js$/, /(^|\/)gift-voucher-release-hold\.spec\.js$/, /(^|\/)promo-code-release-use\.spec\.js$/];
+const PLUGIN_TOGGLE_SPECS = [/(^|\/)hourly-resources\.spec\.js$/, /(^|\/)neat\.spec\.js$/, /(^|\/)online-payment\.spec\.js$/, /(^|\/)plugins-page\.spec\.js$/, /(^|\/)booking-intake\.spec\.js$/, /(^|\/)domain-privatization\.spec\.js$/, /(^|\/)gift-voucher-delete-and-hide\.spec\.js$/, /(^|\/)gift-voucher-invoice\.spec\.js$/, /(^|\/)promo-codes\.spec\.js$/, /(^|\/)gift-voucher-release-hold\.spec\.js$/, /(^|\/)promo-code-release-use\.spec\.js$/, /(^|\/)voucher-paid-badge\.spec\.js$/];
 // The support access request is a banner of the whole app until it is answered: beside the main project it pushed the layout of
 // mobile/page-tabs 238 px down mid-measure (loop t3 P3-4).
 // A connected payment provider (the stored Qonto marker) is global state too: online-payment.spec.js reads a database with none, so it runs after the toggles and the bank projects.
@@ -30,16 +30,18 @@ const PROJECTS = [
   // gift-voucher-invoice.spec.js with no invoicing in every local run (CI runs one worker anyway).
   { name: 'plugin-toggles', testMatch: PLUGIN_TOGGLE_SPECS, dependencies: ['chromium'], workers: 1 },
   // Seeds a stored Qonto connection into the shared database.
-  { name: 'bank-reconciliation', testMatch: BANK_RECONCILIATION_SPEC, dependencies: ['plugin-toggles'] },
-  { name: 'bank-link-any-fiche', testMatch: BANK_LINK_ANY_FICHE_SPEC, dependencies: ['bank-reconciliation'] },
-  { name: 'complement-request', testMatch: COMPLEMENT_REQUEST_SPEC, dependencies: ['bank-link-any-fiche'] },
-  { name: 'laundry-schedule', testMatch: LAUNDRY_SCHEDULE_SPEC, dependencies: ['plugin-toggles'] },
-  { name: 'support-access', testMatch: SUPPORT_ACCESS_SPEC, dependencies: ['plugin-toggles'] },
+  { name: 'bank-reconciliation', testMatch: BANK_RECONCILIATION_SPEC, dependencies: ['plugin-toggles'], workers: 1 },
+  { name: 'bank-link-any-fiche', testMatch: BANK_LINK_ANY_FICHE_SPEC, dependencies: ['bank-reconciliation'], workers: 1 },
+  { name: 'complement-request', testMatch: COMPLEMENT_REQUEST_SPEC, dependencies: ['bank-link-any-fiche'], workers: 1 },
+  // One chain, never side by side (test-suite-diet rule 2: the chromium project has 4 workers, so a shared worker no longer serialises the projects):
+  // laundry creates reservations during the bank reconciliation, the support-access banner covers the whole app.
+  { name: 'laundry-schedule', testMatch: LAUNDRY_SCHEDULE_SPEC, dependencies: ['complement-request'], workers: 1 },
+  { name: 'support-access', testMatch: SUPPORT_ACCESS_SPEC, dependencies: ['laundry-schedule'], workers: 1 },
   // After the three projects above, never beside them: the regime switch is guarded by a fingerprint over the reservations its period
   // takes, and reconciliation / laundry create reservations — one between the preview and the click made the switch stale (loop t9 E9-1).
-  { name: 'vat-regime', testMatch: VAT_STATE_SPECS[0], dependencies: ['bank-reconciliation', 'bank-link-any-fiche', 'complement-request', 'laundry-schedule', 'support-access'] },
-  { name: 'vat-franchise', testMatch: VAT_STATE_SPECS[1], dependencies: ['vat-regime'] },
-  { name: 'vat-rate', testMatch: VAT_STATE_SPECS[2], dependencies: ['vat-franchise'] },
+  { name: 'vat-regime', testMatch: VAT_STATE_SPECS[0], dependencies: ['support-access'], workers: 1 },
+  { name: 'vat-franchise', testMatch: VAT_STATE_SPECS[1], dependencies: ['vat-regime'], workers: 1 },
+  { name: 'vat-rate', testMatch: VAT_STATE_SPECS[2], dependencies: ['vat-franchise'], workers: 1 },
 ];
 
 module.exports = { PROJECTS };

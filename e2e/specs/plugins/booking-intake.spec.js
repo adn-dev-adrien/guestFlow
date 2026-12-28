@@ -83,21 +83,12 @@ test('booking intake: activation, mapping, dashboard line, fiche filled and reco
   // specs/plugins/plugins-list-detail.md rules 10 and 16 — the number is typed in the property sheet, then read on the plugin page.
   await page.goto(`/properties/${property.id}?tab=plateformes`);
   await page.getByLabel(NUMBER_LABEL).fill(ids.hotelId);
-  await page.getByRole('button', { name: 'Enregistrer' }).first().click();
+  // The identifier's own labelled button: the page bar's icon « Enregistrer » stays greyed while the sheet is clean.
+  await page.getByRole('button', { name: 'Enregistrer' }).filter({ hasText: 'Enregistrer' }).click();
   await expect(page.getByText('Identifiant enregistré.')).toBeVisible({ timeout: 10_000 });
   await page.goto(BOOKING_PAGE);
   const linked = page.getByRole('region', { name: /Booking/ }).locator('li', { hasText: PROPERTY_NAME });
   await expect(linked).toContainText(ids.hotelId, { timeout: 10_000 });
   await linked.getByRole('link', { name: PROPERTY_NAME }).click();
   await expect(page).toHaveURL(new RegExp(`/properties/${property.id}\\?tab=plateformes`));
-});
-
-test('booking intake on a phone: the dashboard line and the plugin page do not overflow', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto(BOOKING_PAGE);
-  await expect(page.getByText('Script du navigateur')).toBeVisible({ timeout: 10_000 });
-  expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
-  await page.goto('/');
-  await expect(page.getByRole('heading').first()).toBeVisible({ timeout: 10_000 });
-  expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
 });

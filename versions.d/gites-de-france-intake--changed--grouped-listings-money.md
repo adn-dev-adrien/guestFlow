@@ -1,1 +1,0 @@
-- Sur une fiche de plusieurs logements, le ménage de la centrale n’ajoute plus de ligne de ménage au séjour : il reste dans le montant des options du relevé.

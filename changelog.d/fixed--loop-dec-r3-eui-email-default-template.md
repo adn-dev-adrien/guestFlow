@@ -1,1 +1,0 @@
-- The manual e-mail dialog opens on the template that matches the fiche's state (confirmation for a platform booking), named by the server; « Devis » is no longer the default of a fiche that is not a devis.

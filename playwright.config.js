@@ -44,8 +44,9 @@ module.exports = defineConfig({
   expect: { timeout: 5_000 },
   // No retries — see spec §3.1 rule 10 ("No flake tolerance").
   retries: 0,
-  // Serial in CI to keep the ephemeral DB single-writer; faster locally with workers.
-  workers: isCI ? 1 : undefined,
+  // `CI` alone stays one worker (the Monday Linux run); the Mac's `verify` passes E2E_WORKERS=4 (specs/tech/test-suite-diet.md rule 2).
+  // The serialised projects of e2e/projects.js keep their own `workers: 1`.
+  workers: process.env.E2E_WORKERS ? Number(process.env.E2E_WORKERS) : (isCI ? 1 : undefined),
   reporter: isCI ? [['list'], ['html', { open: 'never' }]] : [['list'], ['html', { open: 'on-failure' }]],
   // Cached admin login from globalSetup so every spec inherits an authenticated state.
   use: {

@@ -1,7 +1,7 @@
 {
   "id": "tariff-recipes",
   "name": "Recettes tarifaires",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "description": "Génère les saisons et les prix à partir d’une recette.",
   "icon": "trending-up",
   "group": "calendar-pricing",
@@ -12,7 +12,7 @@
   ],
   "requires": [],
   "guestflow": ">=3.10.0",
-  "sdk": "^2.92.0",
+  "sdk": "^2.97.0",
   "changelog": {
     "1.4.10": [
       "Aucun changement visible : les écritures passent par le cœur.",
@@ -95,6 +95,12 @@
     "1.5.0": [
       "Le plugin se règle dans Paramètres › Plugins, avec les autres plugins.",
       "Demande le SDK 2.92.0 de GuestFlow."
+    ],
+    "1.6.0": [
+      "Les recettes livrées avec le plugin sont recopiées au démarrage dans le dossier de données de l'instance, comme recettes locales identiques ; aucun tarif appliqué ne change.",
+      "Le bouton de création et la flèche de retour des pages de réglages suivent désormais le gabarit commun.",
+      "Une plage d'un seul jour s'affiche avec une seule date.",
+      "Demande le SDK 2.97.0 de GuestFlow."
     ]
   }
 }

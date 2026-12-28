@@ -1,1 +1,0 @@
-- Recharge du véhicule électrique : facturation sur le compteur cumulé de la prise, et détection d'une recharge à la puissance quand la prise ne dit pas si un véhicule est branché.

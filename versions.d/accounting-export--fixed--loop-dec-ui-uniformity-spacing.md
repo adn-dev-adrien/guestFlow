@@ -1,1 +1,0 @@
-- Le journal Mollie retrouve ses espaces entre champs ; « Rafraîchir la liste » devient « Actualiser ».

@@ -441,9 +441,9 @@ Rule citations use `specs/options/options-resources-ux.md rule N` so `check-spec
 
 - [x] `e2e/specs/settings/options-catalogue.spec.js` — rules 1, 8-17: fold « Boissons », search « jus »,
       open an option, `-5` refused, `85` saved, the row shows « 30 € – 85 € »; the old addresses redirect.
-- [x] `e2e/specs/settings/options-mobile-cards.spec.js` — rewritten for the 390 px list and the sheet
+- [x] `e2e/specs/settings/options-mobile-cards.spec.js` (removed 2026-12-27, test-suite-diet rule 5) — rewritten for the 390 px list and the sheet
       (mobile check).
-- [x] `e2e/specs/mobile/page-tabs.spec.js` — the new title.
+- [x] `e2e/specs/mobile/page-tabs.spec.js` — the new title (removed 2026-12-27, test-suite-diet rule 5).
 
 ### Manual UI verification
 

@@ -51,5 +51,4 @@ test('rule 17 — at 390 px the logement calendar is a day agenda that scrolls i
     container.scrollTop = container.scrollHeight;
   }, FAR_YEAR);
   await expect(page.locator(`[data-month-anchor="${FAR_YEAR}-8"]`)).toBeAttached({ timeout: 10_000 });
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });

@@ -1,1 +1,0 @@
-- Settings screens: back arrow on six pages, « Automatique » badge, commission and unit price formats, no internal key (season chip, stay-app tokens), « e-mail » spelling, wider fields at 1280, French labels on the top search field.

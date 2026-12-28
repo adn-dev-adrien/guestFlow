@@ -37,7 +37,7 @@ const lineLabel = (tender) => (tender && tender.method === PREPAID && tender.lab
 const eurosText = (cents) => `${(Math.round(Number(cents) || 0) / 100).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;
 
 // Only a number or a numeric string is an amount: an object whose `toString` is not a function would throw.
-const { parseIntegerCents: toCents } = require('../../../shared/money');
+const { parseIntegerCents: toCents, frenchEuros } = require('../../../shared/money');
 const { todayIso } = require('../../../shared/localDate');
 
 const CHEQUE_DATE_MISSING = 'Date d\'encaissement prévue manquante.';
@@ -341,11 +341,22 @@ function settlementText(settlement) {
   return `${linesText(settlement.tenders)}${shortfallText(settlement)}`;
 }
 
+// specs/gift-vouchers/voucher-paid-badge.md rule 1 — one badge per prepaid instrument label, « Bon cadeau · 120 € ».
+function prepaidBadges(tenders) {
+  const byLabel = new Map();
+  for (const t of tenders || []) {
+    if (!t || t.method !== PREPAID) continue;
+    const label = t.label ? String(t.label) : lineLabel(t);
+    byLabel.set(label, (byLabel.get(label) || 0) + Number(t.amountCents));
+  }
+  return [...byLabel].map(([label, amountCents]) => ({ label, amountCents, text: `${label} · ${frenchEuros(amountCents / 100)}` }));
+}
+
 const frDate = (iso) => String(iso || '').slice(0, 10).split('-').reverse().join('/');
 
 module.exports = {
   METHODS, BANK_METHODS, MAX_LINES, toCents,
   PREPAID, NOT_COLLECTED_METHODS, methodLabel, lineLabel, euros: eurosText, frDate,
   validateSettlement, parseParts, settlementFigures, prepaidCentsOf, currentCentsOf, targetFigures, reservationAggregates, bucketSharesOf,
-  linesText, settlementText, isDay, plannedBankDateError, normalizeChequeNumber, keepChequeNumber, datedChequeOf, hasUndatedCheque,
+  linesText, settlementText, prepaidBadges, isDay, plannedBankDateError, normalizeChequeNumber, keepChequeNumber, datedChequeOf, hasUndatedCheque,
 };

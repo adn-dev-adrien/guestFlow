@@ -80,7 +80,7 @@ or mutable state.
    - In CI, `reuseExistingServer: false`. Locally, `true` (devs already running
      `npm run dev` get fast E2E iteration against their dev DB).
 10. **No flake tolerance**: `retries: 0` in CI. Tests that go flaky get fixed or
-    removed, never masked.
+    removed, never masked; a spec red twice in 30 days for a test-only cause is deleted (`test-suite-diet` rule 10).
 
 ### 3.2 CI integration — runs automatically on every PR
 
@@ -162,7 +162,7 @@ or mutable state.
     > `bank-reconciliation` ends (seen in the first parallel run of the new layout).
     > _Reading of 2026-11-16 (pricing-components stabilisation loop t3, P3-4):_ a support access request is global state too — it is a banner
     > of every admin page until it is answered. Filed by `account-security/hosting-h2.spec.js` beside the main project, it pushed the tab strip
-    > of `mobile/page-tabs` 238 px down mid-measure. The support flow is its own spec, `account-security/support-access.spec.js`, in the
+    > of `mobile/page-tabs` (since removed, 2026-12-27) 238 px down mid-measure. The support flow is its own spec, `account-security/support-access.spec.js`, in the
     > project `support-access` after `plugin-toggles`; `page-tabs` measures the strip in the viewport again, so a bar that moves on the screen
     > is caught whatever moved it.
     > _Reading of 2026-11-16 (loop t6):_ the request is a file beside the database (`support-request.jws`, read from the database's folder),
@@ -178,6 +178,8 @@ or mutable state.
     > `plugin-toggles` over several: `online-payment.spec.js` switched its plugin off while `gift-voucher-invoice.spec.js` sold a voucher by
     > card, which then had no invoicing (`invoice: null`) — in every local run. The project declares `workers: 1` (a per-project limit
     > Playwright honours whatever the global count). Same test file (7).
+    > _Workers (`test-suite-diet` rule 2):_ `playwright.config.js` reads `E2E_WORKERS`; the Mac's `verify` passes 4 for the `chromium` project, every
+    > serialised project of `e2e/projects.js` keeps `workers: 1`, and `CI` alone (the Monday Linux run) stays at one worker.
 21. **The server log is an artifact** (2026-10-29 audit R3). The `webServer` of the main project sends the
     server's stdout/stderr to `playwright-server.log` (`GUESTFLOW_E2E_SERVER_LOG` overrides the path) instead of
     a pipe nobody reads, and the failure upload of `e2e.yml` ships it with `playwright-report/`, so a screenshot
@@ -219,7 +221,7 @@ or mutable state.
     HTML report the failed run uploads carries it (rule 14). A spec never sleeps for a duration that depends on the runner: it waits for the
     response that feeds the element (`page.waitForResponse` registered before the action: `hourly-resources-client-picker` waits for the
     picker's list, `studio-settings` Photos for the screen's answer and the upload's), polls a counter until it has stopped moving
-    (`timeline-scroll` `untilQuiet`), and gives a check that follows a smooth scroll the same 10 s as the poll above it. Test:
+    (`timeline-scroll` `untilQuiet`, since removed with its spec, 2026-12-27), and gives a check that follows a smooth scroll the same 10 s as the poll above it. Test:
     `ci-workflow-hardening.unit.test.js` (the four traces); the specs themselves are the rule's proof.
     *Amended 2026-12-09 (loop Dec r2 suites-ci-b2):* a locator names its surface, not just its text — `leave-guards` clicks the logement card with
     `getByRole('main').getByText(name)` (the same text is also the sidebar entry, which re-renders on every data event), and `clients-directory`
@@ -284,6 +286,8 @@ or mutable state.
 | 28 | `emails/email-history-rolling-window.spec.js` | Reach the history via the sidebar ("Emails" → "Historique"); the rolling-window caption shows; a send for a current stay appears, a send for a stay arrived > 3 days ago does not. | `email-history-rolling-window` |
 
 **Total: 28 specs.** Expected CI runtime: ~3–5 minutes.
+
+> _Diet of 2026-12-27 (`specs/tech/test-suite-diet.md` rules 4-9):_ an E2E test proves a user path; geometry, API-only checks and dated review snapshots were removed or moved to server and component tests, a spec runs at one viewport unless the phone behaviour differs, list lengths come from the API, and `waitForTimeout`, wheel loops, `boundingBox`, `getBoundingClientRect`, `toHaveCSS` and `toHaveCount(≥ 10)` are refused in `e2e/`.
 
 ### 3.5 What's NOT covered by tests (deliberate)
 
@@ -377,7 +381,7 @@ listed in §3.4 are tracked as Wave 2 follow-up below.
 | # | File | Tests | Coverage |
 |---|---|---|---|
 | 1 | `e2e/specs/auth/dashboard-loads.spec.js` | 1 | Boot + zero console errors + Dashboard header — `security-auth-encryption`, `security-hardening` |
-| 2 | `e2e/specs/auth/sidebar-navigation.spec.js` | 12 | Every top-level route renders its expected header (parametrized) — pins the routing graph |
+| 2 | `e2e/specs/auth/sidebar-navigation.spec.js` | 1 (was 12, then 22; one test since 2026-12-27) | Every top-level route renders its expected header, in one loop — pins the routing graph |
 | 3 | `e2e/specs/auth/force-password-change.spec.js` | 1 | **Skipped** — see Wave 2 note below |
 | 4 | `e2e/specs/settings/vat-roundtrip.spec.js` | 1 | Settings VAT field save → reload → persisted — `single-vat-rate`, `settings` |
 | 5 | `e2e/specs/linen/stock-roundtrip.spec.js` | 1 | Linen stock 6-field round-trip — `linen-inventory-shortage-tracking` |

@@ -1,5 +1,6 @@
 // specs/tech/inte-performance.md rule 5 — the heavy endpoints do not grow with the data: the same number of
-// SQL statements on 20 reservations as on 2 000, and each answers within its time budget.
+// SQL statements on 20 reservations as on 2 000. No wall-clock budget: it depended on the machine, not on the code
+// (specs/tech/test-suite-diet.md rule 15).
 const { listenLocal } = require('./listenLocal');
 const { test, after } = require('node:test');
 const assert = require('node:assert/strict');
@@ -17,7 +18,6 @@ const { installStatementCounter } = require('./helpers/statementCounter');
 
 const counter = installStatementCounter(db);
 
-const TIME_BUDGET_MS = 250;
 const PLATFORMS = ['direct', 'booking', 'airbnb', 'gites-de-france', 'abritel'];
 const isoDay = (offset) => new Date(Date.now() + offset * 86400000).toISOString().slice(0, 10);
 
@@ -88,13 +88,12 @@ function endpoints() {
 }
 
 async function measure(base, [, method, url, body]) {
-  const started = process.hrtime.bigint();
   let response;
   const statements = await counter.during(async () => {
     response = await fetch(`${base}${url}`, { method, headers: body ? { 'content-type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined });
     await response.arrayBuffer();
   });
-  return { status: response.status, statements, ms: Number(process.hrtime.bigint() - started) / 1e6 };
+  return { status: response.status, statements };
 }
 
 let measured = null;
@@ -132,12 +131,6 @@ for (const label of LABELS) {
     assert.equal(large[i].status, 200);
     assert.ok(small[i].statements > 0, 'the counter sees the endpoint');
     assert.equal(large[i].statements, small[i].statements, `${small[i].statements} statements on 20 reservations, ${large[i].statements} on 2 000`);
-  });
-
-  test(`rule 5: ${label} answers under ${TIME_BUDGET_MS} ms on 2 000 reservations`, async () => {
-    const { large } = await measureBoth();
-    const i = LABELS.indexOf(label);
-    assert.ok(large[i].ms < TIME_BUDGET_MS, `took ${large[i].ms.toFixed(0)} ms`);
   });
 }
 

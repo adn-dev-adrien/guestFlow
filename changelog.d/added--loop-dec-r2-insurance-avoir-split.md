@@ -1,1 +1,0 @@
-- The avoir of a split insurance line is cut over the premium (third-party account, no VAT) and the margin (options revenue at its rate), derived when the journal is read; a full refund brings every account back to 0.

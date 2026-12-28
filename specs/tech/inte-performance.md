@@ -143,8 +143,8 @@ the same kind fails CI instead of reaching Adrien.
    clients, `GET /api/email-texts`, `POST /api/emails/preview`, `GET /api/dashboard/attention`,
    `GET /api/platforms/settings`, `GET /api/email-templates?view=timeline` and `GET /api/emails/pending`
    run **the same number of SQL statements as on 20 reservations** (no statement per reservation,
-   counted by wrapping `db.prepare(...).run/get/all`, after one warm-up call), and each answers under
-   250 ms on the CI runner. The test mounts the core routers only: a plugin's own attention handler is
+   counted by wrapping `db.prepare(...).run/get/all`, after one warm-up call). The 250 ms wall-clock budget
+   was removed on 2026-12-28 (`specs/tech/test-suite-diet.md` rule 15): it measured the machine, not the code. The test mounts the core routers only: a plugin's own attention handler is
    not exercised. The fixture also holds paid, declared stays of the previous months (ours and the platforms'), so the home's
    tourist-tax reminder — which reads the six finished months — runs its path whatever the day of the month: it costs what
    remains to declare, never the history (tourist-tax-declaration-due-alert rule 11).
@@ -267,7 +267,7 @@ the same kind fails CI instead of reaching Adrien.
 | `server/src/scheduledTasks.js` | — | — | (none) |
 | `server/src/database.js` | — | — | (none) |
 | `server/src/index.js` | `server/src/index.js` | T | Mounts `hashedAssets` on `/assets` before the static client folder (rule 7) |
-| `server/src/tests/` | `server/src/tests/heavy-endpoints-budget.unit.test.js` | C | Rule 5: seeds 20 then 2 000 reservations, counts statements per endpoint, asserts equal counts and the time budget |
+| `server/src/tests/` | `server/src/tests/heavy-endpoints-budget.unit.test.js` | C | Rule 5: seeds 20 then 2 000 reservations, counts statements per endpoint, asserts equal counts |
 | `server/src/tests/helpers/` | `server/src/tests/helpers/statementCounter.js` | C | Wraps `db.prepare` to count executed statements during one request (test-only) |
 | `server/src/tests/` | `server/src/tests/hashed-assets-cache.unit.test.js` | C | Rule 7: `server/src/assets/` is immutable for a year, `client/index.html` is not, a missing asset is a 404 |
 
@@ -335,9 +335,9 @@ No screen changes beyond loading states.
       rule 12 — **3 cases**; `property-stay-view.unit.test.js` — rule 14 — **4 cases**.
 - [x] `server/src/tests/hashed-assets-cache.unit.test.js` — rule 7 — **2 cases**.
 
-- [x] `server/src/tests/heavy-endpoints-budget.unit.test.js` — rule 5 (6 endpoints × 2 cases: same
-      statement count at 20 and 2 000 reservations, time budget; plus a control that the counter sees a
-      statement per reservation) — **13 cases**.
+- [x] `server/src/tests/heavy-endpoints-budget.unit.test.js` — rule 5 (6 endpoints: same
+      statement count at 20 and 2 000 reservations; plus a control that the counter sees a
+      statement per reservation) — **7 cases**.
 
 ### Client Vitest (lot 5 and the preload)
 

@@ -1,1 +1,0 @@
-- Une plage d'un seul jour s'affiche avec une seule date.

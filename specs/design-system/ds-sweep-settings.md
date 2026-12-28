@@ -196,7 +196,7 @@ expected; if one emerges it lands in the library + `/design` + reference doc in 
 
 ### E2E (Playwright) — 30 passed / 1 skipped
 - [x] `emails-page.spec` updated: « Voir l'historique » is now a bar icon-button (was a link).
-- [x] +1 mobile smoke `settings/options-mobile-cards.spec.js`: `/options` at 390px renders cards,
+- [x] +1 mobile smoke `settings/options-mobile-cards.spec.js` (removed 2026-12-27, test-suite-diet rule 5): `/options` at 390px renders cards,
   zero horizontal page scroll (anchored on the CTA — the bar title is hidden on xs by design).
 
 ### Manual UI verification (2026-07-15, Playwright-driven browser)
