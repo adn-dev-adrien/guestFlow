@@ -9,7 +9,7 @@
  * one (recorded before), cash, holiday voucher and the other methods that never reach the bank carry no badge. A card or transfer payment, and any payment-link payment, is « À rapprocher »
  * until covered, then « Rapproché »: covered when a confirmed card batch counted it (`bank_reconciliation_sale_payments`), or — a Mollie link payment —
  * when the credit that carries its immediate tranche is confirmed (the `#immediat` line of its split). Without the bank reconciliation's tables
- * (the plugin was never installed) nothing is ever covered. Read-only.
+ * (the plugin was never installed) there is nothing to wait for: no payment carries a badge. Read-only.
  */
 const database = () => require('../../../database');
 const salePaymentReconciliationModel = require('../models/salePaymentReconciliationModel');
@@ -54,6 +54,8 @@ function coveredCheques(db, ids) {
 
 function badgesOf(payments) {
   const db = database();
+  // payment-row-status rule 9 — with no bank reconciliation installed nothing can be waited for: no badge, the payment is simply collected.
+  if (!hasTable(db, 'bank_reconciliation_lines')) return new Map(payments.map((payment) => [payment.id, null]));
   const banked = payments.filter(reachesBank);
   const byBatch = coveredByBatch(db, banked.map((p) => Number(p.id)));
   const byMollie = coveredByMollie(db, banked);

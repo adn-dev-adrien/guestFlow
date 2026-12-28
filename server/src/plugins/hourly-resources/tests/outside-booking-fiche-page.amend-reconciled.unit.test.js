@@ -20,7 +20,7 @@ async function paidByCard() {
   assert.equal(paid.code, 200);
   return id;
 }
-const rowOf = async (id) => (await f.callPage('getFiche', { id })).body.fiche.ledger.payments[0];
+const rowOf = async (id) => (await f.callPage('getFiche', { id })).body.fiche.ledger.rows[0];
 
 test('rule 30 — a card payment covered by a confirmed credit cannot be amended: 409, badge and payment kept, no « Modifier »', skip, async () => {
   const id = await paidByCard();
@@ -31,14 +31,14 @@ test('rule 30 — a card payment covered by a confirmed credit cannot be amended
   const covered = await rowOf(id);
   assert.equal(covered.action, null);
   assert.equal(covered.split.settlements[0].edit, null);
-  assert.equal(covered.detail.reconciliation.tone, 'done');
+  assert.deepEqual([covered.tone, covered.bank.state], ['done', 'done']);
   const refused = await f.callPage('amendPayment', { id, paymentId: before.paymentId, body: { paidAt: reco.dayAt(-12), tenders: f.cash(4000), shortfall: null } });
   assert.equal(refused.code, 409);
   assert.equal(refused.body.code, 'PAYMENT_RECONCILED');
   assert.match(refused.body.error, /rapproch/);
   const after = await rowOf(id);
   assert.equal(after.paymentId, before.paymentId);
-  assert.equal(after.detail.reconciliation.tone, 'done');
+  assert.deepEqual([after.tone, after.bank.state], ['done', 'done']);
 });
 
 test('rule 27 — an uncovered card payment is still amendable', skip, async () => {

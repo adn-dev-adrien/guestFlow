@@ -44,6 +44,9 @@ function bookWithDrinks(extra = {}) {
   return f.book({ resourceId, ...extra });
 }
 
+// The rows of a ledger that carry a payment (payment-row-status rule 1): one per payment received.
+const paidRows = (ledger) => ledger.rows.filter((row) => row.paymentId != null);
+
 module.exports = {
-  ...f, fiche, hourly, page, callPage, callHourly, proposeDrinks, bookWithDrinks, reply,
+  ...f, paidRows, fiche, hourly, page, callPage, callHourly, proposeDrinks, bookWithDrinks, reply,
 };

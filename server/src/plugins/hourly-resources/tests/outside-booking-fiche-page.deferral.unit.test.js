@@ -34,8 +34,8 @@ test('rule 38 — what is sold after the arrival joins the same bucket: one deta
   const merged = page.summary.buckets.find((b) => b.key === 'end');
   assert.deepEqual([merged.totalCents, merged.lines.map((l) => l.label)], [1050, ['Limonade', 'Bière locale']]);
   await f.callPage('pay', { id, body: { paidAt: DAY, tenders: f.card(6050), shortfall: null } });
-  const paid = (await fiche(id)).ledger.rows.find((r) => r.key === 'end');
-  assert.deepEqual([paid.state, paid.paidCents, paid.remainingCents], ['paid', 1050, 0]);
+  const [paid] = (await fiche(id)).ledger.rows;
+  assert.deepEqual([paid.key, paid.state, paid.paidCents, paid.remainingCents], ['seance+end', 'paid', 6050, 0], 'one payment settled both buckets: one row');
 });
 
 test('rule 38 — the draft the recap quotes shows the merged bucket before anything is written', async () => {

@@ -21,14 +21,14 @@ test('rules 8, 9 — the visit\'s fiche says when the cheque is planned, then th
   const done = await f.call('commit', { id, body: { payment: { tenders: chequeTender(12000, planned), paidAt: f.DAY } } });
   assert.equal(done.code, 200, JSON.stringify(done.body));
   const [payment] = paymentsOf(id);
-  const awaited = (await ledgerOf(id)).payments[0];
+  const awaited = (await ledgerOf(id)).rows[0];
   assert.match(awaited.stateLabel, /^Chèque reçu le .+ · encaissement prévu le /);
   assert.ok(awaited.stateLabel.includes(short(planned)), awaited.stateLabel);
   assert.deepEqual(awaited.split.settlements[0].edit.tenders.map((t) => t.plannedBankDate), [planned]);
   assert.equal(awaited.split.settlements[0].lines[0].bankedOn, null);
   const credited = addDaysToIsoDate(planned, 1);
   creditCheque(id, payment.id, 12000, credited);
-  const banked = (await ledgerOf(id)).payments[0];
+  const banked = (await ledgerOf(id)).rows[0];
   assert.match(banked.stateLabel, /^Chèque reçu le .+ · encaissé le /);
   assert.equal(banked.split.settlements[0].lines[0].bankedOn, credited);
   // Rule 10 — from then on the payment is no longer corrected.
