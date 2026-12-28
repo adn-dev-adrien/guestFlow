@@ -34,6 +34,9 @@ The operator decides, property by property, whether an option of a category stay
 **Edge cases:**
 - An option gets a category after being proposed → the column appears, every switch off.
 - An option loses its category → the column disappears; the stored flags stay, inert (rule 9bis only acts inside a category).
+- The property's option list rewritten as a whole (`PUT /api/properties/:id/options`) → the options still linked keep their pin.
+- `pinnedPropertyIds` not an array of positive ids → 422 on the field.
+- A fresh install has no pinned option: the old breakfast seed (`runBreakfastCategoryMigration`) still writes `options.alwaysVisible`, which is no longer read; the operator pins per property.
 - A property newly proposed → its switch starts off.
 
 ---
@@ -96,7 +99,7 @@ Interactive summary: [docs/specs/option-pin-per-property.html](../../docs/specs/
 ## 7. Test plan
 
 ### Server unit tests
-- `server/src/tests/optionPinPerProperty.unit.test.js`: migration copies the flag onto every link and is idempotent; `update` keeps only proposed ids; `listForProperty` returns `alwaysVisible` true on the pinned property, false on the other; `isPinnedOption` per property.
+- `server/src/tests/optionPinPerProperty.unit.test.js`: migration copies the flag onto every link and is idempotent; `update` keeps only proposed ids; `listForProperty` returns `alwaysVisible` true on the pinned property, false on the other; `isPinnedOption` per property; a property's option list rewritten keeps its pins; a malformed `pinnedPropertyIds` is refused on the field (8 tests).
 
 ### Client tests
 - `client/src/pages/options/__tests__/OptionPropertyTable.pin.test.jsx`: column hidden without category; switch disabled when not proposed; « Proposée » off clears the pin.

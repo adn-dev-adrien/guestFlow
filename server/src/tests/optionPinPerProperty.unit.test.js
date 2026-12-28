@@ -71,3 +71,22 @@ test('the migration copies the option flag onto every link, once', () => {
   assert.equal(migration.run(db), 0);
   assert.equal(flagOf(db, id, 1), 0);
 });
+
+test('rewriting a property\'s option list keeps the pins of the options still linked', () => {
+  const { db, model } = fresh();
+  const { id } = model.create({ ...BREAKFAST, pinnedPropertyIds: [2] });
+  require('../domains/catalogue/models/propertiesModel').buildModel(db).setOptions(2, [id]);
+  assert.equal(flagOf(db, id, 2), 1);
+});
+
+test('pinnedPropertyIds that is not an array of positive ids is refused on the field', () => {
+  const { validateOptionPayload } = require('../domains/catalogue/utils/optionValidation');
+  for (const bad of [5, '1', [0], [true], ['x']]) {
+    const problems = validateOptionPayload({ ...BREAKFAST, pinnedPropertyIds: bad });
+    const details = Array.isArray(problems) ? problems : (problems?.details || []);
+    assert.ok(details.some((d) => d.field === 'pinnedPropertyIds'), `refused: ${JSON.stringify(bad)}`);
+  }
+  const ok = validateOptionPayload({ ...BREAKFAST, pinnedPropertyIds: [1, '2'] });
+  const okDetails = Array.isArray(ok) ? ok : (ok?.details || []);
+  assert.equal(okDetails.some((d) => d.field === 'pinnedPropertyIds'), false);
+});
