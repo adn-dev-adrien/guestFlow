@@ -1,4 +1,4 @@
-// specs/guest-app/guest-app-party-and-beds.md rules 15, 27-29 — the home card says the server's sentence and hint, and carries the one button the server allows (none once the plan is closed).
+// specs/guest-app/guest-app-party-and-beds.md rules 15, 27-29 — the home card says the server's sentence and hint, and carries the one button the server allows.
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
@@ -22,12 +22,6 @@ describe('BedsCard', () => {
     render(<BedsCard card={card({ state: 'done', text: '✓ 8 voyageurs répartis dans 4 chambres', hint: 'Modifiable jusqu’au 24 décembre.', cta: 'Voir ou modifier' })} onOpen={() => {}} />);
     expect(screen.getByText('✓ 8 voyageurs répartis dans 4 chambres')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Voir ou modifier' })).toHaveClass('ghost');
-  });
-
-  it('a closed plan has a sentence and no button', () => {
-    render(<BedsCard card={card({ state: 'closed', text: 'La répartition est close : les lits sont préparés d’après votre réservation.', hint: null, cta: null })} onOpen={() => {}} />);
-    expect(screen.getByText(/La répartition est close/)).toBeInTheDocument();
-    expect(screen.queryByRole('button')).toBeNull();
   });
 
   it('draws nothing without a card', () => {

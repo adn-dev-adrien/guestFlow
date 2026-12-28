@@ -123,9 +123,7 @@ test('rule 27: open until 23:59 (Paris) of the day three days before the arrival
     const res = await putBeds(frozen);
     assert.equal(res.status, 409);
     assert.equal(res.body.error.code, 'BEDS_FROZEN');
-    const card = (await meOf(frozen)).bedsCard;
-    assert.equal(card.state, 'closed');
-    assert.equal(card.cta, null);
+    assert.equal((await meOf(frozen)).bedsCard, undefined);
   } finally { await frozen.close(); }
 });
 

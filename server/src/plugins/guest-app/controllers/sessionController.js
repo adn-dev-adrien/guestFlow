@@ -301,7 +301,9 @@ function buildSessionController({
     const noteBalance = hasNote ? noteBalanceOf(owed, lang) : null;
     const toEstate = estateCard(req.guest, at, lang);
     const babyBed = babyBedOf(req.guest, lang);
-    const bedsCard = bedsCardOf(req.guest, lang);
+    // specs/guest-app/guest-app-party-and-beds.md rule 27 — a closed plan leaves the home: nothing left to do there.
+    const beds = bedsCardOf(req.guest, lang);
+    const bedsCard = beds && !['closed', 'closedDone'].includes(beds.state) ? beds : null;
     const evCharge = shown.some((m) => m.key === 'evCharging') ? evCardOf(stay, lang) : null;
     const suggestion = await suggestionFor({ mode, stay, shown, at, lang });
     return publicHttp.ok(res, {
