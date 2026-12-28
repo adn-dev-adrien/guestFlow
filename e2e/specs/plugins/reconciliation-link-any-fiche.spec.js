@@ -57,14 +57,13 @@ test('a Mollie credit is linked to a perçue complement of a finished fiche foun
   await expect(page.getByText('Stichting Mollie Payments E2E')).toBeHidden();
 
   const fiche = await (await request.get(`/api/reservations/${id}`)).json();
-  const lines = fiche.pluginBlocks['online-payment'].lines.map((l) => l.ledgerKey).sort();
-  expect(lines).toEqual(['endOfStayComplement#immediat', 'endOfStayComplement#retenue']);
+  // payment-row-status rule 13 — the fiche's card keeps only the lines that ask for an action (a proposal, a gap): the state of the others is the colour of their row.
+  const block = fiche.pluginBlocks['online-payment'] || { lines: [] };
+  expect(block.lines.every((l) => l.isGap || l.proposal || l.declarePenalty)).toBe(true);
   expect(String(fiche.endOfStayComplementPaidDate).slice(0, 10)).toBe(PAID);
 
   await page.goto(`/reservations/${id}`);
-  await expect(page.getByText('Rapprochement bancaire').first()).toBeVisible({ timeout: 20_000 });
-  await expect(page.getByText('Complément de fin de séjour · versement immédiat')).toBeVisible();
-  await expect(page.getByText('Complément de fin de séjour · retenue Mollie')).toBeVisible();
+  await expect(page.getByText('Paiements').first()).toBeVisible({ timeout: 20_000 });
 });
 
 test('a credit whose amount equals a finished fiche\'s perçue row finds that fiche without typing, and links to it', async ({ page, request }) => {

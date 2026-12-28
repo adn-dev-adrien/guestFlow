@@ -195,7 +195,7 @@ like a stay's SAS: the same icon on the planning card, the same day lock for rec
     is undone. A Mollie payment-link payment is covered when the Mollie settlement that carries it is reconciled (the
     existing `mollie_settlement_payments` link). `buildVisitLedger`'s `reconciliationOf(payment)` reads these: card,
     transfer and Mollie payments show « À rapprocher » until covered, then « Rapproché »; cash, cheque and gift
-    voucher show no badge. The matching itself (which proposals exist, their amounts, their order) does not change —
+    voucher show no badge. **Amended 2026-12-28 (`specs/payments/payment-row-status.md`):** the badge is no longer a line of its own — a payment is told on the row of the bucket it settled (rule 36), its tone is the badge (`pending` « attendu en banque » = « À rapprocher », `done` = « Rapproché »), and with no bank reconciliation installed no payment is awaited. The matching itself (which proposals exist, their amounts, their order) does not change —
     only what a confirmation records. Amends `specs/accounting/qonto-bank-reconciliation.md` rule 31 (« nothing is
     written for them » becomes « one row per covered sale payment »). **Amended 2026-12-09:** a Qonto payment-link
     payment (no Mollie split) is « Rapproché » as soon as its reconciliation line exists (second trace in
@@ -255,7 +255,7 @@ fonctionnement que pour les logements pour les ajouts d'option ou service durant
     the visit is arrived, or in the departure SAS — the stay's end-of-stay complement,
     `specs/sas/mid-stay-extras-to-end-of-stay-complement.md`). The server assigns a line to its bucket by the moment it
     is sold; the client never decides. Each bucket is a ledger row of the fiche (rule 27) and a group of the summary
-    (« À l'arrivée », « En fin de séance »), with the stay's wording and order.
+    (« À l'arrivée », « En fin de séance »), with the stay's wording and order. **Amended 2026-12-28 (`specs/payments/payment-row-status.md` rules 1-5):** the payments are no longer listed apart (`ledger.payments` is gone): a bucket settled by one payment is one row carrying it (date, tenders, bank state, « Modifier »); a payment that settled several buckets at once is one merged row « Séance + complément d'arrivée »; a bucket paid in several payments or in part has one row per payment (its share) then « <bucket> — reste » with « Encaisser », its amount frozen. The server derives each payment's share per bucket from the sale's allocations (`standaloneSale.paidByOf`).
 37. **« Montant ajusté » is per bucket**, exactly as `specs/sas/adjustable-complement-amounts.md`: the pencil of a
     row freezes that row only; the gap is absorbed by that row. _(Reworded 2026-12-01, owner: « même fonctionnement que
     les logements »)_ A frozen bucket **keeps its frozen total and absorbs the lines later sold into the SAME bucket**

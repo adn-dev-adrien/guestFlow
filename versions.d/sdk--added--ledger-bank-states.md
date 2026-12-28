@@ -1,0 +1,1 @@
+- `ctx.ledgerBankStates(({ reservationId }) => { rows: { [ledgerKey]: { state: 'awaited' | 'done' | 'gap', label?, tone? } } })`: a plugin tells the paid rows of a stay's payments ledger what the bank says of them (colour and words of the row).

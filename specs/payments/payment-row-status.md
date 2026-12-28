@@ -122,30 +122,30 @@ bank account, or done.
 - `server/src/plugins/hourly-resources/visitBuckets.js` — exposes the per-payment allocation SETTLEMENT already computes
   for `bucket.paidCents` (`payments: [{ paymentId, cents }]` on each bucket).
 - `server/src/plugins/hourly-resources/ficheModel.js` — passes the badges of `salePaymentReconciliation` as today; no new read.
-- `server/src/domains/reservations/utils/reservationLedger.js` — a paid row carries `bank: { state: 'none' | 'awaited' | 'done' | 'gap', label }`
-  and its tone from the ladder (rule 6); default `none` (green), so a stay with no reconciliation is unchanged.
-- `server/src/plugins/sdk/createContext.js` — a `ctx.ledgerBankStates(provider)` contribution, declared like
-  `ctx.ledgerBankTranches`: `provider({ reservationId }) → { rows: { [ledgerKey]: { state: 'awaited' | 'done' | 'gap', label } } }`.
+- `server/src/domains/reservations/utils/reservationLedger.js` — **unchanged** (rule 17).
+- `server/src/plugins/sdk/createContext.js`, `server/src/plugins/sdk/registry.js` — a `ctx.ledgerBankStates(provider)` contribution, declared like
+  `ctx.ledgerBankTranches`: `provider({ reservationId }) → { rows: { [ledgerKey]: { state: 'awaited' | 'done' | 'gap', label, tone? } } }`.
 - `server/src/domains/payments/utils/pluginLedgerTranches.js` — `decorateLedger` also asks the live plugins' `ledgerBankStates`
-  and sets each paid row's `bank`, `tone` and `stateLabel` (rules 6–12); a provider that throws leaves the row as it was.
-- `server/src/plugins/online-payment/reconciliation/controller.js` — `ledgerBankStates(reservationId)`: the bank state of each
-  `ledgerKey` from the reservation's receipts (their `state`, already computed by `compute()`);
-  `buildFicheBlock` keeps only the lines that ask for an action (rule 13).
+  and sets each paid row's `bank`, `tone` and `stateLabel` (rules 6–12), turns « plusieurs moyens » into the tenders' names (rule 15) and rewrites the closing line (rule 12); a provider that throws leaves the row as it was.
+- `server/src/plugins/online-payment/reconciliation/controller.js`, `server/src/plugins/online-payment/reconciliation/receiptStates.js` — `ledgerBankStates(reservationId)`: the bank state of each
+  collected `ledgerKey` from the reservation's receipts (their `state`, already computed by `compute()`, mapped by `bankStateOf`);
+  `buildFicheBlock` keeps only the lines that ask for an action — a proposal, a gap, a penalty to declare — and no block otherwise (rule 13); `allReconciled` is gone.
 - `server/src/plugins/online-payment/reconciliation/index.js` — declares `ctx.ledgerBankStates`.
-- `server/src/domains/payments/utils/salePaymentReconciliation.js` — unchanged (its `À rapprocher` / `Rapproché` feed rule 7 on a session).
+- `server/src/domains/payments/utils/salePaymentReconciliation.js` — its `À rapprocher` / `Rapproché` feed rule 7 on a session; with no bank reconciliation table nothing is awaited (rule 9), `badgesOf` answers `null` for every payment.
+- `server/src/plugins/hourly-resources/ficheModel.js` — also hands `buildVisitLedger` the sale's allocations (`standaloneSale.paidByOf`) to compute each payment's share per bucket.
 
 ### Client
 
-- `client/src/components/LedgerList.jsx` — tone `pending` → `StatusBadge` status `info` (`TONE_TO_STATUS`).
+- `client/src/components/LedgerList.jsx` — tones `pending` → `StatusBadge` status `info` and `gap` → `error` (`TONE_TO_STATUS`); a `pending` closing line in the info colour.
 - `client/src/components/fiche/PaymentLedger.jsx` — the payment's tenders and « Modifier » under a due row (it already
-  draws `row.split.settlements`); the separate reconciliation badge in the detail goes (the status is the row's).
+  draws `row.split.settlements`); a row's `modify` action opens the form of its settlement; the separate reconciliation badge in the detail goes (the status is the row's).
 - `client/src/plugins/hourly-resources/ResourceBookingMoney.jsx` — draws `ledger.rows` only (no `paymentRows` concat).
-- `client/src/plugins/online-payment/ReservationReconciliationCard.jsx` — draws only the action lines; nothing otherwise.
+- `client/src/plugins/online-payment/ReservationReconciliationCard.jsx` — draws only the action lines; nothing otherwise (the « Tout est rapproché » fold is gone).
 
 ### API
 
-- `GET` of a session fiche: `ledger.payments` removed, `ledger.rows[i]` gains `split.settlements` (as a stay row) and `bank`.
-- `GET` of a reservation's finance: `ledger.rows[i].bank` added; `pluginBlocks['online-payment'].lines` reduced to action lines.
+- `GET` of a session fiche: `ledger.payments` removed, `ledger.rows[i]` gains `paymentId`, `paidDate`, `split.settlements` (as a stay row) and `bank`; a merged row's key is its buckets' keys joined by `+`, a part row's `<bucket>:payment-<id>`, the reste row keeps the bucket's key. The closing `remaining` may carry the tone `pending`.
+- `GET` of a reservation's finance: a paid row named by a plugin gains `bank`, its `tone` may be `pending` / `gap`; `closing` may read « Tout est perçu · … attendu en banque »; `pluginBlocks['online-payment']` is `null` unless a line asks for an action, and then holds those lines only (no `allReconciled`).
 
 ## 5. Data model
 
@@ -161,16 +161,15 @@ three installments, session with a complement, payment over two buckets, reconci
 
 ## 7. Test plan
 
-- Server unit — `server/src/tests/visitLedger.paymentOnRow.unit.test.js`: one payment = one row; payment over two buckets
-  merged; bucket in two payments + reste; partial payment; cancelled sale.
-- Server unit — `server/src/tests/reservationLedger.bankState.unit.test.js`: default `none`; the decorator's `awaited`,
-  `done`, `gap` per tender; cash green; mixed tenders take the least advanced state; closing line words.
-- Server unit — online-payment `ledgerBankStates` + `buildFicheBlock` keeps only action lines.
-- Server unit — sources (rule 15): gift voucher with its reference, chèques-vacances, cheque number, payment link, mixed tenders.
-- Accounting (rules 16–18): `buildReservationLedger` output and the session's stored payments are byte-identical before and after;
-  the existing finance export, sales journal, receipts and sales connector, reconciliation and stay-invoices suites pass unchanged.
-- Client — `__tests__/LedgerList.pendingTone.test.jsx`, `ResourceBookingMoney` draws no payment row.
-- E2E — the session fiche shows one line for a card payment; manual: a stay paid by transfer turns from blue to green once
+- Server unit (7) — `server/src/plugins/hourly-resources/tests/visitLedger.paymentOnRow.unit.test.js`: one payment = one row; payment over two buckets
+  merged; bucket in two payments + reste; partial payment; awaited / done / cash tones; closing line words; sources named (rule 15); cancelled sale.
+  The existing `outside-booking-fiche-page.*` and `cheque-planned-bank-date.visit` suites read `ledger.rows` instead of `ledger.payments`.
+- Server unit (6) — `server/src/tests/reservationLedger.bankState.unit.test.js`: no provider = same rows (only « plusieurs moyens » named); the decorator's `awaited`,
+  `done`, `gap` and `warning`; a row not named stays green; closing line; only `tone` / `stateLabel` / `bank` move; a throwing provider.
+- Server unit (4) — `server/src/plugins/online-payment/tests/ledger-bank-states.unit.test.js`: `ledgerBankStates` (awaited, then done with the credit's day; off = null), `bankStateOf` gaps, `buildFicheBlock` keeps only action lines.
+- Accounting (rules 16–18): the decorator test proves the rows' figures are the ledger's own; `buildReservationLedger` is not edited, and the finance, journal, receipts, sales-connector, reconciliation and stay-invoices suites pass unchanged.
+- Client (2 + 2) — `client/src/components/__tests__/LedgerList.pendingTone.test.jsx`; `OutsideBookingPage.buckets-ledger` (a paid bucket is one row, no « Paiement du … » row); `ReservationReconciliationCard` (no fold, no block).
+- E2E — `reconciliation-link-any-fiche.spec.js` reads the block's lines as action lines only; manual: the session fiche shows one line for a card payment; a stay paid by transfer turns from blue to green once
   reconciled; mobile check at 390 px.
 
 ## 8. Out of scope
@@ -182,6 +181,14 @@ three installments, session with a complement, payment over two buckets, reconci
 ## 9. Open questions
 
 None.
+
+### Decided at implementation (2026-12-28)
+
+- A done row's words are « Rapproché · <source> » on a session (the bank day is not on the sale's payment); a stay's reads « Rapproché le 27/12 · <source> » (the credit's day).
+- The row's `modify` action (a dead button until now) opens the form of the settlement it carries.
+- A payment no bucket claims (a cancelled sale's, or filed on no line) keeps a « Paiement du … » row of its own so no money disappears from the ledger.
+- The bank reconciliation off means no `bank_reconciliation_lines` table (rule 9); a plugin installed but not connected is read by the stay's provider (`null` while there is no start date).
+- A cheque with no planned bank date and a number: the stay's row still says « Chèque » (its ledger words are not edited, rule 17).
 
 ### Resolved (2026-12-28, Adrien)
 
