@@ -1,0 +1,1 @@
+- The start assistant's code loads only when the assistant opens, not with every page (about 3 kB less at start-up).

@@ -11,7 +11,6 @@ import AccountCircleIcon from '@mui/icons-material/AccountCircle';
 import { AuthProvider, useAuth } from './hooks/useAuth';
 import { useDynamicFavicon } from './hooks/useDynamicFavicon';
 import { ADMIN, ACCOUNTANT, RECEPTION, userHasRole, canSeeRoute, canSeeAnyRoute } from './constants/roles';
-import OnboardingPage from './pages/OnboardingPage';
 import { onboardingRoute } from './utils/onboardingRoute';
 import LoginPage from './pages/LoginPage';
 import ForcedPasswordChangePage from './pages/ForcedPasswordChangePage';
@@ -68,6 +67,8 @@ const SupportAccessPage = lazyPage(() => import('./pages/settings/SupportAccessP
 const ReportGrammarPreview = import.meta.env.DEV ? lazyPage(() => import('./pages/ReportGrammarPreview')) : null;
 const SettingsHomePage = lazyPage(() => import('./pages/settings/SettingsHomePage'));
 const Dashboard = lazyPage(() => import('./pages/Dashboard'));
+// Shown once, on a fresh install: never part of the code every page pays for (specs/tech/inte-performance.md rule 4).
+const OnboardingPage = lazyPage(() => import('./pages/OnboardingPage'));
 const ClientsPage = lazyPage(() => import('./pages/ClientsPage'));
 const PropertiesPage = lazyPage(() => import('./pages/PropertiesPage'));
 const PropertyDetail = lazyPage(() => import('./pages/PropertyDetail'));
