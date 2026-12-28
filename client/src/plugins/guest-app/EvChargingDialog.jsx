@@ -10,7 +10,7 @@
  *        heldReason (why nothing may be changed now, e.g. an unsaved fiche),
  *        onChanged (called after a successful change).
  */
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Alert, Box, FormControl, FormControlLabel, FormLabel, Radio, RadioGroup, Stack, Typography,
 } from '@mui/material';
@@ -64,28 +64,43 @@ export default function EvChargingDialog({
   const [from, setFrom] = useState('');
   const [busy, setBusy] = useState(false);
   const [refusal, setRefusal] = useState(null);
+  const [notice, setNotice] = useState(null);
   const [flagged, setFlagged] = useState(null);
 
   const payer = view && view.payer;
   const current = payer ? String(payer.reservationId) : OWNER_KEY;
-  // Another device moved the payer: the « à partir de quand » answer was about the previous one.
-  useEffect(() => { setFrom(''); }, [current]);
-
-  if (flagged) {
-    return (
-      <FormDialog open={open} onClose={onClose} title="Prise VE" hideSubmit cancelLabel="Fermer" maxWidth="xs">
-        <Alert severity="warning" sx={figures}>{[flagged.summary, ...flagged.notes].filter(Boolean).join(' · ')}</Alert>
-      </FormDialog>
-    );
-  }
-
-  const usable = view && view.configured;
+  const usable = Boolean(view && view.configured);
   const choices = usable ? choicesOf(view) : [];
   const preset = choices.some((c) => c.key === String(reservationId)) ? String(reservationId) : current;
   const choice = picked ?? preset;
   const selected = choices.find((c) => c.key === choice);
   const changed = Boolean(selected) && selected.key !== current;
-  const asksWhen = changed && Boolean(payer) && Boolean(view.session && view.session.movable);
+  const session = payer && view.session && view.session.movable ? view.session : null;
+  const asksWhen = changed && Boolean(session);
+
+  // Rule 13c — the question on screen was about this payer and this session. When either moves, nothing is assumed: back to the
+  // current payer, and the operator chooses again (« depuis le branchement » never becomes « maintenant »).
+  const since = session ? session.since : null;
+  const asked = useRef(null);
+  useEffect(() => {
+    const before = asked.current;
+    asked.current = asksWhen ? { current, since } : null;
+    if (!before || (before.current === current && before.since === since)) return;
+    asked.current = null;
+    setPicked(current);
+    setFrom('');
+    if (before.current !== current) setNotice('Le payeur a changé entre-temps : choisir à nouveau.');
+    else setNotice(since ? 'Une autre recharge a commencé : choisir à nouveau.' : 'La recharge est terminée, elle ne peut plus être reprise : choisir à nouveau.');
+  }, [asksWhen, current, since]);
+
+  if (flagged) {
+    return (
+      <FormDialog open={open} onClose={onClose} title="Prise VE" hideSubmit cancelLabel="Fermer" maxWidth="xs">
+        <Alert severity="warning" sx={figures}>{[flagged.message, ...flagged.notes].filter(Boolean).join(' · ')}</Alert>
+      </FormDialog>
+    );
+  }
+
   let submitLabel = 'Enregistrer';
   if (changed) submitLabel = selected.target === null ? 'Arrêter la facturation' : `Facturer à ${selected.name}`;
 
@@ -93,12 +108,12 @@ export default function EvChargingDialog({
     setBusy(true);
     setRefusal(null);
     try {
-      const out = await guestAppApi.setEvPayer(selected.target, asksWhen && from === 'plug');
+      const out = await guestAppApi.setEvPayer(selected.target, { fromSession: asksWhen && from === 'plug', expectedPayerId: payer ? payer.reservationId : null });
       if (onChanged) onChanged();
       if (out && out.flag) {
-        setFlagged({ summary: out.summary, notes: out.notes || [] });
+        setFlagged({ message: out.message, notes: out.notes || [] });
       } else {
-        showSuccess((out && out.summary) || (selected.target === null ? 'Facturation arrêtée' : `La recharge est facturée à ${selected.name}`));
+        showSuccess((out && out.message) || (selected.target === null ? 'Facturation arrêtée' : `La recharge est facturée à ${selected.name}`));
         onClose();
       }
     } catch (err) {
@@ -121,13 +136,14 @@ export default function EvChargingDialog({
         {view.refusal && <Alert severity="warning">{view.refusal.message}</Alert>}
         {heldReason && <Alert severity="info">{heldReason}</Alert>}
         {refusal && <Alert severity="error">{refusal}</Alert>}
-        {picked && !selected && <Alert severity="warning">Ce séjour n’est plus proposé : choisissez à nouveau.</Alert>}
+        {notice && !refusal && <Alert severity="warning">{notice}</Alert>}
+        {picked && !selected && <Alert severity="warning">Ce séjour n’est plus proposé : choisir à nouveau.</Alert>}
         <FormControl>
           <FormLabel id="ev-payer-label">Qui paie la recharge ?</FormLabel>
           <RadioGroup
             aria-labelledby="ev-payer-label"
             value={selected ? choice : ''}
-            onChange={(event) => { setPicked(event.target.value); setFrom(''); setRefusal(null); }}
+            onChange={(event) => { setPicked(event.target.value); setFrom(''); setRefusal(null); setNotice(null); }}
           >
             {choices.map((c) => <Choice key={c.key} value={c.key} label={c.label} caption={c.caption} />)}
           </RadioGroup>
@@ -136,8 +152,7 @@ export default function EvChargingDialog({
           <FormControl>
             <FormLabel id="ev-from-label">À partir de quand ?</FormLabel>
             <RadioGroup aria-labelledby="ev-from-label" value={from} onChange={(event) => setFrom(event.target.value)}>
-              {/* Rule 13d — the take-back never reaches before the current payer's own start: the words hold in both cases. */}
-              <Choice value="plug" label={`Depuis le branchement, ${view.session.sinceLabel}`} caption={`${payer.guestName} ne paie rien à partir de là`} />
+              <Choice value="plug" label={session.fromLabel} caption={`${payer.guestName} ne paie rien à partir de là`} />
               <Choice value="now" label="À partir de maintenant" caption={`${payer.guestName} garde ses ${payer.energyLabel} · ${payer.amountLabel}`} />
             </RadioGroup>
           </FormControl>
@@ -149,7 +164,8 @@ export default function EvChargingDialog({
   return (
     <FormDialog
       open={open}
-      onClose={onClose}
+      // The answer of a change under way must be read: a flagged close asks for a line by hand.
+      onClose={busy ? undefined : onClose}
       title="Prise VE"
       maxWidth="xs"
       submitLabel={submitLabel}

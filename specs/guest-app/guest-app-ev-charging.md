@@ -72,6 +72,9 @@ kWh charged and what they cost.
    reports one — its `energy` is then a per-period figure, 0 Wh at rest on the garage charger, and would bill nothing — else `energy`.
 6. **One payer at a time.** Choosing another payer closes the current charge (rule 8) and opens the next one at the
    same index: no kWh is lost or billed twice.
+6a. **A change is about the payer on screen.** The dialog and the SAS step send that payer (`expectedPayerId`, null for « Votre véhicule »); when another
+   device moved it since, nothing is done: 409 `EV_PAYER_CHANGED`, « Le payeur a changé entre-temps : choisir à nouveau. », and the view is read again. A change
+   already made (the target pays) is not refused.
 7. **No trustworthy index, no switch to a guest.** The house silent for more than 5 min (home-automation rule 27), or no
    `energy` reading for the socket → refused: « La maison ne répond pas : impossible de relever le compteur. » The dialog then keeps only
    « Votre véhicule » and the current payer, under that sentence.
@@ -92,7 +95,9 @@ kWh charged and what they cost.
     recharge non facturée, ligne à saisir à la main ». When the core sale refuses the line, the charge is closed anyway with flag `sale-refused`,
     keeping its `energyDeciKwh` and `amountCents`: « La note du séjour a refusé la ligne (23,4 kWh · 8,19 €) : ligne à saisir à la main ».
     The `PUT` answers these sentences in `notes` and a one-line `summary` (« Facturé · 23,4 kWh · 8,19 € », « Rien consommé », « Recharge arrêtée »).
-    A close with a `flag` stays in the dialog as a warning with those sentences and only « Fermer »; a clean one closes it with a success toast. A refusal
+    `message` is the sentence the dialog shows: the `summary` towards « Votre véhicule »; towards a guest, who pays now, then what the previous payer was
+    left with (« La recharge est facturée à Anna Roche · Jean Martin : facturé 12,3 kWh · 4,31 € »), nothing about them when the whole session moved.
+    The dialog cannot be closed while the change is under way. A close with a `flag` stays in the dialog as a warning with those sentences and only « Fermer »; a clean one closes it with a success toast. A refusal
     of the `PUT` shows in the dialog. The SAS step shows them after the close.
 11a. **The close is one unit.** Closing the charge, selling its line, recording the line and opening the next charge run in one transaction
     (nested as a savepoint in the sale's own): a crash never leaves a sold line with an open charge.
@@ -128,7 +133,9 @@ kWh charged and what they cost.
      current charge is closed at the session's start index (what that guest charged before stays his), and the new payer's charge — or nothing, for
      « Votre véhicule » — starts at that same index. The new payer stays the payer afterwards (rule 13).
 13d. A session that started before the guest became the payer cannot be moved further back than the switch: the
-     switch is the boundary.
+     switch is the boundary, and the choice says so: « Depuis le début de la facturation de Jean Martin, 20 h 00 » instead of « Depuis le branchement, … ».
+13e. **An answer is never turned into another one.** When the session ends, another starts or the payer changes while the question of 13c is on screen, the
+     dialog goes back to the current payer, says why (« La recharge est terminée, elle ne peut plus être reprise : choisir à nouveau. ») and waits for a new choice.
 
 ### 3.C What the guest sees
 
@@ -225,8 +232,8 @@ Nothing else: the guest app merges the socket's pairs into its own home selectio
 | Method | Path | Purpose |
 |---|---|---|
 | GET | `/public/v1/guest/ev-charging` | Guest view: `{ pricePerKwh, active: { since, energyKwh, amount, state, powerKw, readAt, stale } \| null, past: [{ endedAt, energyKwh, amount, state: 'due' \| 'paid' \| 'offered' }] }` |
-| GET | `/api/guest-app/ev-charging` | Operator view: socket state, price, current payer and its charge so far, `candidates: [{ reservationId, guestName, lodgingName }]`, `session: { since, movable }` or null, refusal reason |
-| PUT | `/api/guest-app/ev-charging/payer` | Body `{ reservationId \| null, fromSession?: boolean }`. Rules 5-11 and 13c. Returns `{ billed, line?, flag?, notes, summary }`: the line written for the charge it closed, or `billed: false`, the flag and the sentences of rule 11. 409 `EV_HOUSE_SILENT`, 409 `EV_STAY_NOT_IN_RESIDENCE` |
+| GET | `/api/guest-app/ev-charging` | Operator view: socket state, price, current payer and its charge so far, `candidates: [{ reservationId, guestName, lodgingName }]`, `session: { since, sinceLabel, fromLabel, movable }` (the take-back's real start, rule 13d) or null, refusal reason |
+| PUT | `/api/guest-app/ev-charging/payer` | Body `{ reservationId \| null, fromSession?: boolean, expectedPayerId?: number \| null }`. Rules 5-11 and 13c. Returns `{ billed, line?, flag?, notes, summary, message }`: the line written for the charge it closed, or `billed: false`, the flag and the sentences of rule 11. 409 `EV_HOUSE_SILENT`, 409 `EV_STAY_NOT_IN_RESIDENCE`, 409 `EV_PAYER_CHANGED` |
 
 ## 5. Data model
 
@@ -270,6 +277,7 @@ Read `DESIGN.md` first. Interactive summary: `docs/specs/guest-app-ev-charging.h
 - `server/src/plugins/guest-app/tests/guest-ev-charging-atomic.unit.test.js` (1 test) — rule 11a: a failure while the next charge opens undoes the close.
 - `server/src/plugins/guest-app/tests/guest-ev-charging-metered.unit.test.js` (4 tests) — the index read from `energy_forward`, a metered
   socket's session from its power (start, pause, end, next push), the take-back from its start, its state in words.
+- `server/src/plugins/guest-app/tests/guest-ev-charging-two-devices.unit.test.js` (4 tests) — rules 6a, 11, 13d: the payer on screen, the message of a change, the take-back's real start.
 - `server/src/plugins/guest-app/tests/guest-ev-charging-session.unit.test.js` (11 tests) — session start and end from `vehicle`,
   one push per session and none for the owner's car, moving a session to the owner or to another guest, the switch
   as boundary.
@@ -285,12 +293,13 @@ Read `DESIGN.md` first. Interactive summary: `docs/specs/guest-app-ev-charging.h
 ### Client tests
 
 - Guest app: `server/src/plugins/guest-app/apps/guest/src/__tests__/EvChargingPage.states.test.jsx` (idle, active, due / paid / offered past charges, no payment without a payable note, home card — 6 tests).
+- Admin: `client/src/plugins/guest-app/__tests__/EvChargingDialog.moved-under.test.jsx` (rule 13e and the change under way — 6 tests).
 - Admin: `client/src/plugins/guest-app/__tests__/EvChargingDialog.payer.test.jsx` (radio list, submit labels, « à partir de quand » and `fromSession`, silent
   house, flagged close, refusal, fiche preselection, unsaved fiche, polling and stale reads, failed read — 15 tests), `EvChargingHomeLine.home.test.jsx`
   (when the line shows, its words, the dialog, `?prise-ve=1`, failed reads, polling — 10 tests), `index.ev-socket.test.js` (no route nor menu entry, the
   fiche probe — 5 tests), `client/src/pages/__tests__/ReservationPage.bar-action-probe.test.jsx` (probe, reread, held reason — 3 tests),
   `client/src/pages/__tests__/Dashboard.status-slot.test.jsx` (2 tests), `client/src/__tests__/sw.query-push-link.test.js` (1 test),
-  `SasEvChargeStep.stop.test.jsx` (4 tests) and `ReservationSasDialog.ev-charge-step.test.jsx` (the done step and « Suivant » to the next page — 2 tests).
+  `SasEvChargeStep.stop.test.jsx` (5 tests) and `ReservationSasDialog.ev-charge-step.test.jsx` (the done step and « Suivant » to the next page — 2 tests).
 
 ### E2E
 

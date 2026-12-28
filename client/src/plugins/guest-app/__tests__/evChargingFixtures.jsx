@@ -14,7 +14,7 @@ export const payerOf = (c, over = {}) => ({
   ...c, sinceLabel: 'depuis 14 h 02', priceLabel: '0,35 € le kWh', energyLabel: '12,3 kWh', amountLabel: '4,31 €', ...over,
 });
 
-export const session = { since: 'x', sinceLabel: '18 h 42', movable: true };
+export const session = { since: 'x', sinceLabel: '18 h 42', fromLabel: 'Depuis le branchement, 18 h 42', movable: true };
 
 export const view = (over = {}) => ({
   configured: true,

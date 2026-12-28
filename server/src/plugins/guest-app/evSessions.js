@@ -6,8 +6,6 @@
  * after 30 minutes in a row under it, as Sowel's own metered charger does.
  */
 
-const { parisTime } = require('./homeView');
-
 const PUSH_CHANNEL = 'ev-charging';
 const PUSH_URL = '/?prise-ve=1';
 const METERED_END_MS = 30 * 60 * 1000;
@@ -61,7 +59,6 @@ function createEvSessions({
     if (!session) return null;
     return {
       startedAt: session.startedAt,
-      startLabel: parisTime(session.startedAt, 'fr'),
       movable: Boolean(charges.current()) && session.startIndex !== null,
     };
   }

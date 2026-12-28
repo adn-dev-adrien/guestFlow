@@ -20,7 +20,7 @@ const submit = (name) => screen.getByRole('button', { name });
 
 beforeEach(() => {
   vi.clearAllMocks();
-  guestAppApi.setEvPayer.mockResolvedValue({ billed: false, notes: [], summary: null });
+  guestAppApi.setEvPayer.mockResolvedValue({ billed: false, notes: [], summary: null, message: null });
 });
 afterEach(() => vi.useRealTimers());
 
@@ -34,22 +34,22 @@ it('nobody billed: « Votre véhicule » is selected, nothing to submit, then th
   await userEvent.click(radio(/^Jean Martin/));
   expect(screen.queryByRole('radiogroup', { name: 'À partir de quand ?' })).toBeNull();
   await userEvent.click(submit('Facturer à Jean Martin'));
-  expect(guestAppApi.setEvPayer).toHaveBeenCalledWith(7, false);
+  expect(guestAppApi.setEvPayer).toHaveBeenCalledWith(7, { fromSession: false, expectedPayerId: null });
   await waitFor(() => expect(onClose).toHaveBeenCalled());
   expect(onChanged).toHaveBeenCalled();
   expect(await screen.findByText('La recharge est facturée à Jean Martin')).toBeInTheDocument();
 });
 
-it('the current payer is selected with its figures; « Arrêter la facturation » towards the owner toasts the server’s summary', async () => {
+it('the current payer is selected with its figures; « Arrêter la facturation » towards the owner toasts the server’s message', async () => {
   guestAppApi.getEvCharging.mockResolvedValue(view({ payer: payerOf(jean) }));
-  guestAppApi.setEvPayer.mockResolvedValue({ billed: true, notes: [], summary: 'Facturé · 12,3 kWh · 4,31 €' });
+  guestAppApi.setEvPayer.mockResolvedValue({ billed: true, notes: [], message: 'Facturé · 12,3 kWh · 4,31 €' });
   open();
   await loaded();
   expect(radio(/^Jean Martin/)).toBeChecked();
   expect(screen.getByText('Le Gîte · 12,3 kWh · 4,31 €')).toBeInTheDocument();
   await userEvent.click(radio(/^Votre véhicule/));
   await userEvent.click(submit('Arrêter la facturation'));
-  expect(guestAppApi.setEvPayer).toHaveBeenCalledWith(null, false);
+  expect(guestAppApi.setEvPayer).toHaveBeenCalledWith(null, { fromSession: false, expectedPayerId: 7 });
   expect(await screen.findByText('Facturé · 12,3 kWh · 4,31 €')).toBeInTheDocument();
 });
 
@@ -69,7 +69,7 @@ it.each([
   expect(submit('Facturer à Anna Roche')).toBeDisabled();
   await userEvent.click(radio(answer));
   await userEvent.click(submit('Facturer à Anna Roche'));
-  expect(guestAppApi.setEvPayer).toHaveBeenCalledWith(8, fromSession);
+  expect(guestAppApi.setEvPayer).toHaveBeenCalledWith(8, { fromSession, expectedPayerId: 7 });
 });
 
 it('picking another payer again forgets the answer, and going back to the current one removes the question', async () => {
@@ -92,7 +92,7 @@ it('a session that cannot be moved asks nothing', async () => {
   await userEvent.click(radio(/^Anna Roche/));
   expect(screen.queryByRole('radiogroup', { name: 'À partir de quand ?' })).toBeNull();
   await userEvent.click(submit('Facturer à Anna Roche'));
-  expect(guestAppApi.setEvPayer).toHaveBeenCalledWith(8, false);
+  expect(guestAppApi.setEvPayer).toHaveBeenCalledWith(8, { fromSession: false, expectedPayerId: 7 });
 });
 
 it('a payer whose dates are past stays listed as the current one', async () => {
@@ -112,13 +112,13 @@ it('silent house: the server’s refusal, and only « Votre véhicule » and the
   expect(radio(/^Jean Martin/)).toBeChecked();
   await userEvent.click(radio(/^Votre véhicule/));
   await userEvent.click(submit('Arrêter la facturation'));
-  expect(guestAppApi.setEvPayer).toHaveBeenCalledWith(null, false);
+  expect(guestAppApi.setEvPayer).toHaveBeenCalledWith(null, { fromSession: false, expectedPayerId: 7 });
 });
 
 it('a flagged close stays in the dialog with the server’s sentences and only « Fermer »', async () => {
   guestAppApi.getEvCharging.mockResolvedValue(view({ payer: payerOf(jean) }));
   guestAppApi.setEvPayer.mockResolvedValue({
-    billed: false, flag: 'meter-reset', notes: ['Compteur incohérent : ligne à saisir à la main'], summary: 'Recharge arrêtée',
+    billed: false, flag: 'meter-reset', notes: ['Compteur incohérent : ligne à saisir à la main'], message: 'Recharge arrêtée',
   });
   open();
   await loaded();
@@ -172,7 +172,7 @@ it('a poll keeps what the operator picked; a picked stay that leaves the list ca
   expect(radio(/^Anna Roche/)).toBeChecked();
   guestAppApi.getEvCharging.mockResolvedValue(view({ candidates: [jean] }));
   await act(async () => { await vi.advanceTimersByTimeAsync(30000); });
-  expect(screen.getByText('Ce séjour n’est plus proposé : choisissez à nouveau.')).toBeInTheDocument();
+  expect(screen.getByText('Ce séjour n’est plus proposé : choisir à nouveau.')).toBeInTheDocument();
   expect(submit('Enregistrer')).toBeDisabled();
 });
 
