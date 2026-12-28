@@ -66,7 +66,7 @@ const { sanitiseGapKeys } = require('../utils/offeredGaps');
 const { sanitiseEndOfStayKeys } = require('../utils/endOfStayOffers');
 // Rule 12: an override the request moved is the operator's typed amount, which the keys it empties must not erase.
 const typedOverrideOf = (body, stored) => (body.complementAmountOverride != null && Number(body.complementAmountOverride) !== Number(stored.complementAmountOverride) ? Number(body.complementAmountOverride) : null);
-const { withAddedGuestsRemoved } = require('../utils/addedGuestsOffer');
+const { withAddedGuestsRemoved, releasedExtraUnitsOf, restoredPartyOf } = require('../utils/addedGuestsOffer');
 const formatEurosFr = (n) => require('../utils/reservationLedger').formatEuros(n);
 // specs/payments/reservation-payment-ledger.md rules 16, 18, 21 — the save-side twin of the row editor.
 function ledgerAmountRefusal({ body, stored, quote, engineInput }) {
@@ -278,7 +278,16 @@ function applyUpdate(req, res, pastUnlocked, {
   // specs/sas/offer-whole-complement.md rule 5 — « Tout offrir » on the fiche: the added people leave before anything is priced.
   const offeredGapsAsked = req.body.complementOfferedGaps;
   const offeredEndOfStayAsked = sanitiseEndOfStayKeys(req.body.endOfStayOfferedLines);
-  if (req.body.removeAddedGuests === true) req.body = withAddedGuestsRemoved(req.body, storedBefore);
+  let releasedUnits = {};
+  let addedGuestsRemoved = false;
+  if (req.body.removeAddedGuests === true) {
+    const details = model.getByIdWithDetails(Number(req.params.id)) || {};
+    const storedWithBasis = { ...storedBefore, complementGapBasis: details.complementGapBasis, options: details.options, resources: details.resources };
+    releasedUnits = releasedExtraUnitsOf(storedWithBasis);
+    // Only an unpaid complement gives people back (withAddedGuestsRemoved leaves the body as is otherwise): nothing is unlocked then.
+    addedGuestsRemoved = Number(storedBefore.complementPaid || 0) !== 1 && Boolean(restoredPartyOf(storedWithBasis));
+    req.body = withAddedGuestsRemoved(req.body, storedWithBasis);
+  }
   const financeError = validateStayFinance(req.body, storedBefore);
   if (financeError) return res.status(400).json(financeErrorBody(financeError));
 
@@ -678,7 +687,7 @@ function applyUpdate(req, res, pastUnlocked, {
   if (midStayWindow && !keepPricing) {
     // An open arrival key (rule 102 d) is the door's to change: an offered line's floor is no floor there.
     const violations = arrivalExtrasViolations(
-      midStayWindow.baseline, midStayWindow.beforeLines, [...(quote.optionLines || []), ...(quote.resourceLines || [])],
+      midStayWindow.baseline, midStayWindow.beforeLines, [...(quote.optionLines || []), ...(quote.resourceLines || [])], releasedUnits,
     ).filter((violation) => !midStayWindow.openKeys.includes(violation.key));
     if (violations.length > 0) {
       return res.status(400).json({ error: ARRIVAL_EXTRAS_FROZEN_MESSAGE, code: 'ARRIVAL_EXTRAS_FROZEN', lines: violations });
@@ -748,7 +757,10 @@ function applyUpdate(req, res, pastUnlocked, {
     }
     // Rule 8 — the guest who is late says a later hour: the hour is the only field this gesture adds, the module has judged it.
     if (arrivalTimeChange) { allowedLockedFields.add('checkInTime'); allowedLockedFields.add('checkOutTime'); }
+    // Offer-whole-complement §3.5 rule 17 — « Tout offrir » on a started stay takes the added people back: the party the save carries is the one the server restored.
     if (guestsAdded) ['adults', 'teens', 'children', 'babies'].forEach((field) => allowedLockedFields.add(field));
+    // The restored counts overwrite the body's (withAddedGuestsRemoved), babies untouched: only those three fields open.
+    if (addedGuestsRemoved) ['adults', 'teens', 'children'].forEach((field) => allowedLockedFields.add(field));
     const forbiddenChanges = computeAuditChanges(beforeAuditSnapshot, afterAuditSnapshot)
       .filter((change) => !allowedLockedFields.has(change.field));
     if (!midStayWindow) customTextChanges.forEach(() => forbiddenChanges.push({ field: 'optionsSignature' }));

@@ -39,6 +39,8 @@ function stayRaised({ sold = false } = {}) {
   assert.equal(mark(id, { balancePaid: true, balancePaidDate: TODAY }).statusCode, 200);
   if (sold) db.prepare('UPDATE reservations SET touristTaxSoldAdults = 2, touristTaxSoldOccupants = 2 WHERE id = ?').run(id);
   save(id, (body) => { body.adults = 3; });
+  // No sold party: a zero rate on the row leaves no whole number of adults to explain the tax gap (§3.5 rule 16).
+  if (!sold) db.prepare('UPDATE reservations SET touristTaxRate = 0 WHERE id = ?').run(id);
   return id;
 }
 

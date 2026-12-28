@@ -52,7 +52,8 @@ function aggregateByKey(lines) {
       ? 1
       : Number(line.quantity == null ? 1 : line.quantity);
     const offered = Number(line.offered || 0) === 1 || line.offered === true;
-    const entry = byKey.get(key) || { quantity: 0, total: 0, offeredCount: 0, count: 0, departureCount: 0, hourly: false, typedCount: null, frozenCount: null };
+    const entry = byKey.get(key) || { quantity: 0, total: 0, offeredCount: 0, count: 0, departureCount: 0, hourly: false, typedCount: null, frozenCount: null, unitPrice: 0 };
+    if (!entry.unitPrice) entry.unitPrice = Number(line.unitPrice || 0);
     if (line.collectAt === 'departure') entry.departureCount += 1;
     if (line.hourly) entry.hourly = true;
     if (line.typedCount != null) entry.typedCount = Number(line.typedCount);
@@ -114,9 +115,11 @@ function arrivalLineFloors(baselineRaw, beforeLines) {
 
 /**
  * Rule 6 — what the submitted lines break. Empty array = the save respects what was sold at arrival.
+ * `releasedUnits` (`{ key: units }`, offer-whole-complement §3.5 rule 17): the units of a per-person line the operator takes back with the people
+ * removed by « Tout offrir » — a drop of at most that many units is no reduction.
  * @returns {Array<{ key: string, reason: 'removed'|'reduced'|'offered'|'unoffered' }>}
  */
-function arrivalExtrasViolations(baselineRaw, beforeLines, afterLines) {
+function arrivalExtrasViolations(baselineRaw, beforeLines, afterLines, releasedUnits = {}) {
   const baseline = parseBaseline(baselineRaw) || {};
   const floors = arrivalLineFloors(baselineRaw, beforeLines);
   const before = aggregateByKey(beforeLines);
@@ -133,7 +136,7 @@ function arrivalExtrasViolations(baselineRaw, beforeLines, afterLines) {
     // (specs/options/non-card-option-served-persons.md rule 27). The floor is whole so a drifted line can
     // still be repaired by typing the whole number it reads as (rule 18).
     if (wasOffered && floor.minTypedCount != null && next.frozenCount != null
-      && next.frozenCount < Math.floor(floor.minTypedCount + EPSILON)) {
+      && next.frozenCount + Number(releasedUnits[key] || 0) < Math.floor(floor.minTypedCount + EPSILON)) {
       violations.push({ key, reason: 'reduced' });
       continue;
     }
@@ -142,7 +145,8 @@ function arrivalExtrasViolations(baselineRaw, beforeLines, afterLines) {
     // less: a line lowered BEFORE the arrival on a collected complement (its excess owed back, pricing-components rule 106) is no
     // reduction of this save, or every later sale of the stay would be refused.
     const floorAmount = Math.min(Number(baseline[key] || 0), before.has(key) ? before.get(key).total : Infinity);
-    if (!wasOffered && next.total + 0.005 < floorAmount) violations.push({ key, reason: 'reduced' });
+    const released = Number(releasedUnits[key] || 0) * next.unitPrice;
+    if (!wasOffered && next.total + released + 0.005 < floorAmount) violations.push({ key, reason: 'reduced' });
   }
   return violations;
 }

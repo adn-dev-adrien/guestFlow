@@ -448,7 +448,7 @@ function build(ctx) {
             if (err !== ROLLBACK) throw err;
           }
         }
-        const restored = restoredPartyOf(row);
+        const restored = restoredPartyOf({ ...row, complementGapBasis: (model.getByIdWithDetails(reservationId) || {}).complementGapBasis });
         removal = restored ? { adults: restored.removedAdults, others: restored.removedOthers, text: removalText(restored, { future: true }) } : null;
         const { delta } = planOfferedComplementExtras(reservationId, offeredRefs);
         const override = storedOverride != null ? Number(storedOverride) : null;
