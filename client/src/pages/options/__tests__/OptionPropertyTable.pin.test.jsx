@@ -24,6 +24,12 @@ const save = async (user) => {
   return catalogueApi.updateOption.mock.calls[0][1];
 };
 
+// specs/options/option-pin-per-property.md rule 3 — the checkbox under the category field is gone.
+test('no checkbox under the category field', async () => {
+  await open();
+  expect(screen.queryByRole('checkbox', { name: /Toujours visible/ })).not.toBeInTheDocument();
+});
+
 test('no category → no column', async () => {
   await open({ category: '' });
   expect(screen.queryByRole('switch', { name: /Toujours visible/ })).not.toBeInTheDocument();
