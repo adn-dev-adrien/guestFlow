@@ -1,0 +1,1 @@
+- Bain nordique : la ligne sous l'heure (offerte ou non) dit de la planifier dans l'appli séjour du domaine, dont le lien arrive par e-mail à la réservation, au lieu de « À planifier avec l'hôte ».

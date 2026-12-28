@@ -236,7 +236,7 @@ final class GF_Blocks
                 'balanceDueBefore' => __('Solde à régler jusqu’au %s', 'guestflow-booking'),
                 'balanceEmailFollows' => __('Un email vous sera envoyé pour régler le solde à l’échéance.', 'guestflow-booking'),
                 // Planning-card options (specs/site/public-planning-options.md)
-                'toBeScheduled'   => __('À planifier avec l’hôte.', 'guestflow-booking'),
+                'toBeScheduled'   => __('À planifier dans l’appli séjour du domaine (lien reçu par e-mail à la réservation).', 'guestflow-booking'),
                 'moreInfo'        => __('Plus d’infos', 'guestflow-booking'),
                 // Unified widget (specs/site/wp-booking-widget-redesign.md)
                 'selectDates'     => __('Choisissez vos dates', 'guestflow-booking'),

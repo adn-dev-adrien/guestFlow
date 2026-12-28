@@ -1,0 +1,1 @@
+- Booking site: the hourly bath line now tells the visitor to schedule the slot in the stay app (link emailed at booking) instead of « À planifier avec l'hôte ».
