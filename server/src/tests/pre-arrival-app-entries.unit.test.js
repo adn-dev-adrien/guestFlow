@@ -1,4 +1,4 @@
-// specs/emails/pre-arrival-app-entries.md rules 2-4, 6, 8 — the J-7 and the confirmation name what the guest enters in the stay app; a stay that entered it is reminded, never asked again.
+// specs/emails/pre-arrival-app-entries.md rules 2-8 — the J-7 and the confirmation name what the guest enters in the stay app; a stay that entered it is reminded, never asked again.
 // Fictitious data.
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -105,4 +105,20 @@ test('rule 1: the plugin\'s flags and deadline reach the builder; without the pl
   const off = buildContext({ ...base, pluginContext: null });
   assert.equal(off.vars.bedsParagraph, 'Nous préparerons les lits ainsi : 2 lits doubles.');
   assert.equal(off.flags.hasBedPlanParagraph, false);
+});
+
+test('rule 5: the J-2 places no bed paragraph, the beds being closed by then', () => {
+  const tpl = require('../domains/emails/utils/guestEmailSequenceTemplates');
+  for (const body of [tpl.J2_BODY, tpl.J2_BODY_EN]) assert.doesNotMatch(body, /bedsParagraph|bedPlanParagraph/);
+});
+
+test('rule 7: the five texts are catalogue entries with both languages, and the J-7 and the confirmation already place their paragraphs', () => {
+  const { CATALOGUE } = require('../domains/reservations/utils/stayTextCatalogue');
+  const tpl = require('../domains/emails/utils/guestEmailSequenceTemplates');
+  for (const key of ['beds.planToFill', 'beds.planDone', 'baby.offerInApp', 'beds.planAnnounce', 'beds.planGeneric']) {
+    const entry = CATALOGUE.find((t) => t.key === key);
+    assert.ok(entry && entry.fr && entry.en, key);
+  }
+  for (const body of [tpl.J7_BODY, tpl.J7_BODY_EN]) assert.match(body, /\{\{bedsParagraph\}\}[\s\S]*\{\{babyParagraph\}\}/);
+  for (const body of [tpl.CONFIRMATION_BODY, tpl.CONFIRMATION_BODY_EN]) assert.match(body, /\{\{bedPlanParagraph\}\}/);
 });
