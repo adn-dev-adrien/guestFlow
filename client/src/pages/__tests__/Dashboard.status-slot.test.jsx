@@ -9,7 +9,7 @@ import theme from '../../theme';
 import DialogProvider from '../../components/DialogProvider';
 
 vi.mock('../../services/calendarApi', () => ({ __esModule: true, calendarApi: { getPlanningToday: vi.fn() } }));
-vi.mock('../../services/dashboardApi', () => ({ __esModule: true, dashboardApi: { getKeyFigures: vi.fn(() => new Promise(() => {})), getAttention: vi.fn(() => new Promise(() => {})), getToday: vi.fn(() => Promise.resolve({ today: '2026-10-25' })) } }));
+vi.mock('../../services/dashboardApi', () => ({ __esModule: true, dashboardApi: { getKeyFigures: vi.fn(() => new Promise(() => {})), getAttention: vi.fn(() => new Promise(() => {})), getToday: vi.fn(() => Promise.resolve({ today: new Date().toISOString().slice(0, 10) })) } }));
 vi.mock('../../services/reservationsApi', () => ({ __esModule: true, reservationsApi: { markPayment: vi.fn() } }));
 const { mockAuth } = vi.hoisted(() => ({ mockAuth: { user: { roles: ['admin'] } } }));
 vi.mock('../../hooks/useAuth', () => ({ __esModule: true, useAuth: () => mockAuth }));

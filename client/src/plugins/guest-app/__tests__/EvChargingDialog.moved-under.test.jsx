@@ -1,4 +1,4 @@
-// specs/guest-app/guest-app-ev-charging.md rules 6a, 11, 13c-13d — what moves while the « Prise VE » dialog is open: the session ends, another device
+// specs/guest-app/guest-app-ev-charging.md rules 6a, 11, 13c, 13d, 13e — what moves while the « Prise VE » dialog is open: the session ends, another device
 // changes the payer, the change is still under way. An answer about something gone is never sent as another one.
 import React from 'react';
 import { act, screen, waitFor } from '@testing-library/react';
@@ -30,7 +30,7 @@ it.each([
   ['the session ends', { payer: payerOf(jean), session: null }, /^La recharge est terminée/, /^Jean Martin/],
   ['another session starts', { payer: payerOf(jean), session: { ...session, since: 'y' } }, /^Une autre recharge a commencé/, /^Jean Martin/],
   ['another device moves the payer', { payer: payerOf(anna), session }, /^Le payeur a changé entre-temps/, /^Anna Roche/],
-])('%s: the answer is dropped, said, and nothing can be submitted before a new choice', async (_, over, notice, current) => {
+])('rule 13e — %s: the answer is dropped, said, and nothing can be submitted before a new choice', async (_, over, notice, current) => {
   await openOnJean();
   await userEvent.click(radio(/^Votre véhicule/));
   await userEvent.click(radio(/^Depuis le branchement/));
