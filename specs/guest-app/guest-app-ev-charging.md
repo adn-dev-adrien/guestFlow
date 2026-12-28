@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Implemented |
+| **Status** | Implemented (amendment § 3.B ter: Draft) |
 | **Branch** | `feature/guest-ev-charging` |
 | **Created** | 2026-12-26 |
 | **Author** | Adrien |
@@ -121,6 +121,33 @@ kWh charged and what they cost.
      « Votre véhicule » — starts at that same index. The new payer stays the payer afterwards (rule 13).
 13d. A session that started before the guest became the payer cannot be moved further back than the switch: the
      switch is the boundary.
+
+### 3.B ter Amendment of 2026-12-28 — Draft, awaiting the owner's approval, nothing coded
+
+The owner rejects the page « Prise VE » and its entry in the side menu: a whole screen for one gesture, « who pays? », used now and then.
+Once approved, these rules replace the page of rules 4, 13b and 13c in place. Interactive summary: `docs/specs/2026-12-28-ev-charging-on-home.html`.
+
+A1. **No page, no menu entry.** `/recharge-ve` and its `nav.items` entry are removed, with no redirect.
+A2. **One line on the home** (« Tableau de bord », admin and « Accueil » roles), under the day strip: « Prise VE », the payer (« Votre véhicule » or
+    « Jean Martin · Le Gîte »), the kWh, amount and state, and one text action: « Facturer un séjour », or « Changer » while a guest pays.
+    It shows when a stay in residence can pay or a guest is the payer; otherwise, or with no socket chosen, nothing is drawn.
+A3. **One dialog « Prise VE »**, opened by that line: « Qui paie la recharge ? », one radio list — « Votre véhicule », then the stays in residence —
+    with the current payer selected. The submit names its effect: « Facturer à Jean Martin », « Arrêter la facturation ». It replaces both lists of buttons.
+A4. **« À partir de quand ? »** shows only when the payer changes while a session can be taken back (`session.movable`): « Depuis le branchement, 18 h 42 »
+    (`fromSession: true`) or « À partir de maintenant » (`false`). Neither is preselected: it decides what the guest pays. Rule 13d still bounds the first.
+A5. **House silent**: the refusal of rule 7 above the list, which keeps only « Votre véhicule » and the current payer.
+A6. **The fiche of a stay in residence** (or of the payer) has the same dialog behind an icon of its page bar, that stay preselected. Other fiches do not show it.
+A7. **The push of rule 13b opens the home with the dialog open** (`/?prise-ve=1`, the parameter removed on close).
+A8. Billing, the departure SAS step (rule 12) and the guest app do not change. The sentences of rule 11 show after the submit: a toast, or a warning
+    kept in the dialog when the server flags the charge.
+
+Code map: server — the push URL (`server/src/plugins/guest-app/evSessions.js`), the route and surface entries
+(`server/src/domains/settings/utils/pluginCatalogue.js`, `server/src/plugins/guest-app/manifest.json`); API contract and data model unchanged.
+Client — `client/src/plugins/guest-app/EvChargingPage.jsx` gives way to a home line and a dialog on `FormDialog`, registered in
+`client/src/plugins/guest-app/index.js`; `client/src/pages/Dashboard.jsx` gains a slot for the line, and `reservation.barActions` an optional
+visibility condition (`client/src/pages/reservation/deriveFicheView.jsx`), both SDK additions. Tests — the page's client tests move to the line and
+the dialog (radio list, session question, silent house, flags, visibility, push parameter), the role test loses the route, and
+`e2e/specs/plugins/guest-ev-charging.spec.js` starts from the home. Phone: the dialog is full screen, primary action last.
 
 ### 3.C What the guest sees
 
@@ -309,6 +336,9 @@ Read `DESIGN.md` first. Interactive summary: `docs/specs/guest-app-ev-charging.h
 - An index frozen while the house still answers (a stuck meter) is not detected: only a house silent for more than 5 minutes is.
 - Billing by the kWh on a meter that is not MID-certified: to be checked by the owner with his accountant; a flat
   fee per charge would be the fallback and is out of scope here.
+
+- 2026-12-28 — amendment § 3.B ter: the home and the fiche (recommended), the home alone, or the fiche alone (the « Accueil » role opens no fiche);
+  the line shown as soon as a stay can pay (recommended) or only while a guest pays.
 
 ### Resolved
 
