@@ -44,9 +44,9 @@ The operator decides, property by property, whether an option of a category stay
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `schema.sql` | `server/src/schema.sql` | T | `property_options` gains `alwaysVisible INTEGER NOT NULL DEFAULT 0` |
-| `migrations/` | `server/src/migrations/optionPinPerPropertyMigration.js` | C | Idempotent: add the column, copy `options.alwaysVisible = 1` onto the option's links (rule 6) |
-| `migrations/` | `server/src/migrations/steps/sinceInstalledRelease.js` | T | Runs the migration |
+| schema | `server/src/schema.sql` | T | `property_options` gains `alwaysVisible INTEGER NOT NULL DEFAULT 0` |
+| migrations | `server/src/migrations/optionPinPerPropertyMigration.js` | C | Idempotent: add the column, copy `options.alwaysVisible = 1` onto the option's links (rule 6) |
+| migrations | `server/src/migrations/steps/sinceInstalledRelease.js` | T | Runs the migration |
 | `models/` | `server/src/domains/catalogue/models/optionsModel.js` | T | `pinnedPropertyIds` on each option of the catalogue payload; `create` / `update` take `pinnedPropertyIds` (kept only among the proposed properties); `listForProperty` reads the link's flag as `alwaysVisible`; `persistAlwaysVisible` removed |
 | `models/` | `server/src/domains/catalogue/models/readViews.js` | T | `read_property_options` exposes `alwaysVisible`; `read_options` stops exposing it |
 | `utils/` | `server/src/domains/catalogue/utils/optionGrouping.js` | T | `isPinnedOption` keeps reading `alwaysVisible`, which is now the flag of the option's property link (set by `listForProperty`); the admin payload loses it |
