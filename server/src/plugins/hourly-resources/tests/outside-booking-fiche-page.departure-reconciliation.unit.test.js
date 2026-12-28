@@ -38,7 +38,7 @@ test('rule 41 — the departure payment is a payment row of the fiche\'s ledger,
   await f.call('commit', { id, body: { payment: { paidAt: DAY, tenders: f.card(5000), shortfall: null } } });
   await f.callPage('commitDeparture', { id, body: { options: [{ articleRef: optionRef(f.lemonade), quantity: 1 }], payment: { paidAt: DAY, tenders: f.card(400), shortfall: null } } });
   const { ledger } = (await f.callPage('getFiche', { id })).body.fiche;
-  assert.deepEqual(ledger.payments.map((p) => [p.amountCents, p.action && p.action.kind]), [[5000, 'modify'], [400, 'modify']]);
+  assert.deepEqual(f.paidRows(ledger).map((p) => [p.amountCents, p.action && p.action.kind]), [[5000, 'modify'], [400, 'modify']]);
   assert.deepEqual(ledger.rows.map((r) => [r.key, r.state]), [['seance', 'paid'], ['end', 'paid']]);
   assert.deepEqual(ledger.remaining, { label: 'Tout est perçu', amount: 0, tone: 'done', settled: true });
 });

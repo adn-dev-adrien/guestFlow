@@ -54,10 +54,10 @@ test('rule 28 — « Modifier » follows the money: the card amount of the sale 
   f.setNow(`${DAY}T10:00:00Z`);
   const id = f.book();
   await f.callPage('pay', { id, body: { paidAt: DAY, tenders: f.card(5000), shortfall: null } });
-  const paymentId = (await f.callPage('getFiche', { id })).body.fiche.ledger.payments[0].paymentId;
+  const paymentId = (await f.callPage('getFiche', { id })).body.fiche.ledger.rows[0].paymentId;
   await f.callPage('amendPayment', { id, paymentId, body: { paidAt: DAY, tenders: [...f.card(3000), ...f.cash(2000)], shortfall: null } });
   assert.equal(saleOfBooking(id)[0].cardCents, 3000);
-  const again = (await f.callPage('getFiche', { id })).body.fiche.ledger.payments[0].paymentId;
+  const again = (await f.callPage('getFiche', { id })).body.fiche.ledger.rows[0].paymentId;
   await f.callPage('amendPayment', { id, paymentId: again, body: { paidAt: DAY, tenders: f.cash(5000), shortfall: null } });
   assert.ok(saleOfBooking(id).every((sale) => !(sale.cardCents > 0)));
 });
@@ -85,9 +85,9 @@ test('rule 28 — a payment-link payment keeps its source: it is the document\'s
   standaloneSale.receive(saleId, { method: 'card', amountCents: 5000, paidAt: DAY, source: 'payment-link:73' });
   assert.deepEqual(standaloneSale.paymentsOf(saleId).map((p) => p.source), ['payment-link:73']);
   assert.equal(saleOfBooking(id)[0].cardCents, 5000);
-  const row = (await f.callPage('getFiche', { id })).body.fiche.ledger.payments[0];
+  const row = (await f.callPage('getFiche', { id })).body.fiche.ledger.rows[0];
   assert.equal(row.action, null);
-  assert.ok(row.stateLabel.endsWith('lien de paiement'));
+  assert.ok(row.stateLabel.includes('lien de paiement'));
   const refused = await f.callPage('amendPayment', { id, paymentId: row.paymentId, body: { tenders: f.cash(5000) } });
   assert.equal(refused.body.code, 'PAYMENT_NOT_EDITABLE');
   assert.deepEqual(standaloneSale.paymentsOf(saleId).map((p) => p.source), ['payment-link:73'], 'the source is untouched');

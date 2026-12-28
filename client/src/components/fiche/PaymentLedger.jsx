@@ -92,6 +92,12 @@ export default function PaymentLedger({
   const handleAction = (row) => {
     const action = row.action || {};
     if (action.kind === 'mark') { setPanel({ key: row.key, kind: 'mark' }); return undefined; }
+    // payment-row-status rule 2 — a paid row's « Modifier » opens the form of the settlement it carries.
+    if (action.kind === 'modify') {
+      const [settlement] = (row.split && row.split.settlements) || [];
+      if (settlement && settlement.edit) setSplitPanel({ rowKey: row.key, kind: 'modify', settlementId: settlement.id });
+      return undefined;
+    }
     return onAction(row);
   };
 
@@ -137,8 +143,9 @@ export default function PaymentLedger({
         {split.settlements.map((s) => (
           <Box key={s.id} data-settlement={s.id}>
             <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
-              <Typography variant="body2" color="text.secondary">{s.label}</Typography>
-              {s.edit && !open && (
+              {/* payment-row-status — one settlement: its date is already the row's badge, never said twice. */}
+              {split.settlements.length > 1 ? <Typography variant="body2" color="text.secondary">{s.label}</Typography> : <span />}
+              {s.edit && !open && !(row.action?.kind === 'modify' && split.settlements.length === 1) && (
                 <Button size="small" variant="text" onClick={() => setSplitPanel({ rowKey: row.key, kind: 'modify', settlementId: s.id })} sx={linkButtonSx}>
                   {TENDER_TEXTS.modify}
                 </Button>

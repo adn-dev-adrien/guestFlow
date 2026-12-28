@@ -152,18 +152,17 @@ test('rule 17 — a credit marked « Hors réservation » leaves the proposals a
   assert.equal(controller.list({ view: 'other' }).body.credits[0].status, 'outside');
 });
 
-test('rules 25–27 — the fiche block: in scope only, stored data only, folded when everything is reconciled', () => {
+test('rules 25–27, payment-row-status rule 13 — the fiche block: in scope only, stored data only, only the lines that ask for an action', () => {
   const id = addReservation({ balanceAmount: 700, finalPrice: 700 });
   const past = addReservation({ startDate: dayAt(-83), endDate: dayAt(-81) });
   const { controller, transactions, calls } = build();
   transactions.upsertMany([credit('t1', 70000, { counterpartyName: 'Dupont' })], { bankAccountId: 'acc-1' });
   const block = controller.buildFicheBlock({ id });
   assert.equal(block.lines.length, 1);
-  assert.equal(block.allReconciled, false);
   assert.equal(block.lines[0].proposal.bank.amountCents, 70000);
   assert.equal(controller.buildFicheBlock({ id: past }), null, 'out of scope: no card');
   controller.confirm({ transactionId: 't1', allocations: block.lines[0].proposal.allocations, user: USER });
-  assert.equal(controller.buildFicheBlock({ id }).allReconciled, true);
+  assert.equal(controller.buildFicheBlock({ id }), null, 'reconciled: nothing asks for an action, no card');
   assert.equal(calls.qonto, 0, 'the block never calls Qonto');
 });
 

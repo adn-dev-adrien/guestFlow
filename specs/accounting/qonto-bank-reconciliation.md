@@ -197,14 +197,14 @@ a short list of the gaps to fix on the fiches.
     « Rapprochement bancaire » card sits directly under the payments ledger, with one line per
     expected receipt, in the ledger's order and with the ledger's labels: the expected amount and
     date, the bank side (« Sur le compte le 12/11 · 596,58 € · BOOKING.COM … ») and the state badge
-    of rule 19.
+    of rule 19. **Amended 2026-12-28 (`specs/payments/payment-row-status.md` rule 13):** the card no longer repeats the échéances: it lists **only the lines that ask for an action** — a proposal to confirm or set aside, a gap to resolve, a penalty to declare; the state of every other receipt is the colour of its row in the ledger (« attendu en banque » blue, reconciled green, a gap red), set by `ctx.ledgerBankStates`.
 26. The card carries the same actions as the page, on the spot: « Confirmer » / « Écarter » a
     proposal (alternatives folded under it), « Rattacher un virement » (manual linking restricted to
     this reservation's receipts), « Défaire » a reconciliation. A gap's line says what to fix on the
     fiche in words (« Le virement fait 596,58 €, la fiche attend 610,02 € »), and fixing the fiche
     clears it on the next load (rule 20). *(Revised 2026-10-28: the dialog lists plausible credits
     first and no longer comes with the fiche — reconciliation-assisted-matching.md rules 1–10.)*
-27. Out of scope (departure before the start date, cancelled) or Qonto not connected → no card. The
+27. Out of scope (departure before the start date, cancelled), Qonto not connected, or **no line asking for an action** → no card. The
     card never delays the fiche: its data comes with `GET /api/reservations/:id` as a plugin block
     computed from the stored transactions only, never from a call to Qonto.
 28. The « Rapprochement bancaire » page of « Suivi financier » stays the overview: every gap and
@@ -250,8 +250,7 @@ a short list of the gaps to fix on the fiches.
     only has the gross). Such a row is proposed against a credit of its platform equal to the
     **gross**, or to the gross net of the platform's commission rate (`platforms`), ±1 % → always
     **à vérifier**, and the line says « Versement non saisi sur la fiche ».
-33. When every expected receipt of the fiche is `reconciled`, the fiche card folds to one line
-    « Tout est rapproché » with « Voir le détail »; any other state shows the full card (rule 25).
+33. ~~When every expected receipt of the fiche is `reconciled`, the fiche card folds to one line « Tout est rapproché ».~~ **Replaced 2026-12-28 (`payment-row-status` rule 13):** a fully reconciled fiche draws no card at all; its rows are green.
 
 ### 3.9 Confirming marks the fiche (2026-10-23)
 

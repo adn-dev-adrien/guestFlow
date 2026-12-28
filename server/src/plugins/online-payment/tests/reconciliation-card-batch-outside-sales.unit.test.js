@@ -6,6 +6,10 @@ const reco = require('./reconciliationFixture');
 const payments = require('../../../domains/payments/models/standalonePaymentsModel');
 const { badgesOf } = require('../../../domains/payments/utils/salePaymentReconciliation');
 
+// payment-row-status rule 9 — a payment waits for the bank only on a day a live plugin follows: this suite follows every day.
+require('../../sdk/registry').configure({ isActive: () => true, allows: () => true });
+require('../../sdk/createContext').createContext('online-payment', { db: null }).ledgerBankStates(() => null, { watches: () => true });
+
 const { db } = reco;
 const DAY = reco.dayAt(-12);
 

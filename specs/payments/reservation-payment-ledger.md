@@ -88,7 +88,7 @@ next to the field.
    (rule 6) instead of disappearing, except the complement, note and refund rows, which appear only
    when they carry money — as today.
 3. **Each row carries**: `key`, `label`, `amount` (cents-exact, tabular), `state`, `stateLabel`
-   (French, ready to print), `tone` (`due` | `late` | `done` | `muted` | `info` | `warning`), at most
+   (French, ready to print), `tone` (`due` | `late` | `done` | `muted` | `info` | `warning` | `pending` | `gap`), at most
    **one** primary action, an optional `detail` (the lines, the commission, the link, a warning) and
    an `amountEdit` descriptor (`{ editable, min, max, reason }`, rule 15).
 4. **States and their labels** (dates `JJ/MM`, year only when it differs from the stay's):
@@ -968,6 +968,10 @@ shown nowhere. The block also spread over two lines (« Détail (2 nuits) » und
   only that button.
 - The reste of a row paid in part is collected with « Encaisser » too (formerly « Marquer payé »).
 - The acompte row « Sans objet · … » and « Caution restituée · Après réception » carry `hidden: true`: still served, not drawn.
+
+### 3.16 Amendment of 2026-12-28 — the colour of a paid row is where the money is
+
+[payment-row-status.md](payment-row-status.md) rules 6-12, 15-17 add two tones to the state rows: `pending` (collected, not yet seen on the bank account, « … — attendu en banque », info badge) and `gap` (the bank disagrees, error badge; a date to correct stays `warning`). They are set **only by `decorateLedger`** on a stored fiche (`ctx.ledgerBankStates`, which also adds `row.bank = { state, label }`), after `buildReservationLedger`, which is unchanged: finance, the exports, the reconciliation's expected receipts and every other reader still see `tone: 'done'`. A paid row that no plugin names (cash, chèques-vacances, a gift voucher, the bank reconciliation off) stays green. A payment in several tenders names them all in the row's words, never « plusieurs moyens ». When everything is collected but some of it is awaited, `closing` reads « Tout est perçu · 50,00 € attendu en banque » (tone `pending`).
 
 80. **One cheque, told once (loop r1, 2026-12-25).** A settlement that is one cheque covering the whole row, with no shortfall and nothing left over, is served with `lines: []`: the row's state already reads « Chèque n° … reçu le … », the block keeps its heading and « Modifier » (the client draws no empty list). Several lines, a shortfall, a reste, an overpayment, an internal (caisse) line or a mid-stay note (whose row state never reads the cheque) keep their lines.
 

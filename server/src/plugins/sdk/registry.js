@@ -117,6 +117,10 @@ function emptyRecord(id) {
     // specs/payments/mollie-rolling-reserve-and-incoming-payments.md rules 18, 23, 28 (SDK 2.29.0) — the bank tranches a plugin
     // adds to the payments ledger, the sums it expects on the bank, and the journal entries it books.
     ledgerBankTranches: null,
+    // specs/payments/payment-row-status.md rule 17 — `({ reservationId }) => { rows: { [ledgerKey]: { state, label?, tone? } } }`: what the bank says of the paid rows of the payments ledger.
+    ledgerBankStates: null,
+    // Rule 9 — `(dayIso) => boolean`, declared with `ledgerBankStates`: whether the plugin follows the bank on that day.
+    ledgerBankWatches: null,
     ledgerInvoices: null,
     confirmationAttachments: null,
     incomingPayments: null,

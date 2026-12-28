@@ -161,20 +161,18 @@ test('rule 27 — « Marquer payé » (the body the PaymentMarkForm sends) write
   const part = await f.callPage('pay', { id, body: { paidAt: DAY, tenders: f.cash(2000), shortfall: { kind: 'due' } } });
   assert.equal(part.code, 200);
   const page = await fiche(id);
-  assert.deepEqual(page.ledger.payments.map((r) => [r.key.replace(/\d+$/, 'N'), r.amount, r.state]), [['payment-N', 20, 'paid']]);
-  const [paid] = page.ledger.payments;
-  const [rest] = page.ledger.rows;
+  assert.deepEqual(page.ledger.rows.map((r) => [r.key.replace(/\d+$/, 'N'), r.amount, r.state]), [['seance:payment-N', 20, 'paid'], ['seance', 30, 'due']]);
+  const [paid, rest] = page.ledger.rows;
   assert.equal(paid.stateLabel.startsWith('Perçu le '), true);
   assert.ok(paid.stateLabel.endsWith('Espèces'));
   assert.deepEqual([paid.action.kind, paid.action.label, paid.amountEdit.editable, paid.paidDate], ['modify', 'Modifier', false, DAY]);
-  assert.deepEqual([rest.label, rest.state, rest.stateLabel, rest.amountEdit.paidCents, rest.remainingCents], ['Séance', 'due', 'Reste 30,00\u00a0€', 2000, 3000]);
+  assert.deepEqual([rest.label, rest.state, rest.stateLabel, rest.amountEdit.editable, rest.remainingCents], ['Séance — reste', 'due', 'Reste 30,00\u00a0€', false, 3000]);
   assert.deepEqual([page.summary.paidCents, page.summary.remainingCents, page.booking.cardState.state], [2000, 3000, page.booking.cardState.state]);
   const settled = await f.callPage('pay', { id, body: { tenders: f.card(3000), shortfall: null } });
   assert.equal(settled.code, 200);
   const done = await fiche(id);
   assert.deepEqual(done.ledger.remaining, { label: 'Tout est perçu', amount: 0, tone: 'done', settled: true });
-  assert.equal(done.ledger.payments.length, 2);
-  assert.deepEqual([done.ledger.rows[0].state, done.ledger.rows[0].stateLabel], ['paid', 'Perçu']);
+  assert.deepEqual(done.ledger.rows.map((r) => [r.amount, r.state]), [[20, 'paid'], [30, 'paid']], 'one row per payment');
   assert.equal(done.summary.remainingCents, 0);
 });
 
@@ -195,7 +193,7 @@ test('rule 27 — « Modifier » a counter payment: its tenders and day are rewr
   const id = f.book();
   await f.callPage('pay', { id, body: { paidAt: DAY, tenders: f.card(5000), shortfall: null } });
   const before = await fiche(id);
-  const [row] = before.ledger.payments;
+  const [row] = f.paidRows(before.ledger);
   assert.deepEqual(row.split.settlements[0].edit.tenders, [{ method: 'card', amountCents: 5000, internal: false }]);
   assert.equal(row.split.settlements[0].edit.dueCents, 5000);
 
@@ -207,7 +205,7 @@ test('rule 27 — « Modifier » a counter payment: its tenders and day are rewr
   assert.equal(after.summary.remainingCents, 0);
   assert.ok(after.history.some((h) => h.text.includes('modifié')));
 
-  const tooMuch = await f.callPage('amendPayment', { id, paymentId: after.ledger.payments[0].paymentId, body: { tenders: f.cash(9000), shortfall: null } });
+  const tooMuch = await f.callPage('amendPayment', { id, paymentId: f.paidRows(after.ledger)[0].paymentId, body: { tenders: f.cash(9000), shortfall: null } });
   assert.equal(tooMuch.code, 400);
   assert.equal((await fiche(id)).payments[0].receivedCents, 5000, 'a refused correction changes nothing');
   assert.deepEqual((await f.callPage('amendPayment', { id, paymentId: 9999, body: { tenders: f.cash(100) } })).body.code, 'PAYMENT_NOT_FOUND');
@@ -222,8 +220,8 @@ test('rule 27 — a payment that came through a link or a prepaid instrument is 
   const saleId = f.visits.saleIdOf(f.row(id));
   require('../../../domains/payments/utils/standaloneSale').receive(saleId, { method: 'card', amountCents: 5000, paidAt: DAY, source: 'payment-link:41' });
   const page = await fiche(id);
-  const [row] = page.ledger.payments;
-  assert.ok(row.stateLabel.endsWith('lien de paiement'));
+  const [row] = f.paidRows(page.ledger);
+  assert.ok(row.stateLabel.includes('lien de paiement'));
   assert.equal(row.action, null);
   const refused = await f.callPage('amendPayment', { id, paymentId: row.paymentId, body: { tenders: f.cash(5000) } });
   assert.deepEqual([refused.code, refused.body.code], [409, 'PAYMENT_NOT_EDITABLE']);
