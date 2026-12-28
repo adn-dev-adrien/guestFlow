@@ -138,7 +138,7 @@ bank account, or done.
 
 - `client/src/components/LedgerList.jsx` — tones `pending` → `StatusBadge` status `info` and `gap` → `error` (`TONE_TO_STATUS`); a `pending` closing line in the info colour.
 - `client/src/components/fiche/PaymentLedger.jsx` — the payment's tenders and « Modifier » under a due row (it already
-  draws `row.split.settlements`); a row's `modify` action opens the form of its settlement; the separate reconciliation badge in the detail goes (the status is the row's).
+  draws `row.split.settlements`); a row's `modify` action opens the form of its settlement; the detail's `reconciliation` badge stays only for a platform payout's statement gap (`reservationLedger`), a session or a stay no longer sends one (the status is the row's).
 - `client/src/plugins/hourly-resources/ResourceBookingMoney.jsx` — draws `ledger.rows` only (no `paymentRows` concat).
 - `client/src/plugins/online-payment/ReservationReconciliationCard.jsx` — draws only the action lines; nothing otherwise (the « Tout est rapproché » fold is gone).
 
