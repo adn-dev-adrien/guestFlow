@@ -1,0 +1,1 @@
+- The home « Couchages » card is hidden once the bed plan is closed.

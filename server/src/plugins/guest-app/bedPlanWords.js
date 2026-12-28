@@ -61,12 +61,9 @@ function card({ state, travellers, placed, rooms, startDate }, lang = 'fr') {
       hint: en ? `Before ${until}.` : `Avant le ${until}.`,
       cta: en ? 'Place again' : 'Répartir à nouveau',
     };
-    case 'closedDone': return {
-      state, text: en ? `✓ ${travellersOf(placed, lang)} placed. The beds are made that way.` : `✓ ${travellersOf(placed, lang)} répartis. Les lits sont préparés ainsi.`, hint: null, cta: en ? 'View' : 'Voir',
-    };
-    case 'closed': return {
-      state, text: en ? 'The bed plan is closed: the beds are prepared from your booking.' : 'La répartition est close : les lits sont préparés d’après votre réservation.', hint: null, cta: null,
-    };
+    // Rule 27 — never shown (the home drops a closed card); the state still tells the staff's push the beds were already closed.
+    case 'closedDone':
+    case 'closed': return { state };
     default: return {
       state: 'todo',
       text: en ? `Who sleeps where? Place your ${travellersOf(travellers, lang)}, the beds will be made for you.` : `Qui dort où ? Placez vos ${travellersOf(travellers, lang)}, les lits seront faits pour vous.`,
