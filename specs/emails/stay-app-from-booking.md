@@ -96,7 +96,7 @@ to prepare the stay (orders, bath, options, baby cot) and discover the estate.
    The release report lists them (fiche, number, lodging, dates) for the operator to decide by hand (« Créer un
    email »).
 7. **The amount is a direct stay's only.** A new core flag `isDirectStay` (true when `isDirectChannel(platform)`) is
-   offered in the stay templates; Solio's confirmation writes « Montant du séjour » under `{{#if isDirectStay}}`: a
+   offered in the stay templates; Solio's confirmation writes « Montant total du séjour (taxe de séjour incluse) » under `{{#if isDirectStay}}`: a
    platform guest paid the platform, whose price is not GuestFlow's. The CGV link stays for every channel (house
    rules of the estate).
 
@@ -204,7 +204,7 @@ English: « Your stay app is already open: breakfast, meals, the nordic bath, yo
 arranged from your phone, starting today. It is also where you will discover the estate, its welcome booklet, its
 trails and its animals. » + link + « Share it with your whole group. »
 
-**Confirmation — amount line**: `{{#if isDirectStay}}- Montant du séjour : {{finalPrice}}
+**Confirmation — amount line**: `{{#if isDirectStay}}- Montant total du séjour (taxe de séjour incluse) : {{stayTotalWithTax}}
 {{/if}}`.
 
 **J-7 — the app paragraph replaced by**:

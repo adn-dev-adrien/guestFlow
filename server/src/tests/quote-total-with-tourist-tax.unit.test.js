@@ -1,4 +1,4 @@
-// specs/emails/site-quote-email.md rule 14h — the recap's total of the quote and payment mails includes the tourist tax.
+// specs/emails/site-quote-email.md rule 14h — the recap's total of the quote, payment and confirmation mails includes the tourist tax.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { testDb } = require('./testDb');
@@ -55,5 +55,25 @@ test('rule 14h — the migration swaps the shipped line only, in the five mails,
   assert.equal(body('deposit_request').body, '{{/if}}- Montant total du séjour (taxe de séjour incluse) : {{stayTotalWithTax}}\n- Montant total du séjour : {{finalPrice}} TTC');
   assert.deepEqual(body('balance_reminder'), { body: 'Total : {{finalPrice}}', bodyEn: 'Total: {{finalPrice}}' });
   assert.deepEqual(body('full_request'), { body: OLD_FR, bodyEn: OLD_EN });
+  assert.deepEqual(run(db), { updated: 0 });
+});
+
+test('rule 14h — no default mail prints a stay amount without the tourist tax', () => {
+  DEFAULT_TEMPLATES.forEach((t) => {
+    assert.ok(!`${t.subject}${t.body}${t.subjectEn || ''}${t.bodyEn || ''}`.includes('{{finalPrice}}'), t.stableKey);
+  });
+});
+
+test('rule 14h — the confirmation\'s stored amount line gets the total, its condition kept', () => {
+  const db = testDb();
+  db.prepare("DELETE FROM email_templates WHERE stableKey = 'reservation_confirmation'").run();
+  insert(db, 'reservation_confirmation',
+    '{{/if}}- Montant du séjour : {{finalPrice}}\n\nSuite',
+    '{{/if}}{{#if isDirectStay}}- Stay amount: {{finalPrice}}\n{{/if}}');
+  assert.deepEqual(run(db), { updated: 1 });
+  assert.deepEqual(db.prepare("SELECT body, bodyEn FROM email_templates WHERE stableKey = 'reservation_confirmation'").get(), {
+    body: '{{/if}}- Montant total du séjour (taxe de séjour incluse) : {{stayTotalWithTax}}\n\nSuite',
+    bodyEn: '{{/if}}{{#if isDirectStay}}- Total stay amount (tourist tax included): {{stayTotalWithTax}}\n{{/if}}',
+  });
   assert.deepEqual(run(db), { updated: 0 });
 });

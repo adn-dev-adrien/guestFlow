@@ -206,10 +206,13 @@ question or extra request.
 14h. **The recap's total includes the tourist tax** (2026-12-27, asked by the operator): the line reads « Montant total du séjour (taxe
     de séjour incluse) : {{stayTotalWithTax}} » / « Total stay amount (tourist tax included): {{stayTotalWithTax}} », where
     `stayTotalWithTax` = `finalPrice` + `touristTaxTotal`, summed server-side (`server/src/domains/emails/utils/emailContextBuilder.js`).
-    The deposit and balance requests and their reminders carry the same line. When the guest settles the tax on arrival (forced to the
+    The deposit and balance requests and their reminders carry the same line, and so does the reservation confirmation
+    (2026-12-28, asked by the operator: every guest mail that names the stay's total names it tourist tax included; no shipped
+    mail prints `{{finalPrice}}` any more). When the guest settles the tax on arrival (forced to the
     arrival complement, or a named channel whose platform does not collect it — the engine's two cases, read from the stored row), the
     token names it so the total still meets acompte + solde: « 852,60 € (dont 12,60 € de taxe de séjour à régler sur place) » /
-    « (of which … tourist tax paid on site) ». A stored template that still holds the whole shipped line `{{finalPrice}}` gets the new
+    « (of which … tourist tax paid on site) ». A stored template that still holds a whole shipped line `{{finalPrice}}` (« Montant total
+    du séjour : » or the confirmation's « Montant du séjour : », its condition kept) gets the new
     one at boot (`server/src/migrations/quoteTotalWithTouristTaxMigration.js`); a line the operator rewrote or extended is left alone.
     The link's amount of rule 14g stays beside the link.
 15. Wording follows the guest-mail tone: warm, short, no sales push, no option offered; every URL

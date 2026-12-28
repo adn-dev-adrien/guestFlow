@@ -1,0 +1,1 @@
+- The reservation confirmation mail names the stay's total tourist tax included (« Montant total du séjour (taxe de séjour incluse) »), like the quote, deposit and balance mails; a stored confirmation still printing the price without the tax is updated at boot.
