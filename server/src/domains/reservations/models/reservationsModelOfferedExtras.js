@@ -244,11 +244,11 @@ function build(ctx) {
   // solde was paid for, through the fiche's own save (the engine re-prices, the gaps vanish because the people are gone).
   const removeAddedGuests = (reservationId, { preview = false } = {}) => {
     const row = database.prepare('SELECT * FROM reservations WHERE id = ?').get(reservationId);
-    const restored = row && Number(row.complementPaid || 0) !== 1 ? restoredPartyOf(row) : null;
+    const restored = row && Number(row.complementPaid || 0) !== 1 ? restoredPartyOf({ ...row, complementGapBasis: (ctx.model.getByIdWithDetails(reservationId) || {}).complementGapBasis }) : null;
     if (!restored) return false;
     const body = require('../utils/stayOrderLines').storedBody(reservationId);
     if (!body) return false;
-    const result = require('../ports/stayFacade').performUpdate(reservationId, { ...body, adults: restored.adults, teens: restored.teens, children: restored.children, extraGuestSurchargeOffered: false }, { silent: preview });
+    const result = require('../ports/stayFacade').performUpdate(reservationId, { ...body, removeAddedGuests: true }, { silent: preview });
     if (result.status !== 200) throw Object.assign(new Error((result.body && result.body.error) || 'Voyageurs ajoutés : retrait impossible.'), { refusal: { status: result.status, body: result.body } });
     ctx.model.addHistoryEntry(reservationId, 'update', [{ field: 'addedGuestsOffered', label: 'Voyageurs ajoutés offerts', from: null, to: removalText(restored) }]);
     return true;

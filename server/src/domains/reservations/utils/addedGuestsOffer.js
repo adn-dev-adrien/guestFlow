@@ -3,19 +3,50 @@
  * tourist tax is neither billed nor declared. Pure: no DB, no clock.
  *
  *   soldPartyOf(row)      → { adults, occupants } the party the solde was paid for, or null when the stay does not record it
+ *   gapPartyOf(row)       → { adults, occupants } the people the complement's gap lines name (rule 15), when the row carries `complementGapBasis`
  *   restoredPartyOf(row)  → the party to write back ({ adults, teens, children, removedAdults, removedOthers }), or null when nobody was added
  */
 
 
 const int = (value) => Math.max(0, Math.round(Number(value) || 0));
 
-// Direct stays priced from the fiche record no sold party (only platform stays do, by trigger): their added guests are not offerable (shortcut: upgrade when the solde payment stamps the party for every channel).
+// Only platform stays record a sold party (by trigger): a direct stay's added people are read from the complement's gap lines (`gapPartyOf`).
 function soldPartyOf(row) {
   const r = row || {};
   const adults = r.touristTaxSoldAdults ?? r.platformPaidAdults;
   const occupants = r.touristTaxSoldOccupants ?? r.platformPaidOccupants ?? r.platformPaidGuests;
   if (adults == null || occupants == null || !Number.isFinite(Number(adults)) || !Number.isFinite(Number(occupants))) return null;
   return { adults: Math.max(1, int(adults)), occupants: Math.max(1, int(occupants)) };
+}
+
+/**
+ * §3.5 rule 15 — the people the complement names when the stay records no sold party: the added adults = the tax gap ÷ (rate × nights), a whole
+ * number ≥ 1; the added occupants = the extra-guest count of the accommodation gap, never fewer than the adults. Null when no whole number of adults explains the tax.
+ */
+function gapPartyOf(row) {
+  const basis = row && row.complementGapBasis;
+  if (!basis || !(basis.nights > 0) || !basis.tax || !(basis.tax.rateCents > 0)) return null;
+  const adults = Math.max(0, basis.tax.currentCents - basis.tax.contribCents) / (basis.tax.rateCents * basis.nights);
+  if (!Number.isInteger(adults) || adults < 1) return null;
+  const guest = basis.extraGuest;
+  const count = guest && guest.unitCents > 0 ? basis.parts.accommodationCents / (guest.unitCents * basis.nights) : 0;
+  return { adults, occupants: Math.max(adults, Number.isInteger(count) && count >= 1 && count <= guest.count ? count : 0) };
+}
+
+/** Rule 15 — the live party less the gap's people: adults first, then children, then teens. */
+function gapRestoredParty(row) {
+  const gap = gapPartyOf(row);
+  if (!gap) return null;
+  const adults = Math.max(1, int(row.adults || 1));
+  const removedAdults = Math.min(gap.adults, adults - 1);
+  if (removedAdults < 1) return null;
+  const children = int(row.children);
+  const teens = int(row.teens);
+  const others = Math.min(gap.occupants - gap.adults, children + teens);
+  const removedChildren = Math.min(others, children);
+  return {
+    adults: adults - removedAdults, teens: teens - (others - removedChildren), children: children - removedChildren, removedAdults, removedOthers: others,
+  };
 }
 
 /** The age split the sold party's record carries (`touristTaxSoldParty` JSON), when it matches the occupants sold. */
@@ -31,7 +62,7 @@ function soldSplitOf(row, sold) {
 /** The minors kept: the recorded age split when there is one, else the occupants less the adults, children leaving first, then teens. */
 function restoredPartyOf(row) {
   const sold = soldPartyOf(row);
-  if (!sold) return null;
+  if (!sold) return gapRestoredParty(row);
   const adults = Math.max(1, int(row.adults || 1));
   const teens = int(row.teens);
   const children = int(row.children);
@@ -48,6 +79,23 @@ function restoredPartyOf(row) {
     removedAdults: adults - nextAdults,
     removedOthers: teens - nextTeens + children - nextChildren,
   };
+}
+
+/**
+ * Rule 17 — per extra key, the units the removed people raised: the gap units of each line (cents ÷ unit price), at most one per removed person.
+ * Fed to the frozen-extras judge so « Tout offrir » may lower exactly those units on a started stay.
+ */
+function releasedExtraUnitsOf(row) {
+  const restored = restoredPartyOf(row);
+  const items = restored && row.complementGapBasis ? row.complementGapBasis.parts.items : [];
+  const people = restored ? restored.removedAdults + restored.removedOthers : 0;
+  const units = {};
+  for (const item of items) {
+    const unit = Math.round(Number(item.unitPrice || 0) * 100);
+    const whole = unit > 0 ? item.cents / unit : 0;
+    if (Number.isInteger(whole) && whole >= 1) units[item.key] = Math.min(whole, people);
+  }
+  return units;
 }
 
 /** « 1 adulte retiré de la réservation », « 1 adulte et 1 enfant retirés … » */
@@ -92,4 +140,4 @@ const GUESTS_KEY = 'guests:removed';
 /** Rule 8 — a platform « Voyageurs ajoutés » line offered before this version (key `extraGuests:0`) reads as the removal of the people, when they can leave. */
 const removalKeysOf = (keys, row) => (row && Number(row.complementPaid || 0) !== 1 && restoredPartyOf(row) ? keys.map((key) => (key === 'extraGuests:0' ? GUESTS_KEY : key)) : keys);
 
-module.exports = { GUESTS_KEY, removalKeysOf, soldPartyOf, restoredPartyOf, removalText, withAddedGuestsRemoved, flagAddedGuestLines, isAddedGuestsGap, addedGuestsRemovalOf };
+module.exports = { GUESTS_KEY, removalKeysOf, soldPartyOf, gapPartyOf, releasedExtraUnitsOf, restoredPartyOf, removalText, withAddedGuestsRemoved, flagAddedGuestLines, isAddedGuestsGap, addedGuestsRemovalOf };

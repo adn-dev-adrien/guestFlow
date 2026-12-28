@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Approved (amendment §3.5 of 2026-12-28; rules 1-14 Implemented 2026-12-26) |
+| **Status** | Implemented (amendment §3.5 2026-12-28; rules 1-14 2026-12-26) |
 | **Branch** | `feature/offer-whole-complement` |
 | **Created** | 2026-12-26 |
 | **Author** | Adrien |
@@ -176,7 +176,7 @@ them (« 1,20 € × 1 adulte × 2 nuits », « 1 × 25 € × 2 nuits »).
 |---|---|---|---|
 | `utils/` | `server/src/domains/catalogue/utils/complementGapLines.js` | T | Each gap line carries `offerable` and `addedGuests: true` when its gap is explained by added people; offered keys render `offered: 1`, `amount: 0`, `originalAmount`. |
 | `utils/` | `server/src/domains/reservations/utils/complementAllocation.js` | T | Allocates the offered gap amounts to their poste (rule 10), tax untouched. |
-| `utils/` | `server/src/domains/reservations/utils/addedGuestsOffer.js` | C | Pure: the paid party to restore (`soldPartyOf(row)`, `restoredPartyOf`), the removal text, and the flag of the lines that come from added people. §3.5: with no sold party, the people counted by the complement's gap basis (tax gap ÷ unit × nights, extra-guest count) and the per-person units they raised. |
+| `utils/` | `server/src/domains/reservations/utils/addedGuestsOffer.js` | C | Pure: the paid party to restore (`soldPartyOf(row)`, `restoredPartyOf`), the removal text, and the flag of the lines that come from added people. §3.5: with no sold party, the people counted by the complement's gap basis (tax gap ÷ unit × nights, extra-guest count) and the per-person units they raised (`releasedExtraUnitsOf`, read by the frozen-extras judge and the locked-fiche allowlist of the save). |
 | `utils/` | `server/src/domains/reservations/utils/endOfStayOffers.js` | C | Pure: the stored end-of-stay lines the fiche offers (keys of the SAS recap, the detail with the named lines offered, collected = closed). |
 | `utils/` | `server/src/domains/reservations/utils/departureSasPlan.js` | T | `paidLinesOf`: what a collected end-of-stay complement already holds (rule 4). |
 | `utils/` | `server/src/domains/reservations/utils/checkoutComplement.js` | T | The merged card serves the end-of-stay lines with key, `offerable`, `offered`, `originalAmount`, and a `reason` on a tax with no toggle. |
@@ -238,7 +238,7 @@ preview, platform line as removal in both SAS, history « (offert) », tax reaso
 (1: collected end of stay closed), `offer-whole-complement-review-end-of-stay.unit.test.js` (3: the fiche offers the stored end-of-stay lines).
 Client Vitest: `ReservationSasDialog.offer-whole-complement.test.jsx` (2), `ReservationSasDialog.offer-whole-complement-departure.test.jsx` (1),
 `FinanceSection.offer-whole-complement.test.jsx` (6), `OfferableLine.reason.test.jsx` (2), `reservationPageHelpers.party-gesture.test.js` (3).
-Amendment §3.5 (`offer-whole-complement-gap-party.unit.test.js`): the 202611001 shape (direct, 9 adults + 2 children, solde paid for 8, gap 50 + 8 + 2,40) → « Tout offrir » leaves 8 adults, towel linen 10, tax 19,20 €, complement 0, through the fiche save and the arrival and departure SAS commits; a past stay (departure SAS done) accepts it; a tax gap of 1,5 adult stays not offerable; an extra-guest count above the tax adults removes a child; a recorded sold party wins over the gap. Former limit (lifted by §3.5): a stay whose paid party is unknown (hand-created `direct`, no sold party stored) offers « Voyageur supplémentaire » as
+Amendment §3.5 (`offer-whole-complement-gap-party.unit.test.js`, 8 tests; the unrecorded-party fixtures of `offer-whole-complement*.unit.test.js` now zero the tax rate so no whole number of adults explains the gap): the 202611001 shape (direct, 9 adults + 2 children, solde paid for 8, gap 50 + 8 + 2,40) → « Tout offrir » leaves 8 adults, towel linen 10, tax 19,20 €, complement 0, through the fiche save and the arrival and departure SAS commits; a past stay (departure SAS done) accepts it; a tax gap of 1,5 adult stays not offerable; an extra-guest count above the tax adults removes a child; a recorded sold party wins over the gap. Former limit (lifted by §3.5): a stay whose paid party is unknown (hand-created `direct`, no sold party stored) offers « Voyageur supplémentaire » as
 money only, the tax staying due; the sold party's age split exists for sales priced after this version (an older record falls back to
 the occupants less the adults). Manual: SAS arrival and departure (deferred complement) on a
 stay with one added adult, mobile check at 390 px.

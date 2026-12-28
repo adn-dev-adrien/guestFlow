@@ -41,6 +41,9 @@ const { reconcileEndOfStayLines } = require('../utils/endOfStayAdjustment');
 const { keepRealLines } = require('../utils/departureSasPlan');
 const { parseDetailLines } = require('../models/reservationsModelShared');
 const { withAddedGuestsRemoved, flagAddedGuestLines, addedGuestsRemovalOf } = require('../utils/addedGuestsOffer');
+
+// §3.5 rule 15 — the stored stay with the basis of its complement's gap lines, which names the people a stay with no sold party holds.
+const withGapBasis = (row, id) => (row ? { ...row, complementGapBasis: (model.getByIdWithDetails(id) || {}).complementGapBasis } : row);
 const { buildLiveCheckoutComplement, liveEndOfStayLines, arrivalOverrideFromTyped } = require('../utils/checkoutComplement');
 const { splitComplementBuckets } = require('../utils/complementBuckets');
 const { platformPriceCheck } = require('../../pricing/utils/platformPriceCheck');
@@ -176,7 +179,7 @@ async function calculatePrice(req, res) {
   // specs/sas/offer-whole-complement.md rule 5 — « Tout offrir » / the added people's toggle: the quote is the stay without them; the lines they leave are served offered.
   const removedGuestLines = req.body.removeAddedGuests === true && quotedStored && quotedStored.kind === 'reservation' && Number(quotedStored.complementPaid || 0) !== 1
     ? model.arrivalComplementDetailOf(model.getByIdWithDetails(quotedRowId)).detail.filter((line) => line.addedGuests === true) : [];
-  if (req.body.removeAddedGuests === true && quotedStored) req.body = withAddedGuestsRemoved(req.body, quotedStored);
+  if (req.body.removeAddedGuests === true && quotedStored) req.body = withAddedGuestsRemoved(req.body, withGapBasis(quotedStored, quotedRowId));
   // specs/tech/reservations-backend-mvc.md rule 19 — the money the save would refuse, refused here too.
   const financeError = validateStayFinance(req.body, quotedStored);
   if (financeError) return res.status(400).json(financeErrorBody(financeError));
@@ -364,7 +367,7 @@ async function calculatePrice(req, res) {
   if (quote.error) return res.status(quote.status || 400).json({ error: quote.error });
   // Rules 10-12 — the gap lines the form offers lower the complement by their amount (the adjustment the save will store): the quote is priced under it.
   const offeredGapKeys = reservationId > 0 && Number(engineInput.complementPaid ? 1 : 0) !== 1 ? sanitiseGapKeys(req.body.complementOfferedGaps) || [] : [];
-  quote.complementDetailLines = flagAddedGuestLines(quote.complementDetailLines, reservationId > 0 ? model.getRow(reservationId) : null, req.body);
+  quote.complementDetailLines = flagAddedGuestLines(quote.complementDetailLines, reservationId > 0 ? withGapBasis(model.getRow(reservationId), reservationId) : null, req.body);
   if (offeredGapKeys.length) {
     const derived = overrideAfterOfferedGaps({ auto: quote.complementAmountAuto, detail: quote.complementDetailLines || [], keys: offeredGapKeys });
     if (derived != null) {
@@ -400,7 +403,7 @@ async function calculatePrice(req, res) {
       quote.checkoutComplement = buildLiveCheckoutComplement({
         row, quote, adjustment, override: engineInput.complementAmountOverride, offeredGapKeys, removedGuestLines,
       });
-      if (removedGuestLines.length || quote.complementDetailLines.some((line) => line.addedGuests === true)) quote.addedGuestsRemoval = addedGuestsRemovalOf(row);
+      if (removedGuestLines.length || quote.complementDetailLines.some((line) => line.addedGuests === true)) quote.addedGuestsRemoval = addedGuestsRemovalOf(withGapBasis(row, reservationId));
       quote.complementAdjustDisabledReason = quote.checkoutComplement.adjustDisabledReason;
       quote.endOfStayComplementLines = liveEndOfStayLines(row, quote);
       arrivalAdjustment = adjustment;
