@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>« Toujours visible » par logement</title>
+<style>
+  :root { --fir:#2F5D46; --fir-d:#214131; --paper:#F8F5EF; --ink:#27251F; --muted:#6E6A5E; --div:rgba(60,54,36,.1); --ok:#3E7D54; --ok-soft:#E3EFE6; --warn:#8F6A1D; --warn-soft:#F6EDD9; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--paper); color:var(--ink); font:16px/1.5 -apple-system, "Inter", system-ui, sans-serif; }
+  main { max-width:900px; margin:0 auto; padding:24px 16px 64px; }
+  h1, h2 { font-family:"Source Serif 4", Georgia, serif; font-weight:600; }
+  h1 { font-size:1.6rem; margin:0 0 4px; }
+  h2 { font-size:1.25rem; margin:32px 0 12px; }
+  h3 { font-size:1rem; margin:0 0 8px; }
+  p { margin:0 0 12px; max-width:75ch; }
+  .muted { color:var(--muted); }
+  .card { background:#fff; border-radius:14px; box-shadow:0 3px 16px rgba(60,54,36,.09); padding:16px; margin-bottom:16px; }
+  ul.tight { margin:0; padding-left:20px; } ul.tight li { margin-bottom:6px; }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+  @media (max-width:700px){ .grid2 { grid-template-columns:1fr; } }
+  /* editor table */
+  .row { display:grid; grid-template-columns:minmax(0,1.4fr) 84px 96px 70px 70px 84px; gap:8px; align-items:center; padding:8px 4px; border-bottom:1px solid var(--div); }
+  .row.nocat { grid-template-columns:minmax(0,1.4fr) 84px 96px 70px 70px; }
+  .row.head { font-size:.75rem; font-weight:600; color:var(--muted); text-align:center; }
+  .row.head span:first-child { text-align:left; }
+  .row .name { font-weight:600; }
+  .row .name.off { opacity:.55; }
+  .cell { display:flex; justify-content:center; align-items:center; min-height:44px; gap:8px; }
+  .cell .lbl { display:none; color:var(--muted); font-size:.875rem; }
+  .price { width:100%; text-align:right; font:inherit; font-size:16px; padding:6px 8px; border:1px solid rgba(60,54,36,.25); border-radius:8px; font-variant-numeric:tabular-nums; }
+  .price:disabled { background:#f3f1ec; color:#aaa; }
+  .new { background:var(--warn-soft); border-radius:8px; }
+  @media (max-width:600px){
+    .row, .row.nocat { grid-template-columns:1fr; gap:0; }
+    .row.head { display:none; }
+    .cell { justify-content:space-between; }
+    .cell .lbl { display:block; }
+  }
+  /* switch */
+  .sw { position:relative; width:44px; height:26px; flex:none; }
+  .sw input { position:absolute; inset:0; opacity:0; margin:0; cursor:pointer; z-index:1; }
+  .sw .tr { position:absolute; inset:4px 2px; border-radius:99px; background:#cfcac0; transition:background-color .2s ease-out; }
+  .sw .th { position:absolute; top:3px; left:2px; width:20px; height:20px; border-radius:50%; background:#fff; box-shadow:0 1px 3px rgba(0,0,0,.25); transition:transform .2s cubic-bezier(.2,0,0,1); }
+  .sw input:checked ~ .tr { background:rgba(47,93,70,.5); }
+  .sw input:checked ~ .th { transform:translateX(20px); background:var(--fir); }
+  .sw input:disabled { cursor:not-allowed; }
+  .sw input:disabled ~ .tr, .sw input:disabled ~ .th { opacity:.4; }
+  .sw input:focus-visible ~ .tr { outline:2px solid var(--fir); outline-offset:3px; }
+  label.chk { display:flex; align-items:center; gap:8px; min-height:44px; cursor:pointer; }
+  .field { display:flex; flex-wrap:wrap; gap:16px; align-items:center; margin-bottom:12px; }
+  .tag { display:inline-block; padding:2px 10px; border-radius:99px; background:var(--ok-soft); color:#2b5c3c; font-size:.8rem; font-weight:600; }
+  /* drawer preview */
+  .drawer { border:1px solid var(--div); border-radius:14px; padding:12px; background:#fff; }
+  .drawer h4 { margin:0 0 8px; font-family:"Source Serif 4", Georgia, serif; font-weight:600; font-size:1.05rem; }
+  .grp-head { display:flex; justify-content:space-between; align-items:center; width:100%; padding:10px 0; border:0; border-top:1px solid var(--div); background:none; font:inherit; font-weight:600; color:var(--ink); cursor:pointer; min-height:44px; }
+  .chev { transition:transform .2s cubic-bezier(.2,0,0,1); }
+  .grp-head[aria-expanded="true"] .chev { transform:rotate(180deg); }
+  .line { display:flex; justify-content:space-between; padding:8px 0; font-size:.95rem; }
+  .line .p { color:var(--muted); font-variant-numeric:tabular-nums; }
+  .toggle { background:none; border:0; color:var(--fir); font:inherit; font-size:.9rem; padding:6px 0; min-height:44px; cursor:pointer; }
+  .body[hidden] { display:none; }
+  .note { font-size:.85rem; color:var(--muted); margin-top:8px; }
+  /* questions */
+  fieldset { border:0; padding:0; margin:0 0 20px; }
+  legend { font-weight:600; margin-bottom:8px; }
+  .opt { display:flex; gap:10px; align-items:flex-start; padding:10px 12px; border:1px solid var(--div); border-radius:12px; margin-bottom:8px; cursor:pointer; background:#fff; }
+  .opt:has(input:checked) { border-color:var(--fir); background:rgba(47,93,70,.06); }
+  .opt input { margin-top:4px; accent-color:var(--fir); width:18px; height:18px; flex:none; }
+  .opt small { display:block; color:var(--muted); }
+  textarea { width:100%; min-height:110px; font:14px/1.4 ui-monospace, monospace; padding:10px; border-radius:10px; border:1px solid var(--div); }
+  .btn { background:var(--fir); color:#fff; border:0; border-radius:10px; padding:10px 18px; font:inherit; font-weight:500; min-height:44px; cursor:pointer; }
+  .btn:active { background:var(--fir-d); }
+  @media (prefers-reduced-motion: reduce){ .sw .th, .chev { transition:none; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>« Toujours visible », réglé logement par logement</h1>
+  <p class="muted">Spec <code>specs/options/option-pin-per-property.md</code> · brouillon du 28/12/2026</p>
+
+  <div class="card">
+    <h3>Constat</h3>
+    <p>« Petit déjeuner » est <strong>une seule option</strong>, proposée sur La Granja et L'Estiva, cochée « Toujours visible » dans le catalogue. Ce réglage vaut pour toute l'option : le tunnel du site l'affiche donc hors du pli « Restauration » sur <strong>les deux</strong> logements.</p>
+    <h3>Ce qu'on propose</h3>
+    <ul class="tight">
+      <li>« Toujours visible » devient une colonne du tableau <em>Logements et prix</em> de l'éditeur d'option, à côté de Proposée, Prix, Inclus et Offert.</li>
+      <li>La case « Toujours visible » sous le champ Catégorie disparaît.</li>
+      <li>À l'installation, rien ne bouge : le petit-déjeuner reste épinglé sur les deux logements. Tu décoches ensuite La Granja (un clic).</li>
+    </ul>
+    <h3>Ce qu'on ne fait pas</h3>
+    <ul class="tight"><li>Rien d'épinglé dans les écrans du bain et des bons cadeaux : aucune option n'y est épinglée aujourd'hui.</li></ul>
+    <h3>Risque</h3>
+    <p style="margin:0">Faible : le site lit déjà le drapeau option par option, c'est le serveur qui le calcule désormais pour chaque logement. Une migration recopie l'état actuel, donc rien ne change avant ton clic.</p>
+  </div>
+
+  <h2>Essaie : l'éditeur d'option</h2>
+  <div class="card">
+    <div class="field">
+      <strong>Petit déjeuner</strong>
+      <label class="chk"><input type="checkbox" id="hasCat" checked> Catégorie « Restauration »</label>
+    </div>
+    <div id="table"></div>
+    <p class="note">La colonne n'apparaît qu'avec une catégorie : sans catégorie, l'option n'est jamais repliée. L'interrupteur est grisé là où l'option n'est pas proposée ; couper « Proposée » le remet à zéro.</p>
+  </div>
+
+  <h2>…et ce que voit le visiteur sur le site</h2>
+  <div class="grid2" id="drawers"></div>
+
+  <h2>À trancher</h2>
+  <div class="card">
+    <fieldset>
+      <legend>1. Ce réglage par logement vaut aussi pour la fiche de réservation (création, devis) ?</legend>
+      <label class="opt"><input type="radio" name="q1" value="Site et fiche" checked><span>Site et fiche (recommandé)<small>Un seul réglage, le même comportement partout : sur une fiche La Granja, le petit-déjeuner se replie aussi.</small></span></label>
+      <label class="opt"><input type="radio" name="q1" value="Site seulement"><span>Site seulement<small>La fiche garde le petit-déjeuner déplié sur les deux logements, mais il faut alors garder deux réglages distincts.</small></span></label>
+    </fieldset>
+    <fieldset>
+      <legend>2. Où se règle-t-il ?</legend>
+      <label class="opt"><input type="radio" name="q2" value="Colonne du tableau Logements et prix" checked><span>Colonne du tableau « Logements et prix » (recommandé)<small>À côté des autres réglages par logement, comme dans la maquette ci-dessus.</small></span></label>
+      <label class="opt"><input type="radio" name="q2" value="Sous la catégorie, une case par logement"><span>Sous le champ Catégorie, une case par logement<small>Là où est la case aujourd'hui, mais elle répète la liste des logements déjà présente dans le tableau.</small></span></label>
+    </fieldset>
+    <label for="out"><strong>Résumé de tes choix</strong></label>
+    <textarea id="out" readonly></textarea>
+    <p style="margin-top:10px"><button class="btn" id="copy" type="button">Copier</button> <span id="copied" class="muted" aria-live="polite"></span></p>
+  </div>
+</main>
+<script>
+  var props = [
+    { id: 1, name: 'La Granja', proposed: true, price: '', included: false, offered: false, pin: true },
+    { id: 2, name: "L'Estiva", proposed: true, price: '', included: false, offered: false, pin: true },
+  ];
+  var hasCat = document.getElementById('hasCat');
+  var openState = {};
+
+  function sw(checked, disabled, label, onChange) {
+    var w = document.createElement('span'); w.className = 'sw';
+    var i = document.createElement('input'); i.type = 'checkbox'; i.checked = checked; i.disabled = disabled; i.setAttribute('aria-label', label);
+    i.addEventListener('change', function () { onChange(i.checked); });
+    var tr = document.createElement('span'); tr.className = 'tr';
+    var th = document.createElement('span'); th.className = 'th';
+    w.append(i, tr, th); return w;
+  }
+  function cell(lbl, node, extra) {
+    var c = document.createElement('div'); c.className = 'cell' + (extra ? ' ' + extra : '');
+    var l = document.createElement('span'); l.className = 'lbl'; l.textContent = lbl;
+    c.append(l, node); return c;
+  }
+  function renderTable() {
+    var t = document.getElementById('table'); t.innerHTML = '';
+    var cat = hasCat.checked;
+    var head = document.createElement('div'); head.className = 'row head' + (cat ? '' : ' nocat');
+    ['Logement', 'Proposée', 'Prix', 'Inclus', 'Offert'].concat(cat ? ['Toujours visible'] : []).forEach(function (h, k) {
+      var s = document.createElement('span'); s.textContent = h; if (k === 5) s.className = 'new'; head.append(s);
+    });
+    t.append(head);
+    props.forEach(function (p) {
+      var r = document.createElement('div'); r.className = 'row' + (cat ? '' : ' nocat'); r.setAttribute('role', 'group'); r.setAttribute('aria-label', p.name);
+      var n = document.createElement('div'); n.className = 'name' + (p.proposed ? '' : ' off'); n.textContent = p.name; r.append(n);
+      r.append(cell('Proposée', sw(p.proposed, false, 'Proposée · ' + p.name, function (v) { p.proposed = v; if (!v) { p.pin = false; p.included = false; p.offered = false; } update(); })));
+      var inp = document.createElement('input'); inp.className = 'price'; inp.placeholder = '8,00'; inp.inputMode = 'decimal'; inp.disabled = !p.proposed; inp.value = p.price; inp.setAttribute('aria-label', 'Prix · ' + p.name);
+      inp.addEventListener('input', function () { p.price = inp.value; });
+      r.append(cell('Prix', inp));
+      r.append(cell('Inclus par défaut', sw(p.included, !p.proposed, 'Inclus · ' + p.name, function (v) { p.included = v; if (!v) p.offered = false; update(); })));
+      r.append(cell('Offert', sw(p.offered, !p.proposed || !p.included, 'Offert · ' + p.name, function (v) { p.offered = v; update(); })));
+      if (cat) r.append(cell('Toujours visible', sw(p.pin && p.proposed, !p.proposed, 'Toujours visible · ' + p.name, function (v) { p.pin = v; update(); }), 'new'));
+      t.append(r);
+    });
+  }
+  var others = [['Planche apéro', '18,00 €'], ['Panier pique-nique', '15,00 € /pers']];
+  function renderDrawers() {
+    var d = document.getElementById('drawers'); d.innerHTML = '';
+    props.forEach(function (p) {
+      var box = document.createElement('div'); box.className = 'drawer';
+      var h = document.createElement('h4'); h.textContent = 'Tunnel · ' + p.name; box.append(h);
+      if (!p.proposed) {
+        var e = document.createElement('p'); e.className = 'muted'; e.textContent = 'Petit-déjeuner non proposé sur ce logement.'; box.append(e);
+        d.append(box); return;
+      }
+      var pinned = hasCat.checked && p.pin;
+      var lines = [['Petit déjeuner', '8,00 € /pers/jour']].concat(others);
+      if (!hasCat.checked) {
+        lines.forEach(function (l) { box.append(line(l)); });
+        var nn = document.createElement('p'); nn.className = 'note'; nn.textContent = 'Sans catégorie : liste à plat, rien de replié.'; box.append(nn);
+        d.append(box); return;
+      }
+      var open = !!openState[p.id];
+      var head = document.createElement('button'); head.type = 'button'; head.className = 'grp-head'; head.setAttribute('aria-expanded', open ? 'true' : 'false');
+      head.innerHTML = '<span>Restauration</span><span class="chev" aria-hidden="true">▾</span>';
+      head.addEventListener('click', function () { openState[p.id] = !openState[p.id]; renderDrawers(); });
+      box.append(head);
+      if (pinned) box.append(line(lines[0]));
+      var body = document.createElement('div'); body.className = 'body'; body.hidden = !open;
+      (pinned ? lines.slice(1) : lines).forEach(function (l) { body.append(line(l)); });
+      box.append(body);
+      var rest = pinned ? lines.length - 1 : lines.length;
+      var tg = document.createElement('button'); tg.type = 'button'; tg.className = 'toggle';
+      tg.textContent = open ? 'Réduire' : (pinned ? 'Voir les ' + rest + ' autres' : 'Voir les ' + rest + ' options');
+      tg.addEventListener('click', function () { openState[p.id] = !openState[p.id]; renderDrawers(); });
+      box.append(tg);
+      var note = document.createElement('p'); note.className = 'note';
+      note.textContent = pinned ? 'Petit-déjeuner épinglé au-dessus du pli.' : 'Petit-déjeuner replié avec les autres.';
+      box.append(note);
+      d.append(box);
+    });
+  }
+  function line(l) {
+    var r = document.createElement('div'); r.className = 'line';
+    r.innerHTML = '<span></span><span class="p"></span>'; r.children[0].textContent = l[0]; r.children[1].textContent = l[1]; return r;
+  }
+  function renderSummary() {
+    var q1 = document.querySelector('input[name=q1]:checked').value;
+    var q2 = document.querySelector('input[name=q2]:checked').value;
+    document.getElementById('out').value = 'Spec option-pin-per-property — mes choix :\n1. Portée : ' + q1 + '\n2. Réglage : ' + q2;
+  }
+  function update() { renderTable(); renderDrawers(); }
+  hasCat.addEventListener('change', update);
+  document.querySelectorAll('input[type=radio]').forEach(function (r) { r.addEventListener('change', renderSummary); });
+  document.getElementById('copy').addEventListener('click', function () {
+    var out = document.getElementById('out'); out.select();
+    (navigator.clipboard ? navigator.clipboard.writeText(out.value) : Promise.reject()).catch(function () { document.execCommand('copy'); })
+      .finally(function () { document.getElementById('copied').textContent = 'Copié.'; });
+  });
+  update(); renderSummary();
+</script>
+</body>
+</html>
