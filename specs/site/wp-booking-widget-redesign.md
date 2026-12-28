@@ -33,7 +33,7 @@ One single, professional booking widget on each lodging page: pick the dates on 
 5. Arrival/departure **time** selects (defaults from the property's `defaultCheckIn`/`defaultCheckOut`) are kept, as in the current popup.
 
 ### Guests
-6. Adultes (min 1) / Ados (12–18) / Enfants (2–12) / Bébés (0–2) are configured with **stepper controls** (− value +), age range as a small subtitle. No free-text number inputs. *Amended 2026-10-19 (`specs/site/booking-drawer-friction.md` rule 7): the travellers block comes first, above the calendar.*
+6. Adultes (min 1) / Ados (12–18) / Enfants (2–12) / Bébés (0–2) are configured with **stepper controls** (− value +), age range as a small subtitle. No free-text number inputs. *Amended 2026-10-19 (`specs/site/booking-drawer-friction.md` rule 7): the travellers block comes first, above the calendar.* *Amended 2026-12-28 (same spec, rule 23): it comes after the calendar, unfolded.*
 
 ### Options & supplements — one uniform list
 7. Options and resources render in **one visually uniform list**, every row with the same layout: **title left (with age/unit subtitle), price + unit label in italic to its right, stepper far right**. No mixed plain/framed rows.
@@ -161,6 +161,13 @@ One single, professional booking widget on each lodging page: pick the dates on 
 
 34. **The month strip scrolls itself** (loop dec3 site-1). `renderChips` centres the active chip with `calChips.scrollLeft`, never `scrollIntoView`: that call also scrolls the closed drawer's `overflow:hidden` body and left it blank. Test: `wordpress-loop-site-fixes.unit.test.js`.
 
+35. **Opened on a closed season, the calendar starts at the reopening** (2026-12-28, L'Estiva closed for the winter). When the
+    calendar first renders with no stay picked (no dates from the link nor from the kept form) and its two months hold no
+    bookable arrival, it opens straight on the month of the server's `nextAvailableDate` (rule 30), capped at the horizon,
+    instead of showing the rule-30 box: the arrival prompt stays, the focus does not move. Only that first render: the
+    arrows and month chips then go back freely, and a closed window reached that way shows the rule-30 box. Same for
+    every property. Test: `client/src/__tests__/wordpress-booking-view.calendar-states.test.js`.
+
 ---
 
 ## 4. Architecture
@@ -233,6 +240,7 @@ No schema change.
   7. Date fields read `28/09/2026` / `03/10/2026`, whole, at 420 px.
   8. The nordic bath row carries « 1 h offerte par séjour »; the summary reads « Bain nordique ×2 · 1 h offerte — 30,00 € », and a fully offered line reads « Offert ».
 
+- **2026-12-28 — rule 35**: `wordpress-booking-view.calendar-states.test.js` (opening on two closed months lands on the reopening month with no box; the rule-30 box and « Voir » tested after going back with « ‹ »; refused free cells also jump).
 - **2026-10-19 — UI/UX review (rules 29–33)**:
   - `client/src/__tests__/wordpress-booking-view.calendar-states.test.js` (4: past vs taken + legend + « ‹ » disabled; edges pressed and focus kept; « Prochaine disponibilité » from the server date, « Voir » jumps there; older server → no box), `wordpress-booking-view.sticky-bar.test.js` (5: bar before dates, quoted bar total + « Continuer » + not a `.gf-btn`, bar last child + `--gf-rows`, summary card heading/dates/button refusing like the main one, times row), `server/src/tests/wordpress-plugin-engine-colours.unit.test.js` (rule 29: hover gated, edge above hover), `public-next-availability.unit.test.js` (rule 30).
   - Review of PR #722: `calendar-states` +2 (refused free cells still get the box, a bookable arrival in the window gets none) and the first box test now checks the answer is reused and the focus lands on the announced day; `sticky-bar` +2 (floats under an `overflow-x: hidden` wrapper and returns to its place, never floats without one) and every child marked `.gf-engine`; `wordpress-plugin-engine-colours` (legacy-hover specificity, phone-only bar); `public-next-availability` +4.

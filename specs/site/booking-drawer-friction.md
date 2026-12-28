@@ -70,8 +70,8 @@ can either pay now or send a request without paying.
 
 ### Travellers first, and the price per person
 
-7. **The travellers block moves above the calendar**, in every booking block (not only Solio's): the
-   party decides the price and the capacity, so it is asked first.
+7. ~~**The travellers block moves above the calendar**~~ — *amended 2026-12-28 by rule 23 (owner's
+   decision): the block comes after the calendar and its date and time rows, in every booking block.*
 8. Every public quote carries **`perPersonPerNight`**: the stay total including tourist tax
    (`totalStayPrice`), divided by the number of paying guests (adults + teens + children — babies
    excluded) and by the number of nights, rounded to the cent. Computed by GuestFlow, never by the
@@ -185,9 +185,10 @@ can either pay now or send a request without paying.
 
 ### Folded travellers and the degressive saving (loop December 3, 2026-12-26, owner decisions ux-1, ux-4)
 
-23. **The travellers fold on one line** (amends rule 7's rendering, not its order: the block stays above the calendar). The drawer opens on « 2 adultes · 0 enfant ▾ » (adults;
-    teens + children; babies only when there are some, words in the visitor's language), a button with `aria-expanded` that opens the steppers, the capacity notes and the cot
-    row on tap; the line follows every stepper. The calendar and the first price sit under it, on the first screen of a phone. Test: `wordpress-booking-view.travellers-fold.test.jsx`.
+23. **The travellers are unfolded, after the calendar** (2026-12-28, owner's decision; replaces the one-line fold of
+    2026-12-26 and amends rule 7). The « Voyageurs » block (title, capacity notes, the four steppers and the cot row) is always
+    open and sits after the calendar, the date fields and the times row, before the options. Tests:
+    `wordpress-booking-view.travellers-fold.test.jsx`, `wordpress-plugin-booking-friction.unit.test.js` (rule 7).
 24. **The recap says what the degressive nights saved.** The pricing engine returns `degressiveSaving` (Σ over progressive nights of the season's full nightly price minus the night's
     price) and the public quote adds `degressiveSaving` (euros) and `degressiveSavingLabel`, the sentence « Vous économisez 191,40 € » / « You save 191,40 € » (a whole amount without
     cents), null when nothing was saved. The drawer draws the sentence under the nights line, nothing computed. Test: `public-quote-degressive-saving.unit.test.js`.
@@ -228,7 +229,7 @@ still gets its true earliest departure; only `[from, to)` is returned in `blocke
 | `integrations/wordpress/guestflow-booking/blocks/booking/block.json` | T | New attribute `offerRequest` (boolean, default `false`) |
 | `integrations/wordpress/guestflow-booking/blocks/booking/editor.js` | T | Toggle « Proposer aussi une demande sans paiement », shown only when « Paiement en ligne » is on |
 | `integrations/wordpress/guestflow-booking/blocks/booking/render.php` | T | Passes `data-offer-request` to the container |
-| `integrations/wordpress/guestflow-booking/blocks/booking/view.js` | T | Travellers above the calendar (rule 7); hatched/priced days and tap refusal from `arrivals` / `nightPrices` (rules 11-13); per-person line (rule 9); second action and `mode` tracking (rules 2-6) |
+| `integrations/wordpress/guestflow-booking/blocks/booking/view.js` | T | Travellers after the calendar, unfolded (rules 7, 23); hatched/priced days and tap refusal from `arrivals` / `nightPrices` (rules 11-13); per-person line (rule 9); second action and `mode` tracking (rules 2-6) |
 | `integrations/wordpress/guestflow-booking/includes/class-gf-blocks.php` | T | New strings: `sendRequestNoPay`, `requestNoPayHint`, `minNightsFrom`, `minNightsPick`, `perPersonPerNight`, `minShort` |
 | `integrations/wordpress/guestflow-booking/assets/style.css` | T | Hatched « trop court » day, price under the day, secondary action |
 | `languages/guestflow-booking-en_GB.po` / `.mo` | T | The nine new strings in English (`.mo` rebuilt with `msgfmt`) |
