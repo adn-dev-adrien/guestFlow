@@ -38,7 +38,7 @@ const guestAppApi = {
     return call('/studio/media', { method: 'POST', body });
   },
   // Rules 41bis, 43, 45 — « Commandes clients », « Marquer livrée / retirée », the planning cards.
-  // specs/guest-app/guest-app-ev-charging.md rules 4, 13c — who the garage socket bills, and the move of the payer (`{ reservationId|null, fromSession }`).
+  // specs/guest-app/guest-app-ev-charging.md rules 4, 13c-13d — who the garage socket bills, and the move of the payer (`{ reservationId|null, fromSession }`).
   getEvCharging: () => call('/ev-charging'),
   setEvPayer: (reservationId, fromSession = false) => call('/ev-charging/payer', { method: 'PUT', body: { reservationId, fromSession } }),
   getOrders: (status = 'todo') => call(`/orders?status=${encodeURIComponent(status)}`),

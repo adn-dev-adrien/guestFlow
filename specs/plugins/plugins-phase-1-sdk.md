@@ -240,6 +240,8 @@ Optional: a plugin that declares nothing reads « Actif ».
     | `dashboard.alerts.urgent` | Dashboard alert stack, under the payment deadlines | gate-access (keys) |
     | `dashboard.alerts` | Dashboard alert stack, under the new iCal reservations | tariff-recipes (runs) |
     | `reservation.cards` | reservation page, after the finance section | gate-access, guest-app (« Lien Mon séjour ») |
+    | `reservation.barActions` | icons of the fiche's page bar, each opening its `Dialog` (`reservationId`, `onClose`, `heldReason`: why nothing may be written now, `onChanged`: re-read the fiche). With `load(reservationId)` the icon shows only while it answers truthy, and hides when it fails (2026-12-28) | guest-app (QR Mon séjour, Prise VE) |
+    | `dashboard.status` | home, under the day strip, for admin and reception, whatever the day lists do (2026-12-28) | guest-app (Prise VE) |
     | `options.fields`, `resources.fields` | option and resource editors; with `section: { title }` a section of its own, saved after the core row (rule 49) | hourly-resources (`resources.fields`), guest-app |
     | `nav.items` | the side menu's top level, after the entry named by `after` (rule 49) | guest-app (Commandes clients) |
     | `offers.menu` | the « Offres » group of the side menu: `{ key, path, label, order }`, ranked by `order`; the group is shown iff one entry passes `canSeeRoute` (SDK 2.79.0, specs/plugins/offers-menu.md) | gift-vouchers, promo-codes |

@@ -682,7 +682,7 @@ function register(ctx) {
     { method: 'GET', re: /^\/guest-app\/planning\/order-cards$/ },
     // Rule 37quater — the reservation editor's « Stock : épuisé » warning.
     { method: 'GET', re: /^\/guest-app\/stock$/ },
-    // specs/guest-app/guest-app-ev-charging.md rule 4 — the « Recharge VE » page is the reception's too: who the garage socket bills.
+    // specs/guest-app/guest-app-ev-charging.md rule 4 — the « Prise VE » line of the home is the reception's too: who the garage socket bills.
     { method: 'GET', re: /^\/guest-app\/ev-charging$/ },
     { method: 'PUT', re: /^\/guest-app\/ev-charging\/payer$/ },
   ]);

@@ -159,6 +159,8 @@ export default function Dashboard() {
           deadlines stay unfolded above it; everything else waits in « À traiter » below it. Under the page bar, the day in four
           counts (reception too) and the month's two figures (an admin read: any other role makes no request) — specs/planning/dashboard-day-strip-and-key-figures.md. */}
       {!loadError && !loading && <DaySummaryStrip summary={daySummary} />}
+      {/* What a plugin keeps in sight for the whole team, reception included, whatever the day lists do (specs/plugins/plugins-phase-1-sdk.md rule 13). */}
+      <Slot name="dashboard.status" />
       {showAttention && <DashboardKeyFigures />}
       {showAttention && <AttentionPinned subjects={attention.pinned} />}
       {/* Plugin packages older than SDK 1.4.0 keep their own alert (rule 22). */}

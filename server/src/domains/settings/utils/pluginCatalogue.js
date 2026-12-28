@@ -76,7 +76,6 @@ const PLUGIN_PAGES = Object.freeze({
   '/school-holidays': [SCHOOL_HOLIDAYS],
   '/parametres/recettes': [TARIFF_RECIPES],
   '/commandes-app': [GUEST_APP],
-  '/recharge-ve': [GUEST_APP],
   '/bons-cadeaux': [GIFT_VOUCHERS],
   '/parametres/bons-cadeaux': [GIFT_VOUCHERS],
   '/codes-promo': [PROMO_CODES],
@@ -108,7 +107,7 @@ const OWN_SETTINGS_PAGES = Object.freeze({
 const SURFACE_PATHS = Object.freeze({
   [GIFT_VOUCHERS]: { 'La page « Bons cadeaux »': '/bons-cadeaux' },
   [PROMO_CODES]: { 'La page Codes promo': '/codes-promo' },
-  [GUEST_APP]: { 'La page « Commandes clients » et ses cartes du planning': '/commandes-app', 'La page « Prise VE »': '/recharge-ve' },
+  [GUEST_APP]: { 'La page « Commandes clients » et ses cartes du planning': '/commandes-app' },
   [ACCOUNTING_EXPORT]: { 'Suivi financier › Comptabilité et Plateformes comptables': '/comptabilite' },
   [HOURLY_RESOURCES]: { 'Calendrier › Ressources': '/resource-planning' },
   [ONLINE_PAYMENT]: {

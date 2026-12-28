@@ -1,0 +1,1 @@
+- Client contribution points: the `dashboard.status` slot (a line of the home, admin and reception), and on `reservation.barActions` an optional `load(reservationId)` visibility probe, with `heldReason` and `onChanged` handed to the dialog.

@@ -1,0 +1,1 @@
+- plugin:guest-app The EV socket no longer has a page nor a menu entry: it is a « Prise VE » line of the home, shown when a stay can pay or a guest pays, and an icon of that stay's fiche; one dialog asks who pays and, when a charge can be taken back, from when. The staff push opens it (spec `guest-app-ev-charging.md` rules 4, 13b-13d).

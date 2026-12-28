@@ -1,0 +1,3 @@
+- La page « Prise VE » et son entrée de menu disparaissent : la prise est une ligne du Tableau de bord, et une icône de la fiche d’un séjour qui peut payer.
+- Une seule fenêtre « Qui paie la recharge ? » ; quand une recharge peut être reprise, elle demande à partir de quand le changement compte.
+- La notification « Recharge VE démarrée » ouvre le Tableau de bord avec la fenêtre.

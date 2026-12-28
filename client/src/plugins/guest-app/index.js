@@ -71,6 +71,18 @@ export default {
       Icon: QrCode2Icon,
       tooltip: 'QR Mon séjour',
       Dialog: lazy(() => import('./StayAppQrDialog')),
+    }, {
+      // specs/guest-app/guest-app-ev-charging.md rule 4 — the garage socket on the fiche of a stay that can pay, or of the payer.
+      key: 'ev-charge',
+      order: 20,
+      Icon: EvStationOutlinedIcon,
+      tooltip: 'Prise VE',
+      load: async (reservationId) => {
+        const view = await (await import('./guestAppApi')).default.getEvCharging();
+        const id = Number(reservationId);
+        return Boolean(view.configured && ((view.payer && view.payer.reservationId === id) || view.candidates.some((c) => c.reservationId === id)));
+      },
+      Dialog: lazy(() => import('./EvChargingDialog')),
     }],
     // specs/guest-app/guest-app-arrival-signal.md rule 15 — « Arrivé à 16 h 42 (signalé par le client) » under the arrival hour of the fiche and of the « Passage » fiche, and the chip of the planning cards.
     'reservation.arrivalLine': [{ key: 'arrival-signal', Component: lazy(() => import('./ArrivalSignalLine')) }, { key: 'overflow-link', Component: lazy(() => import('./OverflowLinkLine')) }],
@@ -87,15 +99,14 @@ export default {
     // Rule 45 — « Commandes clients », in the day-to-day group of the side menu. Admin only: the reception role sees
     // only the dashboard, the planning and its account (specs/sas/reception-role-checkin-only.md); it marks an order
     // delivered from the order's card on the planning.
-    // specs/guest-app/guest-app-ev-charging.md rule 4 — « Prise VE » is for the reception too: it opens from the staff push.
     routes: [
       { path: '/commandes-app', Component: lazy(() => import('./GuestOrdersPage')), roles: ['admin'] },
-      { path: '/recharge-ve', Component: lazy(() => import('./EvChargingPage')), roles: ['admin', 'reception'] },
     ],
     'nav.items': [
       { path: '/commandes-app', label: 'Commandes clients', Icon: RoomServiceOutlinedIcon, after: '/planning' },
-      { path: '/recharge-ve', label: 'Prise VE', Icon: EvStationOutlinedIcon, after: '/commandes-app' },
     ],
+    // specs/guest-app/guest-app-ev-charging.md rule 4 — who the garage socket bills, a line of the home (admin and « Accueil »).
+    'dashboard.status': [{ key: 'ev-charge', order: 10, Component: lazy(() => import('./EvChargingHomeLine')) }],
     // specs/guest-app/guest-app-ev-charging.md rule 12 — the departure SAS stops and bills the garage socket before anything else.
     'sas.departure.steps': [{
       key: 'ev-charge',

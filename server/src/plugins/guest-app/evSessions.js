@@ -9,7 +9,7 @@
 const { parisTime } = require('./homeView');
 
 const PUSH_CHANNEL = 'ev-charging';
-const PUSH_URL = '/recharge-ve';
+const PUSH_URL = '/?prise-ve=1';
 const METERED_END_MS = 30 * 60 * 1000;
 
 /** Rule 13b — the words of the push: the payer's name and lodging. */

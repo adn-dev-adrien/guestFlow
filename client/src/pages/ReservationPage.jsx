@@ -42,7 +42,7 @@ import EmptyState from '../components/EmptyState';
 import {
   MID_STAY_EXTRAS_BANNER, LOCKED_FICHE_BANNER, UNLOCKED_FICHE_BANNER, UNLOCKED_NEW_FICHE_BANNER
 } from '../constants/reservationLock';
-import { QUOTE_FAILED_MESSAGE, REREAD_FAILED_MESSAGE, SAVE_FIRST_REASON, STAY_PLACEMENT_ANCHOR_ID } from './reservation/reservationPageHelpers';
+import { QUOTE_FAILED_MESSAGE, REREAD_FAILED_MESSAGE, SAVE_BLOCKED_REASON, SAVE_FIRST_REASON, STAY_PLACEMENT_ANCHOR_ID } from './reservation/reservationPageHelpers';
 import { useFicheRoute } from './reservation/useFicheRoute';
 import { useFicheState } from './reservation/useFicheState';
 import { useFicheDerived } from './reservation/useFicheDerived';
@@ -175,7 +175,13 @@ export default function ReservationPage() {
       />
       {barActions.filter((c) => c.key === barDialogKey).map((c) => (
         <Contribution key={c.key} pluginId={c.pluginId}>
-          <c.Dialog open reservationId={reservationId} onClose={() => setBarDialogKey(null)} />
+          <c.Dialog
+            open
+            reservationId={reservationId}
+            heldReason={(saveBlocked && SAVE_BLOCKED_REASON) || (isDirty ? SAVE_FIRST_REASON : null)}
+            onChanged={rereadFiche}
+            onClose={() => setBarDialogKey(null)}
+          />
         </Contribution>
       ))}
 

@@ -67,6 +67,8 @@ emails, settings, or any monetary figure beyond *the caution and complement to c
 2. A **reception-only** user (holds `reception`, not `admin`) is confined — server and client — to
    exactly this surface:
    - **`/`** — the finance-free home (arrivals / departures of the day).
+     Since 2026-12-28 it also carries the « Prise VE » line of the guest app (who the garage socket bills, its kWh and amount —
+     `specs/guest-app/guest-app-ev-charging.md` rule 4), the one amount a reception account reads there.
    - **`/planning`** — the full Planning + the arrival / departure SAS (incl. the
      `?sas=…&reservationId=…` deep-links).
    - **`/account`** — self-service only (« Mes informations » + « Mon mot de passe »); the admin
