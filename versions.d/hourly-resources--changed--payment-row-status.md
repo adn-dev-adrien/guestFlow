@@ -1,0 +1,1 @@
+- La fiche d'une séance montre une ligne par paiement, dont la couleur dit l'état (attendu en banque, rapproché).

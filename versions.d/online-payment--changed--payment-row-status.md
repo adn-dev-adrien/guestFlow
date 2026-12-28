@@ -1,0 +1,1 @@
+- La carte « Rapprochement bancaire » d'une fiche ne montre que ce qui demande une action ; l'état de chaque échéance est la couleur de sa ligne.

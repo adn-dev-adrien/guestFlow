@@ -57,14 +57,15 @@ test('a Mollie credit is linked to a perçue complement of a finished fiche foun
   await expect(page.getByText('Stichting Mollie Payments E2E')).toBeHidden();
 
   const fiche = await (await request.get(`/api/reservations/${id}`)).json();
-  const lines = fiche.pluginBlocks['online-payment'].lines.map((l) => l.ledgerKey).sort();
-  expect(lines).toEqual(['endOfStayComplement#immediat', 'endOfStayComplement#retenue']);
+  // payment-row-status rule 13 — the fiche's card keeps only the lines that ask for an action (a proposal, a gap): the immediate share is reconciled and the reserve awaits nothing the operator can act on, so no block.
+  expect(fiche.pluginBlocks['online-payment'] || null).toBeNull();
   expect(String(fiche.endOfStayComplementPaidDate).slice(0, 10)).toBe(PAID);
 
   await page.goto(`/reservations/${id}`);
-  await expect(page.getByText('Rapprochement bancaire').first()).toBeVisible({ timeout: 20_000 });
-  await expect(page.getByText('Complément de fin de séjour · versement immédiat')).toBeVisible();
-  await expect(page.getByText('Complément de fin de séjour · retenue Mollie')).toBeVisible();
+  await expect(page.getByText('Paiements').first()).toBeVisible({ timeout: 20_000 });
+  // The row's own dated lines are still on the ledger: the card no longer repeats them.
+  await expect(page.getByText('Versement immédiat').first()).toBeVisible();
+  await expect(page.getByText(/Retenue Mollie/).first()).toBeVisible();
 });
 
 test('a credit whose amount equals a finished fiche\'s perçue row finds that fiche without typing, and links to it', async ({ page, request }) => {
@@ -96,5 +97,7 @@ test('a credit whose amount equals a finished fiche\'s perçue row finds that fi
   await expect(page.getByText('GREENGO E2E')).toBeHidden();
 
   const fiche = await (await request.get(`/api/reservations/${id}`)).json();
-  expect(fiche.pluginBlocks['online-payment'].lines.map((l) => [l.ledgerKey, l.state])).toEqual([['endOfStayComplement', 'reconciled']]);
+  // payment-row-status rule 13 — a reconciled line asks for nothing: no card block; the row itself carries the bank's word.
+  expect(fiche.pluginBlocks['online-payment'] || null).toBeNull();
+  expect(fiche.ledger.rows.find((row) => row.key === 'endOfStayComplement').bank).toMatchObject({ state: 'done' });
 });

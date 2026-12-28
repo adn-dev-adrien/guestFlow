@@ -5,15 +5,19 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { optionalPlugin, skipWithout } = require('../../sdk/testing');
 const f = require('./ficheFixture');
+
+f.watchBank();
 const standaloneSale = require('../../../domains/payments/utils/standaloneSale');
 
 const reco = optionalPlugin(() => require('../../online-payment/tests/reconciliationFixture'));
 const skip = { skip: skipWithout(['online-payment']) };
 
 const itemsOf = (controller) => ['todo', 'waiting', 'done'].flatMap((view) => controller.list({ view }).body.items);
-const badgeOf = async (id, index = 0) => (await f.callPage('getFiche', { id })).body.fiche.ledger.payments[index].detail;
-const PENDING = { reconciliation: { tone: 'pending', label: 'À rapprocher' } };
-const DONE = { reconciliation: { tone: 'done', label: 'Rapproché' } };
+// payment-row-status rule 6 — the bank state is the row's own: its colour and its `bank`, no separate badge.
+const badgeOf = async (id, index = 0) => { const { tone, bank } = f.paidRows((await f.callPage('getFiche', { id })).body.fiche.ledger)[index]; return { tone, bank: bank.state }; };
+const PENDING = { tone: 'pending', bank: 'awaited' };
+const DONE = { tone: 'done', bank: 'done' };
+const NONE = { tone: 'done', bank: 'none' };
 
 /** A visit paid by card `daysAgo` days ago, a stay paid 100 € by card that day, and the day's card batch credit of both. */
 async function batchOfTheDay({ visitCents = 4000, credited = 14000 } = {}) {
@@ -63,7 +67,7 @@ test('rule 30 — a cash payment shows no badge, whatever the reconciliation doe
   f.setNow(`${f.DAY}T10:00:00Z`);
   const id = f.book();
   await f.callPage('pay', { id, body: { paidAt: f.DAY, tenders: f.cash(5000), shortfall: null } });
-  assert.equal((await badgeOf(id)), null);
+  assert.deepEqual(await badgeOf(id), NONE);
 });
 
 test('rule 30 — a Mollie link payment is « Rapproché » once the credit of its immediate tranche is confirmed', skip, async () => {

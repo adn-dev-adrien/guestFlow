@@ -916,7 +916,7 @@ div.slot.own{cursor:default}
 .bedpanel{background:var(--card);border:1px solid var(--line);border-radius:4px;padding:15px 17px;display:grid;gap:9px}
 .bedscard .txt{margin:0;font:600 15px/1.4 var(--body);color:var(--ink)}
 .bedscard .hint,.bedsdone .hint,.bedcots .hint{margin:0;font-size:13px;color:var(--ink-soft)}
-.bedscard.done .txt,.bedscard.closedDone .txt{color:var(--ok)}
+.bedscard.done .txt{color:var(--ok)}
 .bedcount{justify-self:start;background:var(--sapin);color:#fff;border-radius:16px;padding:4px 12px;font:600 13.5px var(--body)}
 .bedcount.done{background:var(--ok)}
 .bedmore{justify-self:start}
