@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Approved |
+| **Status** | Implemented |
 | **Branch** | `feature/payment-row-status` |
 | **Created** | 2026-12-28 |
 | **Author** | Adrien |
