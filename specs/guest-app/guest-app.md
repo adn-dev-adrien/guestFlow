@@ -545,7 +545,19 @@ is pushed every order.
     on the end-of-stay complement (or at 0 €) pushes as soon as it is confirmed; a card order pushes **only once
     paid**, never while it awaits its payment, nor when it is abandoned or expires (Adrien, 2026-11-06)
     (`guest-orders`, declared by the plugin with `ctx.pushChannel`, whose keys are kebab-case) to subscribed staff: « L'Estiva · Marie —
-    2 × Cidre pour 18 h, 1 h bain nordique ven. 20 h (sur la note) » (pickup mode: « … à retirer 18 h »). The push opens the order in GuestFlow.
+    2 × Cidre pour 18 h, 1 h bain nordique ven. 20 h (sur la note) » (pickup mode: « … à retirer 18 h »). The push opens **the stay's fiche** (`/reservations/:id`), where the order's
+    lines already stand (rule 46), so the operator sees what was added (Adrien, 2026-12-28, after a « Ménage » taken in the
+    app opened the orders list instead); an order of a session booked outside any stay, and an order paid but impossible to
+    honour (« Commande client à rembourser »), still open the order on the *Commandes clients* page (`?order=`), where its
+    delivery or its refund is handled.
+44bis. **Dashboard card « Commandes clients ».** The home's « À traiter » box shows, for the admin, one information
+    subject (`guest-orders-recent`, severity `info`, never pinned) listing the orders that pushed (rule 44) during the
+    last 24 hours, newest first, the same way as « Nouvelles réservations » (`specs/planning/dashboard-ical-new-reservations.md`):
+    title « Commandes clients », detail « Sur les dernières 24 h ». Each row: guest and lodging, the order's lines
+    in the words of its push (« Ménage (sur la note) »), its age (« il y a 2 h »); a click opens the same page as its
+    push (the stay's fiche, or the order on *Commandes clients*). Read-only, no « Vu »: a row leaves at the end of its
+    24 hours; an order cancelled since leaves at once. The window is read from the moment the order pushed
+    (`confirmedAt` for an order on the note or at 0 €, `paidAt` for a card order). Nothing new is stored.
 45. **Orders list in GuestFlow.** A page *Commandes clients* (the same name as the push channel, review of
     2026-11-05) (contributed by the plugin; sidebar, under the
     day-to-day group) lists orders by delivery time, filter « À préparer / Toutes », each row: lodging, guest,
@@ -1326,7 +1338,7 @@ plugins only through the functions they export to other plugins (no direct table
 | `server/src/plugins/guest-app/controllers/` | `server/src/plugins/guest-app/controllers/shopController.js` | C | Sellable catalogue for the stay's lodging, slots, delivery slots, quote, create order |
 | `server/src/plugins/guest-app/controllers/` | `server/src/plugins/guest-app/controllers/itemsController.js` | C | Read/write `guest_app_items` (the switch + fields shown in GuestFlow's editors and the studio) |
 | `server/src/plugins/guest-app/controllers/` | `server/src/plugins/guest-app/controllers/studioController.js` | C | CRUD pages / blocks / media / settings / service hours, publish, QR poster |
-| `server/src/plugins/guest-app/controllers/` | `server/src/plugins/guest-app/controllers/ordersController.js` | C | Quote, order, follow-up, abandon (rules 24-38, 41); the order's side of its paid card link (`paid`, rules 35-36) and the expiry pass |
+| `server/src/plugins/guest-app/controllers/` | `server/src/plugins/guest-app/controllers/ordersController.js` | C | Quote, order, follow-up, abandon (rules 24-38, 41); the order's side of its paid card link (`paid`, rules 35-36) and the expiry pass; the staff push and its target page (rule 44); the dashboard subject `guest-orders-recent` (rule 44bis) |
 | `server/src/plugins/guest-app/controllers/` | `server/src/plugins/guest-app/controllers/ordersAdminController.js` | C | Orders list, mark delivered, the planning's « Commande client » cards — the `planning.days` server feed (rules 43, 45) |
 | `server/src/plugins/guest-app/` | `server/src/plugins/guest-app/orderLabels.js` | C | Pure: the chips, notices, line labels and the staff push text (rules 38, 44) |
 | `server/src/plugins/guest-app/controllers/` | `server/src/plugins/guest-app/controllers/lodgingsController.js` | C | Read/write the per-lodging configuration, validated at the boundary (rules 11bis-11quater) |
@@ -1432,6 +1444,7 @@ reaches the other, rule 49). Development: `STUDIO_API=http://localhost:4000 npm 
 | `client/src/plugins/guest-app/` | `client/src/plugins/guest-app/SettingsGuestAppSection.jsx` | C | « Application clients » card of Paramètres › Intégrations: the guest host, saved by the page's bar through `PUT /api/guest-app/studio/settings` (rule 58), and « Ouvrir le Studio » |
 | `client/src/plugins/guest-app/` | `client/src/plugins/guest-app/GuestAppItemFields.jsx`, `client/src/plugins/guest-app/itemDraft.js`, `client/src/plugins/guest-app/GuestAppMediaPicker.jsx` | C | « Application clients » section of the option / resource editor (rule 22) with its Stock group (rule 37bis); a new article shows « Enregistrez d'abord… » so the core row is never created twice |
 | `client/src/plugins/guest-app/` | `client/src/plugins/guest-app/GuestOrdersPage.jsx`, `client/src/plugins/guest-app/PlanningOrderCard.jsx`, `client/src/plugins/guest-app/planningOrders.js`, `client/src/plugins/guest-app/planningOrderTasks.js` | C | Orders list (rule 45, the push deep-link `?order=`) and planning card (rule 43) |
+| `client/src/plugins/guest-app/` | `client/src/plugins/guest-app/RecentOrdersAlert.jsx` | N | Dashboard card « Commandes clients » (rule 44bis), on the shared `PolledAlertList` + `ReservationLinkLine` |
 | `client/src/pages/options/` | `client/src/pages/options/OptionEditorPanel.jsx`, `client/src/pages/options/ResourceEditorPanel.jsx`, `client/src/pages/options/usePluginFields.js` | T | New contribution point `options.fields`, rendered like `resources.fields`; a `*.fields` contribution with `section: { title }` saves its own rows after the core row, counted by « Enregistrer » and the unsaved guard (an editor with only plugin changes no longer rewrites the core row) — empty when no live plugin contributes |
 | `client/src/constants/`, `client/src/App.jsx`, `client/src/services/pluginsApi.js`, `client/src/services/settingsApi.js`, `client/src/utils/navigation.js` | `client/src/constants/navMenu.js`, `client/src/App.jsx`, `client/src/services/pluginsApi.js`, `client/src/services/settingsApi.js`, `client/src/utils/navigation.js` | T | Generic points: `nav.items` (a plugin page at the top level of the side menu), `api.pluginRequest(path, options)`, `/login?next=` (same-origin paths only: no `//`, scheme, backslash or control character, never `/login`) |
 
