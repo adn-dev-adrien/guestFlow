@@ -306,8 +306,12 @@
     // to go there. The date is the server's — it knows the minimum stay and the arrival days, which a
     // free cell does not show. The answers already received are reused; a window with no free cell
     // and no answer about it asks once more.
+    // Rule 35: the calendar opened on a closed season, no stay picked yet, starts on the first bookable arrival's month.
+    var openOnNext = true;
     function renderNextFree(seq, windowStart, windowEnd, hint) {
       calNext.innerHTML = '';
+      var opening = openOnNext && !state.start;
+      openOnNext = false;
       var today = todayIso();
       var from = windowStart > today ? windowStart : today;
       if (knownNextFrom(from) === undefined) {
@@ -315,6 +319,13 @@
       }
       nextFreeFrom(from, windowEnd).then(function (next) {
         if (seq !== renderSeq || !next || next < windowEnd) return;
+        if (opening) {
+          var last = lastBase();
+          var target = firstOfMonth(new Date(next + 'T00:00:00'));
+          calBase = last && target > last ? last : target;
+          renderCal();
+          return;
+        }
         var label = GF.date(new Date(next + 'T00:00:00'), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
         calNext.appendChild(GF.el('span', {}, GF.t('nextAvailable', label)));
         calNext.appendChild(GF.el('button', { type: 'button', class: 'gf-cal-next-go', onClick: function () { jumpTo(next); } }, GF.t('nextAvailableGo')));

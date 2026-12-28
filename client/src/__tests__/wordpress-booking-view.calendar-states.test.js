@@ -1,4 +1,4 @@
-// specs/site/wp-booking-widget-redesign.md rules 29-31 (UI/UX review 2026-10-18, decision 2) — the chosen
+// specs/site/wp-booking-widget-redesign.md rules 29-31 and 35 (UI/UX review 2026-10-18, decision 2) — the chosen
 // stay always reads as selected, past days and taken nights never look alike, and a window with
 // nothing to pick says when the first free night is, from the server's `nextAvailableDate`.
 import { screen, waitFor } from '@testing-library/react';
@@ -47,29 +47,50 @@ test('rule 29: the chosen edges are pressed, and the focused day keeps the focus
   expect(screen.getByRole('button', { name: days.b.label }).getAttribute('aria-pressed')).toBe('true');
 });
 
-test('rule 30: two closed months → « Prochaine disponibilité » with the server date, and « Voir » goes there', async () => {
+test('rule 35: opened on two closed months, the calendar starts on the first bookable arrival\'s month', async () => {
   const today = todayIso();
   const closed = [];
   for (let i = 0; i < 70; i++) closed.push(isoAdd(today, i));
   const next = isoAdd(today, 120);
   bookingContainer();
-  const { calls } = loadBlock('blocks/booking/view.js', {
+  loadBlock('blocks/booking/view.js', {
     routes: (method, p) => {
       if (p === '/properties/1/availability') return { status: 200, body: { data: { blockedDates: closed, nextAvailableDate: next } } };
       return catalogueRoutes()(method, p);
     },
   });
+  await waitFor(() => expect(document.querySelector(`[data-gf-day="${next}"]`)).toBeTruthy());
+  expect(document.querySelector(`[data-gf-day="${next}"]`).disabled).toBe(false);
+  expect(document.querySelector('.gf-cal-next').textContent).toBe('');
+  expect(document.querySelector('.gf-cal-hint').textContent).toBe('Sélectionnez votre date d’arrivée');
+});
+
+test('rule 30: back on two closed months → « Prochaine disponibilité » with the server date, and « Voir » goes there', async () => {
+  const today = todayIso();
+  const closed = [];
+  for (let i = 0; i < 70; i++) closed.push(isoAdd(today, i));
+  const next = isoAdd(today, 120);
+  bookingContainer();
+  loadBlock('blocks/booking/view.js', {
+    routes: (method, p) => {
+      if (p === '/properties/1/availability') return { status: 200, body: { data: { blockedDates: closed, nextAvailableDate: next } } };
+      return catalogueRoutes()(method, p);
+    },
+  });
+  await waitFor(() => expect(document.querySelector(`[data-gf-day="${next}"]`)).toBeTruthy());
+  const prev = screen.getByRole('button', { name: 'Mois précédent' });
+  while (!prev.disabled) {
+    await userEvent.click(prev);
+    await new Promise((r) => setTimeout(r, 0));
+  }
   const box = await screen.findByText(/^Prochaine disponibilité : /);
   const expected = new Date(`${next}T00:00:00`).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   expect(box.textContent).toBe(`Prochaine disponibilité : ${expected}`);
   // The pick-a-date prompt would contradict the box.
   expect(document.querySelector('.gf-cal-hint').textContent).toBe('');
-  // The answer that loaded the window already carried the date: no second request (review, minor 7).
-  expect(calls.filter((c) => c.path.startsWith('/properties/1/availability'))).toHaveLength(1);
 
   await userEvent.click(screen.getByRole('button', { name: 'Voir' }));
   await waitFor(() => expect(document.querySelector(`[data-gf-day="${next}"]`)).toBeTruthy());
-  expect(document.querySelector(`[data-gf-day="${next}"]`).disabled).toBe(false);
   // The grid was rebuilt under « Voir »: the focus lands on the announced day, not on the page.
   await waitFor(() => expect(document.activeElement.dataset.gfDay).toBe(next));
   await waitFor(() => expect(document.querySelector('.gf-cal-next').textContent).toBe(''));
@@ -90,7 +111,7 @@ test('rule 30: an older GuestFlow without the field shows no box, and the hint s
   expect(document.querySelector('.gf-cal-next').textContent).toBe('');
 });
 
-test('rule 30: free cells that the stay rules refuse still get the box — the date is the server\'s', async () => {
+test('rules 30, 35: free cells that the stay rules refuse still count as closed — the date is the server\'s', async () => {
   const today = todayIso();
   const next = isoAdd(today, 100);
   bookingContainer();
@@ -99,7 +120,7 @@ test('rule 30: free cells that the stay rules refuse still get the box — the d
       ? { status: 200, body: { data: { blockedDates: [isoAdd(today, 3)], nextAvailableDate: next } } }
       : catalogueRoutes()(method, p)),
   });
-  expect(await screen.findByText(/^Prochaine disponibilité : /)).toBeTruthy();
+  await waitFor(() => expect(document.querySelector(`[data-gf-day="${next}"]`)).toBeTruthy());
 });
 
 test('rule 30: a bookable arrival inside the window → no box', async () => {
