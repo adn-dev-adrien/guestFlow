@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Approved |
+| **Status** | Implemented |
 | **Branch** | `feature/pre-arrival-app-entries` |
 | **Created** | 2026-12-28 |
 | **Author** | Adrien |

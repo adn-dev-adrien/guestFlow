@@ -18,6 +18,7 @@ async function withBeds(args, fn) {
 }
 const stateOf = (ctx) => ctx.api.emailEntries(ctx.stayId).bedPlan;
 const dayBefore = (iso, days) => new Date(Date.parse(`${iso}T00:00:00Z`) - days * 86400000).toISOString().slice(0, 10);
+const DEADLINE = dayBefore(new Date().toISOString().slice(0, 10), -30);
 
 test('rule 1: a plan, linen, the beds open, nothing entered: toFill, with the last open day (3 days before the arrival)', () => withBeds({}, async (ctx) => {
   assert.deepEqual(stateOf(ctx), { state: 'toFill', deadline: dayBefore(ctx.startDate, 3) });
@@ -45,11 +46,11 @@ test('rule 1: no plan, no bed linen, or the beds frozen: nothing', async () => {
 });
 
 test('rule 1: the plugin declares its state through the e-mail context, only with the app\'s own link', () => {
-  const entries = { bedPlan: { state: 'toFill', deadline: '2027-07-07' }, cotInApp: true };
+  const entries = { bedPlan: { state: 'toFill', deadline: DEADLINE }, cotInApp: true };
   const own = stayAppEmailContext({ stayUrl: 'https://app.example.test/s/abc', gateUrl: null, ...entries });
-  assert.equal(own.tokens.bedPlanDeadline, '2027-07-07');
+  assert.equal(own.tokens.bedPlanDeadline, DEADLINE);
   assert.deepEqual([own.flags.hasBedPlanToFill, own.flags.hasBedPlanDone, own.flags.hasBabyBedInApp], [true, false, true]);
-  const done = stayAppEmailContext({ stayUrl: 'https://app.example.test/s/abc', gateUrl: null, bedPlan: { state: 'done', deadline: '2027-07-07' } });
+  const done = stayAppEmailContext({ stayUrl: 'https://app.example.test/s/abc', gateUrl: null, bedPlan: { state: 'done', deadline: DEADLINE } });
   assert.deepEqual([done.flags.hasBedPlanToFill, done.flags.hasBedPlanDone, done.flags.hasBabyBedInApp], [false, true, false]);
   const gateOnly = stayAppEmailContext({ stayUrl: '', gateUrl: 'https://gate.example.test/k', ...entries });
   assert.equal(gateOnly.tokens.bedPlanDeadline, '');
