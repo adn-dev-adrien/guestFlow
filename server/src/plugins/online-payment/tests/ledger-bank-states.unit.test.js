@@ -36,10 +36,10 @@ test('rule 9 — the bank reconciliation off (no start date), nothing is awaited
   assert.equal(controller.ledgerBankStates(id), null);
 });
 
-test('rule 13 — the fiche block keeps only the lines that ask for an action: none once everything is reconciled or merely awaited', () => {
+test('rule 13 — the fiche block keeps only the lines that ask for an action: none once everything is reconciled, only the footer while a due is awaited', () => {
   const id = paidBalance();
   const { controller, transactions } = build();
-  assert.equal(controller.buildFicheBlock({ id }), null, 'awaited, nothing to act on: no card');
+  assert.deepEqual(controller.buildFicheBlock({ id }).lines, [], 'awaited, nothing to act on: no line, only the card\'s footer');
   transactions.upsertMany([credit('t1', 70000, { counterpartyName: 'Dupont' })], { bankAccountId: 'acc-1' });
   const [line] = controller.buildFicheBlock({ id }).lines;
   assert.ok(line.proposal, 'a proposal to confirm asks for an action');

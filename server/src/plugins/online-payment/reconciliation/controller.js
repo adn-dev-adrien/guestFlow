@@ -22,6 +22,7 @@ const { settlementReferenceOf, isMollieCredit, normalizeReference } = require('.
 const { addDays: addDaysIso, splitIdOf, PAID_LINK_FILTER, splitFromSettlement } = require('./molliePaymentSplits');
 const { trancheView, scheduleView, TRANCHE_LABELS, immediateShareLabel, percentLabel } = require('./mollieTranches');
 const { mollieJournal } = require('./mollieJournal');
+const { bankRowsOf, createFicheMemo } = require('./ledgerBankStates');
 const { randomUUID } = require('crypto');
 const sdk = require('../../sdk');
 
@@ -242,6 +243,11 @@ function createReconciliationController({ db, settings, transactions, model, wri
       alreadyCovered: isMollie ? lines.length > 0 : !unbounded && r.expectedCents > 0 && covered >= r.expectedCents,
     };
   }
+
+  const ficheData = createFicheMemo(() => compute(), (id) => JSON.stringify([
+    db.prepare('SELECT (SELECT COUNT(*) || \':\' || COALESCE(MAX(id), 0) FROM bank_reconciliation_lines) AS lines, (SELECT COUNT(*) || \':\' || COALESCE(MAX(fetchedAt), \'\') FROM bank_transactions) AS credits').get(),
+    db.prepare('SELECT * FROM read_reservations WHERE id = ?').get(id), core.listLinks(id), installmentsReader(db, core.listInstallments)(id), settlementsReader(db).settlementsOf(id),
+  ]));
 
   /** One full pass over stored data: receipts, credits, proposals, states. Never calls Qonto. */
   function compute() {
@@ -1309,23 +1315,28 @@ function createReconciliationController({ db, settings, transactions, model, wri
     buildFicheBlock(reservation) {
       if (!connected() || !reservation || !reservation.id) return null;
       if (!day(settings.get('reconciliationStartDate'))) return null;
-      const data = compute();
-      const mine = data.items.filter((i) => i.reservation.id === Number(reservation.id));
+      const mine = ficheData(Number(reservation.id)).items.filter((i) => i.reservation.id === Number(reservation.id));
       const acting = mine.filter((i) => i.proposal || i.isGap || i.declarePenalty);
-      if (acting.length === 0) return null;
+      const error = lastError();
+      // Nothing to act on but a collected due the account has not shown (or a failed read): the card keeps its footer, « Rattacher des virements ».
+      const watching = mine.some((i) => i.paid) && (error || mine.some((i) => i.paid && !i.ledgerKey.endsWith('#retenue') && bankStateOf(i).state === 'awaited'));
+      if (acting.length === 0 && !watching) return null;
       return {
+        reservationId: Number(reservation.id),
         lastReadAt: settings.get('reconciliationLastReadAt') || null,
-        lastError: lastError(),
+        lastError: error,
         lines: acting,
-        unclaimedCount: data.counts.unmatched,
+        canLink: true,
+        unclaimedCount: ficheData(Number(reservation.id)).counts.unmatched,
       };
     },
 
-    /** payment-row-status rules 6-11 — what the bank says of each paid row of a stay's ledger, by `ledgerKey`; a Mollie tranche has its own lines (rule 18-19) and a cash row no receipt. */
+    /** payment-row-status rules 6-11 — what the bank says of each paid row of a stay's ledger, by `ledgerKey`, the least advanced receipt of a row winning; a cash row has no receipt. */
     ledgerBankStates(reservationId) {
       if (!connected() || !day(settings.get('reconciliationStartDate'))) return null;
-      const rows = {};
-      compute().items.filter((i) => i.reservation.id === Number(reservationId) && !i.mollie && i.paid).forEach((i) => { rows[i.ledgerKey] = bankStateOf(i); });
+      const id = Number(reservationId);
+      const mine = ficheData(id).items.filter((i) => i.reservation.id === id);
+      const rows = bankRowsOf(mine, settlementsReader(db).settlementsOf(id), installmentsReader(db, core.listInstallments)(id));
       return Object.keys(rows).length ? { rows } : null;
     },
 

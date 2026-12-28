@@ -4,8 +4,9 @@
  *
  * It draws `pluginBlocks['online-payment']` as the server shaped it (built from stored credits only, never
  * a Qonto call): only the lines that ask for an action — a proposal to confirm, a gap, a penalty to declare; the
- * state of every other échéance is the colour of its row in the ledger. Nothing when the block is absent
- * (nothing to act on, out of scope, Qonto not connected). Confirming a
+ * state of every other échéance is the colour of its row in the ledger. With no line to act on but a collected échéance still awaited (or a failed read),
+ * the block carries no line and the card draws its footer and the read error only. Nothing when the block is absent
+ * (nothing to act on, nothing awaited, out of scope, Qonto not connected). Confirming a
  * proposal marks the échéance received on the fiche, so every write reloads the fiche's finance.
  *
  * Props: reservationId, cardSx, contentSx (the fiche's section rhythm), pluginBlocks, reloadFinance, formDirty
@@ -29,7 +30,7 @@ export default function ReservationReconciliationCard({ cardSx, contentSx, plugi
   const reload = useCallback(async () => { if (reloadFinance) await reloadFinance(); }, [reloadFinance]);
   const actions = useReconciliationActions({ onChanged: reload });
 
-  if (!block || !block.lines || block.lines.length === 0) return null;
+  if (!block) return null;
   const failure = readFailureLabel(block.lastError);
 
   const submitLink = async (pairs) => {
@@ -53,7 +54,7 @@ export default function ReservationReconciliationCard({ cardSx, contentSx, plugi
         </Stack>
 
         <Box sx={{ mt: 0.5 }}>
-          {block.lines.map((item) => (
+          {(block.lines || []).map((item) => (
             <ReconciliationLine
               key={item.key}
               item={item}
@@ -73,7 +74,7 @@ export default function ReservationReconciliationCard({ cardSx, contentSx, plugi
         </Stack>
       </CardContent>
       <LinkTransactionDialog
-        open={linking} onClose={() => setLinking(false)} reservationId={block.lines[0].reservation.id}
+        open={linking} onClose={() => setLinking(false)} reservationId={block.reservationId}
         busy={actions.busy === 'manual'} onSubmit={submitLink}
       />
       {penaltyItem && (
