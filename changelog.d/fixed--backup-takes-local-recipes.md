@@ -1,0 +1,1 @@
+- `scripts/backup-from-pi.sh` takes `data/recipes/` (the tariff recipes copied beside the database in 4.38.0) and `scripts/restore-to-pi.sh` puts it back.
