@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Draft |
+| **Status** | Approved |
 | **Branch** | `feature/payment-row-status` |
 | **Created** | 2026-12-28 |
 | **Author** | Adrien |
@@ -46,7 +46,7 @@ bank account, or done.
    bucket's row carries it (the common case: « Encaisser » is pressed on a bucket row).
 3. A payment that settles **several buckets at once** (« Encaisser » on a complement while the Séance was still owed)
    → the buckets it fully settled merge into **one row**, labelled with the buckets joined by « + »
-   (« Séance + complément d'arrivée », amount = the payment). _(Arbitrage Q1.)_
+   (« Séance + complément d'arrivée », amount = the payment). _(Q1, resolved.)_
 4. A bucket paid **in several payments**, or **in part** → one row per payment received for it (label = the bucket,
    amount = the share that payment brought), then one row « <bucket> — reste » with the amount still owed and
    « Encaisser ». A due is never shown twice at the same amount.
@@ -72,7 +72,7 @@ bank account, or done.
    covers it (confirmed card batch, matched transfer or credit, matched cheque line — the same proofs as
    `salePaymentReconciliation` and the reconciliation's `reconciled` state).
 8. A payment that never reaches the bank (cash, chèque-vacances, gift voucher, prepaid instrument, a cheque without a
-   planned date) is **green as soon as it is collected**: there is nothing to wait for. _(Arbitrage Q3.)_
+   planned date) is **green as soon as it is collected**: there is nothing to wait for. _(Q3, resolved.)_
 9. When the bank reconciliation is off (Qonto not connected, plugin removed, reservation before
    `reconciliationStartDate`), nothing can be waited for: a collected payment is green, as today.
 10. A row collected in several tenders takes the **least advanced** state of its tenders (one card share not yet seen →
@@ -86,8 +86,31 @@ bank account, or done.
 
 13. Under a stay's ledger, the « Rapprochement bancaire » card no longer repeats the échéances: it shows **only what asks
     for an action** — a proposal to confirm or set aside, a gap to resolve, a credit to link, a penalty to declare — with
-    the same buttons as today. When nothing asks for an action, the card is not drawn. _(Arbitrage Q2.)_
+    the same buttons as today. When nothing asks for an action, the card is not drawn. _(Q2, resolved.)_
 14. The home's « Échéances » and the « Rapprochement bancaire » page are unchanged.
+
+### The source is always named
+
+15. Every collected row names **where the money came from**, in the badge and in the detail, never « Perçu » alone: each
+    tender by its own label — « CB », « Espèces », « Virement », « Chèque n° 1234 », « Chèques-vacances », « Autre », a
+    prepaid instrument by its label and reference (« Bon cadeau BC-2412 », as `paymentTenders.lineLabel` gives it), « lien de
+    paiement », the platform's name for a payout. A payment in several tenders joins them in the badge (« CB + Bon cadeau
+    BC-2412 ») and lists each with its amount in the detail. A row merged over several buckets (rule 3) names the same sources.
+
+### Accounting is untouched
+
+16. This is a display change only. No table, no stored figure, no allocation, no tender, no reconciliation link changes.
+    On a ledger row only `tone`, `stateLabel`, the new `bank` and (session) the grouping of rows change; `key`, `state`,
+    `amount`, `amountCents`, `paidCents`, `remainingCents` and the tenders keep their values.
+17. The stay's bank states are added by `decorateLedger` (`server/src/domains/payments/utils/pluginLedgerTranches.js`), which
+    runs only on the stored fiche's read (`reservationsSupport`), like the bank tranches and the invoices. `buildReservationLedger`
+    itself is unchanged, so every reader of it — finance and its CSV/FEC exports, the sales journal, the receipts and sales
+    connectors, the reconciliation's expected receipts (`expectedReceipts.js`), refunds, devis, platform statements — sees the
+    same rows as before.
+18. No server reader depends on `tone` or `stateLabel` (checked 2026-12-28: none in `domains/finance`, `domains/payments`,
+    `plugins/online-payment/reconciliation`, `plugins/stay-invoices`). The session's `ledger.payments` is read by the client
+    only (`ResourceBookingMoney.jsx`); the session's invoicing (`plugins/hourly-resources/invoicing.js`) reads the sale's
+    payments, not the ledger.
 
 ## 4. Architecture
 
@@ -101,13 +124,14 @@ bank account, or done.
 - `server/src/plugins/hourly-resources/ficheModel.js` — passes the badges of `salePaymentReconciliation` as today; no new read.
 - `server/src/domains/reservations/utils/reservationLedger.js` — a paid row carries `bank: { state: 'none' | 'awaited' | 'done' | 'gap', label }`
   and its tone from the ladder (rule 6); default `none` (green), so a stay with no reconciliation is unchanged.
-- `server/src/plugins/sdk/createContext.js`, `server/src/plugins/sdk/registry.js` — a `ctx.ledgerRowDecorator(fn)` contribution, the twin of
-  `ctx.paymentDeadlineDecorator`; `server/src/domains/payments/utils/pluginLedgerRowDecorators.js` (new, like
-  `pluginPaymentDeadlineDecorators.js`) applies them to a reservation's ledger rows before they are returned.
-- `server/src/plugins/online-payment/reconciliation/controller.js` — `decorateLedger(reservation, rows)`: sets `bank` and the
-  tone of each row from the reservation's receipts (`state` of each `ledgerKey`, already computed by `compute()`);
+- `server/src/plugins/sdk/createContext.js` — a `ctx.ledgerBankStates(provider)` contribution, declared like
+  `ctx.ledgerBankTranches`: `provider({ reservationId }) → { rows: { [ledgerKey]: { state: 'awaited' | 'done' | 'gap', label } } }`.
+- `server/src/domains/payments/utils/pluginLedgerTranches.js` — `decorateLedger` also asks the live plugins' `ledgerBankStates`
+  and sets each paid row's `bank`, `tone` and `stateLabel` (rules 6–12); a provider that throws leaves the row as it was.
+- `server/src/plugins/online-payment/reconciliation/controller.js` — `ledgerBankStates(reservationId)`: the bank state of each
+  `ledgerKey` from the reservation's receipts (their `state`, already computed by `compute()`);
   `buildFicheBlock` keeps only the lines that ask for an action (rule 13).
-- `server/src/plugins/online-payment/reconciliation/index.js` — registers the decorator.
+- `server/src/plugins/online-payment/reconciliation/index.js` — declares `ctx.ledgerBankStates`.
 - `server/src/domains/payments/utils/salePaymentReconciliation.js` — unchanged (its `À rapprocher` / `Rapproché` feed rule 7 on a session).
 
 ### Client
@@ -141,7 +165,10 @@ three installments, session with a complement, payment over two buckets, reconci
   merged; bucket in two payments + reste; partial payment; cancelled sale.
 - Server unit — `server/src/tests/reservationLedger.bankState.unit.test.js`: default `none`; the decorator's `awaited`,
   `done`, `gap` per tender; cash green; mixed tenders take the least advanced state; closing line words.
-- Server unit — online-payment `decorateLedger` + `buildFicheBlock` keeps only action lines.
+- Server unit — online-payment `ledgerBankStates` + `buildFicheBlock` keeps only action lines.
+- Server unit — sources (rule 15): gift voucher with its reference, chèques-vacances, cheque number, payment link, mixed tenders.
+- Accounting (rules 16–18): `buildReservationLedger` output and the session's stored payments are byte-identical before and after;
+  the existing finance export, sales journal, receipts and sales connector, reconciliation and stay-invoices suites pass unchanged.
 - Client — `__tests__/LedgerList.pendingTone.test.jsx`, `ResourceBookingMoney` draws no payment row.
 - E2E — the session fiche shows one line for a card payment; manual: a stay paid by transfer turns from blue to green once
   reconciled; mobile check at 390 px.
@@ -154,7 +181,11 @@ three installments, session with a complement, payment over two buckets, reconci
 
 ## 9. Open questions
 
-- Q1 — payment over several buckets: one merged row (proposed) or the amount shared over each bucket's row.
-- Q2 — stay reconciliation card: actions only (proposed) or unchanged.
-- Q3 — cash and other non-bank tenders: green at once (proposed) or a distinct « en caisse » tone.
-- Q4 — badge words of the awaited state: « attendu en banque » (proposed) or « à rapprocher ».
+None.
+
+### Resolved (2026-12-28, Adrien)
+
+- Q1 — payment over several buckets → one merged row (rule 3).
+- Q2 — stay reconciliation card → only what asks for an action (rule 13).
+- Q3 — cash, chèques-vacances, gift vouchers → green as soon as collected (rule 8), the source always named (rule 15).
+- Q4 — awaited state words → « attendu en banque ».
