@@ -76,12 +76,12 @@
       <div class="box">
         <div class="range"><span>Montée en chauffe</span><input id="heat" type="range" min="1" max="8" value="5"><b id="heatLabel">5 h</b></div>
         <div class="range"><span>Prévenance client</span><input id="notice" type="range" min="0" max="12" value="0"><b id="noticeLabel">0 h</b></div>
-        <p class="muted" style="margin:8px 0 0">Les deux réglages existent déjà sur la ressource ; la tuile les lit, rien à saisir en plus. Avec une prévenance, le délai annoncé est chauffe + prévenance.</p>
+        <p class="muted" style="margin:8px 0 0">Les deux réglages existent déjà sur la ressource ; la tuile les lit, rien à saisir en plus. Le délai annoncé est la plus longue des deux durées : c'est elle qui bloque un créneau froid.</p>
       </div>
 
       <div class="box">
         <b>Q1 — Le texte</b>
-        <label class="q"><input type="radio" name="text" value="A" checked><span class="reco">A (recommandé)</span> — « Le bain met 5 h à chauffer : réservez votre séance à l'avance. »<small>Une phrase, la cause puis la consigne. Avec une prévenance : « … : réservez au moins 7 h à l'avance. »</small></label>
+        <label class="q"><input type="radio" name="text" value="A" checked><span class="reco">A (recommandé)</span> — « Le bain met 5 h à chauffer : réservez votre séance à l'avance. »<small>Une phrase, la cause puis la consigne. Avec une prévenance plus longue que la chauffe : « … : réservez au moins 7 h à l'avance. »</small></label>
         <label class="q"><input type="radio" name="text" value="B">B — « Mise en chauffe 5 h · à réserver au moins 5 h à l'avance »<small>Plus télégraphique, dans le ton des autres lignes de la tuile.</small></label>
         <label class="q"><input type="radio" name="text" value="C">C — « Prévoyez 5 h de chauffe : pour ce soir, réservez avant 15 h. »<small>Donne l'heure limite du jour (calculée par le serveur : dernier début possible − chauffe). Disparaît quand plus rien n'est réservable aujourd'hui.</small></label>
       </div>
@@ -115,9 +115,9 @@
   const notice = () => {
     const heat = Number(document.getElementById('heat').value);
     const extra = Number(document.getElementById('notice').value);
-    const lead = heat + extra;
+    const lead = Math.max(heat, extra);
     const t = val('text');
-    if (t === 'A') return extra ? `Le bain met ${h(heat)} à chauffer : réservez au moins ${h(lead)} à l’avance.` : `Le bain met ${h(heat)} à chauffer : réservez votre séance à l’avance.`;
+    if (t === 'A') return lead > heat ? `Le bain met ${h(heat)} à chauffer : réservez au moins ${h(lead)} à l’avance.` : `Le bain met ${h(heat)} à chauffer : réservez votre séance à l’avance.`;
     if (t === 'B') return `Mise en chauffe ${h(heat)} · à réserver au moins ${h(lead)} à l’avance`;
     const limit = 20 - lead;
     return limit > 8 ? `Prévoyez ${h(heat)} de chauffe : pour ce soir, réservez avant ${limit} h.` : `Prévoyez ${h(heat)} de chauffe : plus de séance possible aujourd’hui, réservez pour demain.`;

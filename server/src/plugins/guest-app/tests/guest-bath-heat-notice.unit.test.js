@@ -17,9 +17,10 @@ test('rule 26 — the offer and the hours to schedule carry the warning with the
   assert.equal(view({ lang: 'en' }).notice, 'The bath takes 5 h to heat up: book your session ahead.');
 });
 
-test('rule 26 — a customer notice adds to the heat-up in the lead announced', () => {
-  assert.equal(view({ noticeHours: 2 }).notice, 'Le bain met 5 h à chauffer : réservez au moins 7 h à l’avance.');
-  assert.equal(view({ noticeHours: 2, lang: 'en' }).notice, 'The bath takes 5 h to heat up: book at least 7 h ahead.');
+test('rule 26 — a customer notice longer than the heat-up is the lead announced; a shorter one changes nothing', () => {
+  assert.equal(view({ noticeHours: 7 }).notice, 'Le bain met 5 h à chauffer : réservez au moins 7 h à l’avance.');
+  assert.equal(view({ noticeHours: 7, lang: 'en' }).notice, 'The bath takes 5 h to heat up: book at least 7 h ahead.');
+  assert.equal(view({ noticeHours: 2 }).notice, 'Le bain met 5 h à chauffer : réservez votre séance à l’avance.', 'the stricter of the two wins');
 });
 
 test('rule 26 — no warning without a heat-up, nor once a session is placed', () => {

@@ -182,7 +182,8 @@ exact amount due (evening supplement, extra hours), computed by the server.
     think an hour's notice books the bath. While the card is in the « to schedule » or « offer » state (rule 5), one line, written by the
     server from the resource's own « Montée en chauffe » and « Prévenance client » (`specs/resources/hourly-resource-booking-notice.md`),
     stands between the detail (or the sessions) and the buttons: « Le bain met 5 h à chauffer : réservez votre séance à l'avance. »,
-    or with a notice « … : réservez au moins 7 h à l'avance. » (heat-up + notice, the lead a customer channel really needs). No line
+    or, when the notice is the longer of the two, « … : réservez au moins 7 h à l'avance. » (the stricter of heat-up and notice holds a
+    cold slot, `hourly-resource-booking-notice.md` rule 4; a notice under the heat-up changes nothing). No line
     when the resource needs no heat-up, nor in the « scheduled » state: a placed session needs no warning. The line is a gold-framed
     row (`.bathcard .notice`, the clock glyph); it changes no booking rule — the slots offered already count the heat-up — and adds
     no setting. Not on the scheduling screen, which offers reachable slots only.

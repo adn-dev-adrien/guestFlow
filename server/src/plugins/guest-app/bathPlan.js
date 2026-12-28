@@ -123,13 +123,14 @@ const WORDS = Object.freeze({
 
 /**
  * Rule 26 — the heat-up warning of a bath whose heat-up is set, from the resource's own « Montée en chauffe » and « Prévenance
- * client » (hours): the notice adds to the heat-up on a customer channel. `null` when the bath needs no heat-up.
+ * client » (hours): the stricter of the two holds a cold slot (hourly-resource-booking-notice rule 4). `null` when the bath needs no heat-up.
  */
 function heatNotice({ heatUpMinutes = 0, noticeHours = 0 }, W) {
   const heat = Math.max(0, Math.round(Number(heatUpMinutes) || 0));
   if (!heat) return null;
   const notice = Math.max(0, Math.round(Number(noticeHours) || 0)) * 60;
-  return notice ? W.leadNotice(hoursLabel(heat), hoursLabel(heat + notice)) : W.heatNotice(hoursLabel(heat));
+  const lead = Math.max(heat, notice);
+  return lead > heat ? W.leadNotice(hoursLabel(heat), hoursLabel(lead)) : W.heatNotice(hoursLabel(heat));
 }
 
 // « aujourd'hui » while the first free slot starts before the evening, « ce soir » from it (the former home highlight's words).
