@@ -23,7 +23,7 @@ const views = [
   {
     name: 'read_property_options',
     sql: `SELECT
-      propertyId, optionId
+      propertyId, optionId, alwaysVisible
       FROM property_options`,
   },
   {
@@ -57,7 +57,7 @@ const views = [
       autoFullNightThreshold, optionProgressiveTiers, countsAsBedLinen, countsAsBathroomLinen, linenIncludesSingle,
       linenIncludesDouble, linenIncludesBaby, towelLargePerPerson, towelMediumPerPerson, towelSmallPerPerson,
       breakfastTime, archivedAt, showsPlanningCard, cardRepeat, planningCardDate, planningCardTimes, scopeMigratedV2,
-      countsAsBathMat, displayToClient, breakfastNotifyLeadMinutes, category, seedKey, alwaysVisible,
+      countsAsBathMat, displayToClient, breakfastNotifyLeadMinutes, category, seedKey,
       isCancellationInsurance, countsAsBathrobe, stayWide, vatClass, sellableExternally, momentPricing, momentPrices,
       momentClockResourceId
       FROM options`,

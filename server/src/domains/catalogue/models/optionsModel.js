@@ -73,12 +73,20 @@ function createOptionsModel(database) {
     database.prepare('UPDATE options SET category = ? WHERE id = ?')
       .run(normalizeCategory(payload.category), optionId);
   }
-  // Pin outside the category collapse (specs/options/option-categories.md §3 rule 9bis). `undefined` leaves it as-is so a caller unaware of the field can't silently unpin.
-  function persistAlwaysVisible(optionId, payload) {
-    if (payload.alwaysVisible === undefined) return;
-    database.prepare('UPDATE options SET alwaysVisible = ? WHERE id = ?')
-      .run(payload.alwaysVisible ? 1 : 0, optionId);
+  // Pin outside the category collapse, per property (specs/options/option-pin-per-property.md rules 1-2): the flag lives on the link, so only
+  // the properties the option is proposed on can carry it. `undefined` leaves it as-is so a caller unaware of the field can't silently unpin.
+  function persistPinnedProperties(optionId, payload) {
+    if (payload.pinnedPropertyIds === undefined) return;
+    const pinned = (payload.pinnedPropertyIds || []).map(Number);
+    database.prepare('UPDATE property_options SET alwaysVisible = 0 WHERE optionId = ?').run(optionId);
+    const pin = database.prepare('UPDATE property_options SET alwaysVisible = 1 WHERE optionId = ? AND propertyId = ?');
+    for (const propertyId of pinned) pin.run(optionId, propertyId);
   }
+  // { pinnedPropertyIds } for the admin payload; the raw `options.alwaysVisible` column is no longer read.
+  const withPinned = (option) => {
+    const { alwaysVisible, ...rest } = option;
+    return { ...rest, pinnedPropertyIds: pinnedPropertyIdsFor(rest.id) };
+  };
   // « Commune à tout le séjour » (specs/reservations/composed-stay-shared-options.md rule 1). `undefined` leaves it as-is.
   function persistStayWide(optionId, payload) {
     if (payload.stayWide === undefined) return;
@@ -197,6 +205,11 @@ function createOptionsModel(database) {
     .all(optionId)
     .map((r) => r.propertyId);
 
+  const pinnedPropertyIdsFor = (optionId) => database
+    .prepare('SELECT propertyId FROM property_options WHERE optionId = ? AND alwaysVisible = 1 ORDER BY propertyId')
+    .all(optionId)
+    .map((r) => r.propertyId);
+
   // Per-property price overrides (specs/options/per-property-option-prices.md). Returns { [propertyId]: price }
   // for the rows that exist; an absent property inherits the option's base price.
   const propertyPricesFor = (optionId) => {
@@ -292,7 +305,7 @@ function createOptionsModel(database) {
       // Same reading order as the fiche: the cancellation insurance sits just after « Départ
       // tardif » instead of under « A » (specs/payments/cancellation-insurance.md §3.2 rule 17bis).
       return pinCancellationInsurance(rows.filter((o) => !hiddenInsurance(o))).map((o) => attachEnglish(decoratePlanningCard({
-        ...o,
+        ...withPinned(o),
         propertyIds: propertyIdsFor(o.id),
         propertyPrices: propertyPricesFor(o.id),
         propertyDefaults: propertyDefaultsFor(o.id),
@@ -304,6 +317,8 @@ function createOptionsModel(database) {
     get(id) {
       const option = database.prepare('SELECT * FROM options WHERE id = ?').get(id);
       if (!option || hiddenInsurance(option)) return null;
+      delete option.alwaysVisible;
+      option.pinnedPropertyIds = pinnedPropertyIdsFor(id);
       option.propertyIds = propertyIdsFor(id);
       option.propertyPrices = propertyPricesFor(id);
       option.propertyDefaults = propertyDefaultsFor(id);
@@ -324,18 +339,20 @@ function createOptionsModel(database) {
       // (specs/options/per-property-option-prices.md).
       const pid = Number(propertyId);
       const rows = database.prepare(`
-        SELECT o.*, pop.price AS __propertyPrice
+        SELECT o.*, pop.price AS __propertyPrice, po.alwaysVisible AS __pinned
         FROM options o
+        JOIN property_options po ON po.optionId = o.id AND po.propertyId = ?
         LEFT JOIN property_option_prices pop ON pop.optionId = o.id AND pop.propertyId = ?
-        WHERE EXISTS (SELECT 1 FROM property_options po WHERE po.optionId = o.id AND po.propertyId = ?)
-        AND o.archivedAt IS NULL
+        WHERE o.archivedAt IS NULL
         ORDER BY o.category, o.title
       `).all(pid, pid);
       const english = englishTitles();
       return rows.filter((o) => !hiddenInsurance(o)).map((o) => {
-        const { __propertyPrice, ...rest } = o;
+        const { __propertyPrice, __pinned, ...rest } = o;
         return withInsuranceCaption(attachEnglish(decoratePlanningCard({
           ...rest,
+          // Rule 1 — pinned on THIS property (the link's flag), not on the option.
+          alwaysVisible: Number(__pinned) === 1 ? 1 : 0,
           // Rule 4: with the switch on, the four prices apply on every property — a stored per-property price is kept, unused.
           price: __propertyPrice != null && Number(rest.momentPricing || 0) !== 1 ? Number(__propertyPrice) : Number(rest.price || 0),
           optionProgressiveTiers: normalizeProgressiveOptionTiers(rest.optionProgressiveTiers),
@@ -413,7 +430,7 @@ function createOptionsModel(database) {
         persistPropertyBathMats(id, payload);
         persistDisplayToClient(id, payload);
         persistCategory(id, payload);
-        persistAlwaysVisible(id, payload);
+        persistPinnedProperties(id, payload);
         persistStayWide(id, payload);
         persistCancellationInsurance(id, payload);
         persistBathrobe(id, payload);
@@ -456,6 +473,8 @@ function createOptionsModel(database) {
       const updateOption = database.prepare(`UPDATE options SET ${columns.map((c) => `${c} = @${c}`).join(', ')} WHERE id = @id`);
       const deleteLinks = database.prepare('DELETE FROM property_options WHERE optionId = ?');
       const insertLink = database.prepare('INSERT INTO property_options (propertyId, optionId) VALUES (?, ?)');
+      // The delete-and-reinsert of the links below would drop their pin: a save that does not send it keeps what was stored.
+      const keptPins = pinnedPropertyIdsFor(id);
       database.transaction(() => {
         updateOption.run({ ...values, id });
         deleteLinks.run(id);
@@ -468,7 +487,7 @@ function createOptionsModel(database) {
         persistPropertyBathMats(id, payload);
         persistDisplayToClient(id, payload);
         persistCategory(id, payload);
-        persistAlwaysVisible(id, payload);
+        persistPinnedProperties(id, { pinnedPropertyIds: payload.pinnedPropertyIds ?? keptPins });
         persistStayWide(id, payload);
         persistCancellationInsurance(id, payload);
         persistBathrobe(id, payload);

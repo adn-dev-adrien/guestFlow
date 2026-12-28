@@ -10,7 +10,7 @@
  *       `moment` (`{ band, period }`, specs/options/option-day-evening-prices.md rule 10 bis) prices the table at that slot's cell. Without one, a moment-priced option lists the lowest of its
  *       four prices per quantity and says so with `fromPrice: true` (« dès »)
  *   unitLabelOf(priceType)     → what a unit is counted in: « l’unité », « par personne », « par jour », « par personne / jour » (the catalogue and the settings page show it as given)
- *   priced([{ articleRef, label, maxQty }], { moment? }) → the same entries with `addOn`'s fields plus `category` (trimmed, '' when none) and `alwaysVisible` (the catalogue row's,
+ *   priced([{ articleRef, label, maxQty }], { moment? }) → the same entries with `addOn`'s fields plus `category` (trimmed, '' when none) and `alwaysVisible` (always false: no property to read a pin from, specs/options/option-pin-per-property.md rule 5,
  *                                            false for a resource article), those the engine cannot price at all left out (specs/site/site-outside-resource-booking.md rule 46)
  *   groupsOf(entries)          → [{ category, articleRefs }] ready to draw: the group of '' first (omitted when empty), then one group per category placed where its first article sits
  */
@@ -44,7 +44,7 @@ function momentPricedInCatalogue(articleRef) {
 function placeOf(articleRef) {
   const found = require('../models/standaloneSalesModel').catalogueRow(articleRef);
   if (!found || found.kind !== 'option') return { category: '', alwaysVisible: false };
-  return { category: normalizeCategory(found.row.category), alwaysVisible: Number(found.row.alwaysVisible) === 1 };
+  return { category: normalizeCategory(found.row.category), alwaysVisible: false };
 }
 
 /** The entries' groups in the list's order: the ungrouped ones first, then each category where its first article sits, each listing its articles in the list's order. */
