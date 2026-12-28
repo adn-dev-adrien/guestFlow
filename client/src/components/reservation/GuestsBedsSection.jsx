@@ -59,7 +59,7 @@ export default function GuestsBedsSection() {
   const babyBedHelper = `Dispo restante: ${remainingBabyBeds === null ? '...' : remainingBabyBeds}`
     + (babyBedUnitPrice > 0 ? ` · ${formatCurrency(babyBedUnitPrice)} / lit` : '');
   const capacityHint = maxGuestsAllowed
-    ? `Capacité : ${maxGuestsAllowed} voyageur${maxGuestsAllowed > 1 ? 's' : ''}${maxBabiesAllowed ? ` · ${maxBabiesAllowed} bébé${maxBabiesAllowed > 1 ? 's' : ''}` : ''}`
+    ? `Jusqu'à ${maxGuestsAllowed} voyageur${maxGuestsAllowed > 1 ? 's' : ''}${maxBabiesAllowed ? ` · ${maxBabiesAllowed} bébé${maxBabiesAllowed > 1 ? 's' : ''}` : ''}`
     : null;
 
   const typedAlertTitles = [...new Set((pricingQuote?.typedCountAlerts || []).map((alert) => alert.title))];
@@ -77,16 +77,18 @@ export default function GuestsBedsSection() {
   const reading = stored && !open && !hasMessage;
   const count = (key, one, many) => (Number(form[key] || 0) > 0 ? `${Number(form[key])} ${Number(form[key]) > 1 ? many : one}` : '');
   const party = [count('adults', 'adulte', 'adultes'), count('children', 'enfant', 'enfants'), count('teens', 'ado', 'ados'), count('babies', 'bébé', 'bébés')].filter(Boolean).join(' · ');
-  const hint = capacityHint ? <Typography variant="body2" color="text.secondary">{capacityHint}</Typography> : null;
+  // A muted caption under the party, never beside the title: a large « Capacité : 6 » there read as this stay's party.
+  const hint = capacityHint
+    ? <Typography variant="caption" color="text.secondary" component="p" sx={{ mt: 1.5 }}>{capacityHint}</Typography>
+    : null;
 
   return (
     <FicheSectionCard
       title="Voyageurs"
-      aside={toggle || hint}
-      asidePlacement={toggle ? 'end' : 'beside'}
+      aside={toggle}
+      asidePlacement="end"
       cardSx={lockedSectionSx}
     >
-      {toggle && hint ? <Box sx={{ mb: 2 }}>{hint}</Box> : null}
       {reading ? (
         <FactList facts={[
           { label: 'Composition', value: party },
@@ -186,6 +188,7 @@ export default function GuestsBedsSection() {
           </Alert>
         )}
       </>)}
+      {hint}
     </FicheSectionCard>
   );
 }
