@@ -64,7 +64,7 @@ const { buildOverflowBedsController } = require('./controllers/overflowBedsContr
 const { buildPartyController } = require('./controllers/partyController');
 const bedPlanWords = require('./bedPlanWords');
 const arrivalSignalWords = require('./arrivalSignal');
-const { buildOrdersAdminController } = require('./controllers/ordersAdminController');
+const { buildOrdersAdminController, summarizeRecent } = require('./controllers/ordersAdminController');
 const { buildArrivalOrdersController } = require('./controllers/arrivalOrdersController');
 const { buildNoteController, NOTE_SOURCE, NOTE_REFUND_LABELS } = require('./controllers/noteController');
 const { buildServiceHoursController } = require('./controllers/serviceHoursController');
@@ -488,6 +488,7 @@ function buildGuestApi({
       ? bath.factsOf({ resourceId: Number(id), contacts: establishmentFacts.guestContactsOf(db()) }, now())
       : controller.factsOf({ propertyId: Number(id), wifi: values.wifi || {}, contacts: establishmentFacts.guestContactsOf(db()) })),
   });
+  const ordersAdmin = buildOrdersAdminController({ orders, stays, lodgings, now, settleGoneSessions: cancelOrdersOfGoneSessions, bookingOf: (bookingId) => { const offer = bookingAccess(); return offer ? offer.sessionOf(bookingId) : null; } });
   return {
     // specs/pricing/hourly-absences.md rule 16 — the orders to deliver inside an absence being entered.
     absenceImpact: (range) => absenceImpact.impactOf(range, {
@@ -508,7 +509,7 @@ function buildGuestApi({
       studio: studioController,
       bathAdmin,
       stayLinks: links,
-      orders: { ...buildOrdersAdminController({ orders, stays, lodgings, now, settleGoneSessions: cancelOrdersOfGoneSessions, bookingOf: (bookingId) => { const offer = bookingAccess(); return offer ? offer.sessionOf(bookingId) : null; } }), amend: arrivalOrders.amend, cancel: arrivalOrders.cancel },
+      orders: { ...ordersAdmin, amend: arrivalOrders.amend, cancel: arrivalOrders.cancel },
       home, places, arrivalTime, arrivalSignal, bedPlan: bedPlanRoutes, evCharge,
       subjects: buildStudioSubjectsController({ engine: studioEngine }),
     }),
@@ -546,6 +547,7 @@ function buildGuestApi({
     expireOrders: orderBook.expireDue,
     // Rule 71 — what the arrival SAS names of the stay's app orders. Rule 72 — a stay that is gone cancels its orders. Rules 70, 89 — what the J-7 and J-2 e-mails may promise.
     ordersAtArrival: arrivalOrders.dataFor,
+    recentOrders: ordersAdmin.recent,
     cancelOrdersOf,
     cancelOrdersOfGoneSessions,
     emailFacts,
@@ -649,6 +651,8 @@ function register(ctx) {
     handler: hosting.adminOnly(hosting.staticApp({ dir: studioDist, base: '/studio', csp: () => hosting.studioCsp() })),
   });
   ctx.mount('/api/guest-app', api.adminRouter);
+  // Rule 44bis — the orders of the last 24 hours, a subject of the home beside « Nouvelles réservations » (information, never pinned).
+  ctx.attention({ key: 'guest-orders-recent', rank: 14, handler: (req, res) => api.recentOrders(req, res), summarize: summarizeRecent });
   // specs/guest-app/guest-app-bath-session-access.md rule 4 — the fiche « Passage »'s « Lien Mon bain », under the bookings' own path.
   ctx.route('get', '/api/resource-bookings/:id/guest-link', (req, res, next) => api.bathAdmin.read(req, res, next));
   ctx.route('post', '/api/resource-bookings/:id/guest-link', (req, res, next) => api.bathAdmin.regenerate(req, res, next));

@@ -284,6 +284,18 @@ function createOrdersModel(db) {
       `).all(...TO_PREPARE).map(({ linesJson, ...order }) => ({ ...order, breakfasts: parseLines(linesJson).filter((l) => l.kind === 'breakfast') }));
     },
 
+    /**
+     * Rule 44bis — the orders that pushed to the staff since `fromIso`, newest first, each with `pushedAt` (the moment it pushed: the payment's for a card, the confirmation's otherwise).
+     * An order never paid or no longer standing, and an arrival-hour or travellers payment (their own pushes), are not listed.
+     */
+    pushedSince(fromIso) {
+      return db.prepare(`
+        SELECT * FROM (SELECT o.*, CASE WHEN o.payment = 'card' THEN o.paidAt ELSE o.confirmedAt END AS pushedAt FROM guest_orders o
+         WHERE o.status NOT IN ('awaiting_payment', 'expired', 'abandoned', 'cancelled') AND ${NOT_ARRIVAL('o.linesJson')})
+         WHERE pushedAt >= ? ORDER BY pushedAt DESC, id DESC LIMIT 100
+      `).all(fromIso).map(toOrder);
+    },
+
     /** Rule 43 — the orders that stand, delivered between two instants (the planning's days). */
     deliveriesBetween(fromIso, toIso) {
       // Rule 72 — a cancelled stay's orders leave the planning.
