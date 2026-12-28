@@ -36,6 +36,13 @@ test('without a provider the ledger is returned as it is (rule 17), but a paymen
   assert.equal(decorateLedger(plain, 12), plain, 'nothing to say: the very same object');
 });
 
+test('rule 15 — a paid row with no tender recorded says « moyen non saisi », awaited or not', () => {
+  const bare = () => ({ rows: [paid('balance', 240, 'Perçu le 26/12')], closing: { label: 'Tout est perçu', amount: null, tone: 'done' } });
+  assert.equal(decorateLedger(bare(), 12).rows[0].stateLabel, 'Perçu le 26/12 · moyen non saisi');
+  provide({ balance: { state: 'awaited', label: 'attendu en banque' } });
+  assert.equal(decorateLedger(bare(), 12).rows[0].stateLabel, 'Perçu le 26/12 · moyen non saisi — attendu en banque');
+});
+
 test('rules 6-8 — awaited turns the row blue, done keeps it green and names the credit, a gap turns it red; a row not named stays green', () => {
   provide({
     balance: { state: 'awaited', label: 'attendu en banque' },

@@ -23,7 +23,11 @@ const sourceNamesOf = (row) => [...new Set(((row.split && row.split.settlements)
   return cheque ? cheque[0] : line.label.replace(/[\s\u00a0\u202f]+[\d\s\u00a0\u202f.,]+[\s\u00a0\u202f]*€$/, '');
 }))];
 
+// Rule 15 — a paid row with no tender recorded still names its source: « moyen non saisi », the session's own words.
+const UNNAMED = /^(Perçu|Reçu) le \d{2}\/\d{2}(\/\d{4})?$/;
+
 function nameSources(row) {
+  if (['paid', 'paid-group'].includes(row.state) && UNNAMED.test(row.stateLabel || '')) return { ...row, stateLabel: `${row.stateLabel} · moyen non saisi` };
   if (!row.stateLabel || !row.stateLabel.endsWith('plusieurs moyens')) return row;
   const names = sourceNamesOf(row);
   return names.length ? { ...row, stateLabel: `${row.stateLabel.slice(0, -'plusieurs moyens'.length)}${names.join(' + ')}` } : row;
