@@ -65,7 +65,7 @@ test('rule 12 — everything collected but awaited by the bank: the closing line
 test('rule 15 — the source is always named: voucher with its reference, chèques-vacances, cheque number, payment link, mixed tenders', () => {
   const labelOf = (tenders, extra) => ledger([SEANCE(5000)], [payment(7, 5000, tenders, extra)], [alloc(7, 'L1', 5000)]).rows[0];
   assert.match(labelOf([{ method: 'prepaid', label: 'Bon cadeau BC-2412', amountCents: 5000 }], { source: 'prepaid:gift-vouchers' }).stateLabel, /· Bon cadeau BC-2412$/);
-  assert.match(labelOf([{ method: 'holiday_voucher', amountCents: 5000 }]).stateLabel, /· Chèques-vacances$/i);
+  assert.match(labelOf([{ method: 'holidayVoucher', amountCents: 5000 }]).stateLabel, /· Chèques-vacances$/i);
   assert.match(labelOf([{ method: 'cheque', chequeNumber: '1234', amountCents: 5000 }]).stateLabel, /· Chèque n° 1234$/);
   assert.match(labelOf([{ method: 'card', amountCents: 5000 }], { source: 'payment-link:9' }).stateLabel, /· lien de paiement$/);
   const mixed = labelOf([{ method: 'card', amountCents: 2000 }, { method: 'prepaid', label: 'Bon cadeau BC-2412', amountCents: 3000 }]);

@@ -598,6 +598,14 @@ function createContext(id, {
       if (record.ledgerBankTranches) throw new Error(`${prefix} ledgerBankTranches is already declared`);
       record.ledgerBankTranches = provider;
     },
+    // specs/payments/payment-row-status.md rule 17 — ({ reservationId }) → { rows: { [ledgerKey]: { state: 'awaited' | 'done' | 'gap', label?, tone? } } } | null: what the bank says of a paid row of the
+    // payments ledger — « attendu en banque » (`awaited`), reconciled (`done`, `label` « Rapproché le 27/12 »), or a gap to resolve (`gap`, `label` its words, `tone` `gap` | `warning`). The core colours the row with it;
+    // a row the plugin does not name is collected and stays green. Synchronous, reads the plugin's own tables.
+    ledgerBankStates(provider) {
+      if (typeof provider !== 'function') throw new Error(`${prefix} ledgerBankStates needs a function`);
+      if (record.ledgerBankStates) throw new Error(`${prefix} ledgerBankStates is already declared`);
+      record.ledgerBankStates = provider;
+    },
     // SDK 2.29.0 (rule 23) — ({ recent }) → [item]: the sums the plugin expects on the bank account (or, with `recent`,
     // received in the last 30 days), for « Versements à venir ». Synchronous.
     incomingPayments(provider) {

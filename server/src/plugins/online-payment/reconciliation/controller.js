@@ -7,7 +7,7 @@
  */
 
 const { buildProposals, classify, normalize, DEFAULT_PATTERNS, DEFAULT_BATCH_PLATFORMS } = require('./matcher');
-const { stateOfReceipt, trancheDaysLate, fixText, isGap, euros } = require('./receiptStates');
+const { stateOfReceipt, trancheDaysLate, fixText, isGap, bankStateOf, euros } = require('./receiptStates');
 const {
   expectedReceipts, expectedReceiptsOfReservation, RESERVATION_SQL, RESERVATION_ANY_SQL, installmentsReader, settlementsReader, incomingRows, linkedRowReceipts, trancheReceipts, baseKeyOf, reservationBrief,
 } = require('./expectedReceipts');
@@ -1302,20 +1302,31 @@ function createReconciliationController({ db, settings, transactions, model, wri
       }
     },
 
-    /** The fiche's `reconciliation` block (rules 25–27), from stored data only. */
+    /**
+     * The fiche's `reconciliation` block (rules 25–27), from stored data only: only the lines that ask for an action — a proposal to confirm or set aside, a gap to resolve, a penalty to declare
+     * (payment-row-status rule 13). The state of a line that asks nothing is on its row of the ledger (`ledgerBankStates`); no line to act on, no block.
+     */
     buildFicheBlock(reservation) {
       if (!connected() || !reservation || !reservation.id) return null;
       if (!day(settings.get('reconciliationStartDate'))) return null;
       const data = compute();
       const mine = data.items.filter((i) => i.reservation.id === Number(reservation.id));
-      if (mine.length === 0) return null;
+      const acting = mine.filter((i) => i.proposal || i.isGap || i.declarePenalty);
+      if (acting.length === 0) return null;
       return {
         lastReadAt: settings.get('reconciliationLastReadAt') || null,
         lastError: lastError(),
-        allReconciled: mine.every((i) => i.state === 'reconciled'),
-        lines: mine,
+        lines: acting,
         unclaimedCount: data.counts.unmatched,
       };
+    },
+
+    /** payment-row-status rules 6-11 — what the bank says of each paid row of a stay's ledger, by `ledgerKey`; a Mollie tranche has its own lines (rule 18-19) and a cash row no receipt. */
+    ledgerBankStates(reservationId) {
+      if (!connected() || !day(settings.get('reconciliationStartDate'))) return null;
+      const rows = {};
+      compute().items.filter((i) => i.reservation.id === Number(reservationId) && !i.mollie && i.paid).forEach((i) => { rows[i.ledgerKey] = bankStateOf(i); });
+      return Object.keys(rows).length ? { rows } : null;
     },
 
     /** Rule 31 — a penalty declared or removed: a platform balance its lines now cover is marked received. */

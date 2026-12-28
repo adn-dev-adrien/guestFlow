@@ -18,6 +18,7 @@ function capturingCtx(values = {}) {
     attention(subject) { ctx.attentions.push(subject); },
     jobs_: [],
     ledgerBankTranches(fn) { declared.ledgerBankTranches = fn; },
+    ledgerBankStates(fn) { declared.ledgerBankStates = fn; },
     incomingPayments(fn) { declared.incomingPayments = fn; },
     journalEntries(fn) { declared.journalEntries = fn; },
     paymentCredits(provider) { declared.paymentCredits = provider; },

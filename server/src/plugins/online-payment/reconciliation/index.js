@@ -123,6 +123,8 @@ function mountReconciliation(ctx, {
   ctx.reservationBlock('online-payment', (reservation) => build().buildFicheBlock(reservation));
   // Rules 18, 23, 28 (SDK 2.29.0) — what the plugin tells the core about the money still to arrive.
   ctx.ledgerBankTranches(({ reservationId }) => build().ledgerTranches(reservationId));
+  // payment-row-status rules 6-11 — the colour of a paid row: attendu en banque, rapproché, or a gap.
+  ctx.ledgerBankStates(({ reservationId }) => build().ledgerBankStates(reservationId));
   ctx.incomingPayments(({ recent }) => build().incomingItems({ recent }));
   ctx.journalEntries(({ from, to }) => build().journal({ from, to }));
   // Rule 1 — the split is made when the payment is seen paid, so a later change of the settings never moves it.

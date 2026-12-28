@@ -219,12 +219,12 @@ test('rule 13 — one item per fiche, whatever the number of its late reserves',
   assert.equal(controller.reserveAttention().items[0].reservationId, first.reservationId);
 });
 
-test('rule 20 — the fiche\'s reconciliation card lists the two tranches as two receipts', () => {
+test('rule 20 — the two tranches are two receipts of the stay; the fiche\'s card draws only those that ask for an action (payment-row-status rule 13)', () => {
   const { reservationId } = paidStay({ cents: 19680, daysAgo: 30 });
   const { controller } = build({ startDate: START });
+  assert.deepEqual(controller.compute().items.filter((i) => i.reservation.id === reservationId).map((i) => i.ledgerKey).sort(), ['balance#immediat', 'balance#retenue']);
   const block = controller.buildFicheBlock({ id: reservationId });
-  assert.deepEqual(block.lines.map((l) => l.ledgerKey).sort(), ['balance#immediat', 'balance#retenue']);
-  assert.ok(block.lines.every((l) => l.mollie && l.bank.length === 0));
+  assert.ok(block.lines.length > 0 && block.lines.every((l) => l.mollie && l.isGap && l.bank.length === 0), 'only the late tranches, a gap to resolve');
 });
 
 test('rule 9 — the matcher alone: a Mollie credit never proposes a platform payout or a guest transfer', () => {
