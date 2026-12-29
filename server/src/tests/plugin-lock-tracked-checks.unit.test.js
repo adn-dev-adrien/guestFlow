@@ -37,12 +37,12 @@ test('the spec-path rewrite reads a laid file and does not write it', async (t) 
   assert.equal(fs.readFileSync(path.join(fx.root, DIR, 'a.js'), 'utf8'), STALE);
 });
 
-test('the spec gate judges a stale spec path in a plugin whose lock entry changed', async (t) => {
+test('the spec gate names a stale spec path of a plugin whose lock entry changed, without stopping', async (t) => {
   const fx = lockFixture(t, { files: { [SPEC]: '# x\n' }, plugin: { 'server/a.js': STALE } });
   const gate = () => fx.run('check-spec-coverage.mjs', '--changed', '--base', 'base');
   assert.equal(gate().status, 0, gate().stderr);
   await fx.lay();
   const r = gate();
-  assert.equal(r.status, 1);
-  assert.match(r.stderr, /zz-fake\/a\.js cite specs\/old-thing\.md/);
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stderr, /⚠ .*zz-fake\/a\.js cite specs\/old-thing\.md/);
 });

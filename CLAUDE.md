@@ -173,6 +173,8 @@ GuestFlow uses (`specs/plugins/plugin-repositories.md`).
 - **Update a plugin without a GuestFlow release**: commit in the clone with its `versions.d/<id>--<category>--<slug>.md`, then
   `scripts/publish-plugin.mjs prepare | check | publish <id> --repo <clone>`, then commit the lock here. Claude publishes once `check` is green;
   installing stays the user's click.
+- **A merge that stops on « modify/delete » under a plugin folder** (a branch older than the move): `scripts/carry-plugin-changes.mjs <from> <to>`
+  takes the changes to the clones; commit them there, then move the lock.
 - **A change that also touches the core or the SDK** still needs a release: core first, then the plugin.
 
 ## 6. Architecture

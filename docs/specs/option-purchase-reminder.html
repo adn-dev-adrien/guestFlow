@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rappel d’achat avant un repas ou une planche</title>
+<style>
+:root{--fir:#2F5D46;--paper:#F8F5EF;--ink:#27251F;--muted:#6E6A5E;--div:rgba(60,54,36,.14)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 -apple-system,"Inter",system-ui,sans-serif}
+main{max-width:900px;margin:0 auto;padding:24px 16px 64px}
+h1,h2{font-family:"Source Serif 4",Georgia,serif;font-weight:600}
+h1{font-size:1.6rem;margin:0 0 8px}h2{font-size:1.25rem;margin:32px 0 12px}
+p{margin:0 0 12px;max-width:70ch}.muted{color:var(--muted);font-size:.9rem}
+.card{background:#fff;border-radius:14px;box-shadow:0 3px 16px rgba(60,54,36,.09);padding:16px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:700px){.grid{grid-template-columns:1fr}}
+label{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}
+label.f{display:block;margin-bottom:12px;font-size:.9rem;color:var(--muted)}
+select,textarea{width:100%;font:inherit;font-size:16px;color:var(--ink);padding:9px;border:1px solid rgba(60,54,36,.3);border-radius:8px;background:#fff}
+input[type=range]{width:100%;min-height:44px;accent-color:var(--fir)}
+input[type=checkbox],input[type=radio]{width:20px;height:20px;accent-color:var(--fir);flex:none}
+.phone{background:#26352d;border-radius:28px;padding:28px 14px;min-height:260px;color:#fff}
+.clock{text-align:center;font-size:2.4rem;font-weight:300;font-variant-numeric:tabular-nums}
+.day{text-align:center;margin-bottom:20px}
+.notif{background:rgba(255,255,255,.94);color:var(--ink);border-radius:16px;padding:12px 14px;margin-top:8px}
+.notif b{display:block}.notif small{color:var(--muted)}
+.none{text-align:center;opacity:.8}
+ul{margin:0;padding-left:20px}li{margin-bottom:6px}
+button{font:inherit;font-weight:600;min-height:44px;padding:0 20px;border:0;border-radius:99px;background:var(--fir);color:#fff;cursor:pointer}
+:focus-visible{outline:2px solid var(--fir);outline-offset:3px}
+</style>
+</head>
+<body><main>
+<h1>Rappel d’achat, deux jours avant</h1>
+<p>Une planche ou un repas vendu avec un logement ou un bain se prépare à l’avance, et rien ne le rappelle aujourd’hui. Une notification dira quoi acheter, pour qui et pour quel jour.</p>
+
+<h2>Essayer</h2>
+<div class="grid">
+<div class="card">
+  <label class="f">Réservation d’exemple
+    <select id="ex"></select></label>
+  <label class="f">Vendue
+    <select id="sold"><option value="0">Longtemps à l’avance</option><option value="1">La veille à 20:00</option></select></label>
+  <label class="f">Avancer le temps
+    <input type="range" id="t" min="0" max="96" value="32"></label>
+  <hr style="border:0;border-top:1px solid var(--div)">
+  <b>Fiche de l’option, section « Planning »</b>
+  <label><input type="checkbox" id="sw" checked> Rappel d’achat 2 jours avant</label>
+  <div class="muted">Notification à 09:00, deux jours avant le repas, la séance ou l’arrivée.</div>
+</div>
+<div class="phone"><div class="clock" id="clock"></div><div class="day" id="day"></div><div id="out" aria-live="polite"></div></div>
+</div>
+
+<h2>Ce qui est retenu</h2>
+<div class="card"><ul>
+<li>Un interrupteur sur chaque option, activé d’office pour les cinq planches et le repas des trappeurs.</li>
+<li>Repas : deux jours avant sa date. Planche avec un logement : deux jours avant l’arrivée. Bain sans logement : deux jours avant la séance.</li>
+<li>Une notification par réservation et par jour, à 09:00. Un appui ouvre la fiche.</li>
+<li>Un article ajouté après le rappel déclenche une notification pour lui seul.</li>
+<li>Les planches payées par bon cadeau comptent aussi. Les devis, les annulations et les absences ne comptent pas.</li>
+<li>Chacun peut couper ces notifications dans ses réglages : « Achats à prévoir ».</li>
+</ul></div>
+
+<h2>Ce qui n’est pas prévu</h2>
+<div class="card"><ul>
+<li>Pas d’écran « liste de courses » ni de case « acheté ».</li>
+<li>Le délai et l’heure sont fixes.</li>
+<li>Si seule la quantité change après le rappel, pas de seconde notification.</li>
+<li>Les lignes libres saisies à la main sur une fiche ne sont pas suivies.</li>
+</ul></div>
+
+<h2>Reste à trancher</h2>
+<div class="card">
+<p><b>Une planche est vendue à moins de deux jours. Quand prévenir ?</b></p>
+<label><input type="radio" name="q" value="Tout de suite, même le soir" checked> Tout de suite, même le soir (recommandé)</label>
+<label><input type="radio" name="q" value="Tout de suite entre 08:00 et 21:00, sinon à 08:00"> Tout de suite entre 08:00 et 21:00, sinon à 08:00</label>
+<p class="muted">Recommandé, car une vente du soir peut concerner le lendemain.</p>
+<label class="f">Résumé à coller dans la conversation<textarea id="sum" rows="3" readonly></textarea></label>
+<button id="copy" type="button">Copier</button> <span id="ok" class="muted" aria-live="polite"></span>
+</div>
+</main>
+<script>
+// Hours are counted from Monday 28/12 00:00; the service day is Thursday 31/12 (hour 72).
+var EX=[
+ ['Planche M avec le gîte, arrivée jeudi','Planche M × 1 — Dupont · Gîte'],
+ ['Repas des trappeurs pour 4, jeudi soir','Le repas des trappeurs × 4 — Martin · Gîte'],
+ ['Bain nordique jeudi, avec une planche S','Planche S × 1 — Petit · Bain nordique'],
+ ['Planche L et repas pour 4, le même jeudi','Planche L × 1, Le repas des trappeurs × 4 — Bernard · Gîte']];
+var DAYS=['lundi 28/12','mardi 29/12','mercredi 30/12','jeudi 31/12'];
+var $=function(i){return document.getElementById(i)};
+EX.forEach(function(e,i){$('ex').add(new Option(e[0],i))});
+function choice(){return document.querySelector('[name=q]:checked').value}
+function draw(){
+  var h=Math.min(+$('t').value,95),d=Math.floor(h/24),sent=$('sold').value==='1'?68:33;
+  $('clock').textContent=('0'+h%24).slice(-2)+':00';$('day').textContent=DAYS[d];
+  var out=$('out');out.textContent='';
+  if($('sw').checked&&h>=sent){
+    var n=document.createElement('div');n.className='notif';
+    var b=document.createElement('b');b.textContent='À acheter pour '+(sent===68?'demain':DAYS[3]);
+    var s=document.createElement('div');s.textContent=EX[$('ex').value][1];
+    var w=document.createElement('small');w.textContent='Reçue '+DAYS[Math.floor(sent/24)]+' à '+('0'+sent%24).slice(-2)+':00';
+    n.append(b,s,w);out.append(n);
+  }else{var p=document.createElement('div');p.className='none';p.textContent=$('sw').checked?'Aucune notification pour l’instant':'Rappel désactivé sur cette option';out.append(p)}
+  $('sum').value='Rappel d’achat : spec validée. Vente à moins de deux jours : '+choice()+'.';
+}
+document.querySelectorAll('input,select').forEach(function(e){e.addEventListener('input',draw)});
+$('copy').addEventListener('click',function(){
+  $('sum').select();
+  var done=function(){$('ok').textContent='Copié'};
+  if(navigator.clipboard)navigator.clipboard.writeText($('sum').value).then(done,function(){document.execCommand('copy');done()});
+  else{document.execCommand('copy');done()}
+});
+draw();
+</script></body></html>

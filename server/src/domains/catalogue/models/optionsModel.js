@@ -58,6 +58,11 @@ function createOptionsModel(database) {
     const lead = Number.isFinite(n) ? Math.min(240, Math.max(0, Math.round(n))) : 30;
     database.prepare('UPDATE options SET breakfastNotifyLeadMinutes = ? WHERE id = ?').run(lead, optionId);
   }
+  // specs/options/option-purchase-reminder.md rule 1. `undefined` leaves it as-is.
+  function persistPurchaseReminder(optionId, payload) {
+    if (payload.purchaseReminder === undefined) return;
+    database.prepare('UPDATE options SET purchaseReminder = ? WHERE id = ?').run(payload.purchaseReminder ? 1 : 0, optionId);
+  }
   // Client-visibility flag (specs/linen/laundry-bath-mat.md §3 rule 11). Generic per-option switch,
   // persisted via a dedicated write so the big INSERT/UPDATE stays
   // untouched. `undefined` payload → leave as-is (back-compat); the column defaults to 1 = visible.
@@ -383,6 +388,9 @@ function createOptionsModel(database) {
     bathrobeHolder,
     hourlyResourceIds,
 
+    /** `[{ id, title }]` of the manual options whose purchase is reminded (archived ones included: what was sold must still be bought). */
+    purchaseReminderOptions: () => database.prepare("SELECT id, title FROM options WHERE purchaseReminder = 1 AND COALESCE(autoOptionType, '') = ''").all(),
+
     create(rawPayload = {}) {
       const payload = scopePayload(rawPayload);
       const insertOption = database.prepare(`
@@ -429,6 +437,7 @@ function createOptionsModel(database) {
         persistPropertyDefaults(id, payload);
         persistPropertyBathMats(id, payload);
         persistDisplayToClient(id, payload);
+        persistPurchaseReminder(id, payload);
         persistCategory(id, payload);
         persistPinnedProperties(id, payload);
         persistStayWide(id, payload);
@@ -486,6 +495,7 @@ function createOptionsModel(database) {
         persistPropertyDefaults(id, { ...payload, autoEnabled: values.autoEnabled });
         persistPropertyBathMats(id, payload);
         persistDisplayToClient(id, payload);
+        persistPurchaseReminder(id, payload);
         persistCategory(id, payload);
         persistPinnedProperties(id, { pinnedPropertyIds: payload.pinnedPropertyIds ?? keptPins });
         persistStayWide(id, payload);

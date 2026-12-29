@@ -1,0 +1,1 @@
+- `ctx.optionPurchases(({ from, to }) => [...])` and `ctx.core.optionPurchases` added: the option lines a plugin's sessions hold, for the purchase reminder.

@@ -686,7 +686,11 @@ function gate(base) {
     console.error('\n  Une citation doit retomber sur une règle : corrigez le numéro, ou nommez la bonne spec sur la ligne.');
     return 1;
   }
-  const stalePaths = trackedStalePaths().filter((x) => changedFiles.has(x.file));
+  // In a laid plugin it only warns: the lock moves once the version is published, and a published version never changes.
+  const laid = new Set(laidFiles(ROOT));
+  const changedStale = trackedStalePaths().filter((x) => changedFiles.has(x.file));
+  for (const x of changedStale.filter((s) => laid.has(s.file))) console.error(`⚠ ${x.file} cite ${x.path}, qui n'existe pas (à corriger dans le dépôt du plugin).`);
+  const stalePaths = changedStale.filter((x) => !laid.has(x.file));
   if (stalePaths.length) {
     for (const x of stalePaths) console.error(`✗ ${x.file} cite ${x.path}, qui n'existe pas.`);
     console.error('\n  Une spec a changé de dossier ou a été supprimée : citez son chemin actuel (voir specs/INDEX.md),');

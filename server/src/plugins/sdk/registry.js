@@ -108,6 +108,8 @@ function emptyRecord(id) {
     dayArrivals: null,
     // specs/planning/dashboard-upcoming-events.md rule 6 (SDK 2.65.0) — `({ from, to, reception }) => [{ key, date, time, kind, done, place, slotKey?, item }]`: what happens to a guest that is not a stay, for the home's « Événements à venir ».
     dayEvents: null,
+    // specs/options/option-purchase-reminder.md — `({ from, to }) => [{ key, optionId, quantity, date, client, place, url }]`: the option lines the plugin's sessions hold.
+    optionPurchases: null,
     // specs/linen/bathrobe-stay-option.md rule 18 (SDK 2.56.0) — `({ from, to }) => [{ date, units, optionId }]`: the pieces of per-person equipment the plugin's sessions hand out each day.
     equipmentHandouts: null,
     // specs/guest-app/guest-app-home-automation.md §4.1 (SDK 2.28.0) — what the house sends (declared by the Sowel connector)

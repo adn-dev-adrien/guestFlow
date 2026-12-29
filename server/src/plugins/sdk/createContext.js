@@ -566,6 +566,13 @@ function createContext(id, {
       if (record.dayEvents) throw new Error(`${prefix} dayEvents is already declared`);
       record.dayEvents = source;
     },
+    // specs/options/option-purchase-reminder.md rule 5 — ({ from, to }) → [{ key, optionId, quantity, date, client, place, url }]: the option lines of the
+    // plugin's sessions dated in `[from, to]`, to be bought. `key` identifies the booking. Synchronous, reads the plugin's own tables.
+    optionPurchases(source) {
+      if (typeof source !== 'function') throw new Error(`${prefix} optionPurchases needs a function`);
+      if (record.optionPurchases) throw new Error(`${prefix} optionPurchases is already declared`);
+      record.optionPurchases = source;
+    },
     // SDK 2.56.0 (specs/linen/bathrobe-stay-option.md rule 18) — ({ from, to }) → [{ date, units, optionId, reservationId }] — `reservationId` names the stay of a hosted session (null for an outside customer's) — the pieces of a per-person equipment article (the bathrobe) that the plugin's
     // live sessions hand out on each day of `[from, to]` (inclusive), whoever the customer is. Synchronous, reads the plugin's own tables; the laundry reads it and names no resource.
     equipmentHandouts(list) {

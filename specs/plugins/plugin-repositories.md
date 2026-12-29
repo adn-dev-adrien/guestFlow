@@ -111,7 +111,8 @@ Plugins page without a GuestFlow release.
      the burn-in): a changed lock entry counts as a change of that plugin's files.
    - *Checks over tracked files* (`scripts/architecture/extract.mjs`, `scripts/check-spec-coverage.mjs`,
      `scripts/check-machine-paths.mjs`, `scripts/rewrite-spec-paths.mjs`, which reports a laid file and does not write it):
-     they read the laid files too, and `ci lite` lays them first.
+     they read the laid files too, and `ci lite` lays them first. A spec path that no longer exists is only a warning in a laid
+     file: the lock moves once the version is published, and a published version never changes.
    - *Gates on added lines* (`scripts/check-test-dates.mjs`, `scripts/check-schema-probes.mjs`) do not read them: a lock entry
      carries no earlier content to compare with, so every line would count as added (3 430 date literals and 25 probes in
      the plugins of 2026-12-29). The plugin's publication check runs them (rule 5b).
@@ -145,8 +146,7 @@ Plugins page without a GuestFlow release.
     own, and reach `master` together through a single one. `master` stays free for other work, plugins included, and is merged
     into the branch regularly. The plugins leave git on that branch at once (owner, 2026-12-29): a plugin file changed on `master`
     meanwhile stops the merge (modify/delete), or leaves a tracked folder the laying command refuses, and is carried to the
-    plugin's repository, its fragment included.
-   **Sans test** — an order of work.
+    plugin's repository, its fragment included, by `scripts/carry-plugin-changes.mjs`. A branch opened before the merge does the same.
 
 **Edge cases:**
 - Registry unreachable → the instance offers the versions of its archive (phase 4).
@@ -186,6 +186,7 @@ Plugins page (`client/src/pages/PluginsPage.jsx`) already renders updates and re
 | `scripts/lib/pluginRegistry.mjs` | C | Where the registry is, its public key, how the tooling reads it |
 | `scripts/lib/ed25519Key.mjs` | C | Key generation shared with `scripts/sign-release.mjs` |
 | `scripts/fetch-plugins.mjs` | C | Lays the locked sources, or sibling clones, in place (lot 2) |
+| `scripts/carry-plugin-changes.mjs` | C | Carries a plugin's changes made on a branch that still tracks it to the plugin's clone (rule 17) |
 | `scripts/plugins.lock.json` | C | Repository, version, commit and SHA-256 per moved plugin (lot 2) |
 | `scripts/build-plugin-packages.mjs` | T | Builds one plugin for publication; `--published` ships the published packages |
 | `scripts/check-plugin-versions.mjs` | T | Accepts the `prepare` pull request (lot 1); checks the lock for a moved plugin (lot 2) |

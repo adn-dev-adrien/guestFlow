@@ -44,13 +44,13 @@ test('unsubscribe / removeByEndpoint delete the row (idempotent)', () => {
 
 test('preferences default to all-ON with no row; setPreferences is a partial update', () => {
   const { model } = freshModel();
-  assert.deepEqual(model.getPreferences(1), { newReservation: true, arrivals: true, departures: true, breakfast: true });
+  assert.deepEqual(model.getPreferences(1), { newReservation: true, arrivals: true, departures: true, breakfast: true, purchaseReminder: true });
   model.setPreferences(1, { arrivals: false });
-  assert.deepEqual(model.getPreferences(1), { newReservation: true, arrivals: false, departures: true, breakfast: true });
+  assert.deepEqual(model.getPreferences(1), { newReservation: true, arrivals: false, departures: true, breakfast: true, purchaseReminder: true });
   // A plugin channel is read and written only when the caller names it (the live plugins' channels).
   model.setPreferences(1, { newReservation: false, breakfast: false, neat: false }, ['neat']);
-  assert.deepEqual(model.getPreferences(1, ['neat']), { newReservation: false, arrivals: false, departures: true, breakfast: false, neat: false });
-  assert.deepEqual(model.getPreferences(1), { newReservation: false, arrivals: false, departures: true, breakfast: false });
+  assert.deepEqual(model.getPreferences(1, ['neat']), { newReservation: false, arrivals: false, departures: true, breakfast: false, purchaseReminder: true, neat: false });
+  assert.deepEqual(model.getPreferences(1), { newReservation: false, arrivals: false, departures: true, breakfast: false, purchaseReminder: true });
 });
 
 test('subscriptionsForPref returns subs of users whose pref is ON (default ON when no prefs row)', () => {

@@ -18,6 +18,16 @@
 const { formatTimeShort } = require('../../../shared/dateFr');
 const { hasLineId } = require('../utils/lineRowTarget');
 
+function parseOccurrences(raw) {
+  if (typeof raw !== 'string' || !raw.trim()) return [];
+  let list;
+  try { list = JSON.parse(raw); } catch { return []; }
+  if (!Array.isArray(list)) return [];
+  return list
+    .map((o) => ({ date: String(o?.date || '').slice(0, 10), time: formatTimeShort(o?.time) || '', done: Boolean(o?.done) }))
+    .filter((o) => /^\d{4}-\d{2}-\d{2}$/.test(o.date));
+}
+
 function buildModel(database) {
   // Breakfast (autoOptionType='breakfast') has its OWN dedicated planning card (breakfastModel) driven
   // by the same cardOccurrences — exclude it here so it never gets a second, generic card (§5).
@@ -51,16 +61,6 @@ function buildModel(database) {
       AND TRIM(ro.cardOccurrences) != ''
       ${EXCLUDE_BREAKFAST}
     `);
-
-  function parseOccurrences(raw) {
-    if (typeof raw !== 'string' || !raw.trim()) return [];
-    let list;
-    try { list = JSON.parse(raw); } catch { return []; }
-    if (!Array.isArray(list)) return [];
-    return list
-      .map((o) => ({ date: String(o?.date || '').slice(0, 10), time: formatTimeShort(o?.time) || '', done: Boolean(o?.done) }))
-      .filter((o) => /^\d{4}-\d{2}-\d{2}$/.test(o.date));
-  }
 
   // Toggle the « préparé » flag of a single occurrence (specs/options/option-planning-card.md §3.5), matched by
   // (reservationId, optionId, date, time). Returns { ok, done } or { error }.
@@ -147,5 +147,6 @@ function buildModel(database) {
 const db = require('../../../database');
 const defaultModel = buildModel(db);
 defaultModel.buildModel = buildModel;
+defaultModel.parseOccurrences = parseOccurrences;
 
 module.exports = defaultModel;

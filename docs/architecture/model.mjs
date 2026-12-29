@@ -423,7 +423,7 @@ export const tableOwners = Object.fromEntries([
   ...owners('devis', ['devis_payment_events', 'devis_number_retired']),
   ...owners('payments', ['payment_allocations', 'payment_allocations_dirty', 'vat_external_rates']),
   ...owners('finance', ['receipt_line_splits', 'refund_obligations', 'reservation_platform_penalties', 'vat_periods']),
-  ...owners('emails', ['email_mentions', 'email_mention_options', 'guest_email_sends', 'notification_digest_items', 'notification_digest_windows', 'stay_texts', 'stay_text_flags', 'suggested_articles', 'user_push_channel_prefs']),
+  ...owners('emails', ['email_mentions', 'email_mention_options', 'guest_email_sends', 'notification_digest_items', 'notification_digest_windows', 'stay_texts', 'stay_text_flags', 'suggested_articles', 'user_push_channel_prefs', 'purchase_reminder_log']),
 ]);
 
 /**

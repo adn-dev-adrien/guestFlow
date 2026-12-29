@@ -70,8 +70,9 @@ reservation's **check-out time** is reached (departure) — only to the users (a
    (`sent` / `no subscription` / `no VAPID` / send failure) to the UI.
 
 ### 3.2 Per-user preferences
-4. Each user has one independent push preference per **channel**, default **all ON**: the core's four —
-   **newReservation**, **arrivals**, **departures**, **breakfast** (`utils/pushChannels.js`, `CORE_PUSH_CHANNELS`) — plus
+4. Each user has one independent push preference per **channel**, default **all ON**: the core's five —
+   **newReservation**, **arrivals**, **departures**, **breakfast**, **purchaseReminder** (« Achats à prévoir »,
+   [option-purchase-reminder.md](../options/option-purchase-reminder.md)) (`utils/pushChannels.js`, `CORE_PUSH_CHANNELS`) — plus
    every channel a *live* plugin declared with `ctx.pushChannel({ key, label })` (a plugin that goes inactive takes its
    toggle with it; a `shared` channel is listed once). They are **per user** (not global): they gate which pushes that
    user's devices receive. Editable on the settings page, which renders the list served by the server. Core toggles live

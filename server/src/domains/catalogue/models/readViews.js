@@ -59,7 +59,7 @@ const views = [
       breakfastTime, archivedAt, showsPlanningCard, cardRepeat, planningCardDate, planningCardTimes, scopeMigratedV2,
       countsAsBathMat, displayToClient, breakfastNotifyLeadMinutes, category, seedKey, alwaysVisible,
       isCancellationInsurance, countsAsBathrobe, stayWide, vatClass, sellableExternally, momentPricing, momentPrices,
-      momentClockResourceId
+      momentClockResourceId, purchaseReminder
       FROM options`,
   },
   {

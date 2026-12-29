@@ -13,6 +13,8 @@ const CORE_PUSH_CHANNELS = Object.freeze([
   { key: 'departures', label: 'Départs' },
   // Breakfast serving-time push (specs/sas/sas-breakfast-bread-and-push.md rule 6).
   { key: 'breakfast', label: 'Petit déjeuner' },
+  // specs/options/option-purchase-reminder.md rule 13.
+  { key: 'purchaseReminder', label: 'Achats à prévoir' },
 ]);
 
 /**
