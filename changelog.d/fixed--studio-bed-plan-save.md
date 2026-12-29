@@ -1,0 +1,1 @@
+- plugin:guest-app The bed plan can be saved: « Enregistrer » stayed greyed out after a change on the Studio's « Couchages » screen.

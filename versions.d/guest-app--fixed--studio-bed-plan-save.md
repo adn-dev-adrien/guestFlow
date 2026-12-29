@@ -1,0 +1,1 @@
+- Studio : le plan des couchages s’enregistre.
