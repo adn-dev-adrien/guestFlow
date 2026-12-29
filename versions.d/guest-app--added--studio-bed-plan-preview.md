@@ -1,0 +1,3 @@
+- Studio : aperçu de la page « Couchages » du voyageur.
+- Nouveau couchage : lits superposés à 3 couchages.
+- Le nom d’étage n’est demandé qu’à partir de deux étages.

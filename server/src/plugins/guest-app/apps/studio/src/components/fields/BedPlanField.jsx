@@ -3,6 +3,7 @@
  * (a type from the closed catalogue, flagged « d'appoint » or not), the cots it can take and an optional annotation (the room's, and each bed's, 120 characters); « Ajouter » up to the limits the server sends. The value is `{ floors }` or null once
  * emptied; an item carries the server-made `id` it was given (a new one has none: the server issues it at the save, so an assignment survives a rename). A refused sub-field is the
  * server's sentence at `<key>.floors.<i>.rooms.<j>.beds.<k>.type`. It draws its own card, « Ajouter un étage » in the header. On a phone the beds stack.
+ * While there is a single floor it is not shown: the rooms alone, « Ajouter un étage » once one exists (rule 42).
  */
 import {
   Box, Button, Checkbox, FormControlLabel, IconButton, MenuItem, TextField, Tooltip, Typography,
@@ -29,34 +30,44 @@ export default function BedPlanField({
   const { props } = field;
   const { labels, limits } = props;
   const floors = (value && value.floors) || [];
-  const emit = (next) => onChange(next.length ? { floors: next } : null);
+  // A single floor left without a room is no plan (rule 42).
+  const emit = (next) => onChange(next.length > 1 || next[0]?.rooms.length ? { floors: next } : null);
   const setFloor = (fi, patch) => emit(floors.map((f, i) => (i === fi ? { ...f, ...patch } : f)));
   const setRoom = (fi, ri, patch) => setFloor(fi, { rooms: floors[fi].rooms.map((r, i) => (i === ri ? { ...r, ...patch } : r)) });
   const setBed = (fi, ri, bi, patch) => setRoom(fi, ri, { beds: floors[fi].rooms[ri].beds.map((b, i) => (i === bi ? { ...b, ...patch } : b)) });
   const err = (path) => errors[`${field.key}.${path}`];
+  const single = floors.length === 1;
+  const floorFrame = { border: 1, borderColor: 'divider', borderRadius: 2, p: { xs: 1.5, sm: 2 } };
 
   const body = (
-    <Box sx={{ display: 'grid', gap: 2 }}>
+    <Box sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 2 }}>
       {!floors.length && props.emptyNote ? <Typography variant="body2" sx={{ color: 'text.secondary' }}>{props.emptyNote}</Typography> : null}
       {err('') || errors[field.key] ? <Typography variant="body2" color="error">{errors[field.key]}</Typography> : null}
+      {!floors.length ? (
+        <Button startIcon={<AddIcon />} variant="outlined" onClick={() => emit([{ name: '', rooms: [blankRoom()] }])} sx={{ minHeight: 44, justifySelf: 'start' }}>
+          {labels.addRoom}
+        </Button>
+      ) : null}
       {floors.map((floor, fi) => (
         // eslint-disable-next-line react/no-array-index-key
-        <Box key={fi} role="group" aria-label={floor.name || `${labels.floorName} ${fi + 1}`} sx={{ border: 1, borderColor: 'divider', borderRadius: 2, p: { xs: 1.5, sm: 2 }, display: 'grid', gap: 1.5 }}>
-          <Box sx={{ display: 'flex', gap: 1.5, alignItems: 'flex-start' }}>
-            <TextField
-              label={labels.floorName}
-              value={floor.name || ''}
-              onChange={(e) => setFloor(fi, { name: e.target.value })}
-              error={Boolean(err(`floors.${fi}.name`))}
-              helperText={err(`floors.${fi}.name`) || undefined}
-              slotProps={{ htmlInput: { maxLength: limits.name } }}
-              fullWidth
-            />
-            <Remove label={labels.removeFloor} onClick={() => emit(floors.filter((_, i) => i !== fi))} />
-          </Box>
+        <Box key={fi} {...(single ? {} : { role: 'group', 'aria-label': floor.name || `${labels.floorName} ${fi + 1}` })} sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 1.5, ...(single ? {} : floorFrame) }}>
+          {single ? null : (
+            <Box sx={{ display: 'flex', gap: 1.5, alignItems: 'flex-start' }}>
+              <TextField
+                label={labels.floorName}
+                value={floor.name || ''}
+                onChange={(e) => setFloor(fi, { name: e.target.value })}
+                error={Boolean(err(`floors.${fi}.name`))}
+                helperText={err(`floors.${fi}.name`) || undefined}
+                slotProps={{ htmlInput: { maxLength: limits.name } }}
+                fullWidth
+              />
+              <Remove label={labels.removeFloor} onClick={() => emit(floors.filter((_, i) => i !== fi))} />
+            </Box>
+          )}
           {floor.rooms.map((room, ri) => (
             // eslint-disable-next-line react/no-array-index-key
-            <Box key={ri} role="group" aria-label={room.name || `${labels.roomName} ${ri + 1}`} sx={{ bgcolor: 'background.default', borderRadius: 2, p: { xs: 1.5, sm: 2 }, display: 'grid', gap: 1.5 }}>
+            <Box key={ri} role="group" aria-label={room.name || `${labels.roomName} ${ri + 1}`} sx={{ bgcolor: 'background.default', borderRadius: 2, p: { xs: 1.5, sm: 2 }, display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 1.5 }}>
               <Box sx={{ display: 'flex', gap: 1.5, alignItems: 'flex-start' }}>
                 <TextField
                   label={labels.roomName}
@@ -141,11 +152,11 @@ export default function BedPlanField({
       id={section.key}
       title={section.title}
       description={section.description}
-      action={(
+      action={floors.some((f) => f.rooms.length) ? (
         <Button variant="outlined" startIcon={<AddIcon />} disabled={floors.length >= limits.floors} onClick={() => emit([...floors, { name: '', rooms: [blankRoom()] }])} sx={{ minHeight: 44 }}>
           {labels.addFloor}
         </Button>
-      )}
+      ) : null}
     >
       {body}
     </Section>

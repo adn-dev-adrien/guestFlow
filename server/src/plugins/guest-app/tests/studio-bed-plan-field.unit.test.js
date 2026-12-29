@@ -23,11 +23,11 @@ test('the catalogue knows `bedPlan`; the screen carries its types, limits and wo
   assert.ok(types.TYPES.includes('bedPlan'));
   const { body, status } = await screen('lodging', 1, 'couchages');
   assert.equal(status, 200);
-  assert.deepEqual([body.title, body.save, body.preview], ['Couchages', 'bar', null]);
+  assert.deepEqual([body.title, body.save, body.preview], ['Couchages', 'bar', 'bedPlan']);
   const field = fieldOf(body, 'bedPlan');
   assert.equal(field.type, 'bedPlan');
   assert.equal(field.value, null);
-  assert.deepEqual(field.props.types.map((t) => [t.value, t.places]), [['double', 2], ['single', 1], ['bunk', 2], ['extra', 1]]);
+  assert.deepEqual(field.props.types.map((t) => [t.value, t.places]), [['double', 2], ['single', 1], ['bunk', 2], ['bunk3', 3], ['extra', 1]]);
   assert.equal(field.props.limits.cots, 3);
 }));
 
@@ -60,7 +60,7 @@ test('saving the plan keeps the lodging\'s other values, and saving another scre
 }));
 
 test('every refusal is the server\'s sentence at the path of its field, and nothing is written', run(async ({ put, db }) => {
-  const bad = { floors: [{ name: '', rooms: [{ name: 'A', cots: 4, beds: [{ type: 'hammock' }] }] }] };
+  const bad = { floors: [{ name: '', rooms: [{ name: 'A', cots: 4, beds: [{ type: 'hammock' }] }] }, { name: 'Grenier', rooms: [] }] };
   const res = await put('lodging', 1, 'couchages', { bedPlan: bad });
   assert.equal(res.status, 422, JSON.stringify(res.body));
   const errors = res.body.errors || (res.body.error && res.body.error.errors) || {};

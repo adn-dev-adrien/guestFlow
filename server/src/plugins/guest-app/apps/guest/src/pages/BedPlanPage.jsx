@@ -1,8 +1,9 @@
 /**
  * « Couchages » — who sleeps where (specs/guest-app/guest-app-party-and-beds.md rules 16-24, 27, §6): the plan of the lodging drawn floor by floor, a tap on a bed assigns it
- * (a double always holds 2, a bunk 1 or 2 — rule 17), the extra beds appear only when the others no longer suffice, the cots go room by room, an optional message closes the page.
+ * (a double always holds 2, a bunk 1 up to its places — rules 17, 40), the extra beds appear only when the others no longer suffice, the cots go room by room, an optional message closes the page.
  * The tap cycle is a local draft that starts from the validated assignment (rule 28), with a counter of what is left to place; the server judges the validation, completes the draft
  * for the travellers missing and derives every count. « Plus de voyageurs que prévu ? » leads to « Voyageurs » and the draft is kept for the way back. After the freeze the page is read-only.
+ * `BedPlanEditor` is also what the Studio's preview draws (rule 39), with inert saves and no `draftKey`.
  */
 import { cloneElement, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router';
@@ -23,6 +24,7 @@ const sum = (record) => Object.values(record).reduce((a, n) => a + n, 0);
 // The draft survives the detour through « Voyageurs » (rule 18bis): read once on the way back, never kept past it.
 const DRAFT = 'guestflow-beds-draft';
 function takeDraft(key) {
+  if (!key) return null;
   try {
     const raw = window.sessionStorage.getItem(key);
     window.sessionStorage.removeItem(key);
@@ -55,8 +57,8 @@ function Done({ done, message, onEdit }) {
 }
 
 /** The page itself, mounted once the plan is read: its draft starts from what the guest already validated, and a reload (the language) never throws the taps away. */
-function BedPlanEditor({
-  data, reload, restart, save = api.saveBeds, suggestFn = api.suggestBeds, draftKey = DRAFT, tabs = null,
+export function BedPlanEditor({
+  data, reload, restart, save = api.saveBeds, suggestFn = api.suggestBeds, draftKey = DRAFT, tabs = null, startFloor = 0, onMoreTravellers,
 }) {
   const t = useT();
   const navigate = useNavigate();
@@ -64,7 +66,7 @@ function BedPlanEditor({
   const [occ, setOcc] = useState(kept ? kept.occ : (data.assignment ? data.assignment.beds : {}));
   const [cots, setCots] = useState(kept ? kept.cots : (data.assignment ? data.assignment.cots : {}));
   const [message, setMessage] = useState(kept ? kept.message : (data.assignment ? data.assignment.message : ''));
-  const [floor, setFloor] = useState(0);
+  const [floor, setFloor] = useState(startFloor);
   const [refusal, setRefusal] = useState(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(null);
@@ -86,8 +88,8 @@ function BedPlanEditor({
     const current = occ[id] || 0;
     setRefusal(null);
     if (current) {
-      // A bunk holding 2 goes to 1, anything else is freed.
-      if (bed.type === 'bunk' && current === 2) setOcc({ ...occ, [id]: 1 });
+      // A bunk loses one person per tap, anything else is freed.
+      if (bed.type.startsWith('bunk') && current > 1) setOcc({ ...occ, [id]: current - 1 });
       else setOcc(Object.fromEntries(Object.entries(occ).filter(([key]) => key !== id)));
     } else if (missing <= 0) setRefusal(t('beds.allPlaced'));
     else if (bed.type === 'double' && missing < 2 && !data.doubleHoldsOne) setRefusal(t('beds.doubleNeedsTwo'));
@@ -110,7 +112,7 @@ function BedPlanEditor({
       setError(err);
     }
   };
-  const moreButton = <button type="button" className="btn ghost bedmore" onClick={moreTravellers}>{t('beds.more')}</button>;
+  const moreButton = <button type="button" className="btn ghost bedmore" onClick={onMoreTravellers || moreTravellers}>{t('beds.more')}</button>;
 
   const validate = async () => {
     setSaving(true);
@@ -133,7 +135,7 @@ function BedPlanEditor({
       options={data.floors.map((f, i) => ({ value: i, label: `${f.name}${countOn(f) ? ` · ${countOn(f)}` : ''}` }))}
     />
   ) : null;
-  const hasBunk = beds.some((b) => b.type === 'bunk');
+  const hasBunk = beds.some((b) => b.type.startsWith('bunk'));
   const cotRooms = rooms.filter((r) => r.cots > 0);
 
   if (done) {

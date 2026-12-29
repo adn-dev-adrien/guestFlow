@@ -37,7 +37,7 @@ test('rule 11: a plan holds stable ids (kept when named, generated when not) and
   assert.deepEqual(kept.value.floors[0].rooms[0].beds.map((b) => [b.type, b.extra]), [['extra', true], ['single', true]]);
   assert.equal(bedPlan.validatePlan(null).value, null);
   assert.equal(bedPlan.validatePlan({ floors: [] }).value, null);
-  const bad = bedPlan.validatePlan({ floors: [{ name: '', rooms: [{ name: 'A', cots: 4, beds: [{ type: 'hammock' }] }] }] });
+  const bad = bedPlan.validatePlan({ floors: [{ name: '', rooms: [{ name: 'A', cots: 4, beds: [{ type: 'hammock' }] }] }, { name: 'Grenier', rooms: [] }] });
   assert.deepEqual(Object.keys(bad.errors).sort(), ['bedPlan.floors.0.name', 'bedPlan.floors.0.rooms.0.beds.0.type', 'bedPlan.floors.0.rooms.0.cots']);
 });
 

@@ -34,15 +34,14 @@ function Host({ initial = null, errors = {}, onValue = () => {} }) {
 }
 
 describe('BedPlanField', () => {
-  it('says there is no plan, then builds one floor, room and bed at a time, ids left to the server', async () => {
+  it('says there is no plan, then builds a room and a bed at a time, ids left to the server', async () => {
     const onValue = vi.fn();
     renderStudio(<Host onValue={onValue} />);
     expect(screen.getByText(props.emptyNote)).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Ajouter un étage' }));
-    await userEvent.type(screen.getByLabelText('Nom de l’étage'), 'RDC');
+    await userEvent.click(screen.getByRole('button', { name: 'Ajouter une chambre' }));
     await userEvent.type(screen.getByLabelText('Nom de la chambre'), 'Chambre Marron');
     await userEvent.click(screen.getByRole('button', { name: 'Ajouter un couchage' }));
-    expect(onValue).toHaveBeenLastCalledWith({ floors: [{ name: 'RDC', rooms: [{ name: 'Chambre Marron', cots: 0, beds: [{ type: 'double', extra: false }, { type: 'single', extra: false }] }] }] });
+    expect(onValue).toHaveBeenLastCalledWith({ floors: [{ name: '', rooms: [{ name: 'Chambre Marron', cots: 0, beds: [{ type: 'double', extra: false }, { type: 'single', extra: false }] }] }] });
   });
 
   it('retypes a bed from the catalogue (an extra bed is always « d\'appoint »), flags one, bounds the cots, removes', async () => {
@@ -66,15 +65,15 @@ describe('BedPlanField', () => {
     expect(onValue.mock.calls.at(-1)[0].floors[0].rooms[0].beds).toHaveLength(1);
   });
 
-  it('writes null once the last floor is removed', async () => {
+  it('writes null once the last room of the only floor is removed', async () => {
     const onValue = vi.fn();
     renderStudio(<Host initial={PLAN} onValue={onValue} />);
-    await userEvent.click(screen.getByRole('button', { name: 'Retirer l’étage' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Retirer la chambre' }));
     expect(onValue).toHaveBeenLastCalledWith(null);
   });
 
   it('draws the server\'s sentences under the field they name', () => {
-    renderStudio(<Host initial={PLAN} errors={{ 'bedPlan.floors.0.name': 'Étage : un nom est attendu.', 'bedPlan.floors.0.rooms.0.beds.1.type': 'Type de couchage inconnu.', 'bedPlan.floors.0.rooms.0.cots': 'Lits bébé : de 0 à 3.' }} />);
+    renderStudio(<Host initial={{ floors: [...PLAN.floors, { id: 'f2', name: '', rooms: [] }] }} errors={{ 'bedPlan.floors.0.name': 'Étage : un nom est attendu.', 'bedPlan.floors.0.rooms.0.beds.1.type': 'Type de couchage inconnu.', 'bedPlan.floors.0.rooms.0.cots': 'Lits bébé : de 0 à 3.' }} />);
     expect(screen.getByText('Étage : un nom est attendu.')).toBeInTheDocument();
     expect(screen.getByText('Type de couchage inconnu.')).toBeInTheDocument();
     expect(screen.getByText('Lits bébé : de 0 à 3.')).toBeInTheDocument();

@@ -87,19 +87,7 @@ function buildBedPlanController({
   function viewOf(ctx, lang) {
     const { assignment, planChanged } = standingOf(ctx);
     return {
-      floors: ctx.plan.floors.map((f) => ({
-        id: f.id,
-        name: f.name,
-        rooms: f.rooms.map((r) => ({
-          id: r.id,
-          name: r.name,
-          cots: r.cots,
-          note: r.note || null,
-          beds: r.beds.map((b) => ({
-            id: b.id, type: b.type, extra: b.type === 'extra' || b.extra === true, places: bedPlan.PLACES[b.type], note: b.note || null,
-          })),
-        })),
-      })),
+      floors: bedPlan.floorsView(ctx.plan),
       travellers: ctx.travellers,
       babies: Number(ctx.stay.babies || 0),
       babyBeds: ctx.babyBeds,

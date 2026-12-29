@@ -1,0 +1,3 @@
+- plugin:guest-app The Studio's « Couchages » screen previews the guest's page on the draft plan, at a real phone's width; beds can be tapped, nothing is saved.
+- plugin:guest-app New bed type: the three-sleeper bunk (« Lits superposés à 3 couchages »), counted as one single per person.
+- plugin:guest-app A lodging with a single floor no longer asks for, nor shows, a floor name.

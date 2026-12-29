@@ -8,8 +8,8 @@ const { lastOpenDay } = require('./bedPlan');
 const PUSH_CHANNEL = 'guest-party';
 
 const BED = Object.freeze({
-  fr: { double: 'lit double', single: 'lit simple', bunk: 'superposés', extra: 'lit d’appoint', cot: 'lit bébé' },
-  en: { double: 'double bed', single: 'single bed', bunk: 'bunk beds', extra: 'extra bed', cot: 'cot' },
+  fr: { double: 'lit double', single: 'lit simple', bunk: 'superposés', bunk3: 'superposés 3 couchages', extra: 'lit d’appoint', cot: 'lit bébé' },
+  en: { double: 'double bed', single: 'single bed', bunk: 'bunk beds', bunk3: 'triple bunk beds', extra: 'extra bed', cot: 'cot' },
 });
 
 const plural = {

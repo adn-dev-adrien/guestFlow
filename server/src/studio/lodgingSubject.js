@@ -50,6 +50,7 @@ function createLodgingSubject({ db }) {
       title: 'Couchages',
       icon: 'bed',
       save: 'bar',
+      preview: 'bedPlan',
       sections: [{
         key: 'couchages',
         title: null,
