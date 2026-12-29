@@ -47,7 +47,7 @@ import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 import {
   FRAGMENT_DIR, SDK, WORDPRESS, parseFragment, fragmentHint, connectorFields, declaresSdkRemoval,
-  bumpVersion, levelOf, strongest,
+  bumpVersion, levelOf, strongest, applyToManifest,
 } from './lib/versionFragments.mjs';
 import { lockOf } from './lib/pluginLockFiles.mjs';
 
@@ -347,17 +347,20 @@ export function movedFields({ baseManifests, headManifests, sdkBefore, sdkAfter,
 
 /**
  * The one pull request that moves a version outside a release (specs/plugins/plugin-repositories.md rule 7b,
- * `publish-plugin.mjs prepare`): nothing but plugin manifests and the deletion of their fragments, each version moved by
- * the level those fragments ask for. `changes`: [{ status, path }] of the whole branch; `deleted`: the parsed deleted
+ * `publish-plugin.mjs prepare`): nothing but plugin manifests and the deletion of their fragments, each manifest
+ * exactly what `prepare` writes from them. `changes`: [{ status, path }] of the whole branch; `deleted`: the parsed deleted
  * fragments. → Set of the plugin ids it prepares.
  */
-export function preparedPlugins({ changes, deleted, baseManifests, headManifests }) {
+export function preparedPlugins({
+  changes, deleted, baseManifests, headManifests, sdkVersion,
+}) {
   const manifest = /^server\/src\/plugins\/([^/]+)\/manifest\.json$/;
   const ids = changes.map((c) => (c.status === 'M' && (manifest.exec(c.path) || [])[1]) || null).filter(Boolean)
     .filter((id) => {
-      const levels = deleted.filter((f) => f.ok && f.component === id).map((f) => levelOf('plugin', f.category));
-      return levels.length && baseManifests[id] && headManifests[id]
-        && headManifests[id].version === bumpVersion(baseManifests[id].version, strongest(levels));
+      const applied = deleted.filter((f) => f.ok && f.component === id);
+      if (!applied.length || !baseManifests[id] || !headManifests[id]) return false;
+      const version = bumpVersion(baseManifests[id].version, strongest(applied.map((f) => levelOf('plugin', f.category))));
+      return sameJson(headManifests[id], applyToManifest(baseManifests[id], { version, sdkVersion, lines: applied.flatMap((f) => f.lines) }));
     });
   const allowed = new Set([
     ...ids.map((id) => `M server/src/plugins/${id}/manifest.json`),
@@ -522,7 +525,9 @@ function main() {
     const deleted = changes.filter((c) => c.status === 'D' && c.path.startsWith(`${FRAGMENT_DIR}/`)).map(({ path: file }) => ({
       file: path.posix.basename(file), ...parseFragment({ file, content: showOr(from, file), pluginIds }),
     }));
-    const prepared = preparedPlugins({ changes, deleted, baseManifests, headManifests: shipped });
+    const prepared = preparedPlugins({
+      changes, deleted, baseManifests, headManifests: shipped, sdkVersion: sdkAfter,
+    });
     problems.push(...gateProblems({
       changedPlugins: ids.filter((id) => baseVersions[id] && !prepared.has(id)),
       sdkChanged: sdkFiles.length > 0,

@@ -553,6 +553,8 @@ For a fix that cannot wait for a whole release (a guest blocked at payment, the 
 1. **Start from the last published release**, not from `master`: `LAST=$(node scripts/previous-release.mjs)` (never the newest release of `gh release list`: it may be a `plugin-*` one),
    then `git fetch --tags origin && git worktree add -b release/vX.Y.Z ../worktrees/gf-hotfix-X-Y-Z "$LAST"` with `vX.Y.Z` = `LAST` with its
    patch digit raised by one (never a minor: a hotfix is a `fixed--` lot, step 1's table).
+   **Stop if the fix touches a plugin whose published version (`git tag --list 'plugin-<id>-v*'`) is above the one `$LAST` ships**: the hotfix would be
+   offered as an update without that version's changes. Publish the plugin on its own instead (`scripts/publish-plugin.mjs`).
 2. **The fix is merged on `master` first, through the ordinary cycle** (its own branch, PR, green CI, squash-merge; the open-release-PR lock does not
    apply to it, a hotfix PR is not a `release:` one), with its `changelog.d/` and `versions.d/` fragments. Bring it onto the hotfix branch with
    `git cherry-pick -x <squash commit of master>`: nothing else comes along, so what is released is what was last released plus the fix.

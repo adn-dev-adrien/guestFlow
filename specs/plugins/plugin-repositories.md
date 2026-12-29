@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Approved |
+| **Status** | In progress — PR B (lot 2, the lock file; no plugin moved yet) |
 | **Branch** | `feature/plugin-repositories` |
 | **Created** | 2026-12-29 |
 | **Author** | Adrien |
@@ -48,7 +48,10 @@ Plugins page without a GuestFlow release.
 2. **Its own key.** The index is signed with an Ed25519 key made for it, kept on the owner's Mac beside the release key,
    never in a repository nor in GitHub. The production instance receives the URL and the public key once, in its
    environment, by the operator or with their explicit agreement.
-3. **A published version never changes.** Publishing refuses an existing `id@version`, and never replaces a release asset. A bad version is withdrawn from
+3. **A published version never changes.** Publishing refuses an existing `id@version`, and never replaces a release asset. It builds the tip of
+   `origin/master` with the locked dependencies, refuses files git ignores, an index above the size an instance reads (an entry
+   keeps the changelog of ten versions, the package all of it), and an index branch that lost the last commit pushed from the
+   owner's Mac. While the SDK has unreleased changes, it asks for an explicit review: a range cannot tell them apart. A bad version is withdrawn from
    the index; the instance that runs it can go back to the previous one (phase 4 rule 16).
 4. **Publishing is not installing.** Claude publishes once the checks of rule 6 are green (owner, 2026-12-29). The operator clicks « Mettre à jour »; nothing updates by itself (phase 4 P25).
 
@@ -57,17 +60,20 @@ Plugins page without a GuestFlow release.
 5. **One public repository per plugin**, `guestflow-plugin-<id>`: `manifest.json`, `server/`, `client/`, their tests, its web apps
    if any, a changelog, and the proprietary `LICENSE`. It starts from one import commit naming the commit it was taken from;
    the earlier history stays in this repository.
+   > **Pending** — PR C (the four pilots move).
 6. **It is tested inside GuestFlow.** There is no separate SDK package: the plugin's check lays its working tree over a
    checkout of GuestFlow, then runs the plugin's suites and the core tests that name it. It runs against the
    **released version production runs** and against `master`; both must pass to publish.
 7. **Checked on the Mac, no GitHub Actions** in the plugin repositories, like `verify`
    (`specs/tech/ci-lite-local-proof.md`): 23 more workflows would exceed the monthly ceiling.
+   > **Pending** — PR C (the four pilots move).
 7b. **What lot 1 publishes comes from `master`**: a plugin still in this repository is published from a merged commit. Its pending
-   `versions.d/` fragments are applied in a pull request that moves that plugin's manifest alone, the one exception to
+   `versions.d/` fragments are applied in a pull request that holds nothing but the manifests `prepare` writes and the fragments it deletes, the one exception to
    `release-versions-from-fragments.md`; the package is a release `plugin-<id>-v<version>` of this repository, a tag no
    workflow listens to.
 8. **The version is set at publication** in the plugin's own manifest, from its change categories, with the French lines
    the update dialog shows. `versions.d/` keeps only the SDK, the WordPress connector and the plugins not yet moved.
+   > **Pending** — PR C (the four pilots move).
 
 ### 3.C GuestFlow consumes the plugins
 
@@ -80,7 +86,8 @@ Plugins page without a GuestFlow release.
     all plugins or none.
 11. **The release ships the published packages**, taken from the registry and checked against the lock, not rebuilt: the
     same `id@version` is the same bytes in the archive and in the registry (phase 4 rule 27). From lot 1 on, this holds for any
-   plugin whose current version is already published.
+   plugin whose current version is already published. A version that has its release tag but no entry in the index (withdrawn, or
+   the index cannot be found) stops the release: it is never rebuilt.
 12. **A change that needs the core still needs a release.** Order: the core change first (SDK bumped), then the plugin,
     whose `sdk` range names it. The Plugins page already says « mettre à jour GuestFlow » when the range is not met
     (phase 4 rule 63). A breaking SDK change is refused while a locked plugin does not admit it.
@@ -106,16 +113,21 @@ Plugins page without a GuestFlow release.
      its imports from the clone.
 12c. **Before a plugin becomes a public repository**, its fixtures lose what identifies a real booking or place: the real
    Airbnb confirmation code, booking and dossier numbers, street address. Its pending `versions.d/` fragments are applied first.
+   > **Pending** — PR C (the four pilots move).
 13. **A new plugin still needs one release**, because the core lists the plugin ids it knows (phase 4 rule 10).
+   **Sans test** — the limit of phase 4 rule 10, which has its own test.
 
 ### 3.D Order of work
 
 14. **Lot 1, registry:** rules 1–4, 6 (check against the released version and `master`), 7b and 11, publishing from this repository. Every plugin can then be updated without a release,
     before any split. The instance needs the release that carries rule 1b.
+   **Sans test** — an order of work.
 15. **Lot 2, pilot:** rules 5–12 for `abritel-intake`, `airbnb-intake`, `gites-de-france-intake` and `booking-intake`.
     Lot 3 starts only after one real update of a pilot plugin in production.
+   > **Pending** — PR C (the four pilots move).
 16. **Lot 3, the others**, smallest first, those another plugin requires after their dependants (`sas`,
     `website-booking`), and `guest-app` last (three applications, 47,000 server-side lines).
+   > **Pending** — PR D (lot 3).
 
 **Edge cases:**
 - Registry unreachable → the instance offers the versions of its archive (phase 4).

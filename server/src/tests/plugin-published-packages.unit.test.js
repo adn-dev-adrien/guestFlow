@@ -76,3 +76,14 @@ test('rule 11: no key or no index is no registry; an index that cannot be read o
   await assert.rejects(read({ 'index.json': `${text} `, 'index.json.sig': signIndex(text, privateKey) }), /does not verify/);
   await assert.rejects(fetchPublishedIndex({ publicKey: key, fetchImpl: async () => new Response('', { status: 500 }) }), /cannot be read/);
 });
+
+test('rule 11: a version that has its tag but no entry (withdrawn, or no index) stops the release', async () => {
+  const { publishedEntry } = await load('lib/pluginRegistry.mjs');
+  const tags = ['plugin-demo-v1.0.0'];
+  const entry = { version: '1.0.0' };
+  assert.equal(publishedEntry({ demo: [entry] }, 'demo', '1.0.0', tags), entry);
+  assert.equal(publishedEntry({}, 'demo', '1.0.1', tags), undefined);
+  assert.equal(publishedEntry(null, 'demo', '1.0.1', tags), undefined);
+  assert.throws(() => publishedEntry({}, 'demo', '1.0.0', tags), /does not list it/);
+  assert.throws(() => publishedEntry(null, 'demo', '1.0.0', tags), /does not list it/);
+});
