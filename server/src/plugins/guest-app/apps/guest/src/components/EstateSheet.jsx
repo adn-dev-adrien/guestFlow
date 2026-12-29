@@ -17,6 +17,7 @@ export default function EstateSheet({
   const sheet = useRef(null);
   const body = useRef(null);
   const drag = useRef(null);
+  const dragged = useRef(false);
   const touchY = useRef(0);
 
   useEffect(() => {
@@ -42,6 +43,9 @@ export default function EstateSheet({
 
   const onPointerDown = (e) => {
     if (side || e.target.closest('.est-close')) return;
+    dragged.current = false;
+    // On what was pressed, not on the header: the handle must still receive its click.
+    e.target.setPointerCapture?.(e.pointerId);
     const from = full ? 0 : half();
     drag.current = {
       from, start: e.clientY, y: from, last: e.clientY, t: performance.now(), v: 0, moved: false,
@@ -53,8 +57,7 @@ export default function EstateSheet({
     if (!d.moved) {
       if (Math.abs(e.clientY - d.start) < 6) return;
       d.moved = true;
-      // Captured only once it is a drag: captured earlier, the handle would never receive its click.
-      e.currentTarget.setPointerCapture?.(e.pointerId);
+      dragged.current = true;
     }
     const now = performance.now();
     d.v = (e.clientY - d.last) / Math.max(1, now - d.t);
@@ -73,6 +76,9 @@ export default function EstateSheet({
     else setFull(projected < half() / 2);
   };
 
+  // A drag that ends on the handle is followed by its click, which would undo it.
+  const toggle = (e) => { if (e.detail === 0 || !dragged.current) setFull((v) => !v); };
+
   return (
     <div
       ref={sheet}
@@ -85,7 +91,7 @@ export default function EstateSheet({
     >
       <div className="est-head" onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp}>
         {side ? null : (
-          <button type="button" className="est-grab" aria-expanded={full} aria-label={t(full ? 'estate.reduce' : 'estate.expand')} onClick={() => setFull((v) => !v)}><span /></button>
+          <button type="button" className="est-grab" aria-expanded={full} aria-label={t(full ? 'estate.reduce' : 'estate.expand')} onClick={toggle}><span /></button>
         )}
         <div className="est-title">
           <div>

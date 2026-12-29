@@ -56,7 +56,7 @@ A media field holds a file of the archive.
 | `faq` | `{ items: [{ question, answer }] }` — 1 to 50 |
 | `button` | `{ label, target }` — `{ "kind": "url", "href": "https://…" }`, `{ "kind": "page", "slug": "…" }` or `{ "kind": "places" }` |
 | `portraits` | `{ items: [{ mediaId, name, line?, text? }] }` — 1 to 60 |
-| `timeline` | `{ steps: [{ date, title, text?, mediaIds? }] }` — 1 to 40 steps, 12 photos each; `date` is free text |
+| `timeline` | `{ steps: [{ date, title, text?, mediaIds? }] }` — 1 to 40 steps, 12 photos each; `date` is a free text too: `{ "fr": "Printemps 2022" }` |
 | `beforeAfter` | `{ beforeId, afterId, caption? }` |
 | `video` | `{ mediaId, posterId?, caption? }` — `mediaId` a file of `videos/`, `posterId` a photo (give one) |
 

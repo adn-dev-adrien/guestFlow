@@ -498,6 +498,8 @@
   "estate.cardNav": "Other places",
   "estate.none": "No place yet.",
   "viewer.label": "Photos",
+  "viewer.next": "Next photo",
+  "viewer.previous": "Previous photo",
   "viewer.open": "Enlarge the photo {alt}",
   "beforeAfter.before": "Before",
   "beforeAfter.after": "After",

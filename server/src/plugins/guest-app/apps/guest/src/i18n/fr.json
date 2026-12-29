@@ -500,6 +500,8 @@
   "estate.cardNav": "Autres lieux",
   "estate.none": "Aucun lieu pour le moment.",
   "viewer.label": "Photos",
+  "viewer.next": "Photo suivante",
+  "viewer.previous": "Photo précédente",
   "viewer.open": "Agrandir la photo {alt}",
   "beforeAfter.before": "Avant",
   "beforeAfter.after": "Après",

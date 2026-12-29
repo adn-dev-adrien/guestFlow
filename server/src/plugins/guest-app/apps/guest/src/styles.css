@@ -973,7 +973,8 @@ div.slot.own{cursor:default}
 
 /* « Le domaine » (specs/guest-app/guest-app-estate-map.md §6): the map fills the screen, over the tab bar. Text laid on the
    imagery is white whatever the register, as on a photo. */
-.est-page{position:absolute;inset:0;z-index:35;overflow:hidden;background:var(--paper);container-type:size}
+/* `clip`: a focus moving into the lowered part of the sheet must not scroll the page. */
+.est-page{position:absolute;inset:0;z-index:35;overflow:hidden;overflow:clip;background:var(--paper);container-type:size}
 .est-listpage{z-index:auto}
 /* The list keeps the tab bar, until a card is open over it. */
 .est-listpage:has(.est-sheet.show){z-index:35}
@@ -1023,7 +1024,9 @@ div.slot.own{cursor:default}
 .bimg>button{display:block;width:100%;padding:0;border:0;background:none}
 .bimg>button img{display:block;width:100%}
 .viewer{position:absolute;inset:0;display:flex;flex-direction:column;background:rgba(12,16,12,.96);color:#fff}
-.viewer-strip{flex:1;min-height:0;display:flex;overflow-x:auto;scroll-snap-type:x mandatory}
+.viewer-strip{flex:1;min-height:0;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
+.viewer-step{display:none}
+@media (hover:hover) and (pointer:fine){.viewer-step{position:absolute;top:calc(50% - 23px);width:46px;height:46px;border:0;border-radius:50%;background:rgba(255,255,255,.16);color:#fff;display:grid;place-items:center}.viewer-step.prev{left:14px;transform:scaleX(-1)}.viewer-step.next{right:14px}}
 .viewer figure{flex:0 0 100%;margin:0;scroll-snap-align:center;display:flex;flex-direction:column;justify-content:center;overflow-y:auto}
 .viewer img{width:100%;max-height:70%;object-fit:contain}
 .viewer figcaption{padding:16px 22px;display:grid;gap:4px}
@@ -1031,7 +1034,7 @@ div.slot.own{cursor:default}
 .viewer figcaption p{margin:0;white-space:pre-line}
 .viewer-close{position:absolute;top:calc(var(--sat) + 12px);right:12px;border:0;border-radius:50%;background:#FDFAF3;color:#22271F;display:grid;place-items:center}
 .portraits{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.portraits button{display:block;padding:0;border:0;border-radius:14px;overflow:hidden;background:var(--card);color:var(--ink);text-align:left}
+.portraits button{display:flex;flex-direction:column;justify-content:flex-start;padding:0;border:0;border-radius:14px;overflow:hidden;background:var(--card);color:var(--ink);text-align:left}
 .portraits img,.portraits .ph{display:block;width:100%;aspect-ratio:1;object-fit:cover}
 .portraits .t{display:block;padding:9px 12px 12px;font-size:14px;line-height:1.3;color:var(--ink-soft);overflow-wrap:anywhere}
 .portraits .t b{display:block;font:400 19px var(--display);color:var(--ink)}
