@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 /**
- * Publishes one plugin version to the registry, from this repository (specs/plugins/plugin-repositories.md rules 1-4, 6, 7b).
+ * Publishes one plugin version to the registry (specs/plugins/plugin-repositories.md rules 1-4, 5b, 6, 7b): a plugin still in
+ * this repository from it, a plugin of `plugins.lock.json` from a clone of its own repository (`--repo <clone>`, on prepare,
+ * check and publish; publish then writes its version, commit and SHA-256 in the lock, to commit here).
  *
  *   node scripts/publish-plugin.mjs keygen <key-file>                     the registry's key; prints the public half
  *   node scripts/publish-plugin.mjs prepare <id>                          applies the plugin's fragments to its manifest
@@ -9,6 +11,7 @@
  *                                                                         and in this tree; writes nothing on GitHub
  *   node scripts/publish-plugin.mjs publish <id> --key <file> [--dry-run] release `plugin-<id>-v<version>`, signed index
  *                                           [--sdk-reviewed]              needed while the SDK has unreleased changes
+ *                                           [--core-ref <branch>]         with --repo: the GuestFlow branch, master by default
  *   node scripts/publish-plugin.mjs withdraw <id> <version> --key <file>  removes the entry; the asset stays
  */
 import crypto from 'node:crypto';
@@ -24,6 +27,12 @@ import {
 import {
   readFragments, coreRangeViolations, sdkVersionOf, SERVER_PLUGINS, SDK_VERSION_FILE,
 } from './check-plugin-versions.mjs';
+import {
+  findDateBombs, dropKnownLines as dropKnownDates, dropRewrittenDateLines, localToday,
+} from './check-test-dates.mjs';
+import { parseDiff, dropKnownLines as dropKnownProbes, judgeAddedLine, readTables } from './check-schema-probes.mjs';
+import { fetchPlugins } from './fetch-plugins.mjs';
+import { lockOf } from './lib/pluginLockFiles.mjs';
 import { buildPackage, pluginWebApps, missingHostExports } from './build-plugin-packages.mjs';
 import { previousRelease, publishedReleases } from './previous-release.mjs';
 import { generateKeyFile, publicKeyOf } from './lib/ed25519Key.mjs';
@@ -53,6 +62,7 @@ export const defaults = () => ({
   releaseTag: () => previousRelease(null, publishedReleases()),
   build: buildPackage,
   hostExports: undefined,
+  urlOf: undefined,
   now: () => new Date(),
   log: (line) => process.stdout.write(`${line}\n`),
 });
@@ -64,8 +74,26 @@ function manifestOf(root, id) {
   return JSON.parse(fs.readFileSync(manifestFile(root, id), 'utf8'));
 }
 
-const fragmentsOf = (root, id) => {
-  const found = readFragments([id], root).filter((f) => f.file.startsWith(`${id}--`));
+/** Rule 5b — the lock entry of a moved plugin, whose clone `repo` is; null for a plugin still in this repository. */
+function lockedPlugin(root, id, repo) {
+  const locked = lockOf(root)[id];
+  if (!locked) {
+    if (repo) throw new Error(`${id} still lives in this repository: drop --repo`);
+    return null;
+  }
+  if (!repo) throw new Error(`${id} lives in its own repository (${locked.repo}): --repo <clone> is required`);
+  const manifest = path.join(repo, 'manifest.json');
+  const found = fs.existsSync(manifest) ? JSON.parse(fs.readFileSync(manifest, 'utf8')).id : null;
+  if (found !== id) throw new Error(`${repo} is not a clone of ${id}: its manifest.json says ${found}`);
+  return locked;
+}
+
+/** The fragments of `id` under `root`; a clone (`own`) holds no other component's. */
+const fragmentsOf = (root, id, own = false) => {
+  const all = readFragments([id], root);
+  const found = all.filter((f) => f.file.startsWith(`${id}--`));
+  const foreign = own ? all.filter((f) => !found.includes(f)).map((f) => f.file) : [];
+  if (foreign.length) throw new Error(`versions.d/ of ${id} names something else: ${foreign.join(', ')}`);
   const errors = found.flatMap((f) => f.errors);
   if (errors.length) throw new Error(errors.join('\n'));
   return found;
@@ -73,10 +101,13 @@ const fragmentsOf = (root, id) => {
 
 // ── prepare ──────────────────────────────────────────────────────────────────
 
-export function prepare(id, deps = defaults()) {
+export function prepare(id, deps = defaults(), { repo = null } = {}) {
   const { root, log } = deps;
-  const manifest = manifestOf(root, id);
-  const fragments = fragmentsOf(root, id);
+  const locked = lockedPlugin(root, id, repo);
+  const file = locked ? path.join(repo, 'manifest.json') : manifestFile(root, id);
+  const manifest = locked ? JSON.parse(fs.readFileSync(file, 'utf8')) : manifestOf(root, id);
+  const source = locked ? repo : root;
+  const fragments = fragmentsOf(source, id, !!locked);
   if (!fragments.length) throw new Error(`${id}: no versions.d/ fragment, nothing to prepare`);
   // Outside a release, a manifest's version moves only to be published: it is the one the fragments count from.
   const { next } = decideVersion({
@@ -84,9 +115,10 @@ export function prepare(id, deps = defaults()) {
   });
   const sdkVersion = sdkVersionOf(fs.readFileSync(path.join(root, SDK_VERSION_FILE), 'utf8'));
   const updated = applyToManifest(manifest, { version: next, sdkVersion, lines: fragments.flatMap((f) => f.lines) });
-  fs.writeFileSync(manifestFile(root, id), `${JSON.stringify(updated, null, 2)}\n`);
-  fragments.forEach((f) => fs.unlinkSync(path.join(root, 'versions.d', f.file)));
-  log(`${id}: ${manifest.version} -> ${next} (${fragments.length} fragment(s) applied). Commit it alone, in its own pull request.`);
+  fs.writeFileSync(file, `${JSON.stringify(updated, null, 2)}\n`);
+  fragments.forEach((f) => fs.unlinkSync(path.join(source, 'versions.d', f.file)));
+  log(`${id}: ${manifest.version} -> ${next} (${fragments.length} fragment(s) applied). `
+    + (locked ? `Commit and push it on main of ${locked.repo}.` : 'Commit it alone, in its own pull request.'));
   return next;
 }
 
@@ -133,12 +165,14 @@ function runSuites(tree, id, label, { run: sh, log }) {
 }
 
 /** A worktree of `ref` with the current plugin folders laid over it, given to `use`, then removed. */
-function withOverlay(ref, id, { root, run: sh }, use) {
+function withOverlay(ref, id, { root, run: sh, urlOf }, use) {
   const holder = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'gf-plugin-')));
   const tree = path.join(holder, 'tree');
   const links = [];
   try {
     sh('git', ['worktree', 'add', '--detach', tree, ref], { cwd: root });
+    // A release that already had moved plugins needs them laid, at the versions it locked.
+    if (Object.keys(lockOf(tree)).length) fetchPlugins({ root: tree, urlOf });
     for (const side of ['server', 'client']) {
       const rel = path.join(side, 'src', 'plugins', id);
       fs.rmSync(path.join(tree, rel), { recursive: true, force: true });
@@ -166,8 +200,67 @@ function withOverlay(ref, id, { root, run: sh }, use) {
   }
 }
 
+/**
+ * Rule 5b — the gates `verify` cannot run on a moved plugin, on the lines its clone added since its previous `v*` tag (its
+ * first commit when it has none): a test date the calendar will pass, a schema probe. Paths are judged where they are laid,
+ * so this needs the clone laid in `root`. → [message]
+ */
+export function addedLineProblems(id, repo, { root, run: sh, now }) {
+  const git = (...args) => sh('git', args, { cwd: repo });
+  let base;
+  try { base = git('describe', '--tags', '--abbrev=0', '--match', 'v[0-9]*', 'HEAD').trim(); } catch {
+    base = git('rev-list', '--max-parents=0', 'HEAD').trim().split('\n')[0];
+  }
+  const diff = git('diff', '-U0', '-M', '--no-color', '--src-prefix=a/', '--dst-prefix=b/', '--diff-filter=AMR', base, '--', 'server', 'client');
+  const tables = readTables(root);
+  const today = localToday(now());
+  const problems = [];
+  for (const { file, oldFile, added } of parseDiff(diff)) {
+    const laid = file.replace(/^(server|client)\//, `$1/src/plugins/${id}/`);
+    const content = fs.readFileSync(path.join(repo, file), 'utf8');
+    const before = oldFile === '/dev/null' ? '' : git('show', `${base}:${oldFile}`);
+    const known = () => [before];
+    const dated = dropRewrittenDateLines(dropKnownDates([{ file: laid, content, added }], known), known, today);
+    findDateBombs({ files: dated, today })
+      .forEach((bomb) => problems.push(`${file}:${bomb.line}  the calendar will pass ${bomb.literal} (specs/tech/server-test-isolation.md rule 7)`));
+    const lines = content.split('\n');
+    for (const a of dropKnownProbes(added, before, content)) {
+      const found = judgeAddedLine({ file: laid, text: a.text, prev: [lines[a.line - 2] || '', lines[a.line - 3] || ''] }, tables);
+      if (found) problems.push(`${file}:${a.line}  ${found}`);
+    }
+  }
+  return problems;
+}
+
+/** Lays a copy of the clone in place for `use`, then the locked version back whatever happened (rule 5b). */
+async function withClone(id, repo, { root, urlOf }, use) {
+  fetchPlugins({ root, urlOf, locals: { [id]: repo } });
+  let failure = null;
+  try {
+    return await use();
+  } catch (err) {
+    failure = err;
+    throw err;
+  } finally {
+    try { fetchPlugins({ root, urlOf }); } catch (err) {
+      const message = `the locked version of ${id} could not be laid back (${err.message}): run node scripts/fetch-plugins.mjs`;
+      if (!failure) throw new Error(message);
+      failure.message += `\n${message}`;
+    }
+  }
+}
+
 /** Builds the package into `outDir` and judges it (rule 6). → the `build` result and the built manifest. */
-export async function check(id, outDir, deps = defaults()) {
+export async function check(id, outDir, deps = defaults(), { repo = null } = {}) {
+  if (!lockedPlugin(deps.root, id, repo)) return checkLaid(id, outDir, deps);
+  return withClone(id, repo, deps, () => {
+    const problems = addedLineProblems(id, repo, deps);
+    if (problems.length) throw new Error(problems.join('\n'));
+    return checkLaid(id, outDir, deps);
+  });
+}
+
+async function checkLaid(id, outDir, deps) {
   const { root, run: sh, log } = deps;
   manifestOf(root, id);
   for (const [name, dist] of Object.entries(pluginWebApps(id, { root }))) {
@@ -268,36 +361,52 @@ const indexManifest = (manifest) => ({
 
 // ── publish / withdraw ───────────────────────────────────────────────────────
 
-export async function publish(id, { keyFile, dryRun = false, sdkReviewed = false }, deps = defaults()) {
+export async function publish(id, { keyFile, dryRun = false, sdkReviewed = false, repo = null, coreRef = null }, deps = defaults()) {
   const { root, run: sh, log, fetchImpl } = deps;
   const { download, sha256 } = require('../server/src/plugins/packageStore.js');
   const { parseIndex } = require('../server/src/plugins/registryClient.js');
-  const { version } = manifestOf(root, id);
-  const git = (args) => sh('git', args, { cwd: root }).trim();
+  const locked = lockedPlugin(root, id, repo);
+  if (coreRef && !locked) throw new Error('--core-ref goes with --repo only: a plugin of this repository is published from origin/master');
+  // Where the published commit lives: the plugin's clone, or this tree.
+  const source = locked ? repo : root;
+  const { version } = locked ? JSON.parse(fs.readFileSync(path.join(repo, 'manifest.json'), 'utf8')) : manifestOf(root, id);
+  const git = (args, cwd = root) => sh('git', args, { cwd }).trim();
+  const tip = (cwd, branch) => {
+    git(['fetch', 'origin', branch], cwd);
+    if (git(['status', '--porcelain'], cwd)) throw new Error(`the working tree of ${cwd} is not clean: publish a committed, merged state`);
+    const head = git(['rev-parse', 'HEAD'], cwd);
+    if (head !== git(['rev-parse', 'FETCH_HEAD'], cwd)) throw new Error(`HEAD is not origin/${branch}: publish from its up-to-date tip (${cwd})`);
+    return head;
+  };
 
-  if (git(['status', '--porcelain'])) throw new Error('the working tree is not clean: publish a committed, merged state');
-  git(['fetch', 'origin', 'master']);
-  const head = git(['rev-parse', 'HEAD']);
-  if (head !== git(['rev-parse', 'origin/master'])) throw new Error('HEAD is not origin/master: publish from its up-to-date tip');
-  // The build packs the folder as it is on disk: a file git ignores would go out with it.
-  const stray = git(['ls-files', '--others', '--ignored', '--exclude-standard', '--', `${SERVER_PLUGINS}/${id}`, `client/src/plugins/${id}`])
-    .split('\n').filter((f) => f && !/(^|\/)(node_modules|dist)\//.test(f));
-  if (stray.length) throw new Error(`files ignored by git would be packed: ${stray.join(', ')}`);
+  const coreHead = tip(root, (coreRef || 'master').replace(/^origin\//, ''));
+  const head = locked ? tip(repo, 'main') : coreHead;
+  if (!locked) {
+    // The build packs the folder as it is on disk: a file git ignores would go out with it.
+    const stray = git(['ls-files', '--others', '--ignored', '--exclude-standard', '--', `${SERVER_PLUGINS}/${id}`, `client/src/plugins/${id}`])
+      .split('\n').filter((f) => f && !/(^|\/)(node_modules|dist)\//.test(f));
+    if (stray.length) throw new Error(`files ignored by git would be packed: ${stray.join(', ')}`);
+  }
+  if (locked && compareVersions(version, locked.version) < 0) throw new Error(`${id} ${version} is older than the ${locked.version} plugins.lock.json names`);
   const key = loadKey(keyFile, deps);
   const registry = remoteRegistry(key, keyFile, deps);
   const versions = registry.plugins[id] || [];
   if (versions.some((v) => v.version === version)) throw new Error(`${id} ${version} is already in the index: a published version never changes`);
-  const tag = releaseTag(id, version);
+  const tag = locked ? `v${version}` : releaseTag(id, version);
+  const repository = locked ? locked.repo : REPOSITORY;
   const exists = () => {
-    if (git(['ls-remote', '--tags', 'origin', `refs/tags/${tag}`])) return true;
-    try { sh('gh', ['release', 'view', tag, '--repo', REPOSITORY], { cwd: root }); return true; } catch { return false; }
+    if (git(['ls-remote', '--tags', 'origin', `refs/tags/${tag}`], source)) return true;
+    try { sh('gh', ['release', 'view', tag, '--repo', repository], { cwd: root }); return true; } catch { return false; }
   };
   if (exists()) throw new Error(`the release or tag ${tag} already exists: a published version never changes`);
-  if (fragmentsOf(root, id).length) throw new Error(`${id} has pending versions.d/ fragments: run \`prepare ${id}\` and merge it first`);
+  if (fragmentsOf(source, id, !!locked).length) {
+    throw new Error(`${id} has pending versions.d/ fragments: run \`prepare ${id}${locked ? ' --repo <clone>' : ''}\` and merge it first`);
+  }
   const released = deps.releaseTag();
   if (released) {
-    let shipped = null;
-    try { shipped = JSON.parse(git(['show', `${released}:${SERVER_PLUGINS}/${id}/manifest.json`])).version; } catch { shipped = null; }
+    // A release made after the move names the version in its lock, not in a tracked manifest.
+    const shown = (file) => { try { return JSON.parse(git(['show', `${released}:${file}`])); } catch { return null; } };
+    const shipped = (shown(`${SERVER_PLUGINS}/${id}/manifest.json`) || (shown('scripts/plugins.lock.json')?.plugins || {})[id])?.version || null;
     if (shipped === version) throw new Error(`${id} ${version} already ships with GuestFlow ${released}: a new version is needed (\`prepare ${id}\`)`);
     if (shipped && compareVersions(version, shipped) < 0) throw new Error(`${id} ${version} is older than the ${shipped} GuestFlow ${released} ships`);
   }
@@ -309,7 +418,14 @@ export async function publish(id, { keyFile, dryRun = false, sdkReviewed = false
 
   const out = fs.mkdtempSync(path.join(os.tmpdir(), 'gf-publish-'));
   try {
-    const built = await (deps.check || check)(id, out, deps);
+    // What is committed, not the clone's folder: a file git ignores there stays out.
+    let committed = null;
+    if (locked) {
+      committed = path.join(out, 'clone');
+      git(['clone', '-q', repo, committed]);
+      git(['checkout', '-q', head], committed);
+    }
+    const built = await (deps.check || check)(id, out, deps, { repo: committed });
     const file = path.join(out, built.file);
     const bytes = fs.readFileSync(file);
     const entry = {
@@ -318,7 +434,7 @@ export async function publish(id, { keyFile, dryRun = false, sdkReviewed = false
       size: bytes.length,
       manifest: indexManifest(built.manifest),
       publishedAt: deps.now().toISOString(),
-      url: `https://github.com/${REPOSITORY}/releases/download/${tag}/${built.file}`,
+      url: `https://github.com/${repository}/releases/download/${tag}/${built.file}`,
     };
     const signed = signedIndex({ ...registry.plugins, [id]: [...versions, entry] }, key, deps);
     if (!(parseIndex(signed.index)[id] || []).some((v) => v.version === version && v.url === entry.url)) {
@@ -328,7 +444,7 @@ export async function publish(id, { keyFile, dryRun = false, sdkReviewed = false
       log(`Dry run: ${tag} (${entry.size} bytes, sha256 ${entry.sha256}) not released, the index not pushed.`);
       return entry;
     }
-    sh('gh', ['release', 'create', tag, file, '--repo', REPOSITORY, '--latest=false', '--target', head,
+    sh('gh', ['release', 'create', tag, file, '--repo', repository, '--latest=false', '--target', head,
       '--title', `${built.manifest.name || id} ${version}`, '--notes', ((built.manifest.changelog || {})[version] || []).map((l) => `- ${l}`).join('\n')],
     { cwd: root });
     try {
@@ -337,9 +453,16 @@ export async function publish(id, { keyFile, dryRun = false, sdkReviewed = false
       pushIndex(signed, { parent: registry.parent, keyFile, message: `publish: ${id} ${version}` }, deps);
     } catch (err) {
       if (err.cause === 'unknown') throw err;
-      throw new Error(`${err.message}\n${tag} is released but NOT listed: \`gh release delete ${tag} --cleanup-tag\`, then publish again.`);
+      throw new Error(`${err.message}\n${tag} is released but NOT listed: \`gh release delete ${tag} --repo ${repository} --cleanup-tag\`, then publish again.`);
     }
     log(`✓ ${id} ${version} published. Installing stays the operator's click.`);
+    if (locked) {
+      const lockFile = path.join(root, 'scripts', 'plugins.lock.json');
+      const lock = JSON.parse(fs.readFileSync(lockFile, 'utf8'));
+      lock.plugins[id] = { ...locked, version, commit: head, sha256: entry.sha256 };
+      fs.writeFileSync(lockFile, `${JSON.stringify(lock, null, 2)}\n`);
+      log('Commit scripts/plugins.lock.json in GuestFlow, then `node scripts/fetch-plugins.mjs`.');
+    }
     return entry;
   } finally {
     fs.rmSync(out, { recursive: true, force: true });
@@ -362,19 +485,20 @@ export function withdraw(id, version, { keyFile }, deps = defaults()) {
 
 async function main(argv) {
   const [command, first, second] = argv;
-  const at = argv.indexOf('--key');
-  const keyFile = at === -1 ? null : argv[at + 1];
+  const option = (flag) => { const at = argv.indexOf(flag); return at === -1 ? null : argv[at + 1]; };
+  const keyFile = option('--key');
+  const repo = option('--repo') && path.resolve(option('--repo'));
   if (command === 'keygen' && first) process.stdout.write(`${generateKeyFile(first)}\n`);
-  else if (command === 'prepare' && first) prepare(first);
+  else if (command === 'prepare' && first) prepare(first, defaults(), { repo });
   else if (command === 'check' && first) {
     const out = fs.mkdtempSync(path.join(os.tmpdir(), 'gf-check-'));
-    try { await check(first, out); } finally { fs.rmSync(out, { recursive: true, force: true }); }
+    try { await check(first, out, defaults(), { repo }); } finally { fs.rmSync(out, { recursive: true, force: true }); }
   } else if (command === 'publish' && first) await publish(first, {
-    keyFile, dryRun: argv.includes('--dry-run'), sdkReviewed: argv.includes('--sdk-reviewed'),
+    keyFile, dryRun: argv.includes('--dry-run'), sdkReviewed: argv.includes('--sdk-reviewed'), repo, coreRef: option('--core-ref'),
   });
   else if (command === 'withdraw' && first && second) withdraw(first, second, { keyFile });
   else {
-    process.stderr.write('usage: publish-plugin.mjs keygen <file> | prepare <id> | check <id> | publish <id> --key <file> [--dry-run] [--sdk-reviewed] | withdraw <id> <version> --key <file>\n');
+    process.stderr.write('usage: publish-plugin.mjs keygen <file> | prepare <id> | check <id> | publish <id> --key <file> [--dry-run] [--sdk-reviewed] [--core-ref <branch>] (prepare, check, publish take --repo <clone> for a locked plugin) | withdraw <id> <version> --key <file>\n');
     process.exit(2);
   }
 }

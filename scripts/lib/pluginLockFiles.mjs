@@ -25,7 +25,8 @@ export function readLock(root = ROOT) {
     if (entry?.repo !== `adn-dev-adrien/guestflow-plugin-${id}`) bad(`repo must be adn-dev-adrien/guestflow-plugin-${id}`);
     if (!/^\d+\.\d+\.\d+$/.test(entry.version)) bad('version must be X.Y.Z');
     if (!/^[0-9a-f]{40}$/.test(entry.commit)) bad('commit must be 40 hex characters');
-    if (!/^[0-9a-f]{64}$/.test(entry.sha256)) bad('sha256 must be 64 hex characters');
+    // Absent until the plugin is published on its own (rule 9).
+    if (entry.sha256 !== undefined && !/^[0-9a-f]{64}$/.test(entry.sha256)) bad('sha256 must be 64 hex characters');
   }
   return plugins;
 }

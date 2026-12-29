@@ -147,6 +147,10 @@ jobs:
         with:
           # The plugin content check reads the previous tag.
           fetch-depth: 0
+      # Before setup-node: its cache key reads lockfiles that a locked plugin brings (the runner's own Node runs this).
+      - name: 🧩 Lay the locked plugins
+        run: node scripts/fetch-plugins.mjs
+
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           cache: npm
@@ -156,9 +160,6 @@ jobs:
             server/src/plugins/guest-app/apps/guest/package-lock.json
             server/src/plugins/guest-app/apps/studio/package-lock.json
           node-version-file: .nvmrc
-
-      - name: 🧩 Lay the locked plugins
-        run: node scripts/fetch-plugins.mjs
 
       - name: ⚛️ Build the React client
         run: cd client && "$GITHUB_WORKSPACE/scripts/ci-retry.sh" npm ci && npm run build

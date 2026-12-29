@@ -27,6 +27,10 @@ jobs:
     steps:
       - name: 📥 Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # Before setup-node: its cache key reads lockfiles that a locked plugin brings (the runner's own Node runs this).
+      - name: 🧩 Lay the locked plugins
+        run: node scripts/fetch-plugins.mjs
+
       - name: 📦 Setup Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -37,9 +41,6 @@ jobs:
             server/package-lock.json
             server/src/plugins/guest-app/apps/studio/package-lock.json
           node-version-file: .nvmrc
-
-      - name: 🧩 Lay the locked plugins
-        run: node scripts/fetch-plugins.mjs
 
       - name: 📚 Install root + client + server deps
         run: |
