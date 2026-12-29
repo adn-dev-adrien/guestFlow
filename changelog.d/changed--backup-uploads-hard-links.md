@@ -1,0 +1,1 @@
+- `scripts/backup-from-pi.sh` hard-links the uploads unchanged since the previous backup: a video is stored once.

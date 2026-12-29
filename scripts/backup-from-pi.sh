@@ -70,6 +70,14 @@ fi
 # single-quote the path (safe against spaces) without killing the expansion.
 REMOTE_DIR="$(ssh "$SSH_HOST" "echo $REMOTE_DIR")"
 
+# The previous backup's uploads, read before this one exists: unchanged files are hard-linked to them, so a video is stored once.
+LINK_DEST=()
+mkdir -p "$DEST_ROOT"
+PREVIOUS="$(find "$DEST_ROOT" -maxdepth 1 -type d -name 'guestflow-*' 2>/dev/null | sort | tail -n 1)"
+if [ -n "$PREVIOUS" ] && [ -d "$PREVIOUS/uploads" ]; then
+  LINK_DEST=(--link-dest="$(cd "$PREVIOUS/uploads" && pwd)")
+fi
+
 mkdir -p "$DEST"
 chmod 700 "$DEST"
 
@@ -99,7 +107,7 @@ scp -q "$SSH_HOST:$REMOTE_DIR/certs/server.crt" "$SSH_HOST:$REMOTE_DIR/certs/ser
 chmod 600 "$DEST/certs/server.key" 2>/dev/null || true
 
 # `--exclude` drops the retired deploy workflow's scratch copy so we don't nest uploads in uploads.
-rsync -aq --exclude '_guestflow_uploads_backup' \
+rsync -aq --exclude '_guestflow_uploads_backup' ${LINK_DEST[@]+"${LINK_DEST[@]}"} \
   "$SSH_HOST:$REMOTE_DIR/current/server/uploads/" "$DEST/uploads/" \
   || echo "  ! no uploads directory on the Pi — skipped"
 

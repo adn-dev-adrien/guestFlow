@@ -1,0 +1,1 @@
+- Appli « Mon bain » : le module Le domaine se règle pour chaque espace.

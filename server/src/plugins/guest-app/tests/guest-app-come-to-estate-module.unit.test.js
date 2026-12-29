@@ -69,7 +69,7 @@ test('rule 11: a stored list written before the module existed gets it, on, next
   const read = stayModules.readModules(stored);
   assert.equal(read.length, stayModules.MODULE_KEYS.length);
   const at = read.findIndex((m) => m.key === 'comeToEstate');
-  assert.deepEqual([read[at].on, read[at - 1].key], [true, 'places']);
+  assert.deepEqual([read[at].on, read[at - 1].key], [true, 'estate']);
 });
 
 test('rule 12: an incomplete destination shows no card, whatever the switch', async () => {

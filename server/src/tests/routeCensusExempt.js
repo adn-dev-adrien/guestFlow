@@ -171,6 +171,7 @@ const EXEMPT = {
     'POST /api/guest-app/studio/demo-link/regenerate',
     'POST /api/guest-app/studio/lodgings/:propertyId/pages',
     'POST /api/guest-app/studio/lodgings/:propertyId/publish',
+    'POST /api/guest-app/estate-cards/import',
     'POST /api/guest-app/studio/media',
     'POST /api/guest-app/studio/pages/:id/blocks',
     'POST /api/guest-app/studio/pages/:id/duplicate',

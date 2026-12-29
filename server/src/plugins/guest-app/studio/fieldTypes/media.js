@@ -3,20 +3,18 @@
  * rule 7. Both go through the existing studio controller's validation (formats, sizes, alt ≤ 200); the upload is an operation like any other (rule 8).
  */
 
-const { mediaView } = require('../../models/mediaModel');
 const { invokeOk } = require('../util');
 
 const MIN_WIDTH = 1200;
-
-/** A photo as the Studio lists it: its URLs by width, its size and its alt texts. */
-const adminView = (m) => ({
-  id: m.id, ...mediaView(m, 'fr'), altFr: m.altFr, altEn: m.altEn, createdAt: m.createdAt,
-});
 
 const uploadOp = async (def, frame, body, req) => {
   const created = await invokeOk(frame.deps.controllers.studio.uploadMedia, { body: req.body, file: req.file });
   return { media: created };
 };
+
+const uploadVideoOp = async (def, frame, body, req) => ({
+  media: await invokeOk(frame.deps.controllers.studio.uploadVideo, { body: req.body, file: req.file }),
+});
 
 const media = {
   type: 'media',
@@ -30,19 +28,20 @@ const media = {
   validate(def, value, frame, path) {
     if (value === null || value === undefined) return { value: null };
     if (!(Number.isInteger(value) && value > 0)) return { errors: { [path]: 'La photo est invalide.' } };
-    if (!frame.deps.models.media().get(value)) return { errors: { [path]: 'Une photo est introuvable.' } };
+    if (frame.deps.models.media().missing([value]).length) return { errors: { [path]: 'Une photo est introuvable.' } };
     return { value };
   },
   ops: {
-    list: async (def, frame) => ({ media: frame.deps.models.media().list().map(adminView) }),
+    list: async (def, frame) => ({ media: frame.deps.models.media().list().map(frame.deps.models.media().adminView) }),
     upload: uploadOp,
+    uploadVideo: uploadVideoOp,
   },
 };
 
 const mediaLibrary = {
   type: 'mediaLibrary',
   saveable: false,
-  read: (def, frame) => frame.deps.models.media().list().map(adminView),
+  read: (def, frame) => frame.deps.models.media().list().map(frame.deps.models.media().adminView),
   props: () => ({
     minWidth: MIN_WIDTH,
     minWidthWarning: 'Moins de 1 200 px',
@@ -55,6 +54,7 @@ const mediaLibrary = {
   validate: () => ({ skip: true }),
   ops: {
     upload: uploadOp,
+    uploadVideo: uploadVideoOp,
     saveAlt: async (def, frame, body) => {
       const updated = await invokeOk(frame.deps.controllers.studio.updateMedia, { params: { id: String(body && body.id) }, body: { altFr: body && body.altFr, altEn: body && body.altEn } });
       return { media: updated };
@@ -62,4 +62,4 @@ const mediaLibrary = {
   },
 };
 
-module.exports = { adminView, media, mediaLibrary };
+module.exports = { media, mediaLibrary, uploadOp, uploadVideoOp };

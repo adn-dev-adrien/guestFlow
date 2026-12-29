@@ -7,7 +7,7 @@
 
 const registry = require('../sdk/registry');
 
-const MODULES = Object.freeze(['session', 'gate', 'shop', 'comeToEstate', 'booklet', 'orders', 'contacts']);
+const MODULES = Object.freeze(['session', 'gate', 'shop', 'comeToEstate', 'booklet', 'estate', 'orders', 'contacts']);
 const URL_HELP = 'Une adresse commençant par https://. Vide : l’action n’est pas proposée.';
 
 /** @param {{ db: () => import('better-sqlite3').Database }} deps */
@@ -37,7 +37,7 @@ function createBathSubject({ db }) {
         };
       },
     },
-    modules: { offered: [...MODULES], locked: ['session'], tiles: ['gate', 'shop', 'booklet', 'contacts'] },
+    modules: { offered: [...MODULES], locked: ['session'], tiles: ['gate', 'shop', 'booklet', 'estate', 'contacts'] },
     capabilities: ['booklet'],
     application: {
       title: 'Application « Mon bain »',

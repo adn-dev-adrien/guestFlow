@@ -111,7 +111,7 @@ test('rule 20: the bath’s tiles equal « Mon bain »’s `/me/session` — the
   });
   try {
     const stored = (await ctx.call('GET', `/api/guest-app/studio/subjects/bath/${RESOURCE_ID}/screens/modules`)).body.sections[0].fields[0].value;
-    assert.deepEqual(stored.map((m) => [m.key, m.on]), [['session', true], ['gate', true], ['shop', true], ['comeToEstate', true], ['booklet', true], ['orders', true], ['contacts', false]]);
+    assert.deepEqual(stored.map((m) => [m.key, m.on]), [['session', true], ['gate', true], ['shop', true], ['comeToEstate', true], ['booklet', true], ['estate', true], ['orders', true], ['contacts', false]]);
     setEstate(ctx.db, { contacts: [{ name: 'Accueil', phone: '0475000000' }] });
     const modules = stored.map(({ key, on }) => ({ key, on: key === 'contacts' ? true : on }));
     assert.equal((await ctx.call('PUT', `/api/guest-app/studio/subjects/bath/${RESOURCE_ID}/screens/modules`, { values: { modules } })).status, 200);

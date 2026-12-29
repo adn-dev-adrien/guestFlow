@@ -19,7 +19,10 @@ vi.mock('../chunks', async () => {
     chunk[`${key}Loads`] += 1;
     return chunk[`${key}Fails`] ? Promise.reject(new Error('Failed to fetch dynamically imported module')) : load();
   };
-  return { placesPageChunk: lazyChunk(fetchOf('page', () => import('../pages/PlacesPage'))) };
+  return {
+    ...(await vi.importActual('../chunks')),
+    placesPageChunk: lazyChunk(fetchOf('page', () => import('../pages/PlacesPage'))),
+  };
 });
 vi.mock('../pages/placesMapChunk', async () => {
   const { lazyChunk } = await import('../utils/lazyChunk');
