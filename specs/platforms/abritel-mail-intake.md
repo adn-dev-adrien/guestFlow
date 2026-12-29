@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Draft |
+| **Status** | Approved |
 | **Branch** | `feature/abritel-mail-intake` |
 | **Plugin id** | `abritel-intake` |
 | **Created** | 2026-12-29 |
