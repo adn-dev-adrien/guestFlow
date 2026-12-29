@@ -1,7 +1,7 @@
 {
   "id": "accounting-export",
   "name": "Export comptable",
-  "version": "1.11.0",
+  "version": "1.11.1",
   "description": "Écritures, plan comptable et export pour le cabinet comptable.",
   "icon": "book",
   "group": "payment-insurance",
@@ -11,7 +11,7 @@
   ],
   "requires": [],
   "guestflow": ">=3.18.0",
-  "sdk": "^2.97.0",
+  "sdk": "^2.99.0",
   "changelog": {
     "1.6.2": [
       "Les échéances d’un paiement en plusieurs fois encaissées à partir de maintenant portent d’abord le séjour, puis la taxe de séjour dans les dernières : le journal lit ces parts. Les échéances déjà encaissées gardent leur ventilation.",
@@ -316,6 +316,10 @@
       "Compta : l'avoir d'une ligne d'assurance annulation est ventilé entre la prime (compte de tiers, sans TVA) et la marge (TVA de la marge) ; l'avoir de clôture débite la prime sur son compte ; un reçu ne prend de prime que si son moment encaisse l'assurance.",
       "Le journal Mollie retrouve ses espaces entre champs ; « Rafraîchir la liste » devient « Actualiser ».",
       "Demande le SDK 2.97.0 de GuestFlow."
+    ],
+    "1.11.1": [
+      "L'acompte d'un devis réglé en plusieurs fois par lien de paiement compte dans « Lien de paiement ».",
+      "Demande le SDK 2.99.0 de GuestFlow."
     ]
   }
 }

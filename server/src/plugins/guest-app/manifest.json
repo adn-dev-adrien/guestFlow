@@ -1,7 +1,7 @@
 {
   "id": "guest-app",
   "name": "Application clients",
-  "version": "1.33.0",
+  "version": "1.34.0",
   "description": "L’application « Mon séjour » des clients : livret d’accueil, portail, Soliomap et boutique du séjour.",
   "icon": "door",
   "group": "stay",
@@ -23,7 +23,7 @@
   ],
   "requires": [],
   "guestflow": ">=3.10.0",
-  "sdk": "^2.98.0",
+  "sdk": "^2.99.0",
   "changelog": {
     "1.27.1": [
       "Aucun changement visible : rangement interne.",
@@ -529,6 +529,10 @@
       "La notification « Recharge VE démarrée » ouvre le Tableau de bord avec la fenêtre.",
       "Planning: the « Ouvrir la fiche » button is outlined with an icon, like the other card actions (`planning-two-views.md` §6).",
       "Demande le SDK 2.98.0 de GuestFlow."
+    ],
+    "1.34.0": [
+      "Les e-mails d'avant l'arrivée (J-7, confirmation) annoncent les couchages et le lit bébé à saisir dans l'application séjour, et rappellent la répartition déjà faite.",
+      "Demande le SDK 2.99.0 de GuestFlow."
     ]
   }
 }
