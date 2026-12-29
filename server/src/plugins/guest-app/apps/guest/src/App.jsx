@@ -35,7 +35,7 @@ import SessionOrdersPage from './pages/SessionOrdersPage';
 import { FailedScreen, UnavailableScreen, UnknownCodeScreen } from './pages/GateScreens';
 
 import ChunkBoundary from './components/ChunkBoundary';
-import { placesPageChunk } from './chunks';
+import { estatePageChunk, placesPageChunk } from './chunks';
 
 /** Rule 11bis — a screen of a module the lodging does not show is not reachable: home instead. */
 function Guard({ module, children }) {
@@ -47,6 +47,15 @@ function PlacesRoute() {
   const t = useT();
   return (
     <ChunkBoundary chunk={placesPageChunk} title={t('places.title')} back="/">
+      {(Page) => <Suspense fallback={null}><Page /></Suspense>}
+    </ChunkBoundary>
+  );
+}
+
+function EstateRoute() {
+  const t = useT();
+  return (
+    <ChunkBoundary chunk={estatePageChunk} title={t('estate.title')} back="/">
       {(Page) => <Suspense fallback={null}><Page /></Suspense>}
     </ChunkBoundary>
   );
@@ -77,6 +86,7 @@ function Screens() {
         <Route path="/commandes" element={<Guard module="orders"><SessionOrdersPage /></Guard>} />
         <Route path="/commandes/:id" element={<OrderPage />} />
         <Route path="/commande/:id" element={<OrderPage />} />
+        <Route path="/domaine" element={<Guard module="estate"><EstateRoute /></Guard>} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     );
@@ -98,6 +108,7 @@ function Screens() {
       <Route path="/commande/:id" element={<OrderPage />} />
       <Route path="/activites" element={<Guard module="soliomap"><SoliomapPage /></Guard>} />
       <Route path="/pratique" element={<Guard module="places"><PlacesRoute /></Guard>} />
+      <Route path="/domaine" element={<Guard module="estate"><EstateRoute /></Guard>} />
       <Route path="/recharge" element={<Guard module="evCharging"><EvChargingPage /></Guard>} />
       <Route path="/domotique" element={<Guard module="home"><HomeAutomationPage /></Guard>} />
       <Route path="/domotique/:roomId" element={<Guard module="home"><HeatingRoomPage /></Guard>} />
@@ -135,6 +146,16 @@ function Root() {
       warmWorker(['/places']);
     });
   }, [placesShown]);
+
+  // specs/guest-app/guest-app-estate-map.md rule 12 — the cards are kept for offline once the lodging shows « Le domaine »; the map is not preloaded.
+  const estateShown = Boolean(session.me) && has('estate');
+  useEffect(() => {
+    if (!estateShown) return undefined;
+    return whenIdle(() => {
+      estatePageChunk.preload();
+      warmWorker(['/estate']);
+    });
+  }, [estateShown]);
 
   const demo = Boolean(session.me && session.me.demo && !bare);
   const cls = ['app', session.night ? 'night' : '', layout.wide ? 'wide' : '', layout.desk ? 'desk' : '', demo ? 'demo' : ''].filter(Boolean).join(' ');

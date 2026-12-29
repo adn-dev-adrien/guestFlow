@@ -4,3 +4,5 @@
 import { lazyChunk } from './utils/lazyChunk';
 
 export const placesPageChunk = lazyChunk(() => import('./pages/PlacesPage'));
+// « Le domaine » too; MapLibre lives in pages/estateMapChunk.js and is fetched only when the page opens (guest-app-estate-map §4.2).
+export const estatePageChunk = lazyChunk(() => import('./pages/EstatePage'));

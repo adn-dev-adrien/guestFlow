@@ -117,6 +117,7 @@ export default function HomePage() {
     contacts: () => setSheet('contacts'),
     home: () => navigate('/domotique'),
     evCharging: () => navigate('/recharge'),
+    estate: () => navigate('/domaine'),
   };
   const tiles = (me.tiles || []).filter((tile) => !(tile.key === 'gate' && gateState === 'outside'));
 
