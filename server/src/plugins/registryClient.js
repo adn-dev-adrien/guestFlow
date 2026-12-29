@@ -68,11 +68,33 @@ function parseIndex(text) {
   return out;
 }
 
+const CONNECTOR_URL = /^https:\/\/github\.com\/adn-dev-adrien\/guestflow-wordpress\/releases\/download\/v(\d+\.\d+\.\d+)\/guestflow-booking-(\d+\.\d+\.\d+)\.zip$/;
+
 /**
+ * The newest WordPress connector a verified index lists under `connectors.wordpress`, apart from the plugins
+ * (specs/site/wordpress-connector-repository.md rule 3): { version, url, sha256, publishedAt, notes }, null when absent or
+ * malformed — the plugins are served all the same. Its address is an archive of its own repository, at that version.
+ */
+function parseConnector(text) {
+  const entry = JSON.parse(text)?.connectors?.wordpress;
+  const named = CONNECTOR_URL.exec(String(entry?.url));
+  const notes = entry?.notes;
+  if (!named || named[1] !== entry.version || named[2] !== entry.version || !/^[a-f0-9]{64}$/.test(String(entry.sha256))
+    || !Array.isArray(notes) || !notes.every((n) => typeof n?.version === 'string' && Array.isArray(n.lines) && n.lines.every((l) => typeof l === 'string'))) {
+    return null;
+  }
+  return {
+    version: entry.version, url: entry.url, sha256: entry.sha256, publishedAt: typeof entry.publishedAt === 'string' ? entry.publishedAt : null,
+    notes: notes.map((n) => ({ version: n.version, lines: n.lines })),
+  };
+}
+
+/**
+ * `onConnector` is told the index's connector (or null) at each successful read.
  * `stateFile` keeps the `generatedAt` of the last index accepted (rule 30): an older one, even
  * correctly signed — a replayed index, still offering versions withdrawn since — is refused.
  */
-function createRegistryClient({ url, publicKey, fetchImpl = fetch, now = () => new Date(), log = console, stateFile = null } = {}) {
+function createRegistryClient({ url, publicKey, fetchImpl = fetch, now = () => new Date(), log = console, stateFile = null, onConnector = null } = {}) {
   const base = url ? String(url).replace(/\/+$/, '') : null;
   const key = toKey(publicKey);
   const configured = Boolean(base && key && isAllowedRegistryUrl(base));
@@ -157,6 +179,9 @@ function createRegistryClient({ url, publicKey, fetchImpl = fetch, now = () => n
     }
     state = 'ok';
     lastOkAt = now().toISOString();
+    try { if (onConnector) onConnector(parseConnector(text)); } catch (err) {
+      log.warn(`[plugins] connector of the registry not saved: ${err.message}`);
+    }
     return status();
   }
 
@@ -194,5 +219,5 @@ function fromEnv(env = process.env, opts = {}) {
 }
 
 module.exports = {
-  MAX_INDEX_BYTES, createRegistryClient, fromEnv, parseIndex, verifyIndex, signIndex, POLL_MS, FUTURE_TOLERANCE_MS,
+  MAX_INDEX_BYTES, createRegistryClient, fromEnv, parseIndex, parseConnector, verifyIndex, signIndex, POLL_MS, FUTURE_TOLERANCE_MS,
 };

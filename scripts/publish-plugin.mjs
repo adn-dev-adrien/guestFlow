@@ -13,6 +13,10 @@
  *                                           [--sdk-reviewed]              needed while the SDK has unreleased changes
  *                                           [--core-ref <branch>]         with --repo: the GuestFlow branch, master by default
  *   node scripts/publish-plugin.mjs withdraw <id> <version> --key <file>  removes the entry; the asset stays
+ *
+ * `<id>` may be `wordpress`, the site's connector (specs/site/wordpress-connector-repository.md rule 2): prepare, check and
+ * publish with `--repo <clone>` of guestflow-wordpress; publish also takes `--release-key <file>`, which signs its
+ * `SHA256SUMS`, and releases `v<version>` in that repository.
  */
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -22,7 +26,7 @@ import { execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import {
-  decideVersion, levelOf, applyToManifest, compareVersions, SDK,
+  decideVersion, levelOf, applyToManifest, applyToConnector, connectorFields, compareVersions, SDK,
 } from './apply-version-fragments.mjs';
 import {
   readFragments, coreRangeViolations, sdkVersionOf, SERVER_PLUGINS, SDK_VERSION_FILE,
@@ -32,7 +36,9 @@ import {
 } from './check-test-dates.mjs';
 import { parseDiff, dropKnownLines as dropKnownProbes, judgeAddedLine, readTables } from './check-schema-probes.mjs';
 import { fetchPlugins } from './fetch-plugins.mjs';
-import { lockOf } from './lib/pluginLockFiles.mjs';
+import {
+  CONNECTOR, CONNECTOR_DIR, partsOf, targetsOf, unitsOf,
+} from './lib/pluginLockFiles.mjs';
 import { buildPackage, pluginWebApps, missingHostExports } from './build-plugin-packages.mjs';
 import { previousRelease, publishedReleases } from './previous-release.mjs';
 import { generateKeyFile, publicKeyOf } from './lib/ed25519Key.mjs';
@@ -74,14 +80,22 @@ function manifestOf(root, id) {
   return JSON.parse(fs.readFileSync(manifestFile(root, id), 'utf8'));
 }
 
+/** The connector's two versioned files under `dir`, a clone of its repository. */
+const connectorFile = (dir, name) => path.join(dir, path.basename(CONNECTOR_DIR), name);
+const connectorVersion = (dir) => connectorFields({ php: fs.readFileSync(connectorFile(dir, 'guestflow-booking.php'), 'utf8') }).header;
+
 /** Rule 5b — the lock entry of a moved plugin, whose clone `repo` is; null for a plugin still in this repository. */
 function lockedPlugin(root, id, repo) {
-  const locked = lockOf(root)[id];
+  const locked = unitsOf(root)[id];
   if (!locked) {
     if (repo) throw new Error(`${id} still lives in this repository: drop --repo`);
     return null;
   }
   if (!repo) throw new Error(`${id} lives in its own repository (${locked.repo}): --repo <clone> is required`);
+  if (id === CONNECTOR) {
+    if (!fs.existsSync(connectorFile(repo, 'guestflow-booking.php'))) throw new Error(`${repo} is not a clone of the connector: no guestflow-booking/`);
+    return locked;
+  }
   const manifest = path.join(repo, 'manifest.json');
   const found = fs.existsSync(manifest) ? JSON.parse(fs.readFileSync(manifest, 'utf8')).id : null;
   if (found !== id) throw new Error(`${repo} is not a clone of ${id}: its manifest.json says ${found}`);
@@ -101,9 +115,26 @@ const fragmentsOf = (root, id, own = false) => {
 
 // ── prepare ──────────────────────────────────────────────────────────────────
 
+function prepareConnector(locked, repo, { log }) {
+  const fragments = fragmentsOf(repo, CONNECTOR, true);
+  if (!fragments.length) throw new Error(`${CONNECTOR}: no versions.d/ fragment, nothing to prepare`);
+  const current = connectorVersion(repo);
+  const { next } = decideVersion({
+    kind: 'wordpress', previous: current, current, levels: fragments.map((f) => levelOf('wordpress', f.category)),
+  });
+  const [php, readme] = ['guestflow-booking.php', 'readme.txt'].map((name) => connectorFile(repo, name));
+  const out = applyToConnector({ php: fs.readFileSync(php, 'utf8'), readme: fs.readFileSync(readme, 'utf8'), version: next, lines: fragments.flatMap((f) => f.lines) });
+  fs.writeFileSync(php, out.php);
+  fs.writeFileSync(readme, out.readme);
+  fragments.forEach((f) => fs.unlinkSync(path.join(repo, 'versions.d', f.file)));
+  log(`${CONNECTOR}: ${current} -> ${next} (${fragments.length} fragment(s) applied). Commit and push it on main of ${locked.repo}.`);
+  return next;
+}
+
 export function prepare(id, deps = defaults(), { repo = null } = {}) {
   const { root, log } = deps;
   const locked = lockedPlugin(root, id, repo);
+  if (id === CONNECTOR) return prepareConnector(locked, repo, deps);
   const file = locked ? path.join(repo, 'manifest.json') : manifestFile(root, id);
   const manifest = locked ? JSON.parse(fs.readFileSync(file, 'utf8')) : manifestOf(root, id);
   const source = locked ? repo : root;
@@ -139,15 +170,19 @@ const testFiles = (dir) => (fs.existsSync(dir) ? fs.readdirSync(dir, { withFileT
   return /\.test\.(m?jsx?|tsx?)$/.test(e.name) ? [full] : [];
 }) : []);
 
-/** The plugin's own tests and the core tests that name it (rule 6), relative to `server/` and `client/`. */
+/** The plugin's (or connector's) own tests and the core tests that name it (rule 6), relative to `server/` and `client/`. */
 function suiteFiles(tree, id, sh) {
   let named = [];
+  const pattern = id === CONNECTOR ? `integrations(/|['"], ['"])wordpress` : `plugins/${id}/|['"]${id}['"]`;
   try {
-    named = sh('git', ['grep', '-lE', `plugins/${id}/|['"]${id}['"]`, '--', 'server/src/tests', 'client/src'], { cwd: tree })
-      .split('\n').filter((f) => /\.test\.(m?jsx?|tsx?)$/.test(f) && !f.includes('src/plugins/'));
+    named = sh('git', ['grep', '-lE', pattern, '--', 'server/src/tests', 'client/src'], { cwd: tree })
+      .split('\n').filter((f) => /\.test\.(m?jsx?|tsx?)$/.test(f) && !f.includes('src/plugins/')
+        // A release made before the move tracks the connector's own tests: they describe the connector it shipped.
+        && !(id === CONNECTOR && /(tests|__tests__)\/wordpress/.test(f)));
   } catch { named = []; /* git grep exits 1 when nothing matches */ }
+  const own = (side) => (id === CONNECTOR ? partsOf(id).find((part) => part.key === side).to : `${side}/src/plugins/${id}`);
   return Object.fromEntries(['server', 'client'].map((side) => [side, [
-    ...testFiles(path.join(tree, side, 'src', 'plugins', id)).map((f) => path.relative(path.join(tree, side), f)),
+    ...testFiles(path.join(tree, own(side))).map((f) => path.relative(path.join(tree, side), f)),
     ...named.filter((f) => f.startsWith(`${side}/`)).map((f) => f.slice(side.length + 1)),
   ]]));
 }
@@ -172,9 +207,8 @@ function withOverlay(ref, id, { root, run: sh, urlOf }, use) {
   try {
     sh('git', ['worktree', 'add', '--detach', tree, ref], { cwd: root });
     // A release that already had moved plugins needs them laid, at the versions it locked.
-    if (Object.keys(lockOf(tree)).length) fetchPlugins({ root: tree, urlOf });
-    for (const side of ['server', 'client']) {
-      const rel = path.join(side, 'src', 'plugins', id);
+    if (Object.keys(unitsOf(tree)).length) fetchPlugins({ root: tree, urlOf });
+    for (const rel of targetsOf(id)) {
       fs.rmSync(path.join(tree, rel), { recursive: true, force: true });
       if (fs.existsSync(path.join(root, rel))) {
         fs.cpSync(path.join(root, rel), path.join(tree, rel), { recursive: true, filter: (src) => path.basename(src) !== 'node_modules' });
@@ -212,12 +246,21 @@ export function addedLineProblems(id, repo, { root, run: sh, now }) {
   try { base = git('describe', '--tags', '--abbrev=0', '--match', 'v[0-9]*', 'HEAD').trim(); } catch {
     base = git('rev-list', '--max-parents=0', 'HEAD').trim().split('\n')[0];
   }
-  const diff = git('diff', '-U0', '-M', '--no-color', '--src-prefix=a/', '--dst-prefix=b/', '--diff-filter=AMR', base, '--', 'server', 'client');
+  const sides = id === CONNECTOR ? ['tests', path.basename(CONNECTOR_DIR)] : ['server', 'client'];
+  // Where a file of the clone sits once laid: what the gates read paths as.
+  const laidPath = (file) => {
+    for (const { to, from, items = [] } of partsOf(id)) {
+      if (from && file.startsWith(`${from}/`)) return `${to}/${file.slice(from.length + 1)}`;
+      if (items.includes(file.split('/')[0])) return `${to}/${file}`;
+    }
+    return file;
+  };
+  const diff = git('diff', '-U0', '-M', '--no-color', '--src-prefix=a/', '--dst-prefix=b/', '--diff-filter=AMR', base, '--', ...sides);
   const tables = readTables(root);
   const today = localToday(now());
   const problems = [];
   for (const { file, oldFile, added } of parseDiff(diff)) {
-    const laid = file.replace(/^(server|client)\//, `$1/src/plugins/${id}/`);
+    const laid = laidPath(file);
     const content = fs.readFileSync(path.join(repo, file), 'utf8');
     const before = oldFile === '/dev/null' ? '' : git('show', `${base}:${oldFile}`);
     const known = () => [before];
@@ -245,7 +288,7 @@ async function withClone(id, repo, { root, urlOf }, use) {
   } finally {
     try {
       // A throwaway copy: whatever a test or a build wrote in it must not stop the lay-back.
-      for (const side of ['server', 'client']) fs.rmSync(path.join(root, side, 'src', 'plugins', id), { recursive: true, force: true });
+      for (const rel of targetsOf(id)) fs.rmSync(path.join(root, rel), { recursive: true, force: true });
       fetchPlugins({ root, urlOf });
     } catch (err) {
       const message = `the locked version of ${id} could not be laid back (${err.message}): run node scripts/fetch-plugins.mjs`;
@@ -261,8 +304,33 @@ export async function check(id, outDir, deps = defaults(), { repo = null } = {})
   return withClone(id, repo, deps, () => {
     const problems = addedLineProblems(id, repo, deps);
     if (problems.length) throw new Error(problems.join('\n'));
-    return checkLaid(id, outDir, deps);
+    return id === CONNECTOR ? checkConnector(repo, outDir, deps) : checkLaid(id, outDir, deps);
   });
+}
+
+/** PHP does not run everywhere this is used: without it the syntax is left to GuestFlow's CI, and said so. */
+function lintPhp(root, { run: sh, log }) {
+  try { sh('php', ['-v']); } catch { log('⚠ PHP is not installed: the connector\'s PHP syntax was NOT checked (ci lite checks it once the lock moves).'); return; }
+  const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true })
+    .flatMap((e) => (e.isDirectory() ? walk(path.join(dir, e.name)) : [path.join(dir, e.name)]));
+  walk(path.join(root, CONNECTOR_DIR)).filter((f) => f.endsWith('.php')).forEach((f) => sh('php', ['-l', f]));
+}
+
+/** Rule 2 — tested in the released GuestFlow and in this tree, then zipped as `release.yml` zipped it. */
+async function checkConnector(repo, outDir, deps) {
+  const { root, run: sh, log } = deps;
+  const version = connectorVersion(repo);
+  lintPhp(root, deps);
+  if (fs.existsSync(path.join(root, 'client', 'package-lock.json'))) sh('npm', ['ci'], { cwd: path.join(root, 'client'), inherit: true });
+  const tag = deps.releaseTag();
+  if (!tag) throw new Error('no published GuestFlow release to check against');
+  haveTag(tag, deps);
+  withOverlay(tag, CONNECTOR, deps, (tree) => runSuites(tree, CONNECTOR, `GuestFlow ${tag}`, deps));
+  runSuites(root, CONNECTOR, 'this tree', deps);
+  const file = `guestflow-booking-${version}.zip`;
+  sh('zip', ['-rq', path.resolve(outDir, file), path.basename(CONNECTOR_DIR), '-x', '*/.DS_Store', '-x', '*/node_modules/*'], { cwd: repo });
+  log(`✓ ${CONNECTOR} ${version}: passes in GuestFlow ${tag} and in this tree`);
+  return { id: CONNECTOR, version, file, releasedIn: tag };
 }
 
 /** The release list comes from GitHub: its tag may not be here yet. */
@@ -319,13 +387,13 @@ function loadKey(keyFile, { publicKey }) {
 // fresh date to a rolled-back index.
 const lastHeadFile = (keyFile) => `${keyFile}.last-index`;
 
-/** The branch as pushed: { parent, plugins }; parent null before its first publication. */
+/** The branch as pushed: { parent, plugins, connectors }; parent null before its first publication. */
 function remoteRegistry(key, keyFile, { root, run: sh }) {
   const ref = `refs/heads/${REGISTRY_BRANCH}`;
   const last = fs.existsSync(lastHeadFile(keyFile)) ? fs.readFileSync(lastHeadFile(keyFile), 'utf8').trim() : null;
   if (!sh('git', ['ls-remote', 'origin', ref], { cwd: root }).trim()) {
     if (last) throw new Error(`the ${REGISTRY_BRANCH} branch is gone, it held ${last}: push that commit back first`);
-    return { parent: null, plugins: {} };
+    return { parent: null, plugins: {}, connectors: {} };
   }
   sh('git', ['fetch', 'origin', ref], { cwd: root });
   const parent = sh('git', ['rev-parse', 'FETCH_HEAD'], { cwd: root }).trim();
@@ -335,13 +403,16 @@ function remoteRegistry(key, keyFile, { root, run: sh }) {
     }
   }
   const show = (file) => sh('git', ['show', `${parent}:${file}`], { cwd: root });
-  return { parent, plugins: readIndex(show('index.json'), show('index.json.sig'), key.publicKey) };
+  const text = show('index.json');
+  const plugins = readIndex(text, show('index.json.sig'), key.publicKey);
+  // Read once the signature is verified: whatever is published next carries them over.
+  return { parent, plugins, connectors: JSON.parse(text).connectors || {} };
 }
 
 /** The signed pair of files of `plugins`, read back the way an instance reads it. */
-function signedIndex(plugins, key, { now }) {
+function signedIndex({ plugins, connectors = {} }, key, { now }) {
   const { signIndex, MAX_INDEX_BYTES } = require('../server/src/plugins/registryClient.js');
-  const index = `${JSON.stringify({ generatedAt: now().toISOString(), plugins }, null, 2)}\n`;
+  const index = `${JSON.stringify({ generatedAt: now().toISOString(), plugins, ...(Object.keys(connectors).length ? { connectors } : {}) }, null, 2)}\n`;
   if (Buffer.byteLength(index) > MAX_INDEX_BYTES) throw new Error(`the index would exceed the ${MAX_INDEX_BYTES} bytes an instance reads: withdraw old versions first`);
   return { index, sig: `${signIndex(index, key.privateKey)}\n` };
 }
@@ -374,15 +445,37 @@ const indexManifest = (manifest) => ({
 
 // ── publish / withdraw ───────────────────────────────────────────────────────
 
-export async function publish(id, { keyFile, dryRun = false, sdkReviewed = false, repo = null, coreRef = null }, deps = defaults()) {
+/** The key that signs the connector's `SHA256SUMS`: the one its updater trusts, and no other (rule 2). */
+function releaseKey(keyFile, repo) {
+  if (!keyFile) throw new Error('--release-key <private-key-file> is required: it signs the connector\'s SHA256SUMS');
+  const privateKey = crypto.createPrivateKey(fs.readFileSync(keyFile));
+  const raw = crypto.createPublicKey(privateKey).export({ format: 'der', type: 'spki' }).subarray(-32).toString('base64');
+  const trusted = fs.readFileSync(connectorFile(repo, 'includes/class-gf-updater.php'), 'utf8').match(/RELEASE_PUBLIC_KEY = '([^']+)'/)?.[1];
+  if (raw !== trusted) throw new Error('this is not the release key the connector trusts (RELEASE_PUBLIC_KEY of its updater)');
+  return privateKey;
+}
+
+/** The last ten versions of the connector's readme changelog: what WordPress shows. */
+const connectorNotes = (repo) => {
+  const changelog = fs.readFileSync(connectorFile(repo, 'readme.txt'), 'utf8').split(/^== Changelog ==[ \t]*$/m)[1]?.split(/^== /m)[0] || '';
+  return changelog.split(/^= /m).slice(1, INDEX_CHANGELOG_VERSIONS + 1).map((block) => ({
+    version: block.split(' =')[0].trim(),
+    lines: block.split('\n').slice(1).filter((l) => l.startsWith('* ')).map((l) => l.slice(2).trim()),
+  }));
+};
+
+export async function publish(id, { keyFile, dryRun = false, sdkReviewed = false, repo = null, coreRef = null, releaseKeyFile = null }, deps = defaults()) {
   const { root, run: sh, log, fetchImpl } = deps;
   const { download, sha256 } = require('../server/src/plugins/packageStore.js');
-  const { parseIndex } = require('../server/src/plugins/registryClient.js');
+  const { parseIndex, parseConnector } = require('../server/src/plugins/registryClient.js');
+  const connector = id === CONNECTOR;
   const locked = lockedPlugin(root, id, repo);
   if (coreRef && !locked) throw new Error('--core-ref goes with --repo only: a plugin of this repository is published from origin/master');
   // Where the published commit lives: the plugin's clone, or this tree.
   const source = locked ? repo : root;
-  const { version } = locked ? JSON.parse(fs.readFileSync(path.join(repo, 'manifest.json'), 'utf8')) : manifestOf(root, id);
+  let version;
+  if (connector) version = connectorVersion(repo);
+  else version = locked ? JSON.parse(fs.readFileSync(path.join(repo, 'manifest.json'), 'utf8')).version : manifestOf(root, id).version;
   const git = (args, cwd = root) => sh('git', args, { cwd }).trim();
   const tip = (cwd, branch) => {
     git(['fetch', 'origin', branch], cwd);
@@ -406,14 +499,17 @@ export async function publish(id, { keyFile, dryRun = false, sdkReviewed = false
   }
   if (locked && compareVersions(version, locked.version) < 0) throw new Error(`${id} ${version} is older than the ${locked.version} plugins.lock.json names`);
   const key = loadKey(keyFile, deps);
+  const signingKey = connector ? releaseKey(releaseKeyFile, repo) : null;
   const registry = remoteRegistry(key, keyFile, deps);
   const versions = registry.plugins[id] || [];
-  if (versions.some((v) => v.version === version)) throw new Error(`${id} ${version} is already in the index: a published version never changes`);
+  const listed = connector ? registry.connectors[CONNECTOR] : null;
+  if (versions.some((v) => v.version === version) || listed?.version === version) throw new Error(`${id} ${version} is already in the index: a published version never changes`);
+  if (listed && compareVersions(version, listed.version) < 0) throw new Error(`${id} ${version} is older than the ${listed.version} the index lists`);
   const tag = locked ? `v${version}` : releaseTag(id, version);
   const repository = locked ? locked.repo : REPOSITORY;
   const exists = () => {
     // Published from GuestFlow before its move, and withdrawn since.
-    if (locked && git(['ls-remote', '--tags', 'origin', `refs/tags/${releaseTag(id, version)}`])) return true;
+    if (locked && !connector && git(['ls-remote', '--tags', 'origin', `refs/tags/${releaseTag(id, version)}`])) return true;
     if (git(['ls-remote', '--tags', 'origin', `refs/tags/${tag}`], source)) return true;
     try { sh('gh', ['release', 'view', tag, '--repo', repository], { cwd: root }); return true; } catch { return false; }
   };
@@ -426,12 +522,16 @@ export async function publish(id, { keyFile, dryRun = false, sdkReviewed = false
     haveTag(released, deps);
     // A release made after the move names the version in its lock, not in a tracked manifest.
     const shown = (file) => { try { return JSON.parse(git(['show', `${released}:${file}`])); } catch { return null; } };
-    const shipped = (shown(`${SERVER_PLUGINS}/${id}/manifest.json`) || (shown('scripts/plugins.lock.json')?.plugins || {})[id])?.version || null;
+    const header = () => { try { return connectorFields({ php: git(['show', `${released}:${CONNECTOR_DIR}/guestflow-booking.php`]) }).header; } catch { return null; } };
+    const shipped = connector
+      ? header() || shown('scripts/plugins.lock.json')?.connectors?.[CONNECTOR]?.version || null
+      : (shown(`${SERVER_PLUGINS}/${id}/manifest.json`) || (shown('scripts/plugins.lock.json')?.plugins || {})[id])?.version || null;
     if (shipped === version) throw new Error(`${id} ${version} already ships with GuestFlow ${released}: a new version is needed (\`prepare ${id}\`)`);
     if (shipped && compareVersions(version, shipped) < 0) throw new Error(`${id} ${version} is older than the ${shipped} GuestFlow ${released} ships`);
   }
   // SDK_VERSION moves at a release only, so a range cannot tell that the plugin calls something the released SDK lacks.
-  const sdkPending = readFragments([id], root).filter((f) => f.component === SDK).map((f) => f.file);
+  // The connector speaks HTTP to GuestFlow, never to the SDK.
+  const sdkPending = connector ? [] : readFragments([id], root).filter((f) => f.component === SDK).map((f) => f.file);
   if (sdkPending.length && !sdkReviewed) {
     throw new Error(`the SDK has unreleased changes (${sdkPending.join(', ')}): read them, and publish with --sdk-reviewed only if ${id} uses none of them`);
   }
@@ -448,24 +548,41 @@ export async function publish(id, { keyFile, dryRun = false, sdkReviewed = false
     const built = await (deps.check || check)(id, out, deps, { repo: committed });
     const file = path.join(out, built.file);
     const bytes = fs.readFileSync(file);
-    const entry = {
-      version,
-      sha256: sha256(bytes),
-      size: bytes.length,
-      manifest: indexManifest(built.manifest),
-      publishedAt: deps.now().toISOString(),
-      url: `https://github.com/${repository}/releases/download/${tag}/${built.file}`,
-    };
-    const signed = signedIndex({ ...registry.plugins, [id]: [...versions, entry] }, key, deps);
-    if (!(parseIndex(signed.index)[id] || []).some((v) => v.version === version && v.url === entry.url)) {
-      throw new Error(`an instance would drop the entry of ${id} ${version}: nothing published`);
+    const url = `https://github.com/${repository}/releases/download/${tag}/${built.file}`;
+    const publishedAt = deps.now().toISOString();
+    let entry;
+    let assets = [file];
+    let title;
+    let notes;
+    let next;
+    if (connector) {
+      const { signSums } = require('../server/src/domains/settings/utils/releaseSignature.js');
+      entry = { version, url, sha256: sha256(bytes), publishedAt, notes: connectorNotes(committed) };
+      const sums = `${entry.sha256}  ${built.file}\n`;
+      for (const [name, text] of [['SHA256SUMS', sums], ['SHA256SUMS.sig', `${signSums(sums, signingKey)}\n`]]) {
+        fs.writeFileSync(path.join(out, name), text);
+        assets.push(path.join(out, name));
+      }
+      title = `GuestFlow Booking ${version}`;
+      notes = entry.notes.find((n) => n.version === version)?.lines || [];
+      next = { plugins: registry.plugins, connectors: { ...registry.connectors, [CONNECTOR]: entry } };
+    } else {
+      entry = { version, sha256: sha256(bytes), size: bytes.length, manifest: indexManifest(built.manifest), publishedAt, url };
+      title = `${built.manifest.name || id} ${version}`;
+      notes = (built.manifest.changelog || {})[version] || [];
+      next = { plugins: { ...registry.plugins, [id]: [...versions, entry] }, connectors: registry.connectors };
     }
+    const signed = signedIndex(next, key, deps);
+    const readable = connector
+      ? parseConnector(signed.index)?.url === url
+      : (parseIndex(signed.index)[id] || []).some((v) => v.version === version && v.url === url);
+    if (!readable) throw new Error(`an instance would drop the entry of ${id} ${version}: nothing published`);
     if (dryRun) {
-      log(`Dry run: ${tag} (${entry.size} bytes, sha256 ${entry.sha256}) not released, the index not pushed.`);
+      log(`Dry run: ${tag} (${bytes.length} bytes, sha256 ${entry.sha256}) not released, the index not pushed.`);
       return entry;
     }
-    sh('gh', ['release', 'create', tag, file, '--repo', repository, '--latest=false', '--target', head,
-      '--title', `${built.manifest.name || id} ${version}`, '--notes', ((built.manifest.changelog || {})[version] || []).map((l) => `- ${l}`).join('\n')],
+    sh('gh', ['release', 'create', tag, ...assets, '--repo', repository, '--latest=false', '--target', head,
+      '--title', title, '--notes', notes.map((l) => `- ${l}`).join('\n')],
     { cwd: root });
     try {
       const back = sha256(await download(entry.url, { fetchImpl }));
@@ -479,7 +596,7 @@ export async function publish(id, { keyFile, dryRun = false, sdkReviewed = false
     if (locked) {
       const lockFile = path.join(root, 'scripts', 'plugins.lock.json');
       const lock = JSON.parse(fs.readFileSync(lockFile, 'utf8'));
-      lock.plugins[id] = { ...locked, version, commit: head, sha256: entry.sha256 };
+      (connector ? lock.connectors : lock.plugins)[id] = { ...locked, version, commit: head, sha256: entry.sha256 };
       fs.writeFileSync(lockFile, `${JSON.stringify(lock, null, 2)}\n`);
       log('Commit scripts/plugins.lock.json in GuestFlow, then `node scripts/fetch-plugins.mjs`.');
     }
@@ -497,7 +614,7 @@ export function withdraw(id, version, { keyFile }, deps = defaults()) {
   const rest = versions.filter((v) => v.version !== version);
   const plugins = { ...registry.plugins, [id]: rest };
   if (!rest.length) delete plugins[id];
-  pushIndex(signedIndex(plugins, key, deps), { parent: registry.parent, keyFile, message: `withdraw: ${id} ${version}` }, deps);
+  pushIndex(signedIndex({ plugins, connectors: registry.connectors }, key, deps), { parent: registry.parent, keyFile, message: `withdraw: ${id} ${version}` }, deps);
   deps.log(`✓ ${id} ${version} withdrawn from the index; its release asset stays.`);
 }
 
@@ -509,16 +626,18 @@ async function main(argv) {
   const keyFile = option('--key');
   const repo = option('--repo') && path.resolve(option('--repo'));
   if (command === 'keygen' && first) process.stdout.write(`${generateKeyFile(first)}\n`);
+  else if (command === 'withdraw' && first === CONNECTOR) throw new Error('the connector has no withdraw: publish a higher version');
   else if (command === 'prepare' && first) prepare(first, defaults(), { repo });
   else if (command === 'check' && first) {
     const out = fs.mkdtempSync(path.join(os.tmpdir(), 'gf-check-'));
     try { await check(first, out, defaults(), { repo }); } finally { fs.rmSync(out, { recursive: true, force: true }); }
   } else if (command === 'publish' && first) await publish(first, {
     keyFile, dryRun: argv.includes('--dry-run'), sdkReviewed: argv.includes('--sdk-reviewed'), repo, coreRef: option('--core-ref'),
+    releaseKeyFile: option('--release-key'),
   });
   else if (command === 'withdraw' && first && second) withdraw(first, second, { keyFile });
   else {
-    process.stderr.write('usage: publish-plugin.mjs keygen <file> | prepare <id> | check <id> | publish <id> --key <file> [--dry-run] [--sdk-reviewed] [--core-ref <branch>] (prepare, check, publish take --repo <clone> for a locked plugin) | withdraw <id> <version> --key <file>\n');
+    process.stderr.write('usage: publish-plugin.mjs keygen <file> | prepare <id> | check <id> | publish <id> --key <file> [--dry-run] [--sdk-reviewed] [--core-ref <branch>] (prepare, check, publish take --repo <clone> for a locked plugin or `wordpress`; publish wordpress takes --release-key <file>) | withdraw <id> <version> --key <file>\n');
     process.exit(2);
   }
 }

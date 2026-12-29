@@ -21,7 +21,7 @@ import { fileURLToPath } from 'node:url';
 import {
   ROOT, SERVER_PLUGINS, SDK_VERSION_FILE, git, previousTag, manifestAt, sdkVersionOf, readFragments,
 } from './check-plugin-versions.mjs';
-import { lockOf } from './lib/pluginLockFiles.mjs';
+import { CONNECTOR_DIR, lockOf, unitsOf } from './lib/pluginLockFiles.mjs';
 import {
   FRAGMENT_DIR, SDK, WORDPRESS, decideVersion, levelOf, bumpVersion, coreLevel, groupFragments,
   applyToManifest, applyToConnector, renameNext, connectorFields, compareVersions,
@@ -29,7 +29,6 @@ import {
 
 export * from './lib/versionFragments.mjs';
 
-const CONNECTOR_DIR = 'integrations/wordpress/guestflow-booking';
 const HISTORY_FILE = 'server/src/plugins/sdk/coreModuleHistory.json';
 const CHANGELOG_D = 'changelog.d';
 
@@ -102,8 +101,10 @@ function gather(tag) {
     .filter((d) => d.isDirectory() && fs.existsSync(path.join(pluginsDir, d.name, 'manifest.json'))).map((d) => d.name);
   // A locked plugin is versioned in its own repository (plugin-repositories rule 12b): never bumped, and no fragment here.
   const lock = lockOf(ROOT);
-  const fragments = readFragments([...ids, ...Object.keys(lock)]).map((f) => (lock[f.component]
-    ? { ...f, ok: false, errors: [`${FRAGMENT_DIR}/${f.file}: ${f.component} lives in its own repository (scripts/plugins.lock.json): no fragment here`] }
+  // The connector too once it is locked (specs/site/wordpress-connector-repository.md rule 2).
+  const units = unitsOf(ROOT);
+  const fragments = readFragments([...ids, ...Object.keys(lock)]).map((f) => (units[f.component]
+    ? { ...f, ok: false, errors: [`${FRAGMENT_DIR}/${f.file}: ${f.component} lives in its own repository (${units[f.component].repo}): move the fragment to its ${FRAGMENT_DIR}/`] }
     : f));
   const publishedTags = git(['tag', '-l', 'plugin-*']).split('\n');
   const own = ids.filter((id) => !lock[id]);

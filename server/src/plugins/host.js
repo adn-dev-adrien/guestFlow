@@ -36,7 +36,11 @@ function init({ env = process.env, dataDir, store, registryClient, restart } = {
     dataDir: dataDir || require('../db/deploymentPaths').resolvePaths(env).dataDir,
     distDir,
   });
-  state.registryClient = registryClient || fromEnv(env, { stateFile: path.join(state.store.packagesDir, 'registry-state.json') });
+  state.registryClient = registryClient || fromEnv(env, {
+    stateFile: path.join(state.store.packagesDir, 'registry-state.json'),
+    // The connector the index lists is kept beside the last GuestFlow release's (specs/site/wordpress-connector-repository.md rule 3).
+    onConnector: (connector) => require('../domains/settings/models/updateStateModel').recordIndexConnector(connector),
+  });
   state.restart = restart || require('../domains/settings/utils/processRestart').createRestarter({ env });
   hostExportsCache = undefined;
   state.incompatible = {};

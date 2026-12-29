@@ -129,7 +129,7 @@ and `aria-pressed`. No other part of the form moves.
 - Server unit tests (`gift-voucher-night-at-the-domain.unit.test.js`, 6 tests; the two existing suites that deep-compare the offer follow the new fields): `fromCents` is the lowest
   season amount; an idea with only out-of-bounds amounts is dropped; a 1-night idea on a 2-night-minimum
   property is dropped; the campaign's `fromCents` is the lowest of its ideas, null with none.
-- WordPress: `client/src/__tests__/wordpress-gift-voucher-night.test.js` (9 tests: intro, cards, photos, click, legacy chips, chooser/switcher from-price, session link only for `resource`, block attribute, styles); the rule 19 test of `wordpress-session-booking.site.test.js` now asserts no link under a lodging voucher.
+- WordPress: `client/src/__tests__/wordpress-connector/wordpress-gift-voucher-night.test.js` (9 tests: intro, cards, photos, click, legacy chips, chooser/switcher from-price, session link only for `resource`, block attribute, styles); the rule 19 test of `wordpress-session-booking.site.test.js` now asserts no link under a lodging voucher.
 - Manual check on the local site: desktop and 390 px; amount 10 or « abc » still refused; English page.
 
 ## 8. Out of scope

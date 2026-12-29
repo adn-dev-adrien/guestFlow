@@ -142,7 +142,7 @@ refusals, the group hidden when a voucher covers everything, desktop and 390 px.
 
 ### Manual UI verification
 
-- Connector tests (`client/src/__tests__/wordpress-session-booking.billing-address.test.js`): group shown / hidden, hints, refusal, voucher covering everything, city lookup on both forms, a suggested city withdrawn when the country or the postcode changes; `client/src/__tests__/wordpress-proxy.billing.test.js`: the proxy relays `billing` (rule 7a).
+- Connector tests (`client/src/__tests__/wordpress-connector/wordpress-session-booking.billing-address.test.js`): group shown / hidden, hints, refusal, voucher covering everything, city lookup on both forms, a suggested city withdrawn when the country or the postcode changes; `client/src/__tests__/wordpress-connector/wordpress-proxy.billing.test.js`: the proxy relays `billing` (rule 7a).
 - Site form at 390 px and 1280 px, FR and EN: group visible, postcode refused with France, accepted with Belgique.
 - Voucher code covering everything: group hidden; add a paid add-on: group shown.
 - Postcode 74300 (several communes): suggestions offered; 75001: « Paris » filled; a city typed first is kept; Belgique: no lookup; API unreachable (offline): free typing, no error. Same on the gift voucher form.

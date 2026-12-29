@@ -49,7 +49,7 @@ import {
   FRAGMENT_DIR, SDK, WORDPRESS, parseFragment, fragmentHint, connectorFields, declaresSdkRemoval,
   bumpVersion, levelOf, strongest, applyToManifest,
 } from './lib/versionFragments.mjs';
-import { lockOf } from './lib/pluginLockFiles.mjs';
+import { CONNECTOR, CONNECTOR_DIR, lockOf, unitsOf } from './lib/pluginLockFiles.mjs';
 
 const require = createRequire(import.meta.url);
 
@@ -294,7 +294,6 @@ export function manifestAt(ref, id) {
 
 const manifestPath = (id) => path.join(ROOT, SERVER_PLUGINS, id, 'manifest.json');
 
-const CONNECTOR_DIR = 'integrations/wordpress/guestflow-booking';
 const readOr = (file) => { try { return fs.readFileSync(path.join(ROOT, file), 'utf8'); } catch { return null; } };
 const showOr = (ref, file) => { try { return git(['show', `${ref}:${file}`]); } catch { return ''; } };
 
@@ -393,6 +392,26 @@ export function lockedViolations({ lock, baseLock = {}, manifests, baseManifests
 }
 
 /**
+ * specs/site/wordpress-connector-repository.md rules 1-2 — once the connector is locked, its version is the lock's: no
+ * fragment here, and the pull request that moves it out of git never lowers it. → ['message', …]
+ * `lock` / `baseLock`: the `connectors.wordpress` entry; `version` / `baseVersion`: the laid header, the one tracked at the base.
+ */
+export function connectorViolations({ lock, baseLock = null, version, baseVersion = null, fragments = [] }) {
+  const out = fragments.filter((f) => f.component === WORDPRESS)
+    .map((f) => `${FRAGMENT_DIR}/${f.file}: the WordPress connector lives in its own repository (${lock.repo}): move the fragment to its ${FRAGMENT_DIR}/`);
+  if (!version) out.push('the WordPress connector is in plugins.lock.json but not laid: run node scripts/fetch-plugins.mjs');
+  else if (version !== lock.version) out.push(`the WordPress connector is laid at ${version}, plugins.lock.json says ${lock.version}`);
+  const publishedSince = baseLock && !baseLock.sha256 && lock.sha256 && baseLock.version === lock.version;
+  if (baseLock && !publishedSince && JSON.stringify(baseLock) !== JSON.stringify(lock) && cmp(triple(lock.version), triple(baseLock.version)) <= 0) {
+    out.push(`the WordPress connector moves from ${baseLock.version} to ${lock.version} in plugins.lock.json: another commit or package needs a higher version`);
+  }
+  if (!baseLock && baseVersion && cmp(triple(lock.version), triple(baseVersion)) < 0) {
+    out.push(`the WordPress connector leaves git at ${baseVersion}, plugins.lock.json says ${lock.version}: a move never lowers the version`);
+  }
+  return out;
+}
+
+/**
  * Rules 8-10, 12 — the gate of a pull request. → ['message', …], each saying the file to create.
  * `addedFragments`: the parsed fragments the branch adds; `moved`: the result of `movedFields` (empty in the release PR).
  */
@@ -457,8 +476,11 @@ function main() {
     return 1;
   }
   const fragmentIds = new Set(fragments.map((f) => f.component));
+  const connectorLock = unitsOf(ROOT)[CONNECTOR] || null;
+  const connectorNow = connectorFields({ php: readOr(`${CONNECTOR_DIR}/guestflow-booking.php`) || '' }).header;
   if (!base) {
     const unlocked = lockedViolations({ lock, manifests: shipped, fragmentIds });
+    if (connectorLock) unlocked.push(...connectorViolations({ lock: connectorLock, version: connectorNow, fragments }));
     unlocked.forEach((message) => process.stderr.write(`✗ ${message}\n`));
     if (unlocked.length) return 1;
     process.stdout.write('No previous release tag: every plugin is new.\n');
@@ -477,6 +499,13 @@ function main() {
     // Against the previous release (no --base) a plugin may have moved and gained a version since.
     baseManifests: baseArg ? Object.fromEntries(Object.keys(lock).map((id) => [id, manifestAt(from, id)])) : {},
   });
+  if (connectorLock) {
+    unlocked.push(...connectorViolations({
+      lock: connectorLock, version: connectorNow, fragments,
+      baseLock: JSON.parse(showOr(from, 'scripts/plugins.lock.json') || '{}').connectors?.[CONNECTOR] || null,
+      baseVersion: baseArg ? connectorFields({ php: showOr(from, `${CONNECTOR_DIR}/guestflow-booking.php`) }).header : null,
+    }));
+  }
   if (unlocked.length) {
     unlocked.forEach((message) => process.stderr.write(`✗ ${message}\n`));
     return 1;
@@ -523,7 +552,8 @@ function main() {
     const everywhere = (list) => list.split('\n').filter(Boolean);
     const sdkFiles = everywhere(git(['diff', '--name-only', from, '--', 'server/src/plugins/sdk', 'client/src/plugins/sdk', HOST_JSON]))
       .filter((f) => countsForPackage(f) && f !== SDK_VERSION_FILE);
-    const connectorFiles = everywhere(git(['diff', '--name-only', from, '--', CONNECTOR_DIR]));
+    // A locked connector is judged above; its files leaving git are no change to say.
+    const connectorFiles = connectorLock ? [] : everywhere(git(['diff', '--name-only', from, '--', CONNECTOR_DIR]));
     const baseManifests = Object.fromEntries(pluginIds.map((id) => [id, manifestAt(from, id)]));
     const changes = [
       ...everywhere(git(['diff', '--name-status', '--no-renames', from])).map((l) => ({ status: l[0], path: l.split('\t')[1] })),
@@ -543,8 +573,8 @@ function main() {
       moved: movedFields({
         baseManifests: Object.fromEntries(pluginIds.map((id) => [id, prepared.has(id) || lock[id] ? null : baseManifests[id]])),
         headManifests: shipped, sdkBefore, sdkAfter,
-        connectorBefore: connectorFields({ php: showOr(from, `${CONNECTOR_DIR}/guestflow-booking.php`), readme: showOr(from, `${CONNECTOR_DIR}/readme.txt`) }),
-        connectorAfter: connectorFields({ php: readOr(`${CONNECTOR_DIR}/guestflow-booking.php`) || '', readme: readOr(`${CONNECTOR_DIR}/readme.txt`) || '' }),
+        connectorBefore: connectorLock ? {} : connectorFields({ php: showOr(from, `${CONNECTOR_DIR}/guestflow-booking.php`), readme: showOr(from, `${CONNECTOR_DIR}/readme.txt`) }),
+        connectorAfter: connectorLock ? {} : connectorFields({ php: readOr(`${CONNECTOR_DIR}/guestflow-booking.php`) || '', readme: readOr(`${CONNECTOR_DIR}/readme.txt`) || '' }),
       }),
     }));
   }

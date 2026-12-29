@@ -35,6 +35,7 @@ A connector change reaches WordPress › Extensions without a GuestFlow release.
    therefore ships, one last time, a connector that also accepts the new repository. Once the site runs it, every later
    version comes from the connector's own repository, and the release workflow stops packaging it.
 5. **Installing stays a click in WordPress**, like today.
+   **Sans test** — WordPress's own update screen; nothing here installs anything.
 
 **Edge cases:**
 - Index unreachable → GuestFlow answers with the last version it read.
@@ -47,20 +48,22 @@ A connector change reaches WordPress › Extensions without a GuestFlow release.
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
 | plugin host | `server/src/plugins/registryClient.js` | T | Reads `connectors.wordpress` of the signed index |
+| plugin host | `server/src/plugins/host.js` | T | Hands what the index lists to `updateStateModel` at each successful read |
 | settings | `server/src/domains/settings/models/updateStateModel.js` | T | Keeps the index's connector beside the last release's; `latestPlugin` read back is the newest of the two |
 | settings | `server/src/domains/settings/utils/releaseClient.js` | T | `isAllowedDownloadUrl` accepts an archive of the two repositories |
-| plugin | `server/src/plugins/website-booking/controllers/pluginUpdateController.js` | T | Shows the connector's own notes when the published version carries them |
+| plugin | `server/src/plugins/website-booking/controllers/pluginUpdateController.js` | T (its repository) | Shows the connector's own notes when the published version carries them |
 
 ### 4.2 Client side (`client/src/`)
 
-No screen here; the update line is `specs/plugins/plugin-updates-signalled.md` rules 13–14. The connector's browser tests (`client/src/__tests__/wordpress-*.test.js`) leave with it.
+No screen here; the update line is `specs/plugins/plugin-updates-signalled.md` rules 13–14. The connector's browser tests leave with it and are laid
+in `client/src/__tests__/wordpress-connector/`; its server tests in `server/src/tests/wordpress-connector/`.
 
 ### 4.3 Connector and tooling
 
 | File | T/C | Responsibility |
 |---|---|---|
 | `integrations/wordpress/guestflow-booking/includes/class-gf-updater.php` | T | Accepts an archive of the new repository, same key (rule 4) |
-| `scripts/plugins.lock.json`, `scripts/fetch-plugins.mjs` | T | The connector's entry, laid in `integrations/wordpress/` |
+| `scripts/plugins.lock.json`, `scripts/fetch-plugins.mjs`, `scripts/lib/pluginLockFiles.mjs` | T | `connectors.wordpress`, apart from `plugins`; laid in `integrations/wordpress/` and the two test folders, git-ignored; `--local wordpress=<clone>` |
 | `scripts/publish-plugin.mjs` | T | Checks and publishes the connector |
 | `scripts/apply-version-fragments.mjs`, `scripts/check-plugin-versions.mjs` | T | No more connector fragment here |
 | `.github/workflows/release.yml`, `.github/workflows/ci-lite.yml` | T | Packages the bridge version from the lock; `php -l` on the laid files |
@@ -68,6 +71,18 @@ No screen here; the update line is `specs/plugins/plugin-updates-signalled.md` r
 ### 4.4 API contract
 
 `GET /public/v1/plugin-update` keeps its shape; `download_url` may name the new repository.
+
+### 4.5 Decisions taken while implementing
+
+- The index entry is `connectors.wordpress = { version, url, sha256, publishedAt, notes: [{ version, lines }] }`: one version,
+  the newest, with the lines of its last ten. A higher version replaces it; there is no `withdraw` for the connector.
+- `publish wordpress` takes `--release-key <file>` and refuses a key other than the one the connector embeds. It refuses a
+  version the released GuestFlow already ships.
+- `isAllowedDownloadUrl` requires, on `github.com` and `api.github.com`, the path of one of the two repositories; GitHub's
+  storage hosts name none and stay allowed.
+- While a site runs a connector older than the bridge, publishing a version above the bridge's hides the bridge from it
+  (the index's is the newest, and the old updater refuses its address): publish from the new repository only once the site
+  runs 1.45.0.
 
 ## 5. Data model
 
@@ -79,7 +94,12 @@ None beyond WordPress's own update screen, on desktop and mobile.
 
 ## 7. Test plan
 
-- Unit: index entry read and refused when malformed; newest of the two sources; the updater accepts both repositories and no other.
+- Unit: index entry read and refused when malformed, and handed over (`server/src/tests/connector-registry-entry.unit.test.js`);
+  newest of the two sources (`server/src/tests/connector-newest-version.unit.test.js`); allowed addresses
+  (`server/src/tests/connector-download-address.unit.test.js`); the lock and the laying
+  (`server/src/tests/connector-lock.unit.test.js`); the version gates (`server/src/tests/connector-version-gates.unit.test.js`);
+  publication (`server/src/tests/connector-publish.unit.test.js`); the updater accepts both repositories and no other
+  (`server/src/tests/wordpress-connector/wordpress-plugin-update-repositories.unit.test.js`).
 - Manual, on a copy of the site: the bridge version, then an update taken from the new repository, signature checked.
 
 ## 8. Out of scope

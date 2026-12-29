@@ -16,14 +16,17 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { MARKER, readJson, readLock, readMarker, serverDir } from './lib/pluginLockFiles.mjs';
+import {
+  CONNECTOR, CONNECTOR_DIR, MARKER, partsOf, readJson, readLock, readMarker, targetsOf, unitsOf,
+} from './lib/pluginLockFiles.mjs';
+import { connectorFields } from './lib/versionFragments.mjs';
 
 export { readLock };
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const githubUrl = (repo) => `https://github.com/${repo}.git`;
 const SKIPPED = new Set(['node_modules', '.git']);
-const clientDir = (id) => `client/src/plugins/${id}`;
+const nameOf = (id) => (id === CONNECTOR ? 'connecteur' : 'plugin');
 
 const git = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, GIT_TERMINAL_PROMPT: '0' } });
 const exists = (file) => fs.lstatSync(file, { throwIfNoEntry: false }) !== undefined;
@@ -38,7 +41,7 @@ function fingerprint(file) {
 function localChanges(root, id, marker) {
   const edited = Object.entries(marker?.files || {})
     .filter(([file, print]) => exists(path.join(root, file)) && fingerprint(path.join(root, file)) !== print).map(([file]) => file);
-  const added = git(root, 'ls-files', '-z', '--others', '--exclude-standard', '--', serverDir(id), clientDir(id)).split('\0')
+  const added = git(root, 'ls-files', '-z', '--others', '--exclude-standard', '--', ...targetsOf(id)).split('\0')
     .filter((file) => file && !marker?.files?.[file] && path.posix.basename(file) !== MARKER);
   return [...edited, ...added];
 }
@@ -49,16 +52,18 @@ const isLocked = (marker, entry) => marker && !marker.local && marker.commit ===
 
 /** Why the tree is not the one the lock describes (`verify` refuses it). */
 export function lockProblems(root = ROOT) {
-  const lock = readLock(root);
+  const lock = unitsOf(root);
   const plugins = path.join(root, 'server/src/plugins');
-  const left = (fs.existsSync(plugins) ? fs.readdirSync(plugins) : []).filter((id) => !lock[id] && readMarker(root, id))
-    .map((id) => `plugin ${id} : posé mais plus dans le lock (supprimer ${serverDir(id)} et ${clientDir(id)})`);
+  const known = [...(fs.existsSync(plugins) ? fs.readdirSync(plugins) : []), CONNECTOR];
+  const left = known.filter((id) => !lock[id] && readMarker(root, id))
+    .map((id) => `${nameOf(id)} ${id} : posé mais plus dans le lock (supprimer ${targetsOf(id).join(' et ')})`);
   return left.concat(Object.entries(lock).flatMap(([id, entry]) => {
+    const name = `${nameOf(id)} ${id}`;
     const marker = readMarker(root, id);
-    if (marker?.local) return [`plugin ${id} : copie locale de ${marker.local} (relancer node scripts/fetch-plugins.mjs)`];
-    if (!isLocked(marker, entry)) return [`plugin ${id} : absent ou différent du lock (lancer node scripts/fetch-plugins.mjs)`];
+    if (marker?.local) return [`${name} : copie locale de ${marker.local} (relancer node scripts/fetch-plugins.mjs)`];
+    if (!isLocked(marker, entry)) return [`${name} : absent ou différent du lock (lancer node scripts/fetch-plugins.mjs)`];
     const changed = [...localChanges(root, id, marker), ...missing(root, marker)];
-    return changed.length ? [`plugin ${id} : modifié localement (${changed.slice(0, 3).join(', ')})`] : [];
+    return changed.length ? [`${name} : modifié localement (${changed.slice(0, 3).join(', ')})`] : [];
   }));
 }
 
@@ -69,6 +74,13 @@ const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true }).filter((e) =>
 });
 
 function checkManifest(source, id, version) {
+  if (id === CONNECTOR) {
+    const file = path.join(source, path.basename(CONNECTOR_DIR), 'guestflow-booking.php');
+    const found = fs.existsSync(file) ? connectorFields({ php: fs.readFileSync(file, 'utf8') }).header : null;
+    if (!found) throw new Error('no guestflow-booking/guestflow-booking.php with a version');
+    if (version && found !== version) throw new Error(`guestflow-booking.php says version ${found}, the lock ${version}`);
+    return;
+  }
   const manifest = readJson(path.join(source, 'manifest.json'));
   if (manifest.id !== id) throw new Error(`manifest.json says id "${manifest.id}"`);
   if (version && manifest.version !== version) throw new Error(`manifest.json says version ${manifest.version}, the lock ${version}`);
@@ -83,7 +95,7 @@ function ignoreLaid(dir, names) {
   fs.writeFileSync(file, `${own}${lines.join('\n')}\n`);
 }
 
-/** Builds `<out>/server` (and `<out>/client`) as they will sit in the tree, marker included. */
+/** Builds `<out>/<part>` as each part will sit in the tree (`partsOf`), marker included. */
 function prepare({ id, entry, local, out, urlOf }) {
   let source = local;
   if (!local) {
@@ -93,37 +105,45 @@ function prepare({ id, entry, local, out, urlOf }) {
     git(source, 'checkout', '-q', 'FETCH_HEAD');
     if (git(source, 'rev-parse', 'HEAD').trim() !== entry.commit) throw new Error(`the fetched commit is not ${entry.commit}`);
   }
+  const parts = partsOf(id);
   // `walk` judges what a folder holds, not the folder itself.
-  for (const name of ['manifest.json', 'server', 'client']) {
+  for (const name of parts.flatMap((part) => [...(part.from ? [part.from] : []), ...(part.items || [])])) {
     if (fs.lstatSync(path.join(source, name), { throwIfNoEntry: false })?.isSymbolicLink()) throw new Error(`a symbolic link is not accepted: ${name}`);
   }
   checkManifest(source, id, local ? null : entry.version);
 
   const files = {};
-  for (const [side, target] of [['server', serverDir(id)], ['client', clientDir(id)]]) {
-    const from = path.join(source, side);
-    if (!fs.existsSync(from)) continue;
-    const dir = path.join(out, side);
-    walk(from); // refuses the links before anything is copied
-    fs.cpSync(from, dir, { recursive: true, filter: (file) => !SKIPPED.has(path.basename(file)) });
-    if (side === 'server') fs.copyFileSync(path.join(source, 'manifest.json'), path.join(dir, 'manifest.json'));
+  const copy = (from, to) => fs.cpSync(from, to, { recursive: true, filter: (file) => !SKIPPED.has(path.basename(file)) });
+  for (const { key, to, from, items = [] } of parts) {
+    const content = from && path.join(source, from);
+    if (content && !fs.existsSync(content)) continue;
+    const dir = path.join(out, key);
+    if (content) {
+      walk(content); // refuses the links before anything is copied
+      copy(content, dir);
+    } else fs.mkdirSync(dir);
+    for (const item of items) {
+      const at = path.join(source, item);
+      if (fs.statSync(at).isDirectory()) walk(at);
+      copy(at, path.join(dir, item));
+    }
     const names = walk(dir).map((file) => path.relative(dir, file).split(path.sep).join('/'));
     ignoreLaid(dir, names);
-    for (const name of new Set([...names, '.gitignore'])) files[`${target}/${name}`] = fingerprint(path.join(dir, name));
+    for (const name of new Set([...names, '.gitignore'])) files[`${to}/${name}`] = fingerprint(path.join(dir, name));
   }
   const marker = local ? { local, files } : { commit: entry.commit, version: entry.version, files };
-  fs.writeFileSync(path.join(out, 'server', MARKER), `${JSON.stringify(marker, null, 2)}\n`);
+  fs.writeFileSync(path.join(out, parts[0].key, MARKER), `${JSON.stringify(marker, null, 2)}\n`);
 }
 
 /** Lays every locked plugin, all or none. Returns the ids laid; a plugin already right is left alone. */
 export function fetchPlugins({ root = ROOT, locals = {}, urlOf = githubUrl } = {}) {
-  const lock = readLock(root);
+  const lock = unitsOf(root);
   for (const id of Object.keys(locals)) if (!lock[id]) throw new Error(`${id} is not in plugins.lock.json`);
 
   const todo = [];
   for (const [id, entry] of Object.entries(lock)) {
     const local = locals[id] ? path.resolve(locals[id]) : null;
-    if (git(root, 'ls-files', '--', serverDir(id), clientDir(id))) throw new Error(`${id}: its folder is tracked by git, it is not overwritten`);
+    if (git(root, 'ls-files', '--', ...targetsOf(id))) throw new Error(`${id}: its folder is tracked by git, it is not overwritten`);
     const marker = readMarker(root, id);
     const changed = localChanges(root, id, marker);
     if (changed.length) throw new Error(`${id}: local changes are not overwritten: ${changed.join(', ')}`);
@@ -141,11 +161,14 @@ export function fetchPlugins({ root = ROOT, locals = {}, urlOf = githubUrl } = {
     }
     const move = (from, to) => { fs.renameSync(from, to); undo.push(() => fs.renameSync(to, from)); };
     for (const { id } of todo) {
-      for (const [side, target] of [['server', serverDir(id)], ['client', clientDir(id)]]) {
+      for (const { key, to: target } of partsOf(id)) {
         const to = path.join(root, target);
-        const from = path.join(staging, id, side);
-        if (exists(to)) move(to, path.join(staging, id, `old-${side}`));
-        if (exists(from)) move(from, to);
+        const from = path.join(staging, id, key);
+        if (exists(to)) move(to, path.join(staging, id, `old-${key}`));
+        if (exists(from)) {
+          fs.mkdirSync(path.dirname(to), { recursive: true });
+          move(from, to);
+        }
       }
     }
   } catch (error) {

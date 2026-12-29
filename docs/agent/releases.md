@@ -14,7 +14,7 @@ Production runs **published releases**, never a branch. The full model lives in
 - **Claude squash-merges the release PR, and only the release PR** (granted 2026-08-22). The
   authorisation is narrow on purpose: it covers a `release: vX.Y.Z` PR that the release skill itself
   opened in the current run, on a `release/vX.Y.Z` branch, containing nothing but the three version
-  bumps, the changelog fold, the rebuilt `docs/architecture/index.html` snapshot (widened 2026-12-14) and the versions `scripts/apply-version-fragments.mjs` writes — plugin manifests, `sdk/version.js`, `coreModuleHistory.json`, the WordPress connector's `guestflow-booking.php` and `readme.txt`, the deleted `versions.d/` fragments (widened 2026-12-17). Since 2026-11-27 Claude also squash-merges every other PR on a green CI
+  bumps, the changelog fold, the rebuilt `docs/architecture/index.html` snapshot (widened 2026-12-14) and the versions `scripts/apply-version-fragments.mjs` writes — plugin manifests, `sdk/version.js`, `coreModuleHistory.json`, the deleted `versions.d/` fragments (widened 2026-12-17). Since 2026-11-27 Claude also squash-merges every other PR on a green CI
   (`CLAUDE.md` §5.1); cutting a release stays the user's decision unless explicitly asked. The
   merge is **squash**, and it happens **only once every check reports `pass`** — re-read immediately
   before merging, never trusted from an earlier look. `--admin` is forbidden: bypassing a pending or
@@ -22,9 +22,9 @@ Production runs **published releases**, never a branch. The full model lives in
 - **The release branch is cut first and its PR locks `master`** (loop dec3 release-3): the branch is cut, the changelog folded and the versions bumped, the PR opened at once, and the removal matrix, the package check and `npm run verify -- --full-e2e` run once, on that tree. While a `release:` PR is open no session merges into `master` (`CLAUDE.md` §5.1 step 7); only a fix the release run itself needs (or a hotfix's fix) is merged. A **hotfix** (an urgent fix) starts from the last published release, runs `release:preflight --hotfix` (no matrix) and the full proof, and changes no workflow (release-7; the skill's « Urgent fix » chapter).
 - **A release is a draft until it is signed** (release-8): `release.yml` creates it with `--draft`, `scripts/sign-release.mjs sign` checks the archive hash against the `package` job's log, signs and publishes it. An unsigned release is never offered to an installation.
 - A release is cut with the **`/guestflow-release` skill**: branch → fold `changelog.d/`
-  into a `CHANGELOG.md` section → write the operator digest → bump the three `package.json` files → apply `versions.d/` (SDK, plugins, WordPress connector: `node scripts/apply-version-fragments.mjs --plan` then `--apply`; a pull request never sets those versions, `versions.d/README.md`) →
+  into a `CHANGELOG.md` section → write the operator digest → bump the three `package.json` files → apply `versions.d/` (SDK and plugins still here; the WordPress connector is published from its own repository: `node scripts/apply-version-fragments.mjs --plan` then `--apply`; a pull request never sets those versions, `versions.d/README.md`) →
   `release/vX.Y.Z` PR → Claude squash-merges on a green CI → Claude tags `vX.Y.Z` on `master` →
-  `.github/workflows/release.yml` publishes the archive, its `SHA256SUMS` and the WordPress plugin. It replays no suite: its `verify` job requires
+  `.github/workflows/release.yml` publishes the archive, its `SHA256SUMS` and, one last time (bridge version), the locked WordPress connector. It replays no suite: its `verify` job requires
   the full local proof (`local/verify` saying `e2e full`, from `npm run verify -- --full-e2e`) on the tagged commit or on the head of its pull request at the
   same tree, and the skill reads the last weekly `unit-tests.yml` and `e2e.yml` runs before it tags (`specs/tech/ci-lite-local-proof.md` rules 22-23).
   Since 2026-08-22 the skill merges that PR itself once the CI is green, so a release runs end to

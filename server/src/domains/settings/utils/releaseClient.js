@@ -24,13 +24,19 @@ const RELEASES_PER_PAGE = 100;
 const RELEASES_URL = `${GITHUB_API_ORIGIN}/repos/${GITHUB_REPO}/releases?per_page=${RELEASES_PER_PAGE}`;
 
 // Hosts an update artefact may legitimately come from: the API itself, the release page host, and
-// the two storage hosts GitHub redirects asset downloads to.
+// the two storage hosts GitHub redirects asset downloads to. On the first two, the address must name one of the two
+// repositories published from: this one, and the WordPress connector's (specs/site/wordpress-connector-repository.md rule 2).
 const ALLOWED_DOWNLOAD_HOSTS = new Set([
   'api.github.com',
   'github.com',
   'objects.githubusercontent.com',
   'release-assets.githubusercontent.com',
 ]);
+
+const REPOSITORY_PATHS = {
+  'github.com': /^\/adn-dev-adrien\/(guestFlow|guestflow-wordpress)\//,
+  'api.github.com': /^\/repos\/adn-dev-adrien\/(guestFlow|guestflow-wordpress)\//,
+};
 
 const ARCHIVE_ASSET_RE = /^guestflow-(\d+\.\d+\.\d+)\.tar\.gz$/;
 const CHECKSUMS_ASSET_NAME = 'SHA256SUMS';
@@ -50,7 +56,7 @@ const SECTION_TITLES_FR = {
   security: 'Sécurité',
 };
 
-/** True when `url` is an absolute https URL on an allowed host. */
+/** True when `url` is an absolute https URL on an allowed host, naming an allowed repository where the host names one. */
 function isAllowedDownloadUrl(url) {
   let parsed;
   try {
@@ -58,7 +64,8 @@ function isAllowedDownloadUrl(url) {
   } catch {
     return false;
   }
-  return parsed.protocol === 'https:' && ALLOWED_DOWNLOAD_HOSTS.has(parsed.hostname);
+  const repository = REPOSITORY_PATHS[parsed.hostname];
+  return parsed.protocol === 'https:' && ALLOWED_DOWNLOAD_HOSTS.has(parsed.hostname) && (!repository || repository.test(parsed.pathname));
 }
 
 /** Drop the markdown decorations a plain-text list cannot render. */
