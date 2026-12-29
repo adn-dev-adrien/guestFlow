@@ -115,6 +115,10 @@ const EMPTY_STATE = {
   // The WordPress plugin asset published alongside that release — the plugin polls for it through
   // the public API (specs/site/wordpress-plugin-self-update.md).
   latestPlugin: null,
+  // specs/plugins/plugin-updates-signalled.md rules 5, 13 — the plugin versions put off with « Plus tard », and the
+  // connector version the website last sent.
+  postponedPlugins: {},
+  seenConnectorVersion: null,
   lastCheckAt: null,
   dismissedVersion: null,
   // The last failed / rolled-back run, kept until acknowledged or until a later run ends `done` (rule 30c).
@@ -177,6 +181,18 @@ function createUpdateStateModel(paths = resolvePaths()) {
 
   function dismissVersion(version) {
     return writeState({ dismissedVersion: version });
+  }
+
+  function postponePluginVersions(versions) {
+    return writeState({ postponedPlugins: { ...readState().postponedPlugins, ...versions } });
+  }
+
+  // Called on every public call of the website: the file is read and written only when the version changes.
+  let connectorSeen = null;
+  function recordConnectorVersion(version) {
+    if (connectorSeen === version) return;
+    if (readState().seenConnectorVersion !== version) writeState({ seenConnectorVersion: version });
+    connectorSeen = version;
   }
 
   /**
@@ -390,6 +406,8 @@ function createUpdateStateModel(paths = resolvePaths()) {
     writeState,
     recordCheck,
     dismissVersion,
+    postponePluginVersions,
+    recordConnectorVersion,
     recordHistory,
     readStatus,
     writeStatus,

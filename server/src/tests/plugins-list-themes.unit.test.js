@@ -91,7 +91,7 @@ test('rule 15: on a managed space the list keeps its themes and its pages, and n
   ]));
 });
 
-test('rule 4: a line carries one state at a time — À configurer, then Désactivé, then Mise à jour', () => {
+test('rule 4: a line carries one state at a time — À configurer, then Désactivé', () => {
   const ids = ['google-calendar', 'neat', 'linen', 'sas'];
   const rows = { 'google-calendar': { enabled: 1 }, neat: { enabled: 0 }, linen: { enabled: 1 }, sas: { enabled: 1 } };
   const model = {
