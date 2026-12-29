@@ -16,9 +16,9 @@ const PHOTO = path.join(__dirname, '..', '..', 'fixtures', 'assets', 'studio-pho
 const OPS = '/api/guest-app/studio/subjects/establishment/main';
 const PIXEL = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
 
-const storedCard = async () => {
+const storedCard = async (title = TITLE) => {
   const screen = await apiGet(`${OPS}/screens/domaine`);
-  return screen.sections[0].fields[0].value.cards.find((c) => c.title.fr === TITLE);
+  return screen.sections[0].fields[0].value.cards.find((c) => c.title.fr === title);
 };
 
 test.afterAll(async () => {
@@ -26,9 +26,31 @@ test.afterAll(async () => {
   if (card) await apiSend('POST', `${OPS}/fields/estateMap/ops/remove`, { id: card.id });
 });
 
+const stubTiles = (page) => page.route(/data\.geopf\.fr|elevation-tiles-prod/, (route) => route.fulfill({ contentType: 'image/png', body: PIXEL, headers: { 'access-control-allow-origin': '*' } }));
+
+test('a card « À placer » dragged from the list onto the map is placed there', async ({ page }) => {
+  const title = `Le four ${TAG}`;
+  const { card } = await apiSend('POST', `${OPS}/fields/estateMap/ops/create`, { card: { title: { fr: title } } });
+  try {
+    await stubTiles(page);
+    await page.goto(settingsEstate());
+    await waitForScreen(page, 'Le domaine');
+    const canvas = page.locator('.maplibregl-canvas');
+    await expect(canvas).toBeVisible();
+
+    await page.getByTitle(`Placer ${title}`, { exact: true }).dragTo(canvas);
+
+    await expect(page.locator(`.est-pin[aria-label="${title}"]`)).toBeVisible();
+    await expect(page.getByTitle(`Placer ${title}`, { exact: true })).toHaveCount(0);
+    expect((await storedCard(title)).lat).toEqual(expect.any(Number));
+  } finally {
+    await apiSend('POST', `${OPS}/fields/estateMap/ops/remove`, { id: card.id });
+  }
+});
+
 test('a card made from a model and placed with one touch is read by a guest once online', async ({ page }) => {
   test.setTimeout(60_000);
-  await page.route(/data\.geopf\.fr|elevation-tiles-prod/, (route) => route.fulfill({ contentType: 'image/png', body: PIXEL, headers: { 'access-control-allow-origin': '*' } }));
+  await stubTiles(page);
   await page.goto(settingsEstate());
   await waitForScreen(page, 'Le domaine');
 
