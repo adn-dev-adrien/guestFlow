@@ -93,6 +93,25 @@ test('a second mail of the same booking is ignored; a started stay is refused', 
   assert.equal(late.calls.updates.length, 0);
 });
 
+test('the same nights booked again: the cancelled booking\'s mail never fills the next guest\'s fiche', async () => {
+  // date-literal-ok: an input of a pure function or of the injected clock, never compared with the real day
+  const mails = [['<b>', '2026-12-29T12:00:00.000Z', 'HA-NEW456'], ['<a>', '2026-12-29T09:00:00.000Z', 'HA-OLD123']]
+    .map(([messageId, receivedAt, code]) => ({ messageId, receivedAt, text: bookingMail({ code }), replyTo: REPLY_TO, authenticated: true }));
+  const { service, calls } = setup({ mails });
+  await service.runPass();
+  assert.deepEqual(calls.updates.map((u) => u.patch.reservationNumber), ['HA-NEW456']);
+  // An unverified mail sets nothing aside.
+  const forged = setup({ mails: [{ ...mails[0], authenticated: false }, mails[1]] });
+  await forged.service.runPass();
+  assert.deepEqual(forged.calls.updates.map((u) => u.patch.reservationNumber), ['HA-OLD123']);
+});
+
+test('a fiche filled without an address says so until one is typed', async () => {
+  const without = setup({ mail: { replyTo: null } });
+  await without.service.runPass();
+  assert.equal(without.service.blockFor(PLACEHOLDER.id).emailMissing, true);
+});
+
 test('a mail that does not add up writes nothing and is reported; another kind of mail is ignored', async () => {
   const wrong = setup({ mail: { text: bookingMail({ commission: '1,00' }) } });
   await wrong.service.runPass();

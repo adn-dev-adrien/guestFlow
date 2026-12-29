@@ -16,7 +16,7 @@ const bookingMail = ({
   'Nombre de vacanciers', `  ${party}`,
   'Nom du vacancier', `  ${name}`,
   'Numéro de téléphone du vacancier', `  ${phone}`,
-  ...(message ? ['Message du vacancier', '-------', message, '-------'] : []),
+  ...(message ? ['-------', '', 'Message du vacancier', message, '', '-------'] : []),
   'Paiement du voyageur',
   ...lines.map(([label, amount]) => `${label}${NB}${NB}${amount}${NB}€`),
   'Montant de la réservation', `  ${total}${NB}€`,

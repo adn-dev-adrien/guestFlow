@@ -8,17 +8,16 @@
 
 const { toCentsStrict } = require('../sdk').coreModule('money');
 
-// Every line is cut here, so no pattern below ever runs on a long string: the parse stays linear.
+// Every line is cut to this length before a pattern reads it (the message excepted, never matched): the parse stays linear.
 const MAX_LINE = 300;
+const MAX_MESSAGE = 4000;
 const MAX_STAY_NIGHTS = 60;
 const MONTHS = ['jan', 'fev', 'mar', 'avr', 'mai', 'juin', 'juil', 'aou', 'sep', 'oct', 'nov', 'dec'];
 const AMOUNT = /(?:^|\s)([-−–]?\s?\d{1,3}(?: \d{3}){0,3},\d{2})(?:\s?€)?$/;
 const DATES = /^(\d{1,2}) ([^\s\d]{3,10})(?: (\d{4}))? ?[-–] ?(\d{1,2}) ([^\s\d]{3,10}) (\d{4}), (\d{1,3}) nuits?$/;
 const RULE_LINE = /^-{5,}$/;
 
-const toLines = (text) => String(text || '').split('\n')
-  .map((l) => l.slice(0, MAX_LINE).replace(/[\s  ]+/g, ' ').trim())
-  .filter(Boolean);
+const fullLines = (text) => String(text || '').split('\n').map((l) => l.replace(/\s+/g, ' ').trim()).filter(Boolean);
 
 // The value of `label` at the first line that opens with it: the rest of that line, else the next line.
 function field(lines, label) {
@@ -78,20 +77,22 @@ function parseName(raw) {
   return words.length > 1 ? { firstName: words[0], lastName: words.slice(1).join(' ') } : { firstName: '', lastName: words[0] || '' };
 }
 
-// Rule 5 — spaces removed; a French number typed with its leading zero loses it.
+// Rule 5 — spaces removed; a French number typed with its leading zero loses it. A number the client record would refuse is left out.
 const parsePhone = (raw) => {
   const compact = raw.replace(/[\s.()-]/g, '');
-  return /^\+?\d{6,15}$/.test(compact) ? compact.replace(/^\+330/, '+33') : '';
+  return /^(\+\d{8,15}|\d{10,15})$/.test(compact) ? compact.replace(/^\+330/, '+33') : '';
 };
 
+// Rule 2 — the whole first line: a reply opens with the guest's own name, which could be made to start like it.
 const isBookingMail = (text) => {
   const body = String(text || '').trimStart();
-  return body.startsWith('Votre réservation est confirmée') && body.includes('Numéro de réservation') && body.includes('Paiement estimé');
+  return /^Votre réservation est confirmée ?[.!]?$/.test(body.split('\n', 1)[0].slice(0, MAX_LINE).trim()) && body.includes('Numéro de réservation') && body.includes('Paiement estimé');
 };
 
 /** → `{ ok: true, booking }` or `{ ok: false, error }`. */
 function parseAbritelMail(text) {
-  const lines = toLines(text);
+  const full = fullLines(text);
+  const lines = full.map((l) => l.slice(0, MAX_LINE));
   const messageAt = lines.findIndex((l) => l.startsWith('Message du vacancier'));
   const paymentAt = lines.findLastIndex((l) => l.startsWith('Paiement du voyageur'));
   const fail = (error) => ({ ok: false, error });
@@ -107,7 +108,7 @@ function parseAbritelMail(text) {
   if (!code) return fail('Numéro de réservation illisible');
   if (!listing) return fail('Numéro d’annonce illisible');
   if (!dates) return fail('Dates du séjour illisibles ou incohérentes');
-  if (!party) return fail('Nombre de vacanciers illisible');
+  if (!party || Number(party[1]) < 1) return fail('Nombre de vacanciers illisible');
   if (!name.lastName) return fail('Nom du vacancier illisible');
 
   const totalAt = pay.findIndex((l) => l.startsWith('Montant de la réservation'));
@@ -115,14 +116,16 @@ function parseAbritelMail(text) {
   const commission = money(pay, 'Commission de base');
   const payout = money(pay, 'Paiement estimé');
   if (totalAt < 0 || total == null || commission == null || payout == null) return fail('Montants illisibles');
+  const taxLine = field(pay, 'Taxes de séjour que nous reversons');
+  const touristTax = taxLine ? amountOf(taxLine) : 0;
+  if (touristTax == null) return fail('Taxe de séjour illisible');
   const items = pricedLines(pay.slice(0, totalAt));
 
   let message = '';
   if (messageAt >= 0 && messageAt < paymentAt) {
-    const block = lines.slice(messageAt + 1, paymentAt);
-    const from = block.findIndex((l) => RULE_LINE.test(l));
-    const to = block.findLastIndex((l) => RULE_LINE.test(l));
-    if (from >= 0 && to > from) message = block.slice(from + 1, to).join('\n');
+    const block = full.slice(messageAt + 1, paymentAt);
+    if (RULE_LINE.test(block.at(-1) || '')) block.pop();
+    message = block.join('\n').slice(0, MAX_MESSAGE);
   }
 
   return {
@@ -139,7 +142,7 @@ function parseAbritelMail(text) {
       items,
       total,
       cleaningFee: items.filter((i) => /nettoyage/i.test(i.label)).reduce((sum, i) => sum + toCentsStrict(i.amount), 0) / 100,
-      touristTax: money(pay, 'Taxes de séjour que nous reversons') || 0,
+      touristTax,
       commission,
       transactionFee: money(pay, 'Frais de transaction') || 0,
       payout,

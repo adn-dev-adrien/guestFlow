@@ -131,6 +131,13 @@ function createIntakeService(deps) {
       intakes.setStatus(intake.id, { status: 'ignored', error: 'Réservation déjà traitée par un mail précédent' });
       return 'ignored';
     }
+    // Rule 7 — the same nights sold again: the older booking was cancelled, its mail must not fill the next guest's fiche.
+    const { listingNumber, startDate, endDate } = intake.parsed;
+    if (intakes.listOpen().some((o) => o.senderVerified && o.receivedAt > intake.receivedAt && o.parsed.listingNumber === listingNumber
+      && o.parsed.startDate === startDate && o.parsed.endDate === endDate)) {
+      intakes.setStatus(intake.id, { status: 'ignored', error: 'Remplacée par une réservation plus récente aux mêmes dates' });
+      return 'ignored';
+    }
     const m = match(intake.parsed);
     if (m.error) { intakes.setStatus(intake.id, { status: 'error', error: m.error }); return 'error'; }
     if (!m.reservation) {
@@ -177,6 +184,8 @@ function createIntakeService(deps) {
       status: intake.status,
       error: intake.error,
       reason: intake.status === 'proposed' ? intake.error : null,
+      // Rule 6 — no usable relay address in the mail, and none typed since.
+      emailMissing: intake.status === 'applied' && !contactOf(reservationId).email,
       receivedLabel: frDate(intake.receivedAt),
       bookingNumber: intake.bookingNumber,
       senderUnverified: !intake.senderVerified,

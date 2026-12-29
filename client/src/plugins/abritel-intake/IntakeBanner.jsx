@@ -25,12 +25,12 @@ export default function IntakeBanner({ reservationId, onReservationChanged }) {
 
   useEffect(() => { load(); }, [load]);
 
-  const run = async (action) => {
+  const run = async (action, reloadFiche) => {
     setBusy(true);
     setError('');
     try {
       await action();
-      if (onReservationChanged) onReservationChanged();
+      if (reloadFiche && onReservationChanged) onReservationChanged();
       load();
     } catch (err) {
       setError(err.message || 'Échec');
@@ -39,14 +39,18 @@ export default function IntakeBanner({ reservationId, onReservationChanged }) {
     }
   };
 
-  const dismiss = () => run(() => api.dismissAbritelIntake(intake.id));
+  const dismiss = () => run(() => api.dismissAbritelIntake(intake.id), false);
 
   if (!intake || !['applied', 'proposed', 'error'].includes(intake.status)) return null;
 
   const mail = `e-mail Abritel du ${intake.receivedLabel}`;
 
   if (intake.status === 'applied') {
-    return <Banner severity="success" onClose={dismiss} busy={busy}>Rempli depuis l’{mail}.</Banner>;
+    return (
+      <Banner severity="success" onClose={dismiss} busy={busy} notes={[intake.emailMissing ? 'E-mail du voyageur absent du mail : à saisir.' : null]}>
+        Rempli depuis l’{mail}.
+      </Banner>
+    );
   }
 
   if (intake.status === 'error') {
@@ -61,7 +65,7 @@ export default function IntakeBanner({ reservationId, onReservationChanged }) {
       busy={busy}
       error={error}
       actions={[
-        { key: 'apply', label: 'Appliquer', variant: 'contained', onClick: () => run(() => api.applyAbritelIntake(intake.id)) },
+        { key: 'apply', label: 'Appliquer', variant: 'contained', onClick: () => run(() => api.applyAbritelIntake(intake.id), true) },
         { key: 'ignore', label: 'Ignorer', onClick: dismiss },
       ]}
     >

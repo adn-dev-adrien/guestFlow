@@ -13,7 +13,9 @@ vi.mock('../../sdk', async () => ({
 const BASE = { id: 1, receivedLabel: '29/12', bookingNumber: 'HA-ABC123', error: null, reason: null };
 const show = (intake) => {
   api.getAbritelIntakeForReservation.mockResolvedValue({ intake: { ...BASE, ...intake } });
-  render(<IntakeBanner reservationId={5} onReservationChanged={vi.fn()} />);
+  const onReservationChanged = vi.fn();
+  render(<IntakeBanner reservationId={5} onReservationChanged={onReservationChanged} />);
+  return onReservationChanged;
 };
 
 test('applied', async () => {
@@ -23,9 +25,23 @@ test('applied', async () => {
 
 test('proposed: « Appliquer » writes', async () => {
   api.applyAbritelIntake.mockResolvedValue({ status: 'applied' });
-  show({ status: 'proposed' });
+  const changed = show({ status: 'proposed' });
   await userEvent.click(await screen.findByRole('button', { name: 'Appliquer' }));
   expect(api.applyAbritelIntake).toHaveBeenCalledWith(1);
+  expect(changed).toHaveBeenCalled();
+});
+
+test('« Ignorer » never reloads the fiche: unsaved edits stay', async () => {
+  api.dismissAbritelIntake.mockResolvedValue({ ok: true });
+  const changed = show({ status: 'proposed' });
+  await userEvent.click(await screen.findByRole('button', { name: 'Ignorer' }));
+  expect(api.dismissAbritelIntake).toHaveBeenCalledWith(1);
+  expect(changed).not.toHaveBeenCalled();
+});
+
+test('applied without an address says so', async () => {
+  show({ status: 'applied', emailMissing: true });
+  expect(await screen.findByText(/E-mail du voyageur absent du mail/)).toBeInTheDocument();
 });
 
 test('an unverified sender shows why', async () => {

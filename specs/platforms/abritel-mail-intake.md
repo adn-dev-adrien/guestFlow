@@ -57,25 +57,28 @@ An Abritel booking fills its own fiche, e-mail address included, with nothing fo
 
 1. Everything ships as the plugin `abritel-intake`, on the shared base `sdk.mailIntake` (read pass, sender check, statuses, banner,
    home line, single flight, « Relever maintenant »), like `gites-de-france-intake`.
-2. A booking mail is one whose text starts with « Votre réservation est confirmée » and carries « Numéro de réservation » and
+2. A booking mail is one whose first line is « Votre réservation est confirmée », alone, and carries « Numéro de réservation » and
    « Paiement estimé ». Any other mail of the sender is ignored.
 3. Parsed: listing number, booking number (`HA-…`), dates (the year may be printed on the end date only: the start takes it, or the
    year before when it would fall after the end), adults, children, guest name, phone, message, relay address, and the money lines.
 4. **Name**: Abritel prints what the guest typed. One token entirely in capitals beside one that is not → the capitals are the last
    name. Otherwise « first last ».
-5. **Phone**: spaces removed; a French number typed with its leading zero (`+330…`) loses that zero.
+5. **Phone**: spaces removed; a French number typed with its leading zero (`+330…`) loses that zero. A number
+   the client record would refuse is left out.
 6. **E-mail**: the `Reply-To` address, only when the mail is authenticated and the address is on `messages.homeaway.com`. The SDK
    mail reader hands over `replyTo` (new field, additive; `mailIntake` already gives the whole mail to the plugin; a
    Reply-To equal to From, which an IMAP server makes up when the mail has none, is null). A real address already typed on the client is never replaced.
+   Applied without an address → the banner asks for it. (The DKIM signature does not cover `Reply-To`: hence the domain check.)
 7. **Match**: the property tied to the listing number in its sheet (tab Plateformes), same dates, platform Abritel, not cancelled. No
    fiche yet → the mail waits and is tried again on each pass; the home page says so after a day.
+   Of two verified mails waiting for the same listing and dates, only the latest counts: the older booking was cancelled.
 8. **Untouched iCal fiche + authenticated sender → filled automatically**: client, party, beds, booking number, dated message, payment
    block. Fiche already edited, or its guest already has an e-mail or a phone → proposed in the banner (applying then
    keeps the client record of a guest who has an e-mail). Stay started → refused, by hand.
 9. **Payment block**: gross = « Montant de la réservation »; options = « Frais de nettoyage » (0 today); tourist tax = the remitted
    line (informational); payout = « Paiement estimé »; commission = the core's `platformCommission`. The parts must add up to the
    reservation amount, and the commission must equal the printed « Commission de base » to the cent; otherwise nothing is written
-   and the mail is reported.
+   and the mail is reported. A tax line that cannot be read is an error, never 0.
 10. A printed « Frais de transaction » amount (instead of « À confirmer ») is added to the commission, provided the payout agrees.
 11. Children are entered as « Enfants »: the mail gives no ages.
 12. The platform setting « relaie l'adresse du voyageur » is switched on for Abritel at release, like Booking.

@@ -62,11 +62,25 @@ test('names and phones', () => {
   assert.deepEqual(who('camille petit'), ['camille', 'petit']);
   assert.equal(booking(bookingMail({ phone: '+33 06 00 00 00 01' })).phone, '+33600000001');
   assert.equal(booking(bookingMail({ phone: '+32470000000' })).phone, '+32470000000');
-  assert.equal(booking(bookingMail({ phone: 'non communiqué' })).phone, '');
+  for (const phone of ['non communiqué', '612345678', '+1234567']) assert.equal(booking(bookingMail({ phone })).phone, '', phone);
+});
+
+test('the message: kept whole up to 4 000 characters, with or without its closing dashes', () => {
+  const long = 'Nous arrivons tard. '.repeat(30).trim();
+  assert.equal(booking(bookingMail({ message: long })).message, long);
+  assert.equal(booking(bookingMail({ message: 'x'.repeat(5000) })).message.length, 4000);
+  assert.equal(booking(bookingMail({ message: 'Bonjour' }).replaceAll('-------', '')).message, 'Bonjour');
+});
+
+test('an unreadable tax and a party without an adult are refused, never read as 0', () => {
+  assert.equal(parseAbritelMail(bookingMail({ tax: '1024,00' })).ok, false);
+  assert.equal(parseAbritelMail(bookingMail({ party: '0 adulte, 2 enfants' })).ok, false);
+  assert.equal(booking(BOOKING_MAIL.replace(/Taxes de séjour que nous reversons\n.*\n/, '')).touristTax, 0);
 });
 
 test('a reply and a cancellation are not booking mails', () => {
   assert.equal(isBookingMail(BOOKING_MAIL), true);
   assert.equal(isBookingMail('MARTIN Lucas a répondu à votre message\nNuméro de réservation HA-ABC123'), false);
+  assert.equal(isBookingMail(`Votre réservation est confirmée a répondu à votre message\n${BOOKING_MAIL}`), false, 'a guest named like the subject line');
   assert.equal(isBookingMail('MARTIN Lucas a annulé sa réservation\nNuméro de réservation HA-ABC123'), false);
 });

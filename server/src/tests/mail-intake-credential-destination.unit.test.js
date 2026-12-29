@@ -11,6 +11,7 @@ const { optionalPlugin, skipWithout } = require('../plugins/sdk/testing');
 
 const airbnb = optionalPlugin(() => require('../plugins/airbnb-intake'));
 const gdf = optionalPlugin(() => require('../plugins/gites-de-france-intake'));
+const abritel = optionalPlugin(() => require('../plugins/abritel-intake'));
 const { createContext } = require('../plugins/sdk/createContext');
 const Database = require('better-sqlite3');
 
@@ -109,9 +110,11 @@ function assertSupportLocked(plugin, fullForm) {
 
 const AIRBNB_FORM = { senderAddress: 'automated@airbnb.com', imapHost: '', imapPort: '993', pollEveryHours: '3', listings: '{}', autoApply: '1', senderDomains: '', trustedAuthservId: '' };
 const GDF_FORM = { senderAddress: 'resa@gdf07.com', imapHost: '', imapPort: '993', pollEveryHours: '3', giteNumbers: '{}', autoApply: '1', senderDomains: '', trustedAuthservId: '' };
+const ABRITEL_FORM = { senderAddress: 'sender@messages.homeaway.com', imapHost: '', imapPort: '993', pollEveryHours: '3', listingNumbers: '{}', autoApply: '1', senderDomains: '', trustedAuthservId: '' };
 
 test('airbnb-intake: locked settings refuse a change from a support session, not an unchanged full form', { skip: skipWithout(['airbnb-intake']) }, () => assertSupportLocked(airbnb, AIRBNB_FORM));
 test('gites-de-france-intake: locked settings refuse a change from a support session, not an unchanged full form', { skip: skipWithout(['gites-de-france-intake']) }, () => assertSupportLocked(gdf, GDF_FORM));
+test('abritel-intake: locked settings refuse a change from a support session, not an unchanged full form', { skip: skipWithout(['abritel-intake']) }, () => assertSupportLocked(abritel, ABRITEL_FORM));
 
 function imapHostValidator(plugin) {
   registry.reset();
@@ -139,3 +142,4 @@ function assertImapHostValidation(plugin) {
 
 test('airbnb-intake: the IMAP host must belong to the SMTP server\'s domain', { skip: skipWithout(['airbnb-intake']) }, () => assertImapHostValidation(airbnb));
 test('gites-de-france-intake: the IMAP host must belong to the SMTP server\'s domain', { skip: skipWithout(['gites-de-france-intake']) }, () => assertImapHostValidation(gdf));
+test('abritel-intake: the IMAP host must belong to the SMTP server\'s domain', { skip: skipWithout(['abritel-intake']) }, () => assertImapHostValidation(abritel));
