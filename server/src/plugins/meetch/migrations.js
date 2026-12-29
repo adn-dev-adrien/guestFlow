@@ -30,6 +30,36 @@ function createTables(db) {
   `);
 }
 
-const MIGRATIONS = [{ name: 'tables_v1', up: createTables }];
+// Rules 34 and 38: the refundable amount last declared, and the one push of a stay paid but not reconciled.
+function alignWithContract(db) {
+  const columns = db.prepare('PRAGMA table_info(meetch_subscriptions)').all().map((c) => c.name);
+  if (!columns.includes('sentRefundableAmount')) db.exec('ALTER TABLE meetch_subscriptions ADD COLUMN sentRefundableAmount REAL');
+  if (!columns.includes('sentRefundableAt')) db.exec('ALTER TABLE meetch_subscriptions ADD COLUMN sentRefundableAt TEXT');
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS meetch_reminders (
+      reservationId INTEGER NOT NULL REFERENCES reservations(id) ON DELETE CASCADE,
+      environment TEXT NOT NULL, notifiedAt TEXT NOT NULL,
+      PRIMARY KEY (reservationId, environment)
+    )
+  `);
+}
+
+// Rule 39: the tax inside the premium, and the commission movements. No foreign key: a deleted stay never takes an entry out of the books.
+function createCommissionsTable(db) {
+  const columns = db.prepare('PRAGMA table_info(meetch_subscriptions)').all().map((c) => c.name);
+  if (!columns.includes('premiumTaxes')) db.exec('ALTER TABLE meetch_subscriptions ADD COLUMN premiumTaxes REAL');
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS meetch_commissions (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      reservationId INTEGER NOT NULL, meetchReference TEXT NOT NULL,
+      date TEXT NOT NULL, amountCents INTEGER NOT NULL, ratePercent REAL NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_meetch_commissions_reference ON meetch_commissions (meetchReference);
+  `);
+}
+
+const MIGRATIONS = [
+  { name: 'tables_v1', up: createTables }, { name: 'contract_alignment_v1', up: alignWithContract }, { name: 'commissions_v1', up: createCommissionsTable },
+];
 
 module.exports = { MIGRATIONS, createTables, hasTable };

@@ -50,14 +50,14 @@ test('rule 14 — a 0 € line is subscribed only when « offert »; a 0 € lef
   db.close();
 });
 
-test('rule 22 — the fiche says « non souscrite » for a 0 € line that is not offered, « au premier paiement » for a stay waiting', () => {
+test('rule 22 — the fiche says « non souscrite » for a 0 € line that is not offered, « après paiement et rapprochement » for a stay waiting', () => {
   const db = freshMeetchDb();
   const model = buildModel(db);
   const controller = createMeetchController({ db, settingsModel: fakeMeetchSettings(), model, logger: silentLogger, now: NOW });
   const block = (id) => controller.buildFicheBlock(db.prepare('SELECT * FROM read_reservations WHERE id = ?').get(id));
 
   const waiting = insertReservation(db, { depositPaid: 0 });
-  assert.deepEqual([block(waiting).status, block(waiting).caption, block(waiting).warning], ['pending', 'Souscription au premier paiement reçu.', null]);
+  assert.deepEqual([block(waiting).status, block(waiting).caption, block(waiting).warning], ['pending', 'Souscription après paiement et rapprochement.', null]);
 
   const zero = insertReservation(db);
   db.prepare('UPDATE reservation_options SET totalPrice = 0, offered = 0 WHERE reservationId = ?').run(zero);

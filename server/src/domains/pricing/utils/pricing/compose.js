@@ -264,6 +264,9 @@ function shape(ctx) {
     cancellationInsuredAmount: roundMoney(Math.max(0, Number(cancellationInsuranceBase || 0) - Number(accommodationDiscountShareCents || 0) / 100
       - Number(stayDiscount && stayDiscount.shares ? stayDiscount.shares.accommodation : 0))),
     cancellationInsuredLineTotal: insuredLineTotalOf(ctx),
+    // specs/plugins/meetch-cancellation-insurance.md rule 31 — the whole booking a processor may insure instead: accommodation, options and resources net of
+    // every discount, without the insurance line(s) (never circular), the tourist tax nor the caution.
+    cancellationInsuredBookingAmount: roundMoney(Math.max(0, Number(finalPrice || 0) - Number(insuredLineTotalOf(ctx) || 0))),
     totalStayPrice,
     // specs/platforms/fiche-total-sejour-net-of-commission.md — the « total du séjour » shown on the fiche
     // (and, later, in the finance displays) = net perçu + compléments. Net of the platform commission.

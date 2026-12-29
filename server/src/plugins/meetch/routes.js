@@ -18,6 +18,7 @@ function buildRouter(controller) {
   router.post('/test-connection', wrap((req, res) => controller().testConnection(req, res)));
   router.put('/product', wrap((req, res) => controller().selectProduct(req, res)));
   router.post('/reservations/:id/retry', wrap((req, res) => controller().retry(req, res)));
+  router.post('/reservations/:id/refundable-amount', wrap((req, res) => controller().refundableAmount(req, res)));
   router.post('/reservations/:id/cancel', wrap((req, res) => controller().cancel(req, res)));
   return router;
 }

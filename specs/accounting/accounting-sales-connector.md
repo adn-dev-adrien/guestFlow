@@ -168,6 +168,7 @@ same cents — with a stable piece reference, the client's auxiliary account and
     | Refund (avoir) | `AV<refundId>` | `202611045-AV17-2612` |
     | Discount | `REM` | `202611045-REM-2612` |
     | Tip | `PB` | `202611045-PB-2612` |
+    | Insurance commission (specs/plugins/meetch-cancellation-insurance.md rule 39) | `COMA<id>`, no reservation number | `COMA12-2612` |
     | Platform penalty | `PEN` | `202611045-PEN-2612` |
     | Tourist tax fall | `TS` | `202611045-TS-2612` |
 

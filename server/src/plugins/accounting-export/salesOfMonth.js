@@ -30,6 +30,7 @@ function identityOf(entry) {
     noteId: numberOrNull(entry.noteId),
     refundId: numberOrNull(entry.refundId),
     compensationId: numberOrNull(entry.compensationId),
+    insuranceCommissionId: numberOrNull(entry.insuranceCommissionId),
     standaloneKey: entry.standaloneKey || null,
     standaloneRole: entry.standaloneRole || null,
     piece: latin1(entry.piece || ''),

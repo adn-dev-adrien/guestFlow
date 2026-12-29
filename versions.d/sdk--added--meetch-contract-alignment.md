@@ -1,0 +1,2 @@
+- `coreModule('moneyInHand').moneyInHandCents` and `coreModule('refundRegister').buildRegister` added.
+- `ctx.journalEntries` takes entries of kind `insuranceCommission`; the host exposes `createPortal` of `react-dom`.

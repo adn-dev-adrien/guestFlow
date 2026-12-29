@@ -329,7 +329,7 @@ export default function AccountingPage() {
                     <Stack spacing={2}>
                       {block.entries.map((entry) => (
                         <JournalEntryCard
-                          key={`${entry.reservationId}-${entry.kind}-${entry.refundId ?? entry.paidDate}`}
+                          key={`${entry.reservationId}-${entry.kind}-${entry.refundId ?? entry.insuranceCommissionId ?? entry.paidDate}`}
                           entry={entry}
                           canOpenReservation={canOpenReservation}
                         />
@@ -511,7 +511,7 @@ export function EncaissementRow({ block, canOpenReservation, onOpen }) {
 export function groupEntries(entries) {
   return foldPaymentGroups(entries, 'entries', (entry, position, groupId) => {
     // A Mollie credit has no reservation: two of the same day would share a key without its position.
-    const plain = `${entry.reservationId}-${entry.kind}-${entry.refundId ?? entry.paidDate}${entry.direction === 'mollie' ? `-m${position}` : ''}`;
+    const plain = `${entry.reservationId}-${entry.kind}-${entry.refundId ?? entry.insuranceCommissionId ?? entry.paidDate}${entry.direction === 'mollie' ? `-m${position}` : ''}`;
     return { key: groupId ? `g-${groupId}` : plain };
   });
 }
@@ -565,6 +565,8 @@ const KIND_LABELS = {
   mollie: 'Mollie',
   // A sale outside a stay (a bath, a gift voucher, the counter) and the other kinds the journal books.
   standalone: 'Vente hors séjour', standaloneRefund: 'Remboursement', standaloneTip: 'Pourboire', penalty: 'Pénalité plateforme',
+  // specs/plugins/meetch-cancellation-insurance.md rule 39 — what the insurer owes the domain on a policy sold.
+  insuranceCommission: 'Commission d’assurance',
 };
 
 // Tight single-letter badge so the encaissements table can show the kind without eating a
@@ -679,7 +681,8 @@ export function JournalEntryCard({ entry, canOpenReservation = false }) {
   const isMollie = entry.direction === 'mollie';
   // A tax that fell after it was collected: settled by an entry where no money moves, so no « share of the stay ».
   const isTaxFall = entry.direction === 'taxFall';
-  const isDeduction = isRefund || isDiscount;
+  const isInsuranceCommission = entry.direction === 'insuranceCommission';
+  const isDeduction = isRefund || isDiscount || Boolean(entry.reversed);
   // The invoice the CSV carries in `Pièce`: a stay payment's, or the one of a sale outside a stay.
   const pieceNumber = entry.invoiceNumber || (entry.standalone && entry.standalone.invoiceNumber) || null;
   const clientNode = canOpenReservation && !isCompensation && entry.reservationId != null ? (
@@ -748,8 +751,9 @@ export function JournalEntryCard({ entry, canOpenReservation = false }) {
               {isTip && 'Pourboire remis par le client'}
               {isMollie && 'Compte d’attente Mollie'}
               {isTaxFall && 'Sans encaissement'}
+              {isInsuranceCommission && (entry.reversed ? 'Baisse de la prime ou police annulée' : 'Déduite de la prime due à l’assureur')}
               {entry.standalone && !isRefund && !isTip && entry.standalone.label !== KIND_LABELS[entry.kind] && entry.standalone.label}
-              {!entry.standalone && entry.kind !== 'penalty' && !isRefund && !isCompensation && !isDiscount && !isTip && !isMollie && !isTaxFall
+              {!entry.standalone && entry.kind !== 'penalty' && !isRefund && !isCompensation && !isDiscount && !isTip && !isMollie && !isTaxFall && !isInsuranceCommission
                 && `${Math.round(((entry.stayShare ?? entry.fraction) || 0) * 100)} % du séjour (${formatCurrency(entry.finalPrice)})`}
             </Typography>
           </Stack>

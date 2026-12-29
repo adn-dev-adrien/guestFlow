@@ -63,6 +63,7 @@ function baseRefOf(entry, day) {
     return `${identity.mollieKind === 'credit' ? 'MOLV' : 'MOLF'}-${reference}`;
   }
   if (identity.direction === 'compensation') return identity.compensationId == null ? null : `IND${identity.compensationId}-${month}`;
+  if (identity.direction === 'insuranceCommission') return identity.insuranceCommissionId == null ? null : `COMA${identity.insuranceCommissionId}-${month}`;
   if (identity.direction === 'standalone') {
     const doc = documentRefOf(entry);
     if (!doc) return null;

@@ -2,7 +2,7 @@
  * Pure: a stay + its client → the body Meetch's `POST /subscriptions` expects
  * (specs/plugins/meetch-cancellation-insurance.md rule 15; OpenAPI schemas Subscription and Item).
  *
- * `insurance_amount` is Meetch's premium, never the guest price: the margin is the operator's.
+ * `insurance_amount` is what the buyer paid, Meetch's premium: the guest is charged nothing on top (rule 32).
  */
 
 const { round2 } = require('./pricing');
@@ -49,6 +49,9 @@ function buildItem({ reservation, client, propertyName, insuredAmount, premium }
     event_date_end: parisIso(reservation.endDate, reservation.checkOutTime || '10:00'),
     event_country: 'FR',
     holder_name: cap(holderOf(client), 100),
+    ...(text(client.email) ? { holder_email: cap(client.email, 100) } : {}),
+    // Rule 35 — the travellers are declared as a number; `quantity` multiplies the price and stays 1.
+    additional_data: { insured_count: ['adults', 'children', 'teens', 'babies'].reduce((n, k) => n + (Number(reservation[k]) || 0), 0) },
     quantity: 1,
   };
 }

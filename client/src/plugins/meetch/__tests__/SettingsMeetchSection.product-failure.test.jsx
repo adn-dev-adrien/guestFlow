@@ -45,7 +45,7 @@ test('a connection saved with the choice: the server forgot the product, the cho
   pluginsApi.selectMeetchProduct.mockResolvedValue(CONFIGURED_SETTINGS);
   const ref = React.createRef();
   await pickMultirisque(ref);
-  fireEvent.change(screen.getByLabelText('Marge de revente (points)'), { target: { value: '2' } });
+  fireEvent.change(screen.getByLabelText('Commission Meetch (% de la prime HT)'), { target: { value: '2' } });
   await ref.current.save();
   expect(pluginsApi.updateMeetchSettings).toHaveBeenCalled();
   expect(pluginsApi.selectMeetchProduct).toHaveBeenCalledWith('prod_2');

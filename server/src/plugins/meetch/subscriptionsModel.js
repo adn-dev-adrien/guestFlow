@@ -3,8 +3,8 @@
  *
  * One job per (reservation, environment); statuses pending | active | failed | cancelled. `failed` means « the last
  * attempt failed »: a transient failure keeps being retried on the back-off ladder, a refused one waits for the
- * operator. An `active` job whose dates changed after the subscription carries its own date-sync failure in
- * `lastError` / `errorKind = 'dates'`. Core data is read through the published `read_*` views only.
+ * operator. An `active` job whose dates or amount changed carries its own sync failure in
+ * `lastError` / `errorKind = 'dates'` or `'amount'`. Whether the money is in hand (rule 38) is judged in `funding.js`. Core data is read through the published `read_*` views only.
  */
 
 // Back-off after a failed attempt № n: 5 min, 30 min, 2 h, then every 6 h (rule 16).
@@ -46,25 +46,25 @@ function buildModel(database) {
       `).get(String(soldAt)));
     },
 
-    // Direct, live, not-started, insured reservations with the stay money engaged and no job yet. The platform
-    // filter (isDirectChannel) is applied by the caller in JS.
-    findEligibleWithoutJob(environment, today) {
+    // Direct, live, not-started, insured reservations with no job yet. The platform filter (isDirectChannel) and the
+    // money in hand (rule 38) are applied by the caller in JS.
+    findCandidatesWithoutJob(environment, today) {
       return database.prepare(`
-        SELECT r.id, r.platform FROM read_reservations r
-        WHERE r.kind = 'reservation' AND r.startDate > ? AND ${MONEY_ENGAGED} AND ${HAS_INSURANCE_LINE}
+        SELECT r.id, r.platform, r.startDate, r.endDate, r.clientId FROM read_reservations r
+        WHERE r.kind = 'reservation' AND r.startDate > ? AND ${HAS_INSURANCE_LINE}
           AND NOT EXISTS (SELECT 1 FROM meetch_subscriptions ms WHERE ms.reservationId = r.id AND ms.environment = ?)
         ORDER BY r.id
       `).all(String(today), String(environment));
     },
 
-    // Not-yet-active jobs whose stay no longer qualifies: dropped, so a retry never subscribes a paid policy.
-    listPendingDisqualified(environment, today) {
+    // Not-yet-active jobs; `eligible` = the stay itself still qualifies, the money being judged by the caller.
+    listOpenJobs(environment, today) {
       return database.prepare(`
-        SELECT ms.id, ms.reservationId FROM meetch_subscriptions ms
+        SELECT ms.id, ms.reservationId, (r.kind = 'reservation' AND r.startDate > ? AND ${HAS_INSURANCE_LINE}) AS eligible
+        FROM meetch_subscriptions ms
         JOIN read_reservations r ON r.id = ms.reservationId
         WHERE ms.environment = ? AND ms.status IN ('pending', 'failed')
-          AND (r.kind != 'reservation' OR r.startDate <= ? OR NOT ${MONEY_ENGAGED} OR NOT ${HAS_INSURANCE_LINE})
-      `).all(String(environment), String(today));
+      `).all(String(today), String(environment));
     },
 
     // A `refused` job waits for the operator: only pending and transient failures are due.
@@ -77,13 +77,13 @@ function buildModel(database) {
       `).all(String(environment), String(nowIso));
     },
 
-    // Active policies whose dates differ from the stay's (rule 18), due for a PUT.
-    listDatesOutOfSync(environment, nowIso) {
+    // Active policies of live stays due for a sync: the caller compares dates and amount with what was sent (rules 18, 33).
+    listActiveDue(environment, nowIso) {
       return database.prepare(`
-        SELECT ms.*, r.startDate AS stayStart, r.endDate AS stayEnd FROM meetch_subscriptions ms
+        SELECT ms.*, r.startDate AS stayStart, r.endDate AS stayEnd, ${HAS_INSURANCE_LINE} AS insured
+        FROM meetch_subscriptions ms
         JOIN read_reservations r ON r.id = ms.reservationId
         WHERE ms.environment = ? AND ms.status = 'active' AND r.kind = 'reservation' AND ms.meetchReference IS NOT NULL
-          AND (ms.sentStartDate IS NOT r.startDate OR ms.sentEndDate IS NOT r.endDate)
           AND (ms.nextAttemptAt IS NULL OR ms.nextAttemptAt <= ?)
         ORDER BY ms.id
       `).all(String(environment), String(nowIso));
@@ -97,23 +97,60 @@ function buildModel(database) {
       return this.getByReservationId(reservationId, environment);
     },
 
-    markActive(id, { reference, insuredAmount, premiumAmount, billedAmount, startDate, endDate }) {
+    markActive(id, { reference, insuredAmount, premiumAmount, premiumTaxes, billedAmount, startDate, endDate }) {
       database.prepare(`
         UPDATE meetch_subscriptions
-        SET status = 'active', meetchReference = ?, insuredAmount = ?, premiumAmount = ?, billedAmount = ?,
+        SET status = 'active', meetchReference = ?, insuredAmount = ?, premiumAmount = ?, premiumTaxes = ?, billedAmount = ?,
             sentStartDate = ?, sentEndDate = ?, attempts = 0, lastError = NULL, errorKind = NULL, nextAttemptAt = NULL,
             updatedAt = datetime('now')
         WHERE id = ?
-      `).run(String(reference), insuredAmount ?? null, premiumAmount ?? null, billedAmount ?? null, startDate ?? null, endDate ?? null, Number(id));
+      `).run(String(reference), insuredAmount ?? null, premiumAmount ?? null, premiumTaxes ?? null, billedAmount ?? null, startDate ?? null, endDate ?? null, Number(id));
     },
 
-    markDatesSent(id, { startDate, endDate }) {
+    markSynced(id, { startDate, endDate, insuredAmount, premiumAmount, premiumTaxes, billedAmount }) {
       database.prepare(`
         UPDATE meetch_subscriptions
-        SET sentStartDate = ?, sentEndDate = ?, attempts = 0, lastError = NULL, errorKind = NULL, nextAttemptAt = NULL,
-            updatedAt = datetime('now')
+        SET sentStartDate = ?, sentEndDate = ?, insuredAmount = ?, premiumAmount = ?, premiumTaxes = ?, billedAmount = ?,
+            attempts = 0, lastError = NULL, errorKind = NULL, nextAttemptAt = NULL, updatedAt = datetime('now')
         WHERE id = ?
-      `).run(startDate, endDate, Number(id));
+      `).run(startDate, endDate, insuredAmount ?? null, premiumAmount ?? null, premiumTaxes ?? null, billedAmount ?? null, Number(id));
+    },
+
+    // Active policies whose tax Meetch has not stated yet, until the stay ends (rule 39).
+    listWithoutTaxes(environment, today) {
+      return database.prepare(`
+        SELECT ms.id, ms.reservationId, ms.insuredAmount, ms.premiumAmount FROM meetch_subscriptions ms
+        JOIN read_reservations r ON r.id = ms.reservationId
+        WHERE ms.environment = ? AND ms.status = 'active' AND ms.premiumTaxes IS NULL AND ms.insuredAmount > 0
+          AND ms.premiumAmount IS NOT NULL AND r.endDate >= ?
+        ORDER BY ms.id
+      `).all(String(environment), String(today));
+    },
+
+    setPremiumTaxes(id, taxes) {
+      database.prepare("UPDATE meetch_subscriptions SET premiumTaxes = ?, updatedAt = datetime('now') WHERE id = ?").run(Number(taxes), Number(id));
+    },
+
+    // The stay is back to what Meetch holds: a failure of an earlier send no longer says anything.
+    clearSyncError(id) {
+      database.prepare(`
+        UPDATE meetch_subscriptions SET attempts = 0, lastError = NULL, errorKind = NULL, nextAttemptAt = NULL, updatedAt = datetime('now')
+        WHERE id = ? AND status = 'active'
+      `).run(Number(id));
+    },
+
+    markRefundableSent(id, amount, iso) {
+      database.prepare("UPDATE meetch_subscriptions SET sentRefundableAmount = ?, sentRefundableAt = ?, updatedAt = datetime('now') WHERE id = ?")
+        .run(Number(amount), String(iso), Number(id));
+    },
+
+    wasReminded(reservationId, environment) {
+      return Boolean(database.prepare('SELECT 1 FROM meetch_reminders WHERE reservationId = ? AND environment = ?').get(Number(reservationId), String(environment)));
+    },
+
+    markReminded(reservationId, environment, iso) {
+      database.prepare('INSERT OR IGNORE INTO meetch_reminders (reservationId, environment, notifiedAt) VALUES (?, ?, ?)')
+        .run(Number(reservationId), String(environment), String(iso));
     },
 
     // A failed attempt: `failed` with a next attempt on the ladder, except a refusal (operator act) which has none.

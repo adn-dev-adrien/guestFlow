@@ -1,0 +1,1 @@
+- La commission d’assurance annulation part avec les ventes du mois vers l’outil Qonto.

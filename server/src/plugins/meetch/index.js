@@ -1,8 +1,8 @@
 /**
  * Assurance annulation Meetch — module per specs/plugins/meetch-cancellation-insurance.md.
  *
- * Meetch prices the cancellation insurance through the core's quote post-processor (Meetch's premium + the operator's
- * resale margin) and subscribes the insured stays once their first payment is received. Its presence is what offers
+ * Meetch prices the cancellation insurance through the core's quote post-processor (the guest pays Meetch's premium) and
+ * subscribes the insured stays once their payment is received and reconciled with the bank. Its presence is what offers
  * the insurance at all; the insurance lines already on stays are core data and stay.
  */
 
@@ -14,6 +14,8 @@ const { createMeetchController } = require('./controller');
 const { buildRouter } = require('./routes');
 const { buildMeetchClient } = require('./client');
 const { createInsuranceProcessor } = require('./pricing');
+const { emailContextProvider } = require('./emailContext');
+const { createCommissions } = require('./commissions');
 
 const id = 'meetch';
 
@@ -58,6 +60,11 @@ function register(ctx) {
   // The core prices with the first LIVE processor: next to a live Neat, whichever registered first wins.
   ctx.quotePostProcessor(createInsuranceProcessor({ settings: store, cacheModel: subscriptions, buildClient: buildMeetchClient }));
 
+  ctx.emailContext(emailContextProvider(ctx.db, store));
+
+  // Rule 39 — the commission of each policy, booked by the accounting export.
+  ctx.journalEntries((window) => createCommissions(ctx.db).journal(window));
+
   ctx.pushChannel({ key: 'meetch', label: 'Souscriptions Meetch' });
   ctx.mount('/api/meetch', buildRouter(controller));
   ctx.reservationBlock('meetch', (reservation) => controller().buildFicheBlock(reservation));
@@ -75,7 +82,7 @@ function register(ctx) {
 
   // Rule 25 — warn, then erase: active subscriptions live on at Meetch.
   ctx.data({
-    tables: ['meetch_subscriptions', 'meetch_price_cache'],
+    tables: ['meetch_subscriptions', 'meetch_price_cache', 'meetch_reminders', 'meetch_commissions'],
     describe: (db) => {
       const lines = [];
       if (hasTable(db, 'meetch_subscriptions')) {
@@ -88,13 +95,17 @@ function register(ctx) {
             warning: true,
           });
         }
-        if (store.isConfigured()) lines.push({ label: 'la connexion Meetch (clé, produit, marge)', count: 1 });
+        if (store.isConfigured()) lines.push({ label: 'la connexion Meetch (clé, produit)', count: 1 });
         const open = count("status IN ('pending', 'failed')");
         if (open > 0) lines.push({ label: `${plural(open, 'souscription', 'souscriptions')} en attente ou en échec`, count: open });
         const cached = db.prepare('SELECT COUNT(*) AS n FROM meetch_price_cache').get().n;
         if (cached > 0) lines.push({ label: 'le cache des primes', count: cached });
+        const booked = hasTable(db, 'meetch_commissions') ? db.prepare('SELECT COUNT(*) AS n FROM meetch_commissions').get().n : 0;
+        if (booked > 0) {
+          lines.push({ label: `${plural(booked, 'écriture', 'écritures')} de commission, retirées de l’export comptable`, count: booked, warning: true });
+        }
       } else if (store.isConfigured()) {
-        lines.push({ label: 'la connexion Meetch (clé, produit, marge)', count: 1 });
+        lines.push({ label: 'la connexion Meetch (clé, produit)', count: 1 });
       }
       return lines;
     },

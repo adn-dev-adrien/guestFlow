@@ -1,6 +1,6 @@
 /**
  * specs/plugins/meetch-cancellation-insurance.md rules 4, 7 and 2 — the stored key only goes to the address it was
- * saved for, a changed connection forgets the product, a margin typed with a French comma is accepted.
+ * saved for, a changed connection forgets the product, a commission typed with a French comma is accepted.
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -58,18 +58,18 @@ test('a changed key, environment or address forgets the product and its rate; an
     const cfg = put(body);
     assert.deepEqual([cfg.productId, cfg.productLabel, cfg.ratePercent, cfg.rateCheckedAt], ['', '', null, ''], JSON.stringify(body));
   }
-  const kept = put({ apiKey: 'stored-key', environment: 'production', marginPoints: 1 });
+  const kept = put({ apiKey: 'stored-key', environment: 'production', commissionPercent: 1 });
   assert.equal(kept.productId, 'prod_1');
   assert.equal(kept.ratePercent, 5);
 });
 
-test('rule 2 — a margin typed with a French comma is accepted, three decimals and out of range still refused', () => {
+test('rule 2 — a commission typed with a French comma is accepted, three decimals and out of range still refused', () => {
   const { controller, store } = setup();
-  const put = (marginPoints) => { const r = res(); controller.updateSettings({ body: { marginPoints } }, r); return r.statusCode; };
+  const put = (commissionPercent) => { const r = res(); controller.updateSettings({ body: { commissionPercent } }, r); return r.statusCode; };
   assert.equal(put('1,5'), 200);
-  assert.equal(store.config().marginPoints, 1.5);
+  assert.equal(store.config().commissionPercent, 1.5);
   assert.equal(put('1,555'), 422);
-  assert.equal(put('21'), 422);
+  assert.equal(put('101'), 422);
 });
 
 test('a support session may not test a connection with a typed key or address', () => {

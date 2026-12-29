@@ -47,7 +47,8 @@ function insuranceOffer() {
 function insuranceCaption() {
   if (!active()) return null;
   const offer = insuranceOffer();
-  return offer ? `${String(offer.percent).replace('.', ',')} % de l’hébergement` : 'Tarif calculé pour le séjour';
+  if (!offer) return 'Tarif calculé pour le séjour';
+  return `${String(offer.percent).replace('.', ',')} % ${active().insuresBooking ? 'du séjour' : 'de l’hébergement'}`;
 }
 
 /**
@@ -62,6 +63,8 @@ function buildQuoteSnapshot({ startDate, endDate, engineQuote, insuranceLineTota
     guests: Number(engineQuote.persons || 0),
     // The processor prices what the guest really pays for the stay once every discount is off (the line excluded): the figure the insurer is later told (rule 30).
     accommodationAmount: Number(engineQuote.cancellationInsuredAmount ?? engineQuote.cancellationInsuranceBase ?? 0),
+    // A processor that insures the whole booking (`insuresBooking`) reads this one.
+    bookingAmount: Number(engineQuote.cancellationInsuredBookingAmount ?? 0),
     insuranceAmount: 0,
     totalAmount: Math.max(0, Number(engineQuote.totalStayPrice || 0) - Number(insuranceLineTotal || 0)),
     propertyName,
@@ -112,15 +115,30 @@ function priceFrom(processor, answer, logger) {
 }
 
 // specs/payments/cancellation-insurance.md rule 8: the sold line follows the stay while no money is engaged (the insurer bills the real amount, so the
-// guest's line must follow it); the first payment freezes it. A devis keeps its price lock. Without a priced answer (cold cache) the stored line stays.
+// guest's line must follow it); the first payment freezes it, unless the processor declares `followsPaidStay`: its line then follows until the arrival day
+// (meetch rule 33), keeping what its receipts captured. A devis keeps its price lock. Without a priced answer (cold cache) the stored line stays.
 function followingStay(engineInput) {
   if (!engineInput.bookingId || !engineInput.db) return engineInput;
+  const processor = active();
   let unpaid;
-  try { unpaid = reservationsPort.isUnpaidReservation(engineInput.db, engineInput.bookingId); } catch { return engineInput; }
-  if (!unpaid) return engineInput;
+  let paidButFollowing = false;
+  try {
+    unpaid = reservationsPort.isUnpaidReservation(engineInput.db, engineInput.bookingId);
+    paidButFollowing = !unpaid && Boolean(processor && processor.followsPaidStay)
+      && reservationsPort.isStoredReservationBeforeArrival(engineInput.db, engineInput.bookingId, engineInput.startDate);
+  } catch { return engineInput; }
+  if (!unpaid && !paidButFollowing) return engineInput;
   const insuranceOpt = pricingReads.insuranceOptionOfProperty(engineInput.db, engineInput.propertyId);
   if (!insuranceOpt || !Array.isArray(engineInput.lockedOptionLines)) return engineInput;
-  return { ...engineInput, lockedOptionLines: engineInput.lockedOptionLines.filter((l) => Number(l.optionId) !== Number(insuranceOpt.id)) };
+  const isInsurance = (line) => Number(line.optionId) === Number(insuranceOpt.id);
+  // Only a line sold on these terms (all premium) follows once paid: one sold with a margin, or before the split, keeps what was agreed.
+  const soldAtPremium = (line) => line.insurancePremiumCents != null && Number(line.insurancePremiumCents) === Math.round(Number(line.totalPrice || 0) * 100);
+  return {
+    ...engineInput,
+    lockedOptionLines: paidButFollowing
+      ? engineInput.lockedOptionLines.map((line) => (isInsurance(line) && soldAtPremium(line) ? { ...line, followsProcessor: true } : line))
+      : engineInput.lockedOptionLines.filter((line) => !isInsurance(line)),
+  };
 }
 
 function rerun({ engineInput, quote, calculate, price }) {

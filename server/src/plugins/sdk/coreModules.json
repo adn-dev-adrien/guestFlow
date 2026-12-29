@@ -494,6 +494,12 @@
     "portionWording",
     "servingsFor"
   ],
+  "moneyInHand": [
+    "moneyInHandCents"
+  ],
+  "refundRegister": [
+    "buildRegister"
+  ],
   "quotePostProcessors": [
     "active",
     "anotherLive",
