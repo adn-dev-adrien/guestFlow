@@ -35,7 +35,7 @@ test('rules 2, 4, 5 — the tile opens a line per policy; a stay opens its fiche
   financeApi.getFinanceDashboardDetail.mockResolvedValue({
     rows: [row(), row({ reservationId: null, ref: 'MT2', refLabel: 'Police MT2', clientName: '', amount: 1 })], total: 5.54,
   });
-  show({ amount: 5.54, count: 2 });
+  show({ amount: 5.54, count: 2, lines: 2 });
   const tile = await screen.findByRole('button', { name: /^Assurance/ });
   expect(tile).toHaveTextContent('5,54');
   expect(tile).toHaveTextContent('2 assurances');
@@ -49,8 +49,13 @@ test('rules 2, 4, 5 — the tile opens a line per policy; a stay opens its fiche
 });
 
 test('rules 2, 6 — a window without policy says so; no insurer, no tile', async () => {
-  show({ amount: 0, count: 0 });
+  show({ amount: 0, count: 0, lines: 0 });
   expect(await screen.findByRole('button', { name: /^Assurance/ })).toHaveTextContent('aucune assurance');
+});
+
+test('rule 2 — a window that only takes back says so', async () => {
+  show({ amount: -1.51, count: 0, lines: 1 });
+  expect(await screen.findByRole('button', { name: /^Assurance/ })).toHaveTextContent('commission reprise');
 });
 
 test('rule 6 — no tile without an insurer', async () => {

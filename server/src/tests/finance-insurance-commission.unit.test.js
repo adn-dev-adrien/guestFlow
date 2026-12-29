@@ -33,10 +33,10 @@ test('rules 1-2 — the commissions of the window beside a revenue that keeps th
   assert.equal(before.tiles.insurance, undefined);
   insurer([movement(`${Y}-06-02`, 454, { reservationId: a }), movement(`${Y}-08-02`, 909, { reference: 'MT2', reservationId: a }), movement(`${Y - 1}-12-31`, 5000, { reference: 'MT0' })]);
   const after = dashboard.getDashboard(YEAR).data;
-  assert.deepEqual(after.tiles.insurance, { amount: 13.63, count: 2 });
+  assert.deepEqual(after.tiles.insurance, { amount: 13.63, count: 2, lines: 2 });
   assert.equal(after.hero.revenue, 316.5);
   assert.deepEqual(after.hero, before.hero);
-  assert.deepEqual(dashboard.getDashboard({ period: 'month', fiscalYear: Y, month: `${Y}-06` }).data.tiles.insurance, { amount: 4.54, count: 1 });
+  assert.deepEqual(dashboard.getDashboard({ period: 'month', fiscalYear: Y, month: `${Y}-06` }).data.tiles.insurance, { amount: 4.54, count: 1, lines: 1 });
 });
 
 test('rule 4 — one line per policy: its movements summed, dated the latest, with its premium and state', () => {
@@ -59,7 +59,7 @@ test('rule 4 — one line per policy: its movements summed, dated the latest, wi
   assert.equal(dashboard.getDashboard(YEAR).data.tiles.insurance.count, 2);
   // Rule 5 — a logement keeps the policies of its stays only.
   assert.deepEqual(dashboard.getDashboardDetail('insurance', { ...YEAR, propertyId: 2 }).data.rows.map((r) => r.ref), ['MT2']);
-  assert.deepEqual(dashboard.getDashboard({ ...YEAR, propertyId: 2 }).data.tiles.insurance, { amount: 3.03, count: 1 });
+  assert.deepEqual(dashboard.getDashboard({ ...YEAR, propertyId: 2 }).data.tiles.insurance, { amount: 3.03, count: 1, lines: 1 });
 });
 
 test('rule 6 — no live insurer: no tile, no table; the other journals are never asked', () => {
@@ -70,7 +70,7 @@ test('rule 6 — no live insurer: no tile, no table; the other journals are neve
   assert.equal(dashboard.getDashboard(YEAR).data.tiles.insurance, undefined);
   assert.equal(dashboard.getDashboardDetail('insurance', YEAR).status, 404);
   insurer([]);
-  assert.deepEqual(dashboard.getDashboard(YEAR).data.tiles.insurance, { amount: 0, count: 0 });
+  assert.deepEqual(dashboard.getDashboard(YEAR).data.tiles.insurance, { amount: 0, count: 0, lines: 0 });
   assert.equal(asked, 0);
   live('bank');
   insurer([movement(`${Y}-06-02`, 454)]);
@@ -82,5 +82,13 @@ test('a provider that throws counts 0 and leaves the page standing', (t) => {
   const { dashboard } = freshDb();
   live('insurer');
   createContext('insurer', { db: {} }).journalEntries(() => { throw new Error('boom'); }, { kinds: ['insuranceCommission'] });
-  assert.deepEqual(dashboard.getDashboard(YEAR).data.tiles.insurance, { amount: 0, count: 0 });
+  assert.deepEqual(dashboard.getDashboard(YEAR).data.tiles.insurance, { amount: 0, count: 0, lines: 0 });
+});
+
+test('rule 2 — a window that only takes back earns no policy yet has a line; an entry without client keeps the page standing', () => {
+  const { dashboard } = freshDb();
+  live('insurer');
+  insurer([movement(`${Y}-07-02`, -151, { client: undefined })]);
+  assert.deepEqual(dashboard.getDashboard(YEAR).data.tiles.insurance, { amount: -1.51, count: 0, lines: 1 });
+  assert.equal(dashboard.getDashboardDetail('insurance', YEAR).data.rows[0].clientName, '');
 });

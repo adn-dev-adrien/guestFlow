@@ -33,7 +33,7 @@ function buildModel(database) {
         date,
         dateLabel: dateLabel(date),
         refLabel: stay ? (stay.reservationNumber ? `Résa ${stay.reservationNumber}` : 'Résa') : `Police ${entry.reference}`,
-        clientName: `${entry.client.firstName} ${entry.client.lastName}`.trim(),
+        clientName: [entry.client?.firstName, entry.client?.lastName].filter(Boolean).join(' '),
         nature: [
           entry.premiumCents == null ? 'Commission' : `Prime ${money(entry.premiumCents)}`,
           entry.cancelled && 'police annulée',

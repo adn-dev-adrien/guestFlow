@@ -653,7 +653,7 @@ function createDashboardModel(database, finance) {
         };
         // specs/accounting/finance-insurance-commission.md rules 1-2 — shown beside the revenue, never added to it.
         const insurance = insuranceCommissionsModel.buildModel(database).read({ from: win.from, to: win.to, propertyId });
-        if (insurance) out.tiles.insurance = { amount: insurance.amount, count: insurance.count };
+        if (insurance) out.tiles.insurance = { amount: insurance.amount, count: insurance.count, lines: insurance.rows.length };
         out.cashProjection = cashProjectionOf(summary.reservations, { exercise, window: win, today, entries: windowEntries });
       }
       return out;

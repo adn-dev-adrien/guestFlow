@@ -23,13 +23,14 @@ The operator sees, for a period and a logement, what the sales of insurance earn
 
 1. **The revenue does not change** *(operator, 2026-12-29)*: it keeps the whole amount of the insurance the guest pays, like every other figure of the page
    (a stay of 300 € insured for 16,50 € counts 316,50 €). The commission is a part of that premium: it is shown, never added.
-2. **Tile « Assurance »**: the sum of the commissions of the window and the number of policies that earned one. A window with none reads 0 €, « aucune assurance ».
+2. **Tile « Assurance »**: the sum of the commissions of the window and the number of policies that earned one. A window with none reads 0 €,
+   « aucune assurance »; one that only holds a commission taken back reads « commission reprise ».
 3. **Its date is the entry's own**: the day the policy was subscribed (payment received and reconciled), or the day a lower premium or a cancellation took a part
    back. The tile therefore equals the commissions of the accounting export over the same days.
 4. **The table** has one line per policy: date, stay number and guest, « Prime 16,50 € » (« · police annulée », « · séjour annulé »), amount. A line that takes
    back is negative. It opens the stay. The movements of one policy inside the window make one line, dated the latest.
 5. **A logement selected** keeps the policies of its stays. A cancelled stay counts, its policy having been bought; a deleted stay keeps its line under « Tous les
-   logements » only, named by its policy, and opens nothing.
+   logements » only, named by its policy, without its premium, and opens nothing.
 6. **Drawn only while a live plugin earns commissions**: it declares it with `ctx.journalEntries(provider, { kinds: ['insuranceCommission'] })`. The core names
    no insurer and asks no other provider, the Mollie journal included. The tile is absent when a plugin's activity card is selected.
 7. Goal, comparison with last year, charts, « Encaissé », « À encaisser », channels, export: unchanged.
@@ -60,7 +61,7 @@ The operator sees, for a period and a logement, what the sales of insurance earn
 
 ### 4.3 API contract
 
-`GET /api/finance/dashboard` gains `tiles.insurance: { amount, count }`, absent when no live plugin earns commissions.
+`GET /api/finance/dashboard` gains `tiles.insurance: { amount, count, lines }`, absent when no live plugin earns commissions.
 `GET /api/finance/dashboard/detail/insurance` answers `{ rows, total }`, 404 in the same case. Roles unchanged.
 
 ## 5. Data model

@@ -70,7 +70,7 @@ const TILES = [
   { key: 'stays', label: 'Séjours', dot: 'info.main', read: (t) => [String(t.count), `${t.upcoming} à venir`] },
   { key: 'properties', label: 'Logements', dot: 'primary.main', read: (t) => (t.count === 1 && t.name ? [formatCurrencyRounded(t.revenue), t.name] : [String(t.count), t.leader ? `en tête : ${t.leader}` : '']) },
   // specs/accounting/finance-insurance-commission.md rule 2 — what the insurance sales earn, already inside the revenue.
-  { key: 'insurance', label: 'Assurance', dot: 'primary.main', read: (t) => [formatCurrency(t.amount), t.count ? plural(t.count, 'assurance') : 'aucune assurance'] },
+  { key: 'insurance', label: 'Assurance', dot: 'primary.main', read: (t) => [formatCurrency(t.amount), t.count ? plural(t.count, 'assurance') : (t.lines ? 'commission reprise' : 'aucune assurance')] },
   { key: 'channels', label: 'Canaux', dot: 'chart.channels', read: (t) => [formatCurrencyRounded(t.commission), 'de commissions'] },
 ];
 
