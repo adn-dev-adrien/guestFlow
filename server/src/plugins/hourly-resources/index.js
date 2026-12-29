@@ -45,6 +45,7 @@ const { CHANNEL: ONLINE_SALES_CHANNEL, CHANNEL_LABEL: ONLINE_SALES_LABEL } = req
 const { createLineMarksModel } = require('./lineMarksModel');
 const { createFicheModel } = require('./ficheModel');
 const { createDayEvents } = require('./dayEvents');
+const { createOptionPurchases } = require('./optionPurchases');
 const { createEquipmentHandouts } = require('./equipmentHandouts');
 const { createFinanceActivity } = require('./financeActivity');
 const { createClientLinks } = require('./clientLinks');
@@ -109,6 +110,8 @@ function register(ctx) {
   // specs/planning/dashboard-upcoming-events.md rules 3, 6 — the bath on the home's « Événements à venir »: two events per outside booking, one per stay session.
   const dayEvents = lazy(() => createDayEvents({ bookings, planningCards }));
   ctx.dayEvents((args) => (hasTable(ctx.db, 'resource_bookings') ? dayEvents().list(args) : []));
+  const optionPurchases = createOptionPurchases(ctx.db);
+  ctx.optionPurchases((args) => (hasTable(ctx.db, 'resource_bookings') ? optionPurchases(args) : []));
 
   // Rules 20-21 — the sales made outside any stay, for the journal and the card batch.
   ctx.standaloneSales((window) => (hasTable(ctx.db, 'resource_bookings') ? bookings().standaloneSales(window) : []));

@@ -39,6 +39,7 @@ function run(db) {
   if (require('../quoteChoicesLinkPlacementMigration').runQuoteChoicesLinkPlacementMigration(db).updated) console.log('[migration:quote-choices-link-placement] site_quote updated');
   if (require('../voucherLinkValidityMigration').run(db).updated) console.log('[migration:voucher-link-validity] voucher_payment_link updated');
   require('../optionPinPerPropertyMigration').run(db);
+  require('../purchaseReminderMigration').run(db);
   const quoteTotal = require('../quoteTotalWithTouristTaxMigration').run(db).updated;
   if (quoteTotal) console.log(`[migration:quote-total-with-tourist-tax] ${quoteTotal} template(s) updated`);
 }

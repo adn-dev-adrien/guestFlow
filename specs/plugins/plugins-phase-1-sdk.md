@@ -1031,6 +1031,10 @@ Optional: a plugin that declares nothing reads « Actif ».
 
 ---
 
+72. **`ctx.optionPurchases(source)` — the option lines a plugin's sessions hold** (2026-12-29, Adrien; `specs/options/option-purchase-reminder.md` rules 5-6).
+    `source({ from, to }) → [{ key, optionId, quantity, date, client, place, url }]`, synchronous, reading the plugin's own tables; `key` identifies the booking.
+    One declaration per plugin. `core.optionPurchases` reads every live plugin's, tagging each line with `source`; a throwing source is logged and skipped.
+
 ### Review fixes (2026-10-04)
 
 - Rule 4: a failed plugin is off everywhere — server (`registry.isLive`), session `enabledPlugins`, and
