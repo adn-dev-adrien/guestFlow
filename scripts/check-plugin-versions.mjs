@@ -380,7 +380,9 @@ export function lockedViolations({ lock, baseLock = {}, manifests, baseManifests
     if (!manifests[id]) out.push(`${id} is in plugins.lock.json but not laid: run node scripts/fetch-plugins.mjs`);
     else if (manifests[id].version !== version) out.push(`${id} is laid at ${manifests[id].version}, plugins.lock.json says ${version}`);
     const before = baseLock[id];
-    if (before && JSON.stringify(before) !== JSON.stringify(lock[id]) && cmp(triple(version), triple(before.version)) <= 0) {
+    // Publishing the locked version from its own repository only adds the package's SHA-256 (rule 5b).
+    const publishedSince = before && !before.sha256 && lock[id].sha256 && before.version === version;
+    if (before && !publishedSince && JSON.stringify(before) !== JSON.stringify(lock[id]) && cmp(triple(version), triple(before.version)) <= 0) {
       out.push(`${id} moves from ${before.version} to ${version} in plugins.lock.json: another commit or package needs a higher version`);
     }
     const tracked = !before && baseManifests[id];

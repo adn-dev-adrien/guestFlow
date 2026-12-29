@@ -30,6 +30,9 @@ Production runs **published releases**, never a branch. The full model lives in
   Since 2026-08-22 the skill merges that PR itself once the CI is green, so a release runs end to
   end from a single request; never end a release turn asking to be told the PR was merged.
 - **A plugin of `scripts/plugins.lock.json` is ignored by git**: `release.sh` adds its laid files and fails when a catalogue plugin has no manifest.
+- **Publishing a moved plugin** (rule 5b): `publish-plugin.mjs prepare|check|publish <id> --repo <clone>`, from the clone's `main`
+  and GuestFlow at `origin/master` (`--core-ref <branch>` for the integration branch). The release is `v<version>` in the
+  plugin's repository; commit the lock that `publish` writes.
 - **A plugin can be published without a release** (`specs/plugins/plugin-repositories.md`): `publish-plugin.mjs`
   releases `plugin-<id>-v<version>` (never « latest ») and lists it in the signed index of the `plugin-registry` branch.
   A GuestFlow release then **ships the published bytes** of that `id@version` (`build-plugin-packages.mjs --published`),

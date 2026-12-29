@@ -35,6 +35,9 @@ Never touch a version field in a pull request: a manifest's `version`, `sdk` or 
 `server/src/plugins/sdk/coreModules.json` is recorded in `coreModuleHistory.json` under the version `"next"`.
 Core modules removed: add an `sdk--removed--<slug>.md` fragment (the release then asks for the SDK major).
 
+**A plugin that has its own repository** (`scripts/plugins.lock.json`) takes its fragments in the `versions.d/` of that repository,
+same names and content; one here is refused. `publish-plugin.mjs prepare <plugin-id> --repo <clone>` applies them there.
+
 **One exception**: publishing a plugin without a GuestFlow release (`specs/plugins/plugin-repositories.md` rule 7b).
 `node scripts/publish-plugin.mjs prepare <plugin-id>` applies that plugin's fragments to its manifest and deletes them;
 commit exactly that, in its own pull request, then `publish` once it is on `master`.

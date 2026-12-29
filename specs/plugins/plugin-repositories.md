@@ -118,7 +118,8 @@ Plugins page without a GuestFlow release.
      the plugins of 2026-12-29). The plugin's publication check runs them (rule 5b).
    - *Versions* (`scripts/check-plugin-versions.mjs`): a locked plugin needs neither fragment nor bump and may have none; its
      laid version is the lock's, its `sdk`, `guestflow` and `requires` ranges are still judged, and the pull request that moves
-     it out of git keeps its version. A lock entry that changes carries a higher version. `scripts/apply-version-fragments.mjs` skips it and refuses a fragment naming it.
+     it out of git keeps its version. A lock entry that changes carries a higher version, except to add the SHA-256 of its
+     first publication. `scripts/apply-version-fragments.mjs` skips it and refuses a fragment naming it.
    - *Proofs* (`verify`, the removal matrix): refused while a laid folder differs from the lock, or stays after its plugin left it.
      A plugin the matrix takes out of its copy of the tree leaves the copy's lock too.
    - *Local work* uses a **copy** of the sibling clone, not symlinks: test discovery skips a linked folder and Node resolves
@@ -222,6 +223,8 @@ lines, « Mettre à jour », then « Revenir à la version précédente ».
   update from the online registry and a rollback.
 - [ ] Lot 2: unit tests of the lock (missing commit, wrong SHA-256, local copy refused by `verify`); package bytes equal
   in the archive and in the registry; full suites and removal matrix green with the four pilots outside git.
+- [x] Publishing from a plugin's repository (rules 5b, 9, 11): `server/src/tests/plugin-publish-from-repo.unit.test.js`, `plugin-lock-without-sha.unit.test.js`
+  (refusals, `prepare` in the clone, locked version laid back, both gates, publication and lock, dry run, lock without SHA-256).
 - [x] Lot 2 tooling: `server/src/tests/fetch-plugins.unit.test.js`, `plugin-lock-files.unit.test.js`,
   `plugin-lock-release-archive.unit.test.js`, `plugin-lock-selections.unit.test.js`,
   `plugin-lock-tracked-checks.unit.test.js`, `plugin-lock-versions.unit.test.js`.
