@@ -97,23 +97,23 @@ function buildModel(database) {
       return this.getByReservationId(reservationId, environment);
     },
 
-    markActive(id, { reference, insuredAmount, premiumAmount, billedAmount, startDate, endDate }) {
+    markActive(id, { reference, insuredAmount, premiumAmount, premiumTaxes, billedAmount, startDate, endDate }) {
       database.prepare(`
         UPDATE meetch_subscriptions
-        SET status = 'active', meetchReference = ?, insuredAmount = ?, premiumAmount = ?, billedAmount = ?,
+        SET status = 'active', meetchReference = ?, insuredAmount = ?, premiumAmount = ?, premiumTaxes = ?, billedAmount = ?,
             sentStartDate = ?, sentEndDate = ?, attempts = 0, lastError = NULL, errorKind = NULL, nextAttemptAt = NULL,
             updatedAt = datetime('now')
         WHERE id = ?
-      `).run(String(reference), insuredAmount ?? null, premiumAmount ?? null, billedAmount ?? null, startDate ?? null, endDate ?? null, Number(id));
+      `).run(String(reference), insuredAmount ?? null, premiumAmount ?? null, premiumTaxes ?? null, billedAmount ?? null, startDate ?? null, endDate ?? null, Number(id));
     },
 
-    markSynced(id, { startDate, endDate, insuredAmount, premiumAmount, billedAmount }) {
+    markSynced(id, { startDate, endDate, insuredAmount, premiumAmount, premiumTaxes, billedAmount }) {
       database.prepare(`
         UPDATE meetch_subscriptions
-        SET sentStartDate = ?, sentEndDate = ?, insuredAmount = ?, premiumAmount = ?, billedAmount = ?,
+        SET sentStartDate = ?, sentEndDate = ?, insuredAmount = ?, premiumAmount = ?, premiumTaxes = ?, billedAmount = ?,
             attempts = 0, lastError = NULL, errorKind = NULL, nextAttemptAt = NULL, updatedAt = datetime('now')
         WHERE id = ?
-      `).run(startDate, endDate, insuredAmount ?? null, premiumAmount ?? null, billedAmount ?? null, Number(id));
+      `).run(startDate, endDate, insuredAmount ?? null, premiumAmount ?? null, premiumTaxes ?? null, billedAmount ?? null, Number(id));
     },
 
     // The stay is back to what Meetch holds: a failure of an earlier send no longer says anything.

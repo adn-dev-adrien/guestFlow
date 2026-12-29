@@ -15,6 +15,7 @@ const { buildRouter } = require('./routes');
 const { buildMeetchClient } = require('./client');
 const { createInsuranceProcessor } = require('./pricing');
 const { emailContextProvider } = require('./emailContext');
+const { createCommissions } = require('./commissions');
 
 const id = 'meetch';
 
@@ -61,6 +62,9 @@ function register(ctx) {
 
   ctx.emailContext(emailContextProvider(ctx.db, store));
 
+  // Rule 39 — the commission of each policy, booked by the accounting export.
+  ctx.journalEntries((window) => createCommissions(ctx.db).journal(window));
+
   ctx.pushChannel({ key: 'meetch', label: 'Souscriptions Meetch' });
   ctx.mount('/api/meetch', buildRouter(controller));
   ctx.reservationBlock('meetch', (reservation) => controller().buildFicheBlock(reservation));
@@ -78,7 +82,7 @@ function register(ctx) {
 
   // Rule 25 — warn, then erase: active subscriptions live on at Meetch.
   ctx.data({
-    tables: ['meetch_subscriptions', 'meetch_price_cache', 'meetch_reminders'],
+    tables: ['meetch_subscriptions', 'meetch_price_cache', 'meetch_reminders', 'meetch_commissions'],
     describe: (db) => {
       const lines = [];
       if (hasTable(db, 'meetch_subscriptions')) {
@@ -96,6 +100,10 @@ function register(ctx) {
         if (open > 0) lines.push({ label: `${plural(open, 'souscription', 'souscriptions')} en attente ou en échec`, count: open });
         const cached = db.prepare('SELECT COUNT(*) AS n FROM meetch_price_cache').get().n;
         if (cached > 0) lines.push({ label: 'le cache des primes', count: cached });
+        const booked = hasTable(db, 'meetch_commissions') ? db.prepare('SELECT COUNT(*) AS n FROM meetch_commissions').get().n : 0;
+        if (booked > 0) {
+          lines.push({ label: `${plural(booked, 'écriture', 'écritures')} de commission, retirées de l’export comptable`, count: booked, warning: true });
+        }
       } else if (store.isConfigured()) {
         lines.push({ label: 'la connexion Meetch (clé, produit)', count: 1 });
       }

@@ -65,7 +65,7 @@ is subscribed at Meetch without any manual step once the guest's payment is rece
    | `productionApiBase` | production base URL, as given by Meetch | `https://…`, no trailing slash stored; required to select `production` |
    | `productId` / `productLabel` | the product sold, picked from `GET /products` | must be in the list just fetched |
    | `meetchRatePercent` / `meetchRateCheckedAt` | Meetch's rate, **measured** (rule 5), not typed | read-only |
-   | `commissionPercent` | Meetch's commission, % of the premium excluding tax; read-out only (rule 32) | number, 0 to 100, at most 2 decimals; a French comma is normalised to a dot by the server; optional |
+   | `commissionPercent` | Meetch's commission, % of the premium excluding tax; booked by rule 39 | number, 0 to 100, at most 2 decimals; a French comma is normalised to a dot by the server; optional |
    | `meetchRateTaxes` | taxes of the premium measured with the rate (rule 5) | read-only |
    | `documentsUrl` | link to the information notice / IPID given by Meetch | `https://…`; required for the insurance to be offered on the website |
 
@@ -250,6 +250,20 @@ is subscribed at Meetch without any manual step once the guest's payment is rece
     - Arrival within 2 days with the insurance paid but not reconciled: one push « Souscriptions Meetch », once per stay
       (`meetch_reminders`). The `paid_not_subscribed` warning from the arrival day stays.
     - « Réessayer maintenant » never bypasses this.
+39. **The commission is booked** *(operator, 2026-12-29; replaces « read-out only » of rule 32)*. A production policy earns
+    `(premium - its taxes) x commissionPercent / 100`, to the cent, both figures from the live `pricing/compute` it was declared with.
+    - **Entry.** Its own balanced entry in the sales journal: debit the account of the premiums owed to the insurer (plan role `insurancePremiumAccount`,
+      `46720000`), credit the new plan role `insuranceCommissionAccount` (« Commissions d'assurance », default `70820000`, editable), no VAT (insurance
+      intermediation, art. 261 C 2° CGI). It books the same whether Meetch deducts the commission from its invoice or pays it apart: in the
+      first case the invoice is settled for less, in the second the transfer received closes the account.
+    - **Date.** The day the policy is subscribed. A premium that changes, or a policy cancelled at Meetch, writes one more entry for the difference (sides
+      swapped when it goes down), dated the day it is seen: nothing already exported moves. A cancelled *stay* changes nothing, its policy stays active.
+    - **Rate.** The rate of a policy is the one in force at its first entry; a new rate applies to later policies. Without a rate, or when Meetch
+      states no tax, nothing is booked until both are known.
+    - Pre-production books nothing. An « offert » line earns the commission too. Deleting the stay keeps its entries.
+    - It is revenue in the synthesis (0 % row), never a collection, and carries the reference `COMA<id>-<YYMM>` in the sales connector.
+    - Deactivating or uninstalling the plugin takes its entries out of the export; the uninstall dialog says so.
+    - Out of scope: Meetch's invoice and its payment, booked by the accountant; the Suivi financier.
 
 **Architecture of the amendment** (one new route: `POST /api/meetch/reservations/:id/refundable-amount`, no body, answers `{ meetch: block }`; 409 when the stay is not cancelled or the policy not active, 502 when Meetch refuses)
 
@@ -262,6 +276,11 @@ is subscribed at Meetch without any manual step once the guest's payment is rece
 | `server/src/plugins/meetch/client.js`, `server/src/plugins/meetch/subscriptionsModel.js`, `server/src/plugins/meetch/migrations.js` | T | `sendRefundableAmount`; last refundable amount sent, stored on the job |
 | `server/src/plugins/meetch/index.js`, `server/src/plugins/meetch/manifest.json`, `server/src/plugins/meetch/routes.js` | T | E-mail token; description without « Premium »; new route |
 | `server/src/plugins/meetch/emailContext.js`, `server/src/plugins/meetch/refundable.js`, `server/src/plugins/meetch/funding.js` | C | Rules 36, 34 and 38 |
+| `server/src/plugins/meetch/commissions.js` | C | Rule 39: the commission movements and their journal entries |
+| `server/src/plugins/accounting-export/controller.js`, `server/src/plugins/accounting-export/accountPlan.js`, `server/src/plugins/accounting-export/salesOfMonth.js` | T | Rule 39: the entry in the journal's stream, the plan role |
+| `server/src/domains/finance/utils/accounting/journalLines.js`, `server/src/domains/finance/utils/accounting/exporters/csvJournal.js`, `server/src/domains/finance/utils/accounting/exporters/salesJson.js` | T | Rule 39: its two lines, label and card |
+| `server/src/plugins/online-payment/reconciliation/salesExport.js` | T | Rule 39: its reference in the sales connector |
+| `client/src/plugins/accounting-export/AccountingPage.jsx`, `client/src/plugins/accounting-export/accountGroups.js` | T | Rule 39: the card's name and caption, the account field |
 | `server/src/domains/payments/utils/moneyInHand.js` | C | Rule 38: the money of a stay really held, core module `moneyInHand` |
 | `server/src/domains/payments/utils/pluginLedgerTranches.js` | T | The bank reading, shared with the ledger |
 | `server/src/domains/pricing/utils/pricing/articles/index.js`, `server/src/domains/pricing/utils/pricing/steps/extras.js` | T | Rule 33: a followed line is priced anew |
@@ -278,13 +297,13 @@ To check while implementing: `neat` reads the same snapshot and must keep its ac
 
 **E-mail variables:** `cancellationInsuranceNoticeUrl` (« Notice assurance annulation »), flag `hasCancellationInsuranceNotice`.
 
-**Tests:** `meetch-money-in-hand`, `meetch-line-paid`, `meetch-following-line`, `meetch-amount-update`, `meetch-refundable-amount`, `meetch-declared-persons-notice` (`.unit.test.js`) under `server/src/plugins/meetch/tests/`; the two client suites updated for the margin's removal; Neat's price unchanged.
+**Tests:** `meetch-money-in-hand`, `meetch-line-paid`, `meetch-following-line`, `meetch-amount-update`, `meetch-refundable-amount`, `meetch-declared-persons-notice`, `meetch-commission` (`.unit.test.js`) under `server/src/plugins/meetch/tests/`; the two client suites updated for the margin's removal; Neat's price unchanged.
 
 **Resolved (2026-12-29, operator):** A — tourist tax out of the insured amount. B — the guest's line follows the stay after a payment. C — the amount
 left to refund is sent after confirmation on the fiche.
 
 **Waiting for Meetch:** general terms and notice, exact scope of the « dossier TTC », commission deducted from the invoice or paid apart, names of every
-traveller or not, key, product and production address. **Out of scope until then:** booking the commission; the wording of the site's terms of sale.
+traveller or not, key, product and production address. **Out of scope until then:** the wording of the site's terms of sale.
 
 ### 3.5 Removal
 
@@ -431,6 +450,9 @@ CREATE TABLE meetch_reminders ( -- contract_alignment_v1, rule 38
 );
 ```
 
+Rule 39 (`commissions_v1`): `meetch_subscriptions.premiumTaxes REAL`, and `meetch_commissions` (`reservationId`, `meetchReference`, `date`,
+`amountCents` signed, `ratePercent`), without a foreign key so that a deleted stay never takes an entry out of the books.
+
 The API key is a `secret` plugin setting (AES-256-GCM through the settings layer, like Neat's client secret).
 
 **Data impact:** none on existing records.
@@ -525,7 +547,7 @@ production use.
 - The « Multirisque » formula as a second choice for the guest: one product is sold.
 - Removing the `neat` plugin from the repository.
 - Accounting of the premium owed to Meetch *(amended 2026-12-26 by specs/payments/cancellation-insurance.md rule 36: the premium of the line is cut out of the
-  revenue, exempt, and booked on a third-party account of the plan; the supplier invoice itself stays out of scope)*.
+  revenue, exempt, and booked on a third-party account of the plan; the commission by rule 39; the supplier invoice itself stays out of scope)*.
 
 ## 9. Open questions
 

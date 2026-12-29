@@ -90,7 +90,7 @@ function buildMeetchClient(config = {}) {
       if (json.price === null || json.price === undefined || !Number.isFinite(price) || price < 0) {
         throw Object.assign(new Error(`Meetch compute pricing returned a non-amount: ${json.price}`), { status: 422 });
       }
-      return { price, taxes: Number.isFinite(Number(json.taxes)) ? Number(json.taxes) : 0 };
+      return { price, taxes: json.taxes != null && Number.isFinite(Number(json.taxes)) ? Number(json.taxes) : null };
     },
 
     async createSubscription(body) {

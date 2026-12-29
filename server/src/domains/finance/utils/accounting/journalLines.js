@@ -4,7 +4,7 @@
  * `entryLines(entry, splitFrom)` answers what an entry books, with no account number and no CSV column:
  *   { role, side: 'debit' | 'credit', amountCents, vatRate?, vatCents?, account? }
  * `role` is `customer`, `revenue:<class>` (`accommodation`, `options`, `customOptions`, `resources`, `activities`,
- * `compensation`, `indemnity`, `discount`, `tip`, `closing`), `vat:<rate>`, `touristTax`, `insurancePremium` (the premium of a processor-priced insurance, collected for the insurer), `commission`, `commissionVat`, `commissionVatSelf` and
+ * `compensation`, `indemnity`, `insuranceCommission`, `discount`, `tip`, `closing`), `vat:<rate>`, `touristTax`, `insurancePremium` (the premium of a processor-priced insurance, collected for the insurer), `commission`, `commissionVat`, `commissionVatSelf` and
  * `commissionVatDue` (the self-assessment of an EU platform's commission, specs/platforms/platform-host-statement-and-commission-vat.md rule 15),
  * `penalty`, or the Mollie journal's `mollieDebit` / `mollieClearing`. `account` is present only when the entry itself pins one (a configured compensation account, a platform's
  * commission account, the account a closing refund found left on the stay's books). An exporter maps the roles to its own
@@ -29,6 +29,7 @@ function create({ accountPlan }) {
   const CLASS_ACCOUNTS = {
     ...BUCKET_TO_ACCOUNT,
     activities: REVENUE_ACCOUNTS.ACTIVITIES,
+    insuranceCommission: REVENUE_ACCOUNTS.INSURANCE_COMMISSION,
     catering: BUCKET_TO_ACCOUNT.options,
     compensation: DEFAULT_CANCELLATION_COMPENSATION_ACCOUNT,
     indemnity: DEFAULT_CANCELLATION_COMPENSATION_ACCOUNT,
@@ -226,6 +227,14 @@ function create({ accountPlan }) {
     ];
   }
 
+  // specs/plugins/meetch-cancellation-insurance.md rule 39 — the commission lowers what is owed to the insurer and is revenue without VAT;
+  // one given back is the same two lines mirrored.
+  function insuranceCommissionLines(entry) {
+    const amount = round2(entry.encaissementTtc);
+    const [owed, earned] = entry.reversed ? ['credit', 'debit'] : ['debit', 'credit'];
+    return [line('insurancePremium', owed, amount), line('revenue:insuranceCommission', earned, amount, { vatRate: 0 })];
+  }
+
   // A document of the core (rule 74): one revenue line per VAT class and one VAT line per rate, from the TTC the payments of the day allocated
   // to its lines on the books; the rounding cent lands on the last credit like every other entry. Its avoir (outside-visit rule 49) is the same
   // lines with the sides mirrored, as a stay's refund mirrors its receipt.
@@ -296,6 +305,7 @@ function create({ accountPlan }) {
       case 'discount': return discountLines(entry);
       case 'tip': return tipLines(entry);
       case 'penalty': return penaltyLines(entry);
+      case 'insuranceCommission': return insuranceCommissionLines(entry);
       case 'taxFall': return taxFallLines(entry);
       case 'standalone': return standaloneLines(entry);
       case 'mollie': return mollieLines(entry);

@@ -10,6 +10,7 @@ const { runMeetchSubscriptionPass, buildStaySnapshot } = require('./subscription
 const { round2, commissionExample, pricingReady, connectionReady } = require('./pricing');
 const { createFunding } = require('./funding');
 const { refundableOf } = require('./refundable');
+const { createCommissions } = require('./commissions');
 
 // What the fiche says of a failed job: Meetch's own text is English, so it follows a French lead (rule 16).
 function failureMessage(job) {
@@ -244,6 +245,7 @@ function createMeetchController({
       try {
         await clientFor(cfg).cancelSubscription(job.meetchReference);
         model.markCancelled(job.id);
+        if (cfg.environment === 'production') createCommissions(db).book({ ratePercent: cfg.commissionPercent, now: now() });
         return res.json({ meetch: this.buildFicheBlock(reservation) });
       } catch (err) {
         return res.status(502).json({ error: `Annulation Meetch impossible : ${err.meetchMessage || err.message}` });

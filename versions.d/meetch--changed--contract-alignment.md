@@ -1,4 +1,4 @@
-- Assurance sur tout le séjour, au prix de la prime Meetch : la marge de revente disparaît, la commission est affichée dans les réglages.
+- Assurance sur tout le séjour, au prix de la prime Meetch : la marge de revente disparaît, la commission est comptabilisée à chaque souscription.
 - Souscription après paiement reçu et rapproché avec la banque.
 - Un montant modifié est transmis à Meetch, et la ligne d’assurance du client suit après un paiement.
 - Séjour annulé : « Transmettre à Meetch » déclare le montant restant à rembourser.

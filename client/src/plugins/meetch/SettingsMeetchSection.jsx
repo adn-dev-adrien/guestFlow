@@ -210,7 +210,7 @@ function SettingsMeetchSection({ onDirtyChange }, ref) {
                 onChange={(e) => setCommissionDraft(e.target.value)}
                 error={Boolean(fieldErrors.commissionPercent)}
                 slotProps={{ input: { endAdornment: <InputAdornment position="end">%</InputAdornment> }, htmlInput: { inputMode: 'decimal' } }}
-                helperText={fieldErrors.commissionPercent || 'Pour information : le client paie la prime Meetch, sans marge.'}
+                helperText={fieldErrors.commissionPercent || 'Comptabilisée à chaque souscription. Le client paie la prime, sans marge.'}
               />
               <Box aria-live="polite" sx={{ p: 1.5, borderRadius: 1, bgcolor: 'action.hover' }}>
                 {rate === null || rate === undefined ? (

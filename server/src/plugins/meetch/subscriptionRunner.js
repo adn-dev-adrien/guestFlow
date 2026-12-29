@@ -12,6 +12,7 @@ const sdk = require('../sdk');
 const { connectionReady, round2 } = require('./pricing');
 const { buildSubscriptionBody, buildItem, DataRefusal } = require('./subscriptionPayload');
 const { createFunding } = require('./funding');
+const { createCommissions } = require('./commissions');
 
 const isDirectChannel = (platform) => sdk.coreModule('platformNameFormat').isDirectChannel(platform);
 
@@ -62,7 +63,7 @@ async function subscribeJob(deps, cfg, job) {
   if (snapshot.insuredAmount <= 0) throw new DataRefusal('Montant assuré nul.');
 
   // The premium is Meetch's, live, never the cache (rule 15).
-  const { price: premium } = await meetch.computePricing(cfg.productId, snapshot.insuredAmount);
+  const { price: premium, taxes } = await meetch.computePricing(cfg.productId, snapshot.insuredAmount);
   const body = buildSubscriptionBody({
     reservation, client: clientRow, propertyName: propertyNameOf(db, reservation.propertyId),
     productId: cfg.productId, insuredAmount: snapshot.insuredAmount, premium, now: now(),
@@ -85,6 +86,7 @@ async function subscribeJob(deps, cfg, job) {
     reference: created.reference,
     insuredAmount: snapshot.insuredAmount,
     premiumAmount: premium,
+    premiumTaxes: taxes,
     billedAmount: snapshot.insuranceAmount,
     // An adopted policy may hold older figures (the stay moved since the lost answer): no date recorded = the next sync sends the full item.
     startDate: adopted ? null : reservation.startDate,
@@ -106,7 +108,7 @@ async function syncPolicy(deps, cfg, job, { today, funding }) {
   const reservation = db.prepare('SELECT * FROM read_reservations WHERE id = ?').get(job.reservationId);
   if (!reservation) return 'none';
   const datesOut = job.sentStartDate !== job.stayStart || job.sentEndDate !== job.stayEnd;
-  let next = { insuredAmount: job.insuredAmount, premiumAmount: job.premiumAmount, billedAmount: job.billedAmount };
+  let next = { insuredAmount: job.insuredAmount, premiumAmount: job.premiumAmount, premiumTaxes: job.premiumTaxes, billedAmount: job.billedAmount };
   let amountOut = false;
   let syncKind = 'dates';
   try {
@@ -116,12 +118,12 @@ async function syncPolicy(deps, cfg, job, { today, funding }) {
       const snapshot = buildStaySnapshot(db, reservation);
       if (snapshot.insuredAmount > 0 && amountDiffers(snapshot.insuredAmount, job.insuredAmount)) {
         // shortcut: an increase waiting for its money asks Meetch the premium at every pass; fine for a handful of stays.
-        const { price } = await clientOfMeetch(deps, cfg).computePricing(cfg.productId, snapshot.insuredAmount);
+        const { price, taxes } = await clientOfMeetch(deps, cfg).computePricing(cfg.productId, snapshot.insuredAmount);
         const { toCents } = sdk.coreModule('money');
         // Rule 38 — a higher premium waits until the money in hand covers it and the guest's line carries it.
         if (toCents(price) <= toCents(job.premiumAmount)
           || (funding.reaches(funding.inHandCents(reservation), toCents(price)) && funding.lineCarries(reservation, toCents(price)))) {
-          next = { insuredAmount: snapshot.insuredAmount, premiumAmount: price, billedAmount: snapshot.insuranceAmount };
+          next = { insuredAmount: snapshot.insuredAmount, premiumAmount: price, premiumTaxes: taxes, billedAmount: snapshot.insuranceAmount };
           amountOut = true;
         }
       }
@@ -237,6 +239,9 @@ async function runMeetchSubscriptionPass(deps, reason = 'tick') {
       logger.error(`[meetch] ${err.syncKind || 'dates'} of reservation ${job.reservationId} not sent: ${err.message}`);
     }
   }
+
+  // Rule 39 — compared with the policies themselves, so a pass cut short is made up by the next one.
+  if (envName === 'production') createCommissions(db).book({ ratePercent: cfg.commissionPercent, now: nowDate });
 
   const summary = { enqueued, dropped: disqualified.length, subscribed, failed, sent };
   if (enqueued || disqualified.length || subscribed || failed || sent) logger.log(`[meetch] pass (${reason}): ${JSON.stringify(summary)}`);
