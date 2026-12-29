@@ -64,6 +64,9 @@ function draw(entry = '/parametres/plugins/website-booking') {
 
 const address = () => screen.getByLabelText('adresse').textContent;
 const rowOf = (name) => screen.getByRole('link', { name: new RegExp(name) });
+// specs/plugins/plugin-updates-signalled.md rule 9: one plugin per page, back to the tiles to open another.
+const back = () => userEvent.click(screen.getByRole('button', { name: /Retour/ }));
+const open = async (name) => { if (!screen.queryByRole('link', { name: new RegExp(name) })) await back(); await userEvent.click(rowOf(name)); };
 
 beforeEach(() => {
   Object.keys(mounts).forEach((k) => { delete mounts[k]; });
@@ -97,19 +100,19 @@ test('a page mounts at the first opening of its plugin, then stays mounted', asy
   draw();
   await screen.findByLabelText('website');
   expect(mounts.neat).toBeUndefined();
-  await userEvent.click(rowOf('Neat'));
+  await open('Neat');
   await screen.findByLabelText('neat');
-  await userEvent.click(rowOf('Site internet'));
-  await userEvent.click(rowOf('Neat'));
+  await open('Site internet');
+  await open('Neat');
   expect(mounts.neat).toBe(1);
 });
 
 test('a draft survives the switch of plugin and its row says « modifié »', async () => {
   draw('/parametres/plugins/neat');
   await userEvent.type(await screen.findByLabelText('neat'), '4,5');
-  await userEvent.click(rowOf('Site internet'));
+  await back();
   expect(within(rowOf('Neat')).getByLabelText('modifié')).toBeInTheDocument();
-  await userEvent.click(rowOf('Neat'));
+  await open('Neat');
   expect(screen.getByLabelText('neat')).toHaveValue('4,5');
 });
 
@@ -121,24 +124,25 @@ test('Save runs every modified plugin in order and stops on the first refusal, w
   ];
   draw();
   await userEvent.type(await screen.findByLabelText('website'), 'https://exemple.fr');
-  await userEvent.click(rowOf('Neat'));
+  await open('Neat');
   await userEvent.type(await screen.findByLabelText('neat'), 'x');
-  await userEvent.click(rowOf('Portail'));
+  await open('Portail');
   await userEvent.type(await screen.findByLabelText('gate'), 'y');
 
   await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
 
   await waitFor(() => expect(address()).toBe('/parametres/plugins/neat'));
+  await back();
   expect(within(rowOf('Neat')).getByLabelText('refusé')).toBeInTheDocument();
   expect(saves).toEqual({ website: 'https://exemple.fr' });
-  expect(screen.getByLabelText('gate')).toHaveValue('y');
+  expect(screen.getByLabelText('gate', { selector: 'input' })).toHaveValue('y');
   expect(toast.showError).toHaveBeenCalledWith('neat refusé');
 });
 
 test('Cancel resets every plugin page', async () => {
   draw('/parametres/plugins/neat');
   await userEvent.type(await screen.findByLabelText('neat'), 'x');
-  await userEvent.click(rowOf('Site internet'));
+  await open('Site internet');
   await userEvent.type(await screen.findByLabelText('website'), 'y');
   await userEvent.click(screen.getByRole('button', { name: 'Annuler' }));
   expect(screen.getByLabelText('website')).toHaveValue('');
@@ -149,6 +153,7 @@ test('a modified plugin shows « modifié » in place of its state dot', async (
   pluginsApi.getPlugins.mockResolvedValue([listed('website-booking', 'Site internet'), listed('neat', 'Neat', { needed: true, label: 'À configurer' })]);
   draw('/parametres/plugins/neat');
   await userEvent.type(await screen.findByLabelText('neat'), 'z');
+  await back();
   expect(within(rowOf('Neat')).getByLabelText('modifié')).toBeInTheDocument();
 });
 

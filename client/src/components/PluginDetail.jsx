@@ -8,31 +8,33 @@
  * Props:
  *   plugin       as GET /api/plugins returns it — name, version, description, icon, state, blocker, erasable, data,
  *                outOfPlan, setup, surfaces, surfacePaths, settingsPath, propertyLinks, dependencies, actions,
- *                update, rollback, incompatible (specs/plugins/plugin-dependencies.md rules 6–8)
+ *                update ({ version, changelog, refusal, installable }),
+ *                rollback, incompatible (specs/plugins/plugin-dependencies.md rules 6–8)
  *   busy         boolean   an action on this plugin is running
  *   error        string?   refusal or failure message of the last action
  *   bundleFailed boolean   the browser could not load this plugin's bundle
  *   manageable   boolean   the administrator manages the plugins here: false on an operator-managed space, which
- *                keeps the page and hides the switch, the ⋯ menu and the update chip (rule 15)
+ *                keeps the page and hides the switch, the ⋯ menu and the update (rule 15)
  *   hidden       boolean   the page is mounted but not shown (a draft survives a switch of plugin)
  *   sections     [{ key, Component, appliedAtOnce? }]  the plugin's settings contributions, in their order
  *   bindCard     (key) => { ref, onDirtyChange }       wires a contribution to the page's single Save
  *   onAction     (action: 'activate'|'deactivate'|'uninstall'|'update'|'rollback', options?) => void
- *   onOpenUpdate () => void  the « Mise à jour x.y.z » chip
+ *   updateDisabled boolean another update is running (one at a time)
+ *   onUpdate     () => void  « Mettre à jour » (specs/plugins/plugin-updates-signalled.md rule 10)
  */
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router';
 import {
-  Box, Button, Checkbox, Chip, FormControlLabel, IconButton, Link, ListItemText, Menu, MenuItem, Stack, Switch, Typography,
+  Box, Button, Checkbox, FormControlLabel, IconButton, Link, ListItemText, Menu, MenuItem, Stack, Switch, Typography,
 } from '@mui/material';
 import MoreHorizIcon from '@mui/icons-material/MoreHoriz';
-import SystemUpdateAltIcon from '@mui/icons-material/SystemUpdateAlt';
 import WarningAmberIcon from '@mui/icons-material/WarningAmber';
 import OpenInNewIcon from '@mui/icons-material/OpenInNew';
 import Panel from './Panel';
 import PluginIcon from './PluginIcon';
 import StatusBadge from './StatusBadge';
 import ConfirmDialog from './ConfirmDialog';
+import UpdateActions, { offeredUpdate } from './UpdateActions';
 import { Contribution } from '../plugins/sdk/Slot';
 import { isPlainClick, navigateThroughGuard } from '../utils/guardedNavigation';
 
@@ -53,7 +55,7 @@ function GuardedLink({ to, children }) {
 
 export default function PluginDetail({
   plugin, busy = false, error = null, bundleFailed = false, manageable = true, hidden = false,
-  sections = [], bindCard, onAction, onOpenUpdate,
+  sections = [], bindCard, onAction, updateDisabled = false, onUpdate,
 }) {
   const [menuAnchor, setMenuAnchor] = useState(null);
   const [confirmOff, setConfirmOff] = useState(false);
@@ -65,7 +67,7 @@ export default function PluginDetail({
   const incompatible = plugin.state === 'incompatible';
   const outOfPlan = Boolean(plugin.outOfPlan);
   const active = (plugin.state ?? 'active') === 'active' && !failed && !incompatible;
-  const update = plugin.update && !incompatible && manageable && !outOfPlan ? plugin.update : null;
+  const update = offeredUpdate(plugin, manageable);
   const eraseLines = (plugin.data || []).filter((line) => !line.warning).map((line) => line.label).join(' · ');
   const eraseWarnings = (plugin.data || []).filter((line) => line.warning);
   const setup = plugin.setup || {};
@@ -80,7 +82,7 @@ export default function PluginDetail({
   const uninstallBlockedBy = (actions.uninstall && actions.uninstall.blockedBy) || (plugin.blocker && plugin.blocker.message) || null;
   const switchBlockedBy = active ? deactivateBlockedBy : activateBlockedBy;
   const showSwitch = manageable && !failed && !incompatible;
-  const chip = plugin.badge && plugin.badge.tone !== 'info' ? plugin.badge : null;
+  const chip = plugin.badge;
   const found = (plugin.surfaces || []).length > 0;
   const links = plugin.propertyLinks || [];
 
@@ -203,14 +205,23 @@ export default function PluginDetail({
             </>
           )}
           {update && (
-            <Chip
-              color="primary"
-              icon={<SystemUpdateAltIcon />}
-              label={`Mise à jour ${update.version}`}
-              onClick={onOpenUpdate}
-              disabled={busy}
-              sx={{ minHeight: 44, fontWeight: 700, alignSelf: 'flex-start' }}
-            />
+            <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', columnGap: 1 }}>
+              <StatusBadge status="info" label={update.version} />
+              {update.installable && (
+                <UpdateActions
+                  name={plugin.name}
+                  notes={update.changelog}
+                  action={(
+                    <Button variant="outlined" onClick={onUpdate} disabled={busy || updateDisabled} aria-label={`Mettre à jour ${plugin.name}`} sx={{ minHeight: 44 }}>
+                      Mettre à jour
+                    </Button>
+                  )}
+                />
+              )}
+            </Box>
+          )}
+          {update && !update.installable && update.refusal && (
+            <Typography variant="body2" color="warning.dark">{update.refusal.message}</Typography>
           )}
           {(requires.length > 0 || usedBy.length > 0) && (
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5, alignItems: 'flex-start' }}>

@@ -12,6 +12,8 @@ const list = (page) => page.getByRole('navigation', { name: 'Plugins installés'
 const row = (page, name) => list(page).getByRole('link', { name: new RegExp(name) });
 const detail = (page, name) => page.getByRole('region', { name });
 const plusActions = (page) => page.getByRole('button', { name: /Plus d’actions/ });
+// specs/plugins/plugin-updates-signalled.md rule 9: one plugin per page, the back arrow leads to the tiles.
+const backToTiles = (page) => page.getByRole('button', { name: /Retour/ }).first().click();
 
 test.describe.configure({ mode: 'serial' });
 
@@ -34,7 +36,7 @@ test('deactivating Google Agenda removes its section and its API, activating bri
 
   await page.getByRole('switch', { name: 'Actif' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Désactiver' }).click();
-  await expect(row(page, GOOGLE).getByText('Désactivé', { exact: true })).toBeVisible();
+  await expect(detail(page, GOOGLE).getByText('Désactivé', { exact: true })).toBeVisible();
   await expect(page.getByText('Synchronisation Google Agenda')).toHaveCount(0);
 
   const off = await request.get('/api/google-calendar/status');
@@ -54,7 +56,7 @@ test('uninstall asks in a dialog, moves the plugin to « Ajouter un plugin », a
   await plusActions(page).click();
   await page.getByRole('menuitem', { name: 'Désinstaller…' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Garder' }).click();
-  await expect(row(page, GOOGLE)).toBeVisible();
+  await expect(detail(page, GOOGLE)).toBeVisible();
 
   await plusActions(page).click();
   await page.getByRole('menuitem', { name: 'Désinstaller…' }).click();
@@ -71,6 +73,7 @@ test('uninstall asks in a dialog, moves the plugin to « Ajouter un plugin », a
   await expect(page).toHaveURL(new RegExp(`${GOOGLE_PAGE}$`));
   await expect(detail(page, GOOGLE)).toBeVisible();
   await expect(page.getByRole('switch', { name: 'Actif' })).toBeChecked();
+  await backToTiles(page);
   await expect(list(page).getByRole('link')).toHaveCount(installed);
 });
 
@@ -103,13 +106,6 @@ test('Ressources à l’heure shows its reminder hour and links to its options p
   await page.goto('/parametres/plugins/hourly-resources');
   await expect(detail(page, /Ressources à l’heure/).getByLabel('Heure du rappel d’allumage la veille')).toBeVisible();
   await expect(page.getByRole('link', { name: /Ouvrir les réglages/ })).toHaveAttribute('href', /options-ressources/);
-});
-
-test('on a phone no line is current on the list', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 800 });
-  await page.goto('/parametres/plugins');
-  await expect(list(page).getByRole('link').first()).toBeVisible();
-  await expect(list(page).locator('[aria-current]')).toHaveCount(0);
 });
 
 test('on a phone the back arrow of a plugin page returns to the list', async ({ page }) => {

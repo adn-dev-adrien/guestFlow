@@ -621,7 +621,7 @@ below are the recommended ones; each is reversible in a later spec.
 | `client/src/plugins/` | `client/src/plugins/runtime.js` | C | Expose the host modules to bundles; import active entries before render |
 | `client/src/plugins/` | `client/src/plugins/index.js` | T | Development only |
 | `client/src/pages/` | `client/src/pages/PluginsPage.jsx` | T | Versions, update chip, banner, dialogs, refusals |
-| `client/src/components/` | `client/src/components/PluginUpdateDialog.jsx` | C | Changelog between versions + action; generic enough for the core update dialog later |
+| `client/src/components/` | `client/src/components/UpdateActions.jsx` | C | Changelog between versions + action, unfolding in place (`specs/plugins/plugin-updates-signalled.md` rules 2, 10) |
 | `client/src/components/` | `client/src/components/PluginCard.jsx` | T | _(added 2026-10-08)_ Version, « Mise à jour x.y.z » chip, « Incompatible avec cette version », « Installer la version x.y.z », the requirements confirmation, « Revenir à la version précédente », « Échec du chargement. » |
 | `client/src/plugins/` | `client/src/plugins/runtimeModules.js`, `client/src/plugins/hostModules.json` | C | _(added 2026-10-08)_ The module list of a production build, the failed bundles, the host module names |
 | `client/src/plugins/` | `client/src/plugins/hostModules.js` | C | _(added 2026-10-17)_ Generated: the exact host names the plugins import (rule 26) |
@@ -631,7 +631,7 @@ below are the recommended ones; each is reversible in a later spec.
 | `client/src/services/pluginsApi.js` | — | T | _(added 2026-10-08)_ status, refresh, update, update-all, rollback, `withRequirements` |
 
 **Component reuse declaration:** `FormDialog`, `ConfirmDialog`, `StatusBadge`, `PageActionBar`
-reused; `PluginUpdateDialog` is plugin-specific.
+reused.
 
 ### 4.3 Control plane (`control-plane/`)
 

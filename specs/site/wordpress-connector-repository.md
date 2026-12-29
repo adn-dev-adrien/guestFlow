@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Approved |
+| **Status** | Implemented |
 | **Branch** | `inte/plugin-repositories` |
 | **Created** | 2026-12-29 |
 | **Author** | Adrien |

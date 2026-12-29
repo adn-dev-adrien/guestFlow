@@ -74,7 +74,7 @@
     "neat": {
       "repo": "adn-dev-adrien/guestflow-plugin-neat",
       "version": "1.5.0",
-      "commit": "295ab1a71f69061680dc336c8d4f64e2709e18ce"
+      "commit": "08520c47439c1571337ce13a419dfa41cd3cce11"
     },
     "online-payment": {
       "repo": "adn-dev-adrien/guestflow-plugin-online-payment",
