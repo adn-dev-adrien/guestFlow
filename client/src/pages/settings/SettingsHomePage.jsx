@@ -21,6 +21,7 @@ import EmptyState from '../../components/EmptyState';
 import { useAuth } from '../../hooks/useAuth';
 import { canSeeRoute } from '../../constants/roles';
 import { visibleSettingsGroups, PLUGINS_PATH } from '../../constants/settingsMenu';
+import { PluginUpdatesCount } from '../../components/PluginUpdatesAlert';
 import { settingsKeywordsOf } from '../../constants/settingsKeywords';
 import { useSlot } from '../../plugins/sdk/useSlot';
 import { matchSettingsRow } from '../../utils/settingsSearch';
@@ -136,6 +137,7 @@ export default function SettingsHomePage() {
                           slotProps={{ primary: { sx: { fontWeight: 600 } }, secondary: { component: 'span' } }}
                           sx={{ minWidth: 0, my: 0 }}
                         />
+                        {entry.path === PLUGINS_PATH && <PluginUpdatesCount />}
                         <ChevronRightIcon fontSize="small" sx={{ color: 'text.disabled', flex: 'none' }} aria-hidden />
                       </ListItemButton>
                     ))}

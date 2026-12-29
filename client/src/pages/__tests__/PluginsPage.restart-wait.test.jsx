@@ -24,9 +24,9 @@ const api = { ...pluginsApi, ...settingsApi };
 const LINEN = {
   setup: { needed: true, label: 'À connecter' },
   id: 'linen', name: 'Linge et blanchisserie', description: 'Linge', icon: 'laundry', surfaces: [], requires: [],
-  state: 'active', blocker: null, version: '1.0.0', update: null, offer: null, incompatible: null, rollback: null,
+  state: 'active', blocker: null, version: '1.0.0', update: { version: '1.1.0', installable: true, changelog: [], refusal: null }, offer: null, incompatible: null, rollback: null,
 };
-const STATUS = { mode: 'packages', registry: { configured: true, state: 'ok', label: '' }, updates: 1, banner: '1 mise à jour disponible' };
+const STATUS = { mode: 'packages', registry: { configured: true, state: 'ok', label: '' }, updates: 2, banner: '2 mises à jour disponibles' };
 
 let onReload;
 let refresh;
@@ -66,7 +66,8 @@ test('« Tout mettre à jour » without restart nor reload reads the list and th
   renderPage();
   await userEvent.click(await screen.findByRole('button', { name: 'Tout mettre à jour' }));
   await waitFor(() => expect(refresh).toHaveBeenCalled());
-  expect(api.getPlugins).toHaveBeenCalledTimes(2);
+  // Read on mount, after the update, and once more to check what the toast says.
+  expect(api.getPlugins).toHaveBeenCalledTimes(3);
   expect(onReload).not.toHaveBeenCalled();
 });
 

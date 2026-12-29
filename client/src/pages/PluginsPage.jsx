@@ -1,67 +1,58 @@
 /**
- * PluginsPage — Paramètres › Plugins, one page in list and detail (specs/plugins/plugins-list-detail.md).
+ * PluginsPage — Paramètres › Plugins (specs/plugins/plugins-list-detail.md, specs/plugins/plugin-updates-signalled.md §3.B).
  *
- * `/parametres/plugins` lists the installed plugins by theme; `/parametres/plugins/<id>` is the page of one plugin
- * (side by side from 900 px, one screen each below, a back arrow to the list); `/parametres/plugins/ajouter`
- * lists those still to install. Every lifecycle action is immediate (no Save): the server answers with the new
- * state, or a refusal the page shows in red. After each change the auth context is refreshed, so the menu and
- * every PluginGate follow without a reload.
+ * `/parametres/plugins` lists the installed plugins as tiles, by theme; `/parametres/plugins/<id>` is the page of one
+ * plugin (a back arrow to the tiles, at every width); `/parametres/plugins/ajouter` lists those still to install. Every
+ * lifecycle action is immediate (no Save): the server answers with the new state, or a refusal the page shows in red.
+ * After each change the auth context is refreshed, so the menu and every PluginGate follow without a reload.
  *
  * The settings a plugin contributes to the slot `settings.integrations` are drawn on its page; the bar's single Save
  * writes every plugin page that holds a draft, in the list's order, and stops on the first refusal, which opens its
  * page (rule 13). A page mounts when first opened and stays, so a draft survives a switch of plugin.
  *
- * specs/plugins/plugins-phase-4-registry.md rules 9, 13, 18, 20–22: a plugin shows its version and, when a newer one is
- * offered, a « Mise à jour x.y.z » chip opening the update dialog; a banner offers « Tout mettre à jour »;
- * « Rechercher des mises à jour » reads the registry again. An update restarts the instance: the page says
- * « Redémarrage en cours » and reloads once the server answers again. An install in a release reloads the page,
+ * Updates (`usePluginUpdate`): a tile and the plugin page offer « Mettre à jour », a banner « Tout mettre à jour » from
+ * two updates on; « Rechercher des mises à jour » reads the registry again. An update restarts the instance: the page
+ * says « Redémarrage en cours » and reloads once the server answers again. An install in a release reloads the page,
  * so the browser loads the new plugin's bundle.
  *
  * specs/plugins/plugins-phase-0-foundation.md rule 33: a successful uninstall says so in a toast whose « Voir »
  * opens « Ajouter un plugin » on that plugin.
  *
- * Props (tests only): onReload(to?) — what « reload » means (default: window.location.assign(to), or reload without `to`);
- * pollMs — the restart poll interval; restartTimeoutMs — how long before the wait says it is long.
+ * Props (tests only): onReload(to?), pollMs, restartTimeoutMs — see `usePluginUpdate`.
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router';
-import { useTheme } from '@mui/material/styles';
-import { Alert, Backdrop, Box, Button, CircularProgress, Typography, useMediaQuery } from '@mui/material';
+import { Alert, Box, Button, CircularProgress, Typography } from '@mui/material';
 import SyncIcon from '@mui/icons-material/Sync';
 import PageActionBar from '../components/PageActionBar';
 import SettingsFormPage from '../components/SettingsFormPage';
 import PluginList from '../components/PluginList';
 import PluginDetail from '../components/PluginDetail';
 import PluginAvailableList from '../components/PluginAvailableList';
-import PluginUpdateDialog from '../components/PluginUpdateDialog';
 import TabDot from '../components/TabDot';
 import ErrorAlert from '../components/ErrorAlert';
 import LoadingState from '../components/LoadingState';
 import { useToast } from '../components/DialogProvider';
 import { useAuth } from '../hooks/useAuth';
 import useLatestRequest from '../hooks/useLatestRequest';
+import usePluginUpdate from '../hooks/usePluginUpdate';
+import { announceUpdate } from '../hooks/useUpdatedToast';
 import useSettingsForm from '../hooks/useSettingsForm';
 import { useSlot } from '../plugins/sdk/useSlot';
 import { BUNDLE_FAILURES } from '../plugins/runtimeModules';
 import { pluginsApi } from '../services/pluginsApi';
-import { settingsApi } from '../services/settingsApi';
 
 const ACTIONS = {
   install: 'installPlugin',
   activate: 'activatePlugin',
   deactivate: 'deactivatePlugin',
   uninstall: 'uninstallPlugin',
-  update: 'updatePlugin',
   rollback: 'rollbackPlugin',
 };
 const run = (action, id, options) => (options ? pluginsApi[ACTIONS[action]](id, options) : pluginsApi[ACTIONS[action]](id));
 
-const RESTART_POLL_MS = 1500;
-const RESTART_TIMEOUT_MS = 90_000;
 const PLUGINS = '/parametres/plugins';
 const ADD = 'ajouter';
-const reloadPage = (to) => (to ? window.location.assign(to) : window.location.reload());
-const startTime = () => settingsApi.getRuntimeVersion().then((v) => v.startedAt).catch(() => null);
 
 /** The contributions of the slot `settings.integrations`, by plugin, each in its `order`. */
 function sectionsByPlugin(sections) {
@@ -73,16 +64,15 @@ function sectionsByPlugin(sections) {
   return byPlugin;
 }
 
-export default function PluginsPage({ onReload = reloadPage, pollMs = RESTART_POLL_MS, restartTimeoutMs = RESTART_TIMEOUT_MS }) {
+export default function PluginsPage(restart) {
   const { user, refresh } = useAuth();
   const navigate = useNavigate();
   const params = useParams();
   const { pathname } = useLocation();
   // The address « ajouter » is its own route in App (it needs the management right), so it names no parameter.
   const pluginId = params.pluginId || (pathname === `${PLUGINS}/${ADD}` ? ADD : undefined);
-  const theme = useTheme();
-  const phone = useMediaQuery(theme.breakpoints.down('lg'));
   const { showSuccess } = useToast();
+  const updater = usePluginUpdate(restart);
   const manageable = Boolean(user && user.pluginsManageable);
   const adding = pluginId === ADD && manageable;
   const form = useSettingsForm({ groups: [], navigate, staysWithin: PLUGINS });
@@ -92,11 +82,7 @@ export default function PluginsPage({ onReload = reloadPage, pollMs = RESTART_PO
   const [loadError, setLoadError] = useState(null);
   const [busyId, setBusyId] = useState(null);
   const [errors, setErrors] = useState({});
-  const [dialogId, setDialogId] = useState(null);
-  const [dialogError, setDialogError] = useState(null);
   const [bannerError, setBannerError] = useState(null);
-  const [restarting, setRestarting] = useState(null);
-  const [restartLate, setRestartLate] = useState(false);
   const [searching, setSearching] = useState(false);
   const [scrollToId, setScrollToId] = useState(null);
   const [opened, setOpened] = useState(() => new Set());
@@ -126,9 +112,7 @@ export default function PluginsPage({ onReload = reloadPage, pollMs = RESTART_PO
   const available = useMemo(() => (plugins || []).filter((p) => p.state === 'available'), [plugins]);
   const sections = sectionsByPlugin(useSlot('settings.integrations'));
   const known = pluginId && !adding && installed.some((p) => p.id === pluginId) ? pluginId : null;
-  // From 900 px the first plugin is open when the address names none.
-  const selectedId = adding ? null : known || (installed[0] && installed[0].id) || null;
-  const dialogPlugin = (plugins || []).find((p) => p.id === dialogId) || null;
+  const selectedId = adding ? null : known;
 
   useEffect(() => {
     if (plugins && pluginId && pluginId !== ADD && !known) navigate(PLUGINS, { replace: true });
@@ -139,47 +123,28 @@ export default function PluginsPage({ onReload = reloadPage, pollMs = RESTART_PO
     if (selectedId && !opened.has(selectedId)) setOpened((prev) => new Set(prev).add(selectedId));
   }, [selectedId, opened]);
 
-  // Rule 13 — after an update the process restarts: wait until it answers with a new start time.
-  // When the start time before the update could not be read, the old process may still be the one
-  // answering: wait until the server has been seen down, or until the wait was retried (rule 32).
-  // Rule 32 — past `restartTimeoutMs` the wait says so and offers to try again.
-  useEffect(() => {
-    if (!restarting || restartLate) return undefined;
-    let stop = false;
-    let sawDown = false;
-    const since = Date.now();
-    const tick = async () => {
-      if (stop) return;
-      const now = await startTime();
-      if (stop) return;
-      if (!now) sawDown = true;
-      const back = restarting.startedAt
-        ? Boolean(now) && now !== restarting.startedAt
-        : Boolean(now) && (sawDown || restarting.retried);
-      if (back) { onReload(restarting.to); return; }
-      if (Date.now() - since > restartTimeoutMs) { setRestartLate(true); return; }
-      setTimeout(tick, pollMs);
-    };
-    const first = setTimeout(tick, pollMs);
-    return () => { stop = true; clearTimeout(first); };
-  }, [restarting, restartLate, onReload, pollMs, restartTimeoutMs]);
+  const reloadAll = () => Promise.all([load(), refresh()]);
+
+  // specs/plugins/plugin-updates-signalled.md rules 10, 11 — throws the refusal for the caller to show where it was asked.
+  const runUpdate = async (targets, options) => {
+    if (await updater.update(targets, options) !== 'done') return;
+    await reloadAll();
+    await announceUpdate(targets, showSuccess);
+  };
 
   const handleAction = async (plugin, action, options) => {
     setBusyId(plugin.id);
     setErrors((prev) => ({ ...prev, [plugin.id]: null }));
-    const inDialog = dialogId === plugin.id;
     try {
-      const startedAt = action === 'update' || action === 'rollback' ? await startTime() : null;
-      const result = await run(action, plugin.id, options);
-      // Rule 15 — an installed plugin is landed on, whether the install reloads the page or restarts the server.
-      const to = action === 'install' ? `${PLUGINS}/${plugin.id}` : undefined;
-      if (result && result.restarting) {
-        setDialogId(null);
-        setRestarting({ startedAt, to });
+      if (action === 'update') {
+        const version = options && options.version;
+        await runUpdate([{ id: plugin.id, name: plugin.name, version: version || plugin.update.version }], { version });
         return;
       }
-      if (result && result.reload) { onReload(to); return; }
-      await Promise.all([load(), refresh()]);
+      // Rule 15 — an installed plugin is landed on, whether the install reloads the page or restarts the server.
+      const to = action === 'install' ? `${PLUGINS}/${plugin.id}` : undefined;
+      if (await updater.follow(() => run(action, plugin.id, options), { to, timed: action === 'rollback' })) return;
+      await reloadAll();
       if (action === 'install') navigate(`${PLUGINS}/${plugin.id}`);
       if (action === 'uninstall') {
         if (pluginId === plugin.id) navigate(PLUGINS, { replace: true });
@@ -189,11 +154,9 @@ export default function PluginsPage({ onReload = reloadPage, pollMs = RESTART_PO
         });
       }
     } catch (e) {
-      const message = e.message || 'L’action a échoué.';
       // A confirmation the server found stale: show the list as it is now, for the next click.
       if (options && (options.withRequirements || options.withDependents)) load();
-      if (inDialog) setDialogError(message);
-      else setErrors((prev) => ({ ...prev, [plugin.id]: message }));
+      setErrors((prev) => ({ ...prev, [plugin.id]: e.message || 'L’action a échoué.' }));
     } finally {
       setBusyId(null);
     }
@@ -203,11 +166,9 @@ export default function PluginsPage({ onReload = reloadPage, pollMs = RESTART_PO
     setBannerError(null);
     setBusyId('*');
     try {
-      const startedAt = await startTime();
-      const result = await pluginsApi.updateAllPlugins();
-      if (result && result.restarting) { setRestarting({ startedAt }); return; }
-      if (result && result.reload) { onReload(); return; }
-      await Promise.all([load(), refresh()]);
+      const targets = installed.filter((p) => p.update && p.update.installable)
+        .map((p) => ({ id: p.id, name: p.name, version: p.update.version }));
+      await runUpdate(targets, { all: true });
     } catch (e) {
       setBannerError(e.message || 'La mise à jour a échoué.');
     } finally {
@@ -308,9 +269,7 @@ export default function PluginsPage({ onReload = reloadPage, pollMs = RESTART_PO
     );
   }
 
-  const listing = !adding;
-  // Phone: the list is one screen and the plugin page another.
-  const detailOnly = Boolean(known);
+  const listing = !adding && !known;
 
   return (
     <SettingsFormPage
@@ -319,11 +278,11 @@ export default function PluginsPage({ onReload = reloadPage, pollMs = RESTART_PO
       onSave={handleSave}
       onCancel={handleCancel}
       actionsBefore={actionsBefore}
-      maxWidth={1240}
+      maxWidth={900}
       backTo={adding ? PLUGINS : '/settings'}
-      onBack={phone && known ? () => navigate(PLUGINS) : undefined}
+      onBack={known ? () => navigate(PLUGINS) : undefined}
     >
-      {manageable && status && status.banner && (
+      {listing && manageable && status && status.banner && status.updates > 1 && (
         <Alert
           severity="info"
           sx={{ mb: 2, flexWrap: 'wrap', alignItems: 'center', '& .MuiAlert-message': { flex: 1 } }}
@@ -342,77 +301,39 @@ export default function PluginsPage({ onReload = reloadPage, pollMs = RESTART_PO
         <PluginAvailableList plugins={available} busyId={busyId} errors={errors} onAction={handleAction} scrollToId={scrollToId} />
       )}
 
-      <Box
-        hidden={!listing}
-        sx={{
-          display: listing ? 'grid' : 'none',
-          gridTemplateColumns: { xs: 'minmax(0, 1fr)', lg: '300px minmax(0, 1fr)' },
-          gap: { xs: 2, lg: 3 },
-          alignItems: 'start',
-        }}
-      >
-        <Box
-          sx={{
-            display: { xs: detailOnly ? 'none' : 'block', lg: 'block' },
-            minWidth: 0,
-            // Spec §6 (amended 2026-12-25): from 1200 px the list scrolls on its own under the action bar.
-            position: { lg: 'sticky' },
-            top: { lg: 'calc(var(--gf-page-bar-bottom, 64px) + 16px)' },
-            maxHeight: { lg: 'calc(100vh - var(--gf-page-bar-bottom, 64px) - 32px)' },
-            overflowY: { lg: 'auto' },
-          }}
-        >
-          <PluginList
-            plugins={installed}
-            selectedId={phone ? known : selectedId}
-            dotOf={dotOf}
-            keywordsOf={keywordsOf}
-            onAdd={manageable ? () => navigate(`${PLUGINS}/${ADD}`) : undefined}
-          />
-          {status && status.registry && status.registry.label && (
-            <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 2 }}>{status.registry.label}</Typography>
-          )}
-        </Box>
-        <Box sx={{ display: { xs: detailOnly ? 'block' : 'none', lg: 'block' }, minWidth: 0 }}>
-          {installed.filter((p) => p.id === selectedId || opened.has(p.id)).map((plugin) => (
-            <PluginDetail
-              key={plugin.id}
-              plugin={plugin}
-              hidden={plugin.id !== selectedId}
-              busy={busyId === plugin.id || busyId === '*'}
-              error={errors[plugin.id]}
-              bundleFailed={BUNDLE_FAILURES.has(plugin.id)}
-              manageable={manageable}
-              sections={sections.get(plugin.id) || []}
-              bindCard={bindCard(plugin.id)}
-              onAction={(action, options) => handleAction(plugin, action, options)}
-              onOpenUpdate={() => { setDialogError(null); setDialogId(plugin.id); }}
-            />
-          ))}
-        </Box>
-      </Box>
-
-      <PluginUpdateDialog
-        open={Boolean(dialogPlugin)}
-        plugin={dialogPlugin}
-        busy={busyId === dialogId}
-        error={dialogError}
-        onClose={() => setDialogId(null)}
-        onUpdate={() => handleAction(dialogPlugin, 'update')}
-      />
-      <Backdrop open={Boolean(restarting)} sx={(t) => ({ zIndex: t.zIndex.modal + 1, color: '#fff', flexDirection: 'column', gap: 2 })}>
-        {restartLate ? (
-          <>
-            <Typography variant="sectionHeader" component="p">Le redémarrage est plus long que prévu.</Typography>
-            <Button variant="contained" onClick={() => { setRestarting((r) => ({ ...r, retried: true })); setRestartLate(false); }} sx={{ minHeight: 44 }}>Réessayer</Button>
-          </>
-        ) : (
-          <>
-            <CircularProgress color="inherit" />
-            <Typography variant="sectionHeader" component="p">Redémarrage en cours</Typography>
-          </>
+      <Box hidden={!listing} sx={{ display: listing ? 'block' : 'none' }}>
+        <PluginList
+          plugins={installed}
+          dotOf={dotOf}
+          keywordsOf={keywordsOf}
+          onAdd={manageable ? () => navigate(`${PLUGINS}/${ADD}`) : undefined}
+          manageable={manageable}
+          busyId={busyId}
+          errors={errors}
+          onUpdate={(plugin) => handleAction(plugin, 'update')}
+        />
+        {status && status.registry && status.registry.label && (
+          <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 2 }}>{status.registry.label}</Typography>
         )}
-      </Backdrop>
+      </Box>
+      {installed.filter((p) => p.id === selectedId || opened.has(p.id)).map((plugin) => (
+        <PluginDetail
+          key={plugin.id}
+          plugin={plugin}
+          hidden={plugin.id !== selectedId}
+          busy={busyId === plugin.id || busyId === '*'}
+          updateDisabled={busyId !== null}
+          error={errors[plugin.id]}
+          bundleFailed={BUNDLE_FAILURES.has(plugin.id)}
+          manageable={manageable}
+          sections={sections.get(plugin.id) || []}
+          bindCard={bindCard(plugin.id)}
+          onAction={(action, options) => handleAction(plugin, action, options)}
+          onUpdate={() => handleAction(plugin, 'update')}
+        />
+      ))}
+
+      {updater.overlay}
     </SettingsFormPage>
   );
 }
