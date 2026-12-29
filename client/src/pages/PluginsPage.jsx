@@ -71,7 +71,7 @@ export default function PluginsPage(restart) {
   const { pathname } = useLocation();
   // The address « ajouter » is its own route in App (it needs the management right), so it names no parameter.
   const pluginId = params.pluginId || (pathname === `${PLUGINS}/${ADD}` ? ADD : undefined);
-  const { showSuccess } = useToast();
+  const { showSuccess, showError } = useToast();
   const updater = usePluginUpdate(restart);
   const manageable = Boolean(user && user.pluginsManageable);
   const adding = pluginId === ADD && manageable;
@@ -113,6 +113,14 @@ export default function PluginsPage(restart) {
   const sections = sectionsByPlugin(useSlot('settings.integrations'));
   const known = pluginId && !adding && installed.some((p) => p.id === pluginId) ? pluginId : null;
   const selectedId = adding ? null : known;
+  const listing = !adding && !known;
+  // Back on the tiles, the reader is where they left them (ScrollToTop has reset the page by the next frame).
+  const listScroll = useRef(0);
+  useEffect(() => {
+    if (!listing || !listScroll.current) return undefined;
+    const frame = requestAnimationFrame(() => window.scrollTo(0, listScroll.current));
+    return () => cancelAnimationFrame(frame);
+  }, [listing]);
 
   useEffect(() => {
     if (plugins && pluginId && pluginId !== ADD && !known) navigate(PLUGINS, { replace: true });
@@ -129,7 +137,7 @@ export default function PluginsPage(restart) {
   const runUpdate = async (targets, options) => {
     if (await updater.update(targets, options) !== 'done') return;
     await reloadAll();
-    await announceUpdate(targets, showSuccess);
+    await announceUpdate(targets, { showSuccess, showError });
   };
 
   const handleAction = async (plugin, action, options) => {
@@ -269,8 +277,6 @@ export default function PluginsPage(restart) {
     );
   }
 
-  const listing = !adding && !known;
-
   return (
     <SettingsFormPage
       title={adding ? 'Ajouter un plugin' : 'Plugins'}
@@ -301,7 +307,7 @@ export default function PluginsPage(restart) {
         <PluginAvailableList plugins={available} busyId={busyId} errors={errors} onAction={handleAction} scrollToId={scrollToId} />
       )}
 
-      <Box hidden={!listing} sx={{ display: listing ? 'block' : 'none' }}>
+      <Box hidden={!listing} onClickCapture={() => { listScroll.current = window.scrollY; }} sx={{ display: listing ? 'block' : 'none' }}>
         <PluginList
           plugins={installed}
           dotOf={dotOf}

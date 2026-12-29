@@ -16,6 +16,7 @@ vi.mock('../../hooks/useAuth', () => ({ __esModule: true, useAuth: () => ({ user
 
 import { settingsApi } from '../../services/settingsApi';
 import AppVersionBadge from '../AppVersionBadge';
+import { DATA_CHANGED_EVENT } from '../../constants/appEvents';
 
 const draw = () => render(
   <MemoryRouter><ThemeProvider theme={theme}><DialogProvider><AppVersionBadge /></DialogProvider></ThemeProvider></MemoryRouter>,
@@ -39,6 +40,15 @@ test.each([[1, '1 mise à jour'], [3, '3 mises à jour']])('rules 1, 7: the pill
   settingsApi.getUpdates.mockResolvedValue({ count, title, items: [] });
   draw();
   expect(await screen.findByRole('button', { name: title })).toHaveTextContent(String(count));
+});
+
+test('rule 1: the pill is read again after a write', async () => {
+  settingsApi.getUpdates.mockResolvedValue({ count: 0, title: '', items: [] });
+  draw();
+  await settle();
+  settingsApi.getUpdates.mockResolvedValue({ count: 1, title: '1 mise à jour', items: [] });
+  act(() => { window.dispatchEvent(new CustomEvent(DATA_CHANGED_EVENT)); });
+  expect(await screen.findByRole('button', { name: '1 mise à jour' })).toBeInTheDocument();
 });
 
 test('rule 2: the pill opens the panel', async () => {

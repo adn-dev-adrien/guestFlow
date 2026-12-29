@@ -12,7 +12,7 @@ const manifest = (version) => ({
   requires: [], guestflow: '>=3.9.0', sdk: '^2.0.0', changelog: { [version]: ['x'] },
 });
 
-async function probe({ offered = manifest('1.1.0'), allowed = true } = {}) {
+async function probe({ offered = manifest('1.1.0'), allowed = true, incompatible = {} } = {}) {
   const row = { id: 'probe-up', enabled: 1, version: '1.0.0', source: 'bundled', manifest: manifest('1.0.0') };
   const model = {
     list: () => [row], get: (id) => (id === row.id ? row : null),
@@ -20,7 +20,7 @@ async function probe({ offered = manifest('1.1.0'), allowed = true } = {}) {
   };
   const host = {
     mode: () => 'packages',
-    state: () => ({ incompatible: {}, loaded: {}, restart: { supervised: true } }),
+    state: () => ({ incompatible, loaded: {}, restart: { supervised: true } }),
     registryClient: () => ({ versions: () => [], status: () => ({ configured: false }) }),
     runningCopy: () => ({ manifest: offered, sha256: 'a'.repeat(64) }),
     hostExports: () => null,
@@ -44,6 +44,15 @@ test('rule 1: a refused update or one out of plan is not installable, and is not
   for (const over of [{ offered: { ...manifest('1.1.0'), requires: [{ id: 'absent', range: '^1.0.0' }] } }, { allowed: false }]) {
     const { view, updateIds } = await probe(over);
     assert.equal(view.update && view.update.installable, false, JSON.stringify(over));
+    assert.deepEqual(updateIds, []);
+  }
+});
+
+test('rule 1: an incompatible plugin keeps its own action on its page and is not counted, newer or older version alike', async () => {
+  for (const version of ['1.1.0', '0.9.0']) {
+    const { view, updateIds } = await probe({ offered: manifest(version), incompatible: { 'probe-up': { message: 'Nécessite GuestFlow 9.' } } });
+    assert.equal(view.state, 'incompatible');
+    assert.ok(!(view.update && view.update.installable), version);
     assert.deepEqual(updateIds, []);
   }
 });

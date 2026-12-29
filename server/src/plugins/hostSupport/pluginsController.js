@@ -514,8 +514,9 @@ function createController(model = defaultModel, deps = {}) {
       dataUnknown: lines === null,
       ...pkg,
     };
-    // specs/plugins/plugin-updates-signalled.md rule 1 — the one test of « this update counts »: not refused, not out of plan.
-    if (shown.update) shown.update = { ...shown.update, installable: !shown.update.refusal && !shown.outOfPlan };
+    // specs/plugins/plugin-updates-signalled.md rule 1 — the one test of « this update counts »: not refused, not out of plan. An
+    // incompatible plugin has its own action on its page, and may only be offered an older version.
+    if (shown.update) shown.update = { ...shown.update, installable: !shown.update.refusal && !shown.outOfPlan && state !== 'incompatible' };
     return { ...shown, badge: badgeOf(shown) };
   }
 

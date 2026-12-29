@@ -34,7 +34,15 @@ test('rule 10: several are counted', async () => {
   expect(await screen.findByText('2 plugins mis à jour')).toBeInTheDocument();
 });
 
-test('an update that went back to the former version says nothing', async () => {
+test.each(['failed', 'incompatible'])('a plugin left « %s » by its update is said in error, never as updated', async (state) => {
+  pluginsApi.getPlugins.mockResolvedValue([{ id: 'airbnb-intake', version: '1.8.1', state }]);
+  rememberUpdate([AIRBNB]);
+  draw();
+  expect(await screen.findByText('En erreur après la mise à jour : Saisie Airbnb. Détail dans Paramètres › Plugins.')).toBeInTheDocument();
+  expect(screen.queryByText(/mis à jour en/)).toBeNull();
+});
+
+test('a server still on the former version says nothing', async () => {
   pluginsApi.getPlugins.mockResolvedValue([{ id: 'airbnb-intake', version: '1.8.0' }]);
   rememberUpdate([AIRBNB]);
   draw();

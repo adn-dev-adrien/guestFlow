@@ -34,7 +34,8 @@ it is announced.
 
 1. **One pill in the top bar** counts every update on offer: GuestFlow (0 or 1), each plugin that can be updated, the site
    connector (0 or 1). It replaces the GuestFlow-only pill. Administrator only; absent at 0 and while an update runs. A plugin
-   whose update is refused (GuestFlow too old, missing requirement) or out of plan is not counted, as in the existing banner.
+   whose update is refused (GuestFlow too old, missing requirement), that is incompatible as installed or out of plan is not
+   counted, as in the existing banner.
    On a managed space the plugins are not counted: the administrator does not manage them there.
 2. **The pill opens the « Mises à jour » panel**: one line per component, GuestFlow first, then the plugins by name, then the
    site connector. A line shows the name, « 1.8.0 → 1.8.1 », « Nouveautés » (unfolds the notes in place) and its action.
@@ -71,7 +72,8 @@ it is announced.
 **Edge cases:**
 - Registry unreachable → plugins count 0, no error in the top bar; the Plugins page says it, as today.
 - The same plugin updated from another tab → the server refuses a version already installed; the line leaves on the next read.
-- A plugin update that fails to start → phase 4's automatic return to the previous version, said on its tile.
+- A plugin update that fails to start → its tile says « Erreur » and the message after the restart says it too; the return to the
+  previous version stays the owner's (« Revenir à la version … » in its menu).
 
 ---
 

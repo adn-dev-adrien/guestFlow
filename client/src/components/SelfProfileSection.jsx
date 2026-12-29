@@ -70,6 +70,14 @@ export default function SelfProfileSection({
   const set = (key) => (e) => setDraft((d) => ({ ...d, [key]: e.target.value }));
   const isDirty = !shallowEqual(draft, saved);
 
+  // A reload, a closed tab or a plugin update (hooks/usePluginUpdate) asks before the draft is lost.
+  useEffect(() => {
+    if (!isDirty) return undefined;
+    const warn = (e) => { e.preventDefault(); e.returnValue = ''; };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [isDirty]);
+
   // True when the current draft email is still the bootstrap seed (`admin@guestflow.local`).
   // The server-side `defaultStillUsed` is a system-wide flag (any user with that email anywhere)
   // — we ONLY surface the warning if MY email is the default one, otherwise it'd be confusing.

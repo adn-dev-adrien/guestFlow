@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { vi } from 'vitest';
 
@@ -145,5 +145,17 @@ describe('SelfProfileSection', () => {
     renderSection({ initialValues: null });
     expect(screen.getByLabelText(/Prénom/)).toHaveValue('');
     expect(screen.getByLabelText(/Nom/)).toHaveValue('');
+  });
+
+  test('a typed value warns before a reload, a clean form does not', () => {
+    renderSection();
+    const leaving = () => {
+      const event = new Event('beforeunload', { cancelable: true });
+      window.dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+    expect(leaving()).toBe(false);
+    fireEvent.change(screen.getByLabelText(/Prénom/), { target: { value: 'Marie' } });
+    expect(leaving()).toBe(true);
   });
 });

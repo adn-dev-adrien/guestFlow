@@ -10,7 +10,7 @@
  *   reload   () => Promise   reads it again
  *   onReload?, pollMs?, restartTimeoutMs?  tests only (usePluginUpdate)
  */
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Box, Button, CircularProgress, Typography } from '@mui/material';
 import SidePanel from './SidePanel';
 import UpdateDialog from './UpdateDialog';
@@ -25,22 +25,27 @@ const ALL = '*';
 const target = (item) => ({ id: item.id, name: item.name, version: item.to });
 
 export default function UpdatesPanel({ open, onClose, updates, reload, ...restart }) {
-  const { info, start, starting } = useAppUpdate();
+  const { info, start, starting, error: coreError, refresh: readVersion } = useAppUpdate();
   const { refresh } = useAuth();
-  const { showSuccess } = useToast();
+  const toast = useToast();
   const plugins = usePluginUpdate(restart);
   const [busy, setBusy] = useState(null);
   const [errors, setErrors] = useState({});
   const [dialogOpen, setDialogOpen] = useState(false);
   const items = (updates && updates.items) || [];
+  // The panel stays mounted: GuestFlow's dialog must offer the version its line names.
+  useEffect(() => { if (open) readVersion(); }, [open, readVersion]);
 
   const run = async (targets, key) => {
     setBusy(key);
     setErrors({});
     try {
-      if (await plugins.update(targets, { all: key === ALL }) === 'done') {
+      const outcome = await plugins.update(targets, { all: key === ALL });
+      // The restart screen is drawn in the top bar, under an open panel.
+      if (outcome === 'restarting') onClose();
+      if (outcome === 'done') {
         await Promise.all([reload(), refresh()]);
-        await announceUpdate(targets, showSuccess);
+        await announceUpdate(targets, toast);
       }
     } catch (e) {
       setErrors({ [key]: e.message || 'La mise à jour a échoué.' });
@@ -51,6 +56,7 @@ export default function UpdatesPanel({ open, onClose, updates, reload, ...restar
     }
   };
 
+  const refusalOf = (item) => (item.kind === 'core' ? coreError : errors[item.id]);
   const spinner = <CircularProgress size={18} color="inherit" />;
   const button = { variant: 'outlined', disabled: busy !== null, sx: { minHeight: 44, whiteSpace: 'nowrap' } };
   const actionOf = (item) => {
@@ -104,7 +110,7 @@ export default function UpdatesPanel({ open, onClose, updates, reload, ...restar
                 action={<Box sx={{ ml: item.kind === 'core' ? 'auto' : 0 }}>{actionOf(item)}</Box>}
               />
               {item.hint && <Typography variant="body2" color="text.secondary" sx={{ flexBasis: '100%' }}>{item.hint}</Typography>}
-              {errors[item.id] && <Typography role="alert" variant="body2" color="error" sx={{ flexBasis: '100%', fontWeight: 600 }}>{errors[item.id]}</Typography>}
+              {refusalOf(item) && <Typography role="alert" variant="body2" color="error" sx={{ flexBasis: '100%', fontWeight: 600 }}>{refusalOf(item)}</Typography>}
             </Box>
           ))}
         </Box>
@@ -116,7 +122,10 @@ export default function UpdatesPanel({ open, onClose, updates, reload, ...restar
           starting={starting}
           onClose={() => setDialogOpen(false)}
           onConfirm={async () => {
-            if (await start(info.latest)) { setDialogOpen(false); onClose(); }
+            // A refusal is said on GuestFlow's line, behind the dialog.
+            const started = await start(info.latest);
+            setDialogOpen(false);
+            if (started) onClose();
           }}
         />
       )}

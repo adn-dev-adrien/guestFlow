@@ -30,13 +30,15 @@ const UPDATES = {
 
 function draw(updates = UPDATES) {
   const onReload = vi.fn();
+  const onClose = vi.fn();
   const reload = vi.fn().mockResolvedValue();
-  render(
+  const panel = (open) => (
     <MemoryRouter><ThemeProvider theme={theme}><DialogProvider>
-      <UpdatesPanel open onClose={vi.fn()} updates={updates} reload={reload} onReload={onReload} pollMs={5} />
-    </DialogProvider></ThemeProvider></MemoryRouter>,
+      <UpdatesPanel open={open} onClose={onClose} updates={updates} reload={reload} onReload={onReload} pollMs={5} />
+    </DialogProvider></ThemeProvider></MemoryRouter>
   );
-  return { onReload, reload };
+  const { rerender } = render(panel(true));
+  return { onReload, onClose, reload, setOpen: (open) => rerender(panel(open)) };
 }
 const click = (name) => userEvent.click(screen.getByRole('button', { name }));
 
@@ -69,6 +71,21 @@ test('rule 3: GuestFlow opens its dialog, the connector is a link to WordPress',
   expect(settingsApi.startUpdate).toHaveBeenCalledWith('4.43.0');
 });
 
+test('rule 3: GuestFlow’s dialog offers the version read when the panel opens, and its refusal is said on its line', async () => {
+  const { setOpen } = draw();
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Voir et installer' })).toBeEnabled());
+  settingsApi.getSystemVersion.mockResolvedValue({ updateAvailable: true, latest: '4.44.0', versions: [], selfUpdateSupported: true });
+  setOpen(false);
+  setOpen(true);
+  await waitFor(() => expect(settingsApi.getSystemVersion.mock.results.length).toBeGreaterThan(2));
+  await click('Voir et installer');
+  expect(await screen.findByText('Mise à jour vers GuestFlow 4.44.0')).toBeInTheDocument();
+  settingsApi.startUpdate.mockRejectedValue(new Error('Espace disque insuffisant.'));
+  await click('Installer maintenant');
+  const line = (await screen.findByText('Espace disque insuffisant.')).closest('li');
+  expect(line).toHaveTextContent('GuestFlow');
+});
+
 test('rule 14: without a site address the connector’s line says where to install', () => {
   draw({ ...UPDATES, items: [item('connector', 'wordpress', 'Connecteur du site', '1.44.0', '1.45.0', { hint: 'À installer depuis WordPress › Extensions' })] });
   expect(screen.getByText('À installer depuis WordPress › Extensions')).toBeInTheDocument();
@@ -92,9 +109,11 @@ test('rule 3: one action at a time, a refusal on its line', async () => {
 
 test('rules 3, 10: « Mettre à jour les plugins » restarts once, keeps what was asked, then reloads', async () => {
   pluginsApi.updateAllPlugins.mockResolvedValue({ restarting: true });
-  const { onReload } = draw();
+  const { onReload, onClose } = draw();
   await click('Mettre à jour les plugins');
   expect(await screen.findByText('Redémarrage en cours')).toBeInTheDocument();
+  // An open panel would cover the restart screen and take a second click.
+  await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
   settingsApi.getRuntimeVersion.mockResolvedValue({ startedAt: 'boot-2' });
   await waitFor(() => expect(onReload).toHaveBeenCalled());
   expect(JSON.parse(sessionStorage.getItem('guestflow:plugins-updated')).map((t) => `${t.id} ${t.version}`))

@@ -1,7 +1,7 @@
 /**
  * « Saisie Airbnb mis à jour en 1.8.1 » after a plugin update (specs/plugins/plugin-updates-signalled.md rule 10). The
- * restart reloads the page, so what was asked is kept for the tab; the toast is said only for the plugins the server
- * really runs in that version (an update that failed to start went back to the former one by itself).
+ * restart reloads the page, so what was asked is kept for the tab. The toast is said only for the plugins the server
+ * really runs in that version; one that did not start is said in error, wherever the owner is.
  */
 import { useEffect } from 'react';
 import { useToast } from '../components/DialogProvider';
@@ -23,9 +23,16 @@ function takeUpdate() {
   }
 }
 
-export async function announceUpdate(targets, showSuccess) {
+const STOPPED = ['failed', 'incompatible'];
+
+export async function announceUpdate(targets, { showSuccess, showError }) {
   try {
     const list = await pluginsApi.getPlugins();
+    const stopped = targets.filter((t) => list.some((p) => p.id === t.id && STOPPED.includes(p.state)));
+    if (stopped.length) {
+      showError(`En erreur après la mise à jour : ${stopped.map((t) => t.name).join(', ')}. Détail dans Paramètres › Plugins.`);
+      return;
+    }
     const done = targets.filter((t) => list.some((p) => p.id === t.id && p.version === t.version));
     if (done.length === 1) showSuccess(`${done[0].name} mis à jour en ${done[0].version}`);
     if (done.length > 1) showSuccess(`${done.length} plugins mis à jour`);
@@ -35,10 +42,10 @@ export async function announceUpdate(targets, showSuccess) {
 }
 
 export default function useUpdatedToast(enabled) {
-  const { showSuccess } = useToast();
+  const { showSuccess, showError } = useToast();
   useEffect(() => {
     if (!enabled) return;
     const targets = takeUpdate();
-    if (targets) announceUpdate(targets, showSuccess);
-  }, [enabled, showSuccess]);
+    if (targets) announceUpdate(targets, { showSuccess, showError });
+  }, [enabled, showSuccess, showError]);
 }
