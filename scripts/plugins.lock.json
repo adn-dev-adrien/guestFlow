@@ -113,7 +113,7 @@
     "website-booking": {
       "repo": "adn-dev-adrien/guestflow-plugin-website-booking",
       "version": "1.17.0",
-      "commit": "07b2cb500c1603d17bb1f27f4a17cab3332377cf"
+      "commit": "6fe7f5171fb6ea33e77f5c91388a56b6ef7d6521"
     }
   }
 }

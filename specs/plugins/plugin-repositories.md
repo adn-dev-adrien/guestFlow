@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | In progress — on the integration branch: lot 1 (registry) and the lock file of lot 2; no plugin moved yet |
+| **Status** | In progress — on the integration branch: lot 1 (registry), the lock file, and the 23 plugins moved to their repositories |
 | **Branch** | `inte/plugin-repositories` |
 | **Created** | 2026-12-29 |
 | **Author** | Adrien |
