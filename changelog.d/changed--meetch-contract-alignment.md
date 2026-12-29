@@ -1,0 +1,3 @@
+- **Meetch cancellation insurance aligned with the distribution contract:** the whole booking is insured (options and resources included, tourist tax and deposit excluded) and the guest pays exactly Meetch's premium (the resale margin is gone; the commission is only read out).
+- A policy is subscribed only once the guest's payment is received and reconciled with the bank; a changed amount is sent to Meetch, and the guest's line follows the stay after a payment.
+- On a cancelled stay, the amount left to refund can be sent to Meetch from the fiche; a new e-mail token gives the insurance notice.

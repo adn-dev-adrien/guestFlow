@@ -1,8 +1,9 @@
 /**
  * Meetch subscription worker (specs/plugins/meetch-cancellation-insurance.md §3.3).
  *
- * One pass = scan (enqueue qualifying stays, drop disqualified pending jobs) + subscribe the due jobs (live premium →
- * POST, a duplicate order reference adopted) + send the new dates of the active policies. A failure schedules the
+ * One pass = scan (enqueue the stays whose money is in hand, rule 38; drop the pending jobs that no longer qualify) +
+ * subscribe the due jobs (live premium → POST, a duplicate order reference adopted) + send the new dates and amounts of
+ * the active policies (rules 18, 33). A failure schedules the
  * next attempt on the back-off ladder and pushes once per job. Everything is injected, so tests drive a whole pass
  * without network or timers. NOTHING here ever blocks a reservation flow: callers fire-and-forget the pass.
  */
@@ -10,6 +11,7 @@
 const sdk = require('../sdk');
 const { connectionReady, round2 } = require('./pricing');
 const { buildSubscriptionBody, buildItem, DataRefusal } = require('./subscriptionPayload');
+const { createFunding } = require('./funding');
 
 const isDirectChannel = (platform) => sdk.coreModule('platformNameFormat').isDirectChannel(platform);
 
@@ -23,7 +25,7 @@ function errorKindOf(err) {
 
 /**
  * What the stay says about its insurance, replayed through the SAME engine as the fiche (locked snapshots
- * included): the insured amount (accommodation only, rule 8) and the sold line's total.
+ * included): the insured amount (the whole booking, rule 31) and the sold line's total.
  */
 function buildStaySnapshot(db, reservation) {
   const { calculateReservationQuote } = sdk.coreModule('pricing');
@@ -35,7 +37,7 @@ function buildStaySnapshot(db, reservation) {
     return opt && Number(opt.isCancellationInsurance) === 1;
   });
   return {
-    insuredAmount: round2(Number(quote.cancellationInsuredAmount || 0)),
+    insuredAmount: round2(Number(quote.cancellationInsuredBookingAmount || 0)),
     insuranceAmount: insuranceLines.length ? round2(Number(quote.cancellationInsuredLineTotal ?? insuranceLines.reduce((sum, line) => sum + Number(line.totalPrice || 0), 0))) : 0,
   };
 }
@@ -89,29 +91,83 @@ async function subscribeJob(deps, cfg, job) {
   return 'subscribed';
 }
 
-async function syncDates(deps, cfg, job) {
-  const { db, model, buildClient } = deps;
+const amountDiffers = (a, b) => a != null && b != null && Math.abs(Number(a) - Number(b)) >= 0.01;
+const clientOfMeetch = (deps, cfg) => deps.buildClient({ environment: cfg.environment, apiKey: cfg.apiKey, productionApiBase: cfg.productionApiBase });
+
+/**
+ * One active policy against its stay (rules 18, 33): 'sent' | 'none'. The dates go with what Meetch holds when the new
+ * amount cannot go yet. Throws with `syncKind` = 'amount' | 'dates'.
+ */
+async function syncPolicy(deps, cfg, job, { today, funding }) {
+  const { db, model } = deps;
   const reservation = db.prepare('SELECT * FROM read_reservations WHERE id = ?').get(job.reservationId);
-  if (!reservation) return;
-  const clientRow = db.prepare('SELECT * FROM read_clients WHERE id = ?').get(reservation.clientId) || {};
-  const item = buildItem({
-    reservation, client: clientRow, propertyName: propertyNameOf(db, reservation.propertyId),
-    insuredAmount: job.insuredAmount, premium: job.premiumAmount,
-  });
-  // The PUT carries ALL items (OpenAPI): the policy has one.
-  await buildClient({ environment: cfg.environment, apiKey: cfg.apiKey, productionApiBase: cfg.productionApiBase })
-    .updateSubscription(job.meetchReference, { items: [item] });
-  model.markDatesSent(job.id, { startDate: reservation.startDate, endDate: reservation.endDate });
+  if (!reservation) return 'none';
+  const datesOut = job.sentStartDate !== job.stayStart || job.sentEndDate !== job.stayEnd;
+  let next = { insuredAmount: job.insuredAmount, premiumAmount: job.premiumAmount, billedAmount: job.billedAmount };
+  let amountOut = false;
+  let syncKind = 'dates';
+  try {
+    // A removed line is the operator's to cancel, and a started stay keeps what was declared.
+    if (Number(job.insured) && String(reservation.startDate) > today && job.insuredAmount != null) {
+      syncKind = 'amount';
+      const snapshot = buildStaySnapshot(db, reservation);
+      if (snapshot.insuredAmount > 0 && amountDiffers(snapshot.insuredAmount, job.insuredAmount)) {
+        // shortcut: an increase waiting for its money asks Meetch the premium at every pass; fine for a handful of stays.
+        const { price } = await clientOfMeetch(deps, cfg).computePricing(cfg.productId, snapshot.insuredAmount);
+        const { toCents } = sdk.coreModule('money');
+        // Rule 38 — a higher premium waits until the money in hand covers it.
+        if (toCents(price) <= toCents(job.premiumAmount) || funding.reaches(funding.inHandCents(reservation), toCents(price))) {
+          next = { insuredAmount: snapshot.insuredAmount, premiumAmount: price, billedAmount: snapshot.insuranceAmount };
+          amountOut = true;
+        }
+      }
+    }
+    if (!amountOut) syncKind = 'dates';
+    if (!datesOut && !amountOut) {
+      if (job.errorKind) model.clearSyncError(job.id);
+      return 'none';
+    }
+    const clientRow = db.prepare('SELECT * FROM read_clients WHERE id = ?').get(reservation.clientId) || {};
+    const item = buildItem({
+      reservation, client: clientRow, propertyName: propertyNameOf(db, reservation.propertyId),
+      insuredAmount: next.insuredAmount, premium: next.premiumAmount,
+    });
+    // The PUT carries ALL items (OpenAPI): the policy has one.
+    await clientOfMeetch(deps, cfg).updateSubscription(job.meetchReference, { items: [item] });
+  } catch (err) {
+    err.syncKind = syncKind;
+    throw err;
+  }
+  model.markSynced(job.id, { startDate: reservation.startDate, endDate: reservation.endDate, ...next });
+  return 'sent';
+}
+
+/** Rule 38 — arrival within 2 days, insurance paid but not reconciled: one push per stay. */
+async function remindUnreconciled(deps, envName, reservation, nowIso) {
+  const { db, model, pushService, logger } = deps;
+  if (!pushService || model.wasReminded(reservation.id, envName)) return;
+  const c = db.prepare('SELECT lastName, firstName FROM read_clients WHERE id = ?').get(reservation.clientId) || {};
+  const who = [c.firstName, c.lastName].filter(Boolean).join(' ') || `réservation ${reservation.id}`;
+  try {
+    await pushService.sendToPref('meetch', {
+      title: 'Assurance Meetch non souscrite',
+      body: `${who} — arrivée le ${reservation.startDate}. Paiement reçu, à rapprocher avant la souscription.`,
+      url: `/reservations/${reservation.id}`,
+    });
+    model.markReminded(reservation.id, envName, nowIso);
+  } catch (err) {
+    logger.error(`[meetch] push notification failed: ${err.message}`);
+  }
 }
 
 /**
- * deps: { db, settingsModel, model, buildClient, pushService, now?, logger? }
- * Returns { skipped? } or { enqueued, dropped, subscribed, failed, datesSent }.
+ * deps: { db, settingsModel, model, buildClient, pushService, statesOf?, now?, logger? }
+ * Returns { skipped? } or { enqueued, dropped, subscribed, failed, sent }.
  */
 async function runMeetchSubscriptionPass(deps, reason = 'tick') {
   const { db, settingsModel, model, pushService, now = () => new Date(), logger = console } = deps;
   const cfg = settingsModel.config();
-  // Rule 3: no connection → silent no-op, existing jobs untouched. Margin and notice link are pricing's, not the pass's.
+  // Rule 3: no connection → silent no-op, existing jobs untouched. The notice link is pricing's, not the pass's.
   if (!connectionReady(cfg)) return { skipped: 'unconfigured' };
   const runDeps = { ...deps, now, logger };
 
@@ -119,14 +175,24 @@ async function runMeetchSubscriptionPass(deps, reason = 'tick') {
   const nowDate = now();
   const nowIso = nowDate.toISOString();
   const today = nowIso.slice(0, 10);
+  const soon = new Date(nowDate.getTime() + 2 * 24 * 3600 * 1000).toISOString().slice(0, 10);
+  const funding = createFunding({ db, statesOf: deps.statesOf });
+  const reservationOf = (id) => db.prepare('SELECT * FROM read_reservations WHERE id = ?').get(id);
 
   let enqueued = 0;
-  for (const row of model.findEligibleWithoutJob(envName, today)) {
+  for (const row of model.findCandidatesWithoutJob(envName, today)) {
     if (!isDirectChannel(row.platform)) continue;
-    model.enqueue(row.id, envName);
-    enqueued += 1;
+    const reservation = reservationOf(row.id);
+    if (funding.covers(reservation)) {
+      model.enqueue(row.id, envName);
+      enqueued += 1;
+    } else if (String(reservation.startDate) <= soon && funding.paid(reservation)) {
+      await remindUnreconciled(runDeps, envName, reservation, nowIso);
+    }
   }
-  const disqualified = model.listPendingDisqualified(envName, today);
+  // Before the due jobs: a retry never subscribes a stay whose money is gone.
+  const disqualified = model.listOpenJobs(envName, today)
+    .filter((job) => !Number(job.eligible) || !funding.covers(reservationOf(job.reservationId)));
   disqualified.forEach((job) => model.dropPending(job.id));
 
   let subscribed = 0;
@@ -158,20 +224,19 @@ async function runMeetchSubscriptionPass(deps, reason = 'tick') {
     }
   }
 
-  let datesSent = 0;
-  for (const job of model.listDatesOutOfSync(envName, nowIso)) {
+  let sent = 0;
+  for (const job of model.listActiveDue(envName, nowIso)) {
     try {
-      await syncDates(runDeps, cfg, job);
-      datesSent += 1;
+      if ((await syncPolicy(runDeps, cfg, job, { today, funding })) === 'sent') sent += 1;
     } catch (err) {
-      model.markFailedAttempt(job.id, { error: err.meetchMessage || err.message, errorKind: 'dates', nowMs: nowDate.getTime() });
-      logger.error(`[meetch] dates of reservation ${job.reservationId} not sent: ${err.message}`);
+      model.markFailedAttempt(job.id, { error: err.meetchMessage || err.message, errorKind: err.syncKind || 'dates', nowMs: nowDate.getTime() });
+      logger.error(`[meetch] ${err.syncKind || 'dates'} of reservation ${job.reservationId} not sent: ${err.message}`);
     }
   }
 
-  const summary = { enqueued, dropped: disqualified.length, subscribed, failed, datesSent };
-  if (enqueued || disqualified.length || subscribed || failed || datesSent) logger.log(`[meetch] pass (${reason}): ${JSON.stringify(summary)}`);
+  const summary = { enqueued, dropped: disqualified.length, subscribed, failed, sent };
+  if (enqueued || disqualified.length || subscribed || failed || sent) logger.log(`[meetch] pass (${reason}): ${JSON.stringify(summary)}`);
   return summary;
 }
 
-module.exports = { runMeetchSubscriptionPass, buildStaySnapshot, subscribeJob, syncDates, errorKindOf, isTransient };
+module.exports = { runMeetchSubscriptionPass, buildStaySnapshot, subscribeJob, syncPolicy, errorKindOf, isTransient };

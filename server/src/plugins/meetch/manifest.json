@@ -2,7 +2,7 @@
   "id": "meetch",
   "name": "Assurance annulation Meetch",
   "version": "1.1.0",
-  "description": "Assurance annulation Meetch Premium, tarifée avec une marge de revente et souscrite une fois le séjour payé.",
+  "description": "Assurance annulation Meetch : le client paie la prime, la police est souscrite une fois son paiement rapproché.",
   "icon": "umbrella",
   "group": "payment-insurance",
   "surfaces": [

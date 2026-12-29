@@ -110,6 +110,12 @@ function buildMeetchClient(config = {}) {
       return { reference };
     },
 
+    // Rule 34 — what is left to refund on a cancelled stay; Meetch keeps the latest.
+    async sendRefundableAmount(reference, body) {
+      await request('PUT', `/subscriptions/${encodeURIComponent(reference)}/refundable-amount`, { body, context: 'refundable amount' });
+      return { reference };
+    },
+
     // Manual « Annuler chez Meetch » — never called automatically.
     async cancelSubscription(reference) {
       await request('DELETE', `/subscriptions/${encodeURIComponent(reference)}`, { context: 'cancel subscription' });

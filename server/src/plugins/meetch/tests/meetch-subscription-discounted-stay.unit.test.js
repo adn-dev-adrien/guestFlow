@@ -7,7 +7,6 @@ const assert = require('node:assert/strict');
 
 const { buildModel } = require('../subscriptionsModel');
 const { runMeetchSubscriptionPass, buildStaySnapshot } = require('../subscriptionRunner');
-const { createMeetchController } = require('../controller');
 const { freshMeetchDb, fakeMeetchSettings, insertReservation, INSURANCE_OPTION_ID, silentLogger } = require('./meetchFixtures');
 
 const NOW = () => new Date('2027-06-01T10:00:00Z'); // date-literal-ok: the clock injected into the pass.
@@ -21,10 +20,10 @@ function linearFactory(calls) {
   });
 }
 
-// 10 nights × 100 € = 1 000 €, the line sold at 6,5 % (5 + 1,5 pt) = 65 €.
+// 10 nights × 100 € = 1 000 €, the line sold at Meetch's 5 % = 50 €.
 function stay(db, discount, { extra = () => {} } = {}) {
   const id = insertReservation(db, { startDate: '2027-07-01', endDate: '2027-07-11' }); // date-literal-ok: fixed input of a pure function or injected clock, nothing compares it with today.
-  db.prepare('UPDATE reservation_options SET totalPrice = 65, unitPrice = 65, billedUnits = 1, priceType = ? WHERE reservationId = ?').run('per_stay', id);
+  db.prepare('UPDATE reservation_options SET totalPrice = 50, unitPrice = 50, billedUnits = 1, priceType = ? WHERE reservationId = ?').run('per_stay', id);
   db.prepare('UPDATE reservations SET stayDiscountMode = ?, stayDiscountValue = ? WHERE id = ?').run(discount.mode, discount.value, id);
   extra(id);
   return id;
@@ -37,7 +36,7 @@ async function subscribe(db) {
   return { calls, model };
 }
 
-test('rule 26 — a 50 % promo code: declared 500, premium 25, guest line 32,50 (6,5 % of 500), margin 7,50', async () => {
+test('rule 26 — a 50 % promo code: declared 500, premium and guest line 25', async () => {
   const db = freshMeetchDb();
   const id = stay(db, { mode: 'percent', value: 50 });
   const { calls, model } = await subscribe(db);
@@ -46,23 +45,24 @@ test('rule 26 — a 50 % promo code: declared 500, premium 25, guest line 32,50 
   assert.equal(calls.bodies[0].insurance_amount, 25);
   const job = model.getByReservationId(id, 'preprod');
   assert.equal(job.insuredAmount, 500);
-  assert.equal(job.billedAmount, 32.5, 'what the guest really pays for the line');
-  const ctl = createMeetchController({ db, model, settingsModel: fakeMeetchSettings(), logger: silentLogger });
-  assert.equal(ctl.buildFicheBlock(db.prepare('SELECT * FROM reservations WHERE id = ?').get(id)).marginAmount, 7.5);
+  assert.equal(job.billedAmount, 25, 'what the guest really pays for the line');
   db.close();
 });
 
-test('rule 26 — a fixed-amount discount with an option: the options\' share never lowers the insured amount', async () => {
+test('rules 26, 31 — a fixed-amount discount with an option: the whole booking net of it is declared, to the cent', async () => {
   const db = freshMeetchDb();
   const id = stay(db, { mode: 'amount', value: 216 }, {
-    extra: (reservationId) => db.prepare('INSERT INTO reservation_options (reservationId, optionId, quantity, unitPrice, billedUnits, priceType, totalPrice, offered) VALUES (?, 20, 1, 80, 1, ?, 80, 0)').run(reservationId, 'per_stay'),
+    extra: (reservationId) => {
+      db.prepare('UPDATE reservation_options SET totalPrice = 54, unitPrice = 54 WHERE reservationId = ?').run(reservationId);
+      db.prepare('INSERT INTO reservation_options (reservationId, optionId, quantity, unitPrice, billedUnits, priceType, totalPrice, offered) VALUES (?, 20, 1, 80, 1, ?, 80, 0)').run(reservationId, 'per_stay');
+    },
   });
   const { calls, model } = await subscribe(db);
-  // base 1 000 + 65 + 80 = 1 145, 216 € shared pro rata: accommodation share 188,63 -> insured 811,37; line share 12,26 -> line 52,74.
+  // base 1 000 + 80 + 54 = 1 134, 216 € shared by family then by line: line share 10,28 -> line 43,72; booking without the line 874,28.
   const job = model.getByReservationId(id, 'preprod');
   assert.equal(job.insuredAmount, calls.priced[0]);
-  assert.ok(job.insuredAmount < 820 && job.insuredAmount > 800, `insured ${job.insuredAmount}`);
-  assert.ok(Math.abs(job.billedAmount - job.insuredAmount * 0.065) <= 0.011, `billed ${job.billedAmount} vs ${job.insuredAmount * 0.065}`);
+  assert.equal(job.insuredAmount, 874.28);
+  assert.equal(job.billedAmount, 43.72);
   db.close();
 });
 

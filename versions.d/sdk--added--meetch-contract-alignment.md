@@ -1,0 +1,1 @@
+- `coreModule('moneyInHand').moneyInHandCents` and `coreModule('refundRegister').buildRegister` added.
