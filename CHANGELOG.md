@@ -4,6 +4,23 @@ All notable changes to GuestFlow are documented in this file. Format: [Keep a Ch
 
 ## [Unreleased]
 
+## [4.40.0] - 2026-12-29
+
+### Summary
+- Rapprochement : l'acompte d'un devis réglé en plusieurs fois par lien de paiement est rapproché seul de l'échéance 1.
+- Exports comptables et synthèse : ce même acompte porte son identifiant de paiement et compte dans « Lien de paiement ».
+- E-mail J-7 : il demande de placer les couchages dans l'appli séjour avant J-3 et propose le lit bébé ; si c'est déjà fait, il le rappelle.
+- E-mail de confirmation par défaut : même demande en une ligne ; un modèle déjà enregistré n'est pas modifié.
+- Messages Airbnb programmés : même demande, sans date, pour les logements avec répartition des couchages ; ils sont à recopier.
+- Site de réservation : la ligne du bain invite à planifier la séance dans l'appli séjour.
+
+### Changed
+- Pre-arrival e-mails: the J-7 asks the guest to place the sleepers in the stay app before the last open day (D-3) and offers the baby cot there; once the plan is entered it is a reminder, never a second request. The default confirmation names the same deadline in one line (stored templates are not rewritten). Airbnb scheduled messages of a property with a bed plan carry the same request without a date.
+- Booking site: the hourly bath line now tells the visitor to schedule the slot in the stay app (link emailed at booking) instead of « À planifier avec l'hôte ».
+
+### Fixed
+- Bank reconciliation: the « Paiements en ligne » credit of a quote paid in several installments through its « Payer l'acompte » link is matched and confirmed by itself onto installment 1; the accounting exports carry its payment id and the synthesis counts it as « Lien de paiement ».
+
 ## [4.39.0] - 2026-12-28
 
 ### Summary

@@ -1,7 +1,7 @@
 {
   "id": "airbnb-intake",
   "name": "Saisie Airbnb",
-  "version": "1.7.0",
+  "version": "1.8.0",
   "description": "Remplit les fiches Airbnb depuis le mail « Réservation confirmée ».",
   "icon": "mail",
   "group": "sales-channels",
@@ -12,7 +12,7 @@
   ],
   "requires": [],
   "guestflow": ">=3.18.0",
-  "sdk": "^2.97.0",
+  "sdk": "^2.99.0",
   "changelog": {
     "1.0.0": [
       "Première version publiée en paquet, pour le SDK 2 de GuestFlow : le mail « Réservation confirmée » d’Airbnb remplit la fiche iCal (voyageur, groupe, code de confirmation, message et « Paiement plateforme »).",
@@ -134,6 +134,10 @@
       "La carte de saisie dit pourquoi la dernière relève n’a rien lu, au lieu d’indiquer une relève réussie.",
       "Les textes des messages programmés s’affichent sans erreur de structure dans la page.",
       "Demande le SDK 2.97.0 de GuestFlow."
+    ],
+    "1.8.0": [
+      "Les messages programmés Airbnb d'un logement avec plan de couchages demandent aux voyageurs de répartir les lits dans l'application séjour.",
+      "Demande le SDK 2.99.0 de GuestFlow."
     ]
   }
 }

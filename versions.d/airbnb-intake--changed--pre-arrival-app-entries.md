@@ -1,1 +1,0 @@
-- Les messages programmés Airbnb d'un logement avec plan de couchages demandent aux voyageurs de répartir les lits dans l'application séjour.
