@@ -34,8 +34,12 @@ const require = createRequire(import.meta.url);
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const HOST_JSON = 'client/src/plugins/hostModules.json';
 
+// The environment as the command was given it: building the client sets NODE_ENV=production in this process, under which
+// `npm ci` skips the test runners and React has no `act`.
+const ENV = { ...process.env };
+
 const run = (cmd, args, { cwd = ROOT, input, inherit = false } = {}) => execFileSync(cmd, args, {
-  cwd, input, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024,
+  cwd, input, env: ENV, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024,
   stdio: inherit ? 'inherit' : ['pipe', 'pipe', 'pipe'],
 });
 
