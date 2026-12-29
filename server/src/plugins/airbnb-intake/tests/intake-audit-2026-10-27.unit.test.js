@@ -18,7 +18,7 @@ function setup({ mails = [MAIL], today = '2026-10-25', findReservations = () => 
   const calls = { clients: [], updates: [], withholds: [] };
   const service = createIntakeService(withStoredUpdateBody({
     intakes: buildModel(db),
-    settings: { mailbox: () => ({ host: 'h', user: 'u', password: 'p' }), sender: () => 's', listings: () => [[1, '1234567890123456789']], autoApply: () => true },
+    settings: { mailbox: () => ({ host: 'h', user: 'u', password: 'p' }), sender: () => 's', listings: () => [[1, '1234567890123456789'], [2, '9876543210987654321']], autoApply: () => true },
     readMails: async (cfg, h) => { for (const m of mails) if (!h.seen(m.messageId)) await h.onMail({ authenticated: true, ...m }); },
     findReservations,
     propertyOptions: () => [],
@@ -44,7 +44,8 @@ test('rule 18: a stay that already started is refused before any client is creat
 });
 
 test('rule 19: one intake that throws is recorded as an error and the next one is still applied', async () => {
-  const second = { ...MAIL, messageId: '<b>', receivedAt: '2026-10-24T09:00:00.000Z', text: bookingMail().replace(/HMTEST1234/g, 'HMTEST9999') };
+  // Another listing: the same nights of the same one would set the first mail aside (rule 39).
+  const second = { ...MAIL, messageId: '<b>', receivedAt: '2026-10-24T09:00:00.000Z', text: bookingMail().replace(/HMTEST1234/g, 'HMTEST9999').replace('/rooms/1234567890123456789', '/rooms/9876543210987654321') };
   let n = 0;
   const { service, db, calls } = setup({
     mails: [MAIL, second],

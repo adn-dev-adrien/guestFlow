@@ -409,6 +409,12 @@ add the phone and e-mail from Airbnb. When the mail cannot be applied, the fiche
       support setting), mails already read are not re-read.
     Tests: `server/src/tests/mail-sender-issue.unit.test.js` (each row of the table, stored and worded),
     `client/src/plugins/airbnb-intake/__tests__/IntakeBanner.sender-issue.test.jsx`.
+39. **The same nights sold again: only the latest booking fills the fiche** (2026-12-29). A waiting mail is set aside
+    (`ignored`, « Remplacée par une réservation plus récente aux mêmes dates ») when a later **verified** mail also waits
+    for the same listing and the same dates under another confirmation code. An unverified mail sets nothing aside.
+    *Why:* a booking cancelled then replaced before the iCal created the fiche left two mails for one fiche; the older
+    one was read first and wrote the cancelled guest on the new guest's stay. Same rule as
+    `abritel-mail-intake.md` rule 7. Test: `server/src/plugins/airbnb-intake/tests/rebooked-nights.unit.test.js` (2).
 
 ---
 
@@ -540,6 +546,7 @@ horizontal scroll at 390 px. No page added, so no new `PageActionBar`.
   390 px; a Booking banner (22324) unchanged; plugin deactivated → `404 PLUGIN_INACTIVE`; `/mailbox`
   answers `imap.gmail.com` for both plugins.
 - [x] 2026-12-22 rule 38: `server/src/tests/mail-sender-issue.unit.test.js` (8: `signers`, each row of the table worded, legacy NULL, `from` fallback, stored by a pass, boot migration idempotent), client `IntakeBanner.sender-issue.test.jsx` (1); `airbnb-intake/tests/sender-verification.unit.test.js` dashboard line updated, client `IntakeBanner.sender-verification` back to 1 test (the title case moved to `sender-issue`).; `server/src/plugins/airbnb-intake/tests/sender-issue-wiring.unit.test.js` (2: banner and dashboard carry the wording, none when verified)
+- [x] 2026-12-29 rule 39: `server/src/plugins/airbnb-intake/tests/rebooked-nights.unit.test.js` (2).
 
 ## 8. Out of scope
 

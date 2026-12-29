@@ -188,6 +188,13 @@ function createIntakeService(deps) {
       intakes.setStatus(intake.id, { status: 'ignored', error: 'Dossier déjà traité par un mail précédent' });
       return 'ignored';
     }
+    // Rule 38 — the same nights sold again: the older booking was cancelled, its mail must not fill the next guest's fiche.
+    const { giteNumber, startDate, endDate } = intake.parsed;
+    if (intakes.listOpen().some((o) => o.senderVerified && o.dossierNumber !== intake.dossierNumber && o.receivedAt > intake.receivedAt
+      && o.parsed.giteNumber === giteNumber && o.parsed.startDate === startDate && o.parsed.endDate === endDate)) {
+      intakes.setStatus(intake.id, { status: 'ignored', error: 'Remplacé par une réservation plus récente aux mêmes dates' });
+      return 'ignored';
+    }
     const m = match(intake.parsed);
     if (m.error) { intakes.setStatus(intake.id, { status: 'error', error: m.error }); return 'error'; }
     if (!m.reservation) {
