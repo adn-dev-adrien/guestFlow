@@ -68,6 +68,7 @@ async function subscribeJob(deps, cfg, job) {
     productId: cfg.productId, insuredAmount: snapshot.insuredAmount, premium, now: now(),
   });
   let created;
+  let adopted = false;
   try {
     created = await meetch.createSubscription(body);
   } catch (err) {
@@ -77,6 +78,7 @@ async function subscribeJob(deps, cfg, job) {
     const existing = await meetch.findByOrderReference(body.order_reference).catch(() => null);
     if (!existing) throw err;
     created = existing;
+    adopted = true;
   }
   if (!created.reference) throw Object.assign(new Error('Meetch returned no subscription reference'), { status: 502 });
   model.markActive(job.id, {
@@ -84,8 +86,9 @@ async function subscribeJob(deps, cfg, job) {
     insuredAmount: snapshot.insuredAmount,
     premiumAmount: premium,
     billedAmount: snapshot.insuranceAmount,
-    startDate: reservation.startDate,
-    endDate: reservation.endDate,
+    // An adopted policy may hold older figures (the stay moved since the lost answer): no date recorded = the next sync sends the full item.
+    startDate: adopted ? null : reservation.startDate,
+    endDate: adopted ? null : reservation.endDate,
   });
   logger.log(`[meetch] subscribed reservation ${job.reservationId} (${body.order_reference} → ${created.reference})`);
   return 'subscribed';
@@ -115,8 +118,9 @@ async function syncPolicy(deps, cfg, job, { today, funding }) {
         // shortcut: an increase waiting for its money asks Meetch the premium at every pass; fine for a handful of stays.
         const { price } = await clientOfMeetch(deps, cfg).computePricing(cfg.productId, snapshot.insuredAmount);
         const { toCents } = sdk.coreModule('money');
-        // Rule 38 — a higher premium waits until the money in hand covers it.
-        if (toCents(price) <= toCents(job.premiumAmount) || funding.reaches(funding.inHandCents(reservation), toCents(price))) {
+        // Rule 38 — a higher premium waits until the money in hand covers it and the guest's line carries it.
+        if (toCents(price) <= toCents(job.premiumAmount)
+          || (funding.reaches(funding.inHandCents(reservation), toCents(price)) && funding.lineCarries(reservation, toCents(price)))) {
           next = { insuredAmount: snapshot.insuredAmount, premiumAmount: price, billedAmount: snapshot.insuranceAmount };
           amountOut = true;
         }
@@ -176,7 +180,7 @@ async function runMeetchSubscriptionPass(deps, reason = 'tick') {
   const nowIso = nowDate.toISOString();
   const today = nowIso.slice(0, 10);
   const soon = new Date(nowDate.getTime() + 2 * 24 * 3600 * 1000).toISOString().slice(0, 10);
-  const funding = createFunding({ db, statesOf: deps.statesOf });
+  const funding = createFunding({ db, statesOf: deps.statesOf, registerOf: deps.registerOf });
   const reservationOf = (id) => db.prepare('SELECT * FROM read_reservations WHERE id = ?').get(id);
 
   let enqueued = 0;

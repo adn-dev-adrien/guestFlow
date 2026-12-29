@@ -26,7 +26,7 @@ function live(t, processor = meetch) {
 // 3 nights × 100 € with the line sold 15 € = 5 % of 300.
 function soldStay(db, extra = {}) {
   const id = insertReservation(db, extra);
-  db.prepare("UPDATE reservation_options SET totalPrice = 15, unitPrice = 15, billedUnits = 1, priceType = 'per_stay' WHERE reservationId = ?").run(id);
+  db.prepare("UPDATE reservation_options SET totalPrice = 15, unitPrice = 15, billedUnits = 1, priceType = 'per_stay', insurancePremiumCents = 1500, insuranceMarginVatRate = 0 WHERE reservationId = ?").run(id);
   db.prepare('UPDATE reservations SET totalPrice = 300, finalPrice = 315, depositAmount = 94.5, balanceAmount = 220.5 WHERE id = ?').run(id);
   return id;
 }

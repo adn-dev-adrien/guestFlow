@@ -2,7 +2,7 @@
  * The money of a stay the establishment really holds (specs/plugins/meetch-cancellation-insurance.md rule 38), in cents.
  *
  * A method that reaches the bank (card, cheque, transfer — payment links included — and a mark with no method) counts once
- * the bank reading says its ledger row is reconciled (`done`; `awaited` and `gap` do not count). A method that never does
+ * the bank reading says its ledger row is reconciled (`done`; `awaited` and `gap` do not count, a mere date to correct does). A method that never does
  * (espèces, caisse interne, chèques-vacances, « autre », a prepaid instrument) counts as received: the ledger treats it as
  * collected and nothing will ever confirm it.
  */
@@ -22,7 +22,9 @@ const BUCKETS = [
 
 function moneyInHandCents(db, row, { statesOf = bankStatesOf } = {}) {
   const states = statesOf(row.id);
-  const reconciled = (...keys) => keys.some((key) => (states.get(key) || {}).state === 'done');
+  // A gap of tone `warning` is a credit matched to the cent whose date on the fiche is in another month: the money is there.
+  const inBank = (found) => Boolean(found) && (found.state === 'done' || (found.state === 'gap' && found.tone === 'warning'));
+  const reconciled = (...keys) => keys.some((key) => inBank(states.get(key)));
   const settlements = paymentSettlementsModel.buildModel(db).listFor(row.id);
   const installments = installmentsModel.buildModel(db).listFor(row.id);
   const covered = new Set();

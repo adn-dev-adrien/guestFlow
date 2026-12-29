@@ -103,7 +103,8 @@ is subscribed at Meetch without any manual step once the guest's payment is rece
    amount of 0 gives 0 without any call.
 10. **Resolution** follows the Neat ladder unchanged: previews (`priceLive`) read `meetch_price_cache`
     (fresh for 24 h, keyed by environment, product and insured amount in cents) → live call (5 s budget) →
-    stale cache → `null` (the static tariff applies). Saves (`priceSync`) read the cache only. An outage
+    stale cache → the measured rate (rule 5; the contract's rate is flat). Saves (`priceSync`) read the cache, then the measured rate, without any
+    call: the guest's line never stays behind the premium the pass declares. An outage
     (timeout, network, 429, 5xx) opens a 60 s breaker; a 4xx on one amount does not.
 11. **The sold line follows the stay until the arrival day, payment or not** (rule 33), while the cache prices it; core rule 8's freeze at the
     first payment remains Neat's.
@@ -211,6 +212,8 @@ is subscribed at Meetch without any manual step once the guest's payment is rece
     **The guest's line follows** (operator's choice B; amends core rule 8 for a processor that asks for it, Neat keeps its freeze): until the arrival day it is
     repriced with its split even after a payment, the difference going to what the guest still owes; when it falls below what was paid, the
     fiche shows the amount to refund and the operator refunds it through the ordinary refund dialog. Nothing is refunded automatically.
+    Only a line sold at the premium (split without margin) follows once paid; one sold with a margin, or before the split, keeps what was agreed.
+    A policy adopted after a lost answer (rule 16) is sent the full item at the next pass.
 34. **A cancelled stay is declared** (replaces « nothing is sent » in rule 20). The policy stays active. The amount left to refund = what the guest
     paid for the insured base less what was refunded to him, sent with `cancellation_date` to `PUT /subscriptions/{reference}/refundable-amount`,
     and proposed again when a later refund changes it (Meetch keeps the latest). **Never automatic** (operator's choice C): the fiche of the cancelled stay shows
@@ -231,11 +234,16 @@ is subscribed at Meetch without any manual step once the guest's payment is rece
       `awaited` and `gap` do not count; the reading is the online-payment plugin's `ledgerBankStates`, the one the fiche's ledger shows); cash,
       caisse interne, chèques-vacances, « autre » and prepaid instruments as soon as received, since they never reach the bank and the ledger
       treats them as collected (`server/src/domains/payments/utils/moneyInHand.js`, core module `moneyInHand`).
+    - **The insurance line itself is paid.** While the plan still has a payment to come, the money in hand is enough. Once the plan is fully paid, the
+      line must be covered by what its receipts captured on it, or nothing may be left unpaid at arrival and every receipt must be in hand: a line
+      added to a stay already paid waits for its own payment. A line given back to the guest is never subscribed.
+    - A bank gap that is only a date to correct (credit matched to the cent, in another month) counts as reconciled; an amount gap does not.
     - Without the bank reading (online payment not installed or not connected, or a receipt dated before the reconciliation start date), a bank
       method never qualifies.
     - The 5-minute pass picks a stay up once reconciled. A reconciliation undone before the subscription drops the pending job; undone after, the
       policy stays active and nothing is sent.
-    - An increased premium is `PUT` only when the money in hand covers it; meanwhile the dates still go, with the amount Meetch holds, and the
+    - An increased premium is `PUT` only when the money in hand covers it and the guest's line carries it (5 cents of rounding apart; an offered line
+      is the operator's gift), else the fiche says « l'assurance facturée au client ne couvre pas la nouvelle prime »; meanwhile the dates still go, with the amount Meetch holds, and the
       fiche says why.
     - Fiche: paid but not reconciled « Paiement reçu, souscription après rapprochement. »; unpaid « Souscription après paiement et
       rapprochement. ».
@@ -270,7 +278,7 @@ To check while implementing: `neat` reads the same snapshot and must keep its ac
 
 **E-mail variables:** `cancellationInsuranceNoticeUrl` (« Notice assurance annulation »), flag `hasCancellationInsuranceNotice`.
 
-**Tests:** `meetch-money-in-hand`, `meetch-following-line`, `meetch-amount-update`, `meetch-refundable-amount`, `meetch-declared-persons-notice` (`.unit.test.js`) under `server/src/plugins/meetch/tests/`; the two client suites updated for the margin's removal; Neat's price unchanged.
+**Tests:** `meetch-money-in-hand`, `meetch-line-paid`, `meetch-following-line`, `meetch-amount-update`, `meetch-refundable-amount`, `meetch-declared-persons-notice` (`.unit.test.js`) under `server/src/plugins/meetch/tests/`; the two client suites updated for the margin's removal; Neat's price unchanged.
 
 **Resolved (2026-12-29, operator):** A — tourist tax out of the insured amount. B — the guest's line follows the stay after a payment. C — the amount
 left to refund is sent after confirmation on the fiche.
@@ -290,7 +298,7 @@ traveller or not, key, product and production address. **Out of scope until then
 - Key valid but no product on the account → the card says « Aucun produit sur ce compte Meetch. » and pricing
   stays inactive.
 - Margin 0 → allowed: the guest pays Meetch's premium; total = Meetch's rate.
-- `pricing/compute` answers a non-number or a negative → treated as a refusal (no cache write, static tariff).
+- `pricing/compute` answers a non-number or a negative → treated as a refusal (no cache write, the measured rate prices the line).
 - Product removed at Meetch (60101) → pricing falls back; the card shows the error at the next test.
 - Reservation engaged before the plugin was configured → picked up by the next pass if its arrival is still
   ahead.
@@ -385,7 +393,7 @@ offer, `priceType: "percent_of_stay"`, `percent` and the percentage `priceLabel`
 
 Fiche block `pluginBlocks.meetch`: `{ status, reference, premiumAmount, billedAmount,
 totalPercent, insuredAmount, currentInsuredAmount, lastError, caption, warning, addressWarning, refundableAmount?, refundableSentAmount? }` (`status` ∈ `pending`, `active`, `failed`,
-`cancelled`, `not_subscribed`; `warning` ∈ `line_removed_active`, `amount_changed`, `amount_not_sent`, `amount_waiting_payment`, `dates_not_sent`, `zero_amount`, `paid_not_subscribed`, null;
+`cancelled`, `not_subscribed`; `warning` ∈ `line_removed_active`, `amount_changed`, `amount_not_sent`, `amount_waiting_payment`, `amount_line_behind`, `dates_not_sent`, `zero_amount`, `paid_not_subscribed`, null;
 `caption` is the server's text of a pending stay without a job), or null for a platform stay, or when the stay carries no
 insurance line and no job (or the connection is not configured).
 

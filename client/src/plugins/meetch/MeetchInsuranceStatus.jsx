@@ -33,6 +33,7 @@ const WARNING = {
   paid_not_subscribed: () => 'Assurance payée, non souscrite.',
   amount_changed: (b, locked) => `Montant du séjour modifié depuis la souscription (${change(b)}) : ${locked ? 'non transmis, le séjour a commencé.' : 'envoi à Meetch en attente.'}`,
   amount_not_sent: (b) => `Montant non transmis à Meetch (${change(b)}).`,
+  amount_line_behind: (b) => `Montant augmenté (${change(b)}) : non transmis, l’assurance facturée au client ne couvre pas la nouvelle prime.`,
   amount_waiting_payment: (b) => `Montant augmenté (${change(b)}) : envoi à Meetch après paiement et rapprochement.`,
 };
 const change = (b) => `${formatCurrency(b.insuredAmount)} → ${formatCurrency(b.currentInsuredAmount)}`;

@@ -131,10 +131,12 @@ function followingStay(engineInput) {
   const insuranceOpt = pricingReads.insuranceOptionOfProperty(engineInput.db, engineInput.propertyId);
   if (!insuranceOpt || !Array.isArray(engineInput.lockedOptionLines)) return engineInput;
   const isInsurance = (line) => Number(line.optionId) === Number(insuranceOpt.id);
+  // Only a line sold on these terms (all premium) follows once paid: one sold with a margin, or before the split, keeps what was agreed.
+  const soldAtPremium = (line) => line.insurancePremiumCents != null && Number(line.insurancePremiumCents) === Math.round(Number(line.totalPrice || 0) * 100);
   return {
     ...engineInput,
     lockedOptionLines: paidButFollowing
-      ? engineInput.lockedOptionLines.map((line) => (isInsurance(line) ? { ...line, followsProcessor: true } : line))
+      ? engineInput.lockedOptionLines.map((line) => (isInsurance(line) && soldAtPremium(line) ? { ...line, followsProcessor: true } : line))
       : engineInput.lockedOptionLines.filter((line) => !isInsurance(line)),
   };
 }

@@ -8,7 +8,7 @@ const sdk = require('../sdk');
 const { buildMeetchClient, resolveBase } = require('./client');
 const { runMeetchSubscriptionPass, buildStaySnapshot } = require('./subscriptionRunner');
 const { round2, commissionExample, pricingReady, connectionReady } = require('./pricing');
-const { createFunding, insuranceLineCents } = require('./funding');
+const { createFunding } = require('./funding');
 const { refundableOf } = require('./refundable');
 
 // What the fiche says of a failed job: Meetch's own text is English, so it follows a French lead (rule 16).
@@ -272,7 +272,7 @@ function createMeetchController({
 
     /**
      * The fiche's `meetch` block (rule 22) — null when there is nothing to show: a platform stay, or no job.
-     * `warning` ∈ line_removed_active | amount_changed | amount_not_sent | amount_waiting_payment | dates_not_sent | zero_amount |
+     * `warning` ∈ line_removed_active | amount_changed | amount_not_sent | amount_waiting_payment | amount_line_behind | dates_not_sent | zero_amount |
      * paid_not_subscribed | null. `addressWarning` (rule 35) never blocks anything. A cancelled stay with an active policy
      * carries `refundableAmount` and `refundableSentAmount` (rule 34).
      */
@@ -322,11 +322,12 @@ function createMeetchController({
               currentInsured = insured;
               if (job.errorKind === 'amount') warning = 'amount_not_sent';
               else {
-                // The new premium as the fiche knows it: the guest's line, else the measured rate (an offered line).
-                const premium = insuranceLineCents(db, reservation.id) || Math.round(insured * Number(cfg.ratePercent || 0));
-                const higher = premium > Math.round(Number(job.premiumAmount || 0) * 100);
-                warning = higher && !isLocked(reservation) && !funding.reaches(funding.inHandCents(reservation), premium)
-                  ? 'amount_waiting_payment' : 'amount_changed';
+                // The new premium as the fiche can tell without a call: the measured rate.
+                const due = Math.round(insured * Number(cfg.ratePercent || 0));
+                const higher = due > Math.round(Number(job.premiumAmount || 0) * 100) && !isLocked(reservation);
+                if (higher && !funding.reaches(funding.inHandCents(reservation), due)) warning = 'amount_waiting_payment';
+                else if (higher && !funding.lineCarries(reservation, due)) warning = 'amount_line_behind';
+                else warning = 'amount_changed';
               }
             }
           } catch (err) {

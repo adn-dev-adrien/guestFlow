@@ -38,6 +38,7 @@ function setup() {
 }
 
 const addCleaning = (db, id, price = 80) => insertRow(db, 'reservation_options', { reservationId: id, optionId: 20, quantity: 1, unitPrice: price, billedUnits: 1, priceType: 'per_stay', totalPrice: price, offered: 0 });
+const setLine = (db, id, total) => db.prepare('UPDATE reservation_options SET totalPrice = ? WHERE reservationId = ? AND optionId = 10').run(total, id);
 const jobOf = (model, id) => model.getByReservationId(id, 'preprod');
 
 test('a higher and a lower amount are both sent with the full item and the live premium', async () => {
@@ -45,11 +46,16 @@ test('a higher and a lower amount are both sent with the full item and the live 
   const id = insertReservation(db);
   await pass();
   addCleaning(db, id);
+  assert.equal(block(id).warning, 'amount_line_behind');
+  await pass();
+  assert.equal(meetch.puts.length, 0, 'the guest is still billed the old premium: nothing goes');
+  setLine(db, id, 19);
   assert.equal(block(id).warning, 'amount_changed');
   await pass();
   assert.deepEqual([meetch.puts[0].items[0].price, meetch.puts[0].items[0].insurance_amount], [380, 19]);
   assert.deepEqual([jobOf(model, id).insuredAmount, jobOf(model, id).premiumAmount], [380, 19]);
   db.prepare('DELETE FROM reservation_options WHERE reservationId = ? AND optionId = 20').run(id);
+  setLine(db, id, 15);
   await pass();
   assert.equal(meetch.puts[1].items[0].price, 300);
   assert.equal(block(id).warning, null);
@@ -62,6 +68,7 @@ test('a failed PUT stores nothing, shows on the fiche, and « Réessayer mainten
   const id = insertReservation(db);
   await pass();
   addCleaning(db, id);
+  setLine(db, id, 19);
   meetch.failing = true;
   await pass();
   assert.equal(jobOf(model, id).insuredAmount, 300);
@@ -90,6 +97,7 @@ test('rule 38 — an increase the money in hand does not cover waits, the dates 
   await pass();
   assert.equal(meetch.puts[0].items[0].price, 300, 'the dates go with the amount Meetch holds');
   db.prepare('UPDATE reservations SET depositAmount = 100 WHERE id = ?').run(id);
+  setLine(db, id, 24);
   await pass();
   assert.ok(meetch.puts[1].items[0].price > 380);
   assert.equal(jobOf(model, id).insuredAmount, meetch.puts[1].items[0].price);

@@ -56,9 +56,9 @@ test('rule 10 — live call, then the fresh cache serves, keyed by environment, 
   assert.deepEqual(processor.priceSync(snap(1000)), priced(50));
 });
 
-test('rule 10 — priceSync reads the cache only: a cold cache is null', () => {
+test('rule 10 — priceSync reads the cache only: a cold cache takes the measured rate', () => {
   const { processor, calls } = setup();
-  assert.equal(processor.priceSync(snap(1000)), null);
+  assert.deepEqual(processor.priceSync(snap(1000)), priced(50));
   assert.equal(calls.length, 0);
 });
 
@@ -71,7 +71,7 @@ test('rule 10 — a stale cache serves when Meetch fails; an outage opens the 60
   assert.equal(a.calls.length, 1, 'breaker open: Meetch is not asked again');
 
   const b = setup({}, { error: Object.assign(new Error('refused'), { status: 422 }) });
-  assert.equal(await b.processor.priceLive(snap(1000)), null);
+  assert.deepEqual(await b.processor.priceLive(snap(1000)), priced(50), 'the measured rate, never the static tariff');
   await b.processor.priceLive(snap(1000));
   assert.equal(b.calls.length, 2, 'a 4xx opens no breaker');
 });

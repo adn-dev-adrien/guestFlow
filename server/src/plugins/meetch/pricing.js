@@ -60,7 +60,7 @@ async function resolveLive({ cfg, cacheModel, getClient, now, logger }, insured)
     return finish(price);
   } catch (err) {
     if (isOutage(err)) breakerOpenUntil.set(breakerKey, nowMs + BREAKER_MS);
-    logger.warn(`[meetch] price failed (${err.message}); ${cached ? 'serving stale cache' : 'falling back to static tariff'}`);
+    logger.warn(`[meetch] price failed (${err.message}); ${cached ? 'serving stale cache' : 'using the measured rate'}`);
     return cached ? finish(cached.premium) : null;
   }
 }
@@ -70,6 +70,9 @@ async function resolveLive({ cfg, cacheModel, getClient, now, logger }, insured)
  * cache (previews), `offer` is what the public block shows before the dates (`{ percent, documentsUrl }`).
  */
 function createInsuranceProcessor({ settings, cacheModel, buildClient, now = () => new Date(), logger = console }) {
+  // The contract's rate is flat: with no answer in the cache, the measured rate prices the line, so a save never leaves the
+  // guest's line behind the premium the pass then declares (rule 33).
+  const atMeasuredRate = (cfg, insured) => round2((insured * Number(cfg.ratePercent)) / 100);
   const ready = () => pricingReady(settings.config());
   const insuredOf = (snapshot) => Number(snapshot && snapshot.bookingAmount) || 0;
   // specs/payments/cancellation-insurance.md rule 36 — the price and its split: all premium, nothing of ours to tax.
@@ -88,7 +91,7 @@ function createInsuranceProcessor({ settings, cacheModel, buildClient, now = () 
       const insured = insuredOf(snapshot);
       if (insured <= 0) return answer(0);
       const cached = cacheModel().getCachedPremium(cfg.environment, cfg.productId, cents(insured));
-      return cached ? answer(round2(cached.premium)) : null;
+      return answer(cached ? round2(cached.premium) : atMeasuredRate(cfg, insured));
     },
     async priceLive(snapshot) {
       const cfg = settings.config();
@@ -97,7 +100,7 @@ function createInsuranceProcessor({ settings, cacheModel, buildClient, now = () 
       if (insured <= 0) return answer(0);
       // Built only when the cache cannot answer.
       const getClient = () => buildClient({ environment: cfg.environment, apiKey: cfg.apiKey, productionApiBase: cfg.productionApiBase });
-      return answer(await resolveLive({ cfg, cacheModel: cacheModel(), getClient, now, logger }, insured));
+      return answer(await resolveLive({ cfg, cacheModel: cacheModel(), getClient, now, logger }, insured) ?? atMeasuredRate(cfg, insured));
     },
     offer() {
       const cfg = settings.config();
