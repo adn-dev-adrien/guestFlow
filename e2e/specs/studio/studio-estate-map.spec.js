@@ -38,12 +38,7 @@ test('a card « À placer » dragged from the list onto the map is placed there'
     const canvas = page.locator('.maplibregl-canvas');
     await expect(canvas).toBeVisible();
 
-    const from = await page.getByTitle(`Placer ${title}`, { exact: true }).boundingBox();
-    const to = await canvas.boundingBox();
-    await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
-    await page.mouse.down();
-    await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 8 });
-    await page.mouse.up();
+    await page.getByTitle(`Placer ${title}`, { exact: true }).dragTo(canvas);
 
     await expect(page.locator(`.est-pin[aria-label="${title}"]`)).toBeVisible();
     await expect(page.getByTitle(`Placer ${title}`, { exact: true })).toHaveCount(0);
