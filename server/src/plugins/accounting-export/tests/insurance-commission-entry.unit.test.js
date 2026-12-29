@@ -1,6 +1,6 @@
 // specs/plugins/meetch-cancellation-insurance.md rule 39, specs/accounting/accountant-accounting-export.md rule 44 — an insurance commission in the
 // journal: two lines, no VAT, the plan's accounts, and its reference in the sales connector.
-const { requirePlugins } = require('../../../tests/optionalPlugin');
+const { requirePlugins } = require('../../sdk/testing');
 
 if (!requirePlugins(['online-payment'])) return;
 
