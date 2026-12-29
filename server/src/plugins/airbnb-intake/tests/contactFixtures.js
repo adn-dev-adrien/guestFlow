@@ -1,5 +1,5 @@
 // The two measured host pages of specs/platforms/airbnb-contact-userscript.md §1, condensed, with fictitious people.
-const CODE = 'HMN2HQHJAQ';
+const CODE = 'HMFAKE2345';
 const OTHER_CODE = 'HMZX4K7Q2T';
 
 // U+202A … U+202C wrap the number, as Airbnb does.

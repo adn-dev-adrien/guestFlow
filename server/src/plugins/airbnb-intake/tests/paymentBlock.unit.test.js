@@ -1,5 +1,5 @@
 // specs/platforms/airbnb-mail-intake.md rules 9–10 — reading A: the withheld tax is what Airbnb keeps, and the
-// commission is then Airbnb's host fee exactly. Measured on réservations 202610003 and 202609003.
+// commission is then Airbnb's host fee exactly. Measured on two real bookings.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 

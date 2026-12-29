@@ -57,7 +57,7 @@ test('rule 9: a phone line that is not a number is refused', () => {
 });
 
 test('edge: an English page, or no page, is not recognised', () => {
-  const english = 'Who’s coming?\nLucas Delmas\nConfirmation code\nHMN2HQHJAQ\n';
+  const english = 'Who’s coming?\nLucas Delmas\nConfirmation code\nHMFAKE2345\n';
   for (const text of [english, '']) {
     const parsed = parseAirbnbPage({ code: CODE, text, manageText: '' });
     assert.deepEqual([parsed.ok, parsed.code], [false, 'PAGE_NOT_RECOGNISED']);

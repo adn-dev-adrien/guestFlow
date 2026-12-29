@@ -37,7 +37,7 @@ test('rule 5: both money columns, non-breaking spaces included (rule 8)', () => 
     [4, 288.65, 0, 81.66, 1236.26, 52.8, 1598, -443.4, 178.96, 15.5, 1028.44]);
 });
 
-test('rule 5: a cleaning fee is read in both columns (202609003 figures)', () => {
+test('rule 5: a cleaning fee is read in both columns (figures of a real booking)', () => {
   const b = parseAirbnbMail({ subject: 'Réservation confirmée : Camille Martin arrive le 9 oct.', text: bookingMail(WITH_CLEANING), sentAt: '2026-09-10T08:00:00.000Z' }).booking;
   assert.deepEqual([b.startDate, b.endDate, b.cleaningFee, b.total, b.hostFee, b.payout, b.adults], ['2026-10-09', '2026-10-11', 80, 868.87, 124.78, 704.22, 10]);
 });

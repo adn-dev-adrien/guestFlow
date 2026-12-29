@@ -10,7 +10,7 @@ test('rule 4: the real layout gives every field', () => {
   const r = parseGitesDeFranceMail(BOOKING_MAIL);
   assert.equal(r.ok, true, r.error);
   assert.deepEqual(r.booking, {
-    dossierNumber: '11773',
+    dossierNumber: '10001',
     giteNumber: '309700',
     startDate: '2026-11-13',
     checkInTime: '16:00',
@@ -93,7 +93,7 @@ test('rule 7: rent candidates at 10 % — the measured dossiers', () => {
   }
 });
 
-test('rule 7: dossier 11773 is ambiguous (504 or 505), 455 is not', () => {
+test('rule 7: dossier 10001 is ambiguous (504 or 505), 455 is not', () => {
   assert.deepEqual(rentCandidates(454, 10), [504, 505]);
   assert.deepEqual(rentCandidates(455, 10), [506]);
 });

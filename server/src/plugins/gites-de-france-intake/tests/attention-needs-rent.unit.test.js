@@ -14,7 +14,7 @@ test('rule 14: errors, rent choices and day-old unmatched mails are listed; appl
   const at = '2026-10-14T16:32:00.000Z';
   const ids = {
     error: intakes.insert({ messageId: '<a>', receivedAt: at, status: 'error', error: 'Mail illisible' }),
-    rent: intakes.insert({ messageId: '<b>', receivedAt: at, dossierNumber: '11773', status: 'needs_rent' }),
+    rent: intakes.insert({ messageId: '<b>', receivedAt: at, dossierNumber: '10001', status: 'needs_rent' }),
     pendingOld: intakes.insert({ messageId: '<c>', receivedAt: '2026-10-13T08:00:00.000Z', status: 'pending' }),
     pendingFresh: intakes.insert({ messageId: '<d>', receivedAt: '2026-10-15T09:00:00.000Z', status: 'pending' }),
     applied: intakes.insert({ messageId: '<e>', receivedAt: at, status: 'applied' }),

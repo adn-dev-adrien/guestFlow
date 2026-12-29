@@ -25,13 +25,13 @@ async function serve({ live = true, perMinute = 100, handlePage = () => ({ statu
   return { post, close: () => new Promise((resolve) => server.close(resolve)) };
 }
 
-const PAGE = { v: 1, code: 'HMN2HQHJAQ', text: 'Code de confirmation', manageText: '' };
+const PAGE = { v: 1, code: 'HMFAKE2345', text: 'Code de confirmation', manageText: '' };
 
 test('rule 2: the right secret reaches the handler and its answer comes back', async () => {
   const s = await serve({ handlePage: (page) => ({ status: 'applied', message: `code ${page.code}` }) });
   const res = await s.post(PAGE);
   assert.equal(res.status, 200);
-  assert.deepEqual(await res.json(), { status: 'applied', message: 'code HMN2HQHJAQ' });
+  assert.deepEqual(await res.json(), { status: 'applied', message: 'code HMFAKE2345' });
   await s.close();
 });
 

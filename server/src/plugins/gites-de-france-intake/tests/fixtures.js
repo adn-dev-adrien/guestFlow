@@ -1,16 +1,16 @@
-// The Gîtes de France « nouvelle réservation » mail, layout of dossier 11773 (2026-10-14) as the
+// The Gîtes de France « nouvelle réservation » mail, layout of dossier 10001 (2026-10-14) as the
 // mailbox renders it, with a fictitious guest (the repository is public).
 const BOOKING_MAIL = `Bonjour,
 
-Une nouvelle réservation a été effectuée pour votre logement 309700 Domaine Solio.
+Une nouvelle réservation a été effectuée pour votre logement 309700 Domaine Exemple.
 
 
-Réservation n° 11773-2026
+Réservation n° 10001-2026
 
 État : Réservation confirmée
-Gîte 309700 | Domaine Solio
-picto lieu 215 Côte de Japperenard
-07290 Satillieu
+Gîte 309700 | Domaine Exemple
+picto lieu 1 rue de l’Exemple
+07000 Exempleville
 
 picto arrivee du 13/11/2026 à partir de 16h00
 picto depart au 15/11/2026 avant 10h00 (2 picto lune)

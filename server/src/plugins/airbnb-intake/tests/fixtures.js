@@ -1,4 +1,4 @@
-// The plain-text part of a real « Réservation confirmée » mail (réservation 202610003, raw .eml saved on
+// The plain-text part of a real « Réservation confirmée » mail (raw .eml saved on
 // 2026-10-25), with a fictitious guest, code, listing and thread (public repository) and the tracking
 // parameters dropped. The non-breaking (U+00A0) and narrow non-breaking (U+202F) spaces are the mail's own.
 
@@ -79,7 +79,7 @@ function bookingMail({
   ].join('\n');
 }
 
-// The figures of réservation 202609003 (2 nights, cleaning fee), read on Airbnb's « Revenus » panel.
+// The figures of a real booking (2 nights, cleaning fee), read on Airbnb's « Revenus » panel.
 const WITH_CLEANING = {
   guestColumn: [`362,50${NB}€ x 2${NB}nuits   725,00${NB}€`, `Frais de ménage   80,00${NB}€`, `Frais de service voyageur   0,00${NB}€`, `Taxes   63,87${NB}€`],
   total: `868,87${NB}€`,

@@ -22,6 +22,6 @@ test('rule 29: the sentence is the first « nouvelle réservation » line and pr
   assert.equal(parseGitesDeFranceMail(imageAlts).ok, true);
   const forgedFirst = BOOKING_MAIL.replace('Bonjour,', 'Bonjour,\nMessage : nouvelle réservation');
   assert.equal(parseGitesDeFranceMail(forgedFirst).ok, false);
-  const afterDossier = BOOKING_MAIL.replace(/^Une nouvelle réservation a été effectuée.*$/m, '').replace('Réservation n° 11773-2026', 'Réservation n° 11773-2026\nUne nouvelle réservation a été effectuée pour votre logement 309700 X.');
+  const afterDossier = BOOKING_MAIL.replace(/^Une nouvelle réservation a été effectuée.*$/m, '').replace('Réservation n° 10001-2026', 'Réservation n° 10001-2026\nUne nouvelle réservation a été effectuée pour votre logement 309700 X.');
   assert.equal(parseGitesDeFranceMail(afterDossier).ok, false);
 });

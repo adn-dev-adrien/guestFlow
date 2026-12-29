@@ -6,7 +6,7 @@ const { setup } = require('./serviceFixtures');
 const { BOOKING_MAIL } = require('./fixtures');
 
 const booking = (dossier, receivedAt, extra = {}) => ({
-  messageId: `<${dossier}@gdf07>`, receivedAt, text: BOOKING_MAIL.replaceAll('11773', dossier), ...extra,
+  messageId: `<${dossier}@gdf07>`, receivedAt, text: BOOKING_MAIL.replaceAll('10001', dossier), ...extra,
 });
 // date-literal-ok: reception times compared with each other only, never with the real day
 const OLDER = booking('11701', '2026-10-14T08:00:00.000Z');

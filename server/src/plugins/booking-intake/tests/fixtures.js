@@ -88,7 +88,7 @@ Pas encore effectué
 
 Booking.com débitera € 721,82 sur le compte du client. Nous vous ferons un virement bancaire pour cette réservation d'ici le 12 novembre 2026. En fonction des délais de traitement de votre banque, les fonds peuvent mettre jusqu'à 10 jours à apparaître sur votre compte. Le versement est soumis à vos conditions d'annulation.
 
-Maison 4 Chambres (Domaine Solio - gite confort, nature, animaux)
+Maison 4 Chambres (Domaine Exemple - gite confort, nature, animaux)
 € 721,82
 
  ven. 6 nov. 2026  dim. 8 nov. 2026

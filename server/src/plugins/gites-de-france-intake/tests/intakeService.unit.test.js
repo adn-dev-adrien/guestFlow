@@ -23,7 +23,7 @@ test('rule 10: an untouched iCal fiche is filled — guest, party, number, ména
   const { id, patch, opts } = calls.updates[0];
   assert.equal(id, 22308);
   assert.equal(patch.clientId, 141);
-  assert.equal(patch.reservationNumber, '11773');
+  assert.equal(patch.reservationNumber, '10001');
   assert.deepEqual([patch.adults, patch.children, patch.teens, patch.babies], [8, 2, 0, 2]);
   assert.deepEqual([patch.doubleBeds, patch.singleBeds], [4, 2]);
   assert.equal('babyBeds' in patch, false, 'a cot is booked by the guest in the app, never set by the intake (guest-app-baby-bed-offer rule 1)');
@@ -46,7 +46,7 @@ test('rules 7-8, 19: one rent → the payment block lands on the payout (brut = 
   assert.equal(p.platformGrossAmount - p.platformCommissionAmount, p.platformPayoutAmount, 'host amount − commission = the transfer (the tax is not in it)');
 });
 
-test('rules 7, 12: two rents (dossier 11773) → filled without the payment, the banner offers 504 / 505', async () => {
+test('rules 7, 12: two rents (dossier 10001) → filled without the payment, the banner offers 504 / 505', async () => {
   const { service, calls, intakes } = setup();
   const result = await service.runPass();
   assert.equal(result.needs_rent, 1);
@@ -54,7 +54,7 @@ test('rules 7, 12: two rents (dossier 11773) → filled without the payment, the
   const block = service.blockFor(22308);
   assert.equal(block.status, 'needs_rent');
   assert.deepEqual(block.rentCandidates, [{ rent: 504, commission: 50 }, { rent: 505, commission: 51 }]);
-  assert.match(block.iteaUrl, /goto=2026_11773_centrale_309700$/);
+  assert.match(block.iteaUrl, /goto=2026_10001_centrale_309700$/);
 
   const chosen = service.applyFromBanner(block.id, { rent: 504 });
   assert.equal(chosen.status, 'applied');
@@ -148,7 +148,7 @@ test('rule 13: a supplement with no matching catalogue option becomes a line wit
   const { service, calls } = setup({ mails: [{ messageId: '<m1>', receivedAt: '2026-10-14T16:32:00.000Z', text: mail }] });
   await service.runPass();
   assert.deepEqual(calls.updates[0].patch.customOptions, [
-    { customKey: 'gdf_11773_2', description: 'Panier petit-déjeuner', amount: 24, offered: false, inComplement: 0 },
+    { customKey: 'gdf_10001_2', description: 'Panier petit-déjeuner', amount: 24, offered: false, inComplement: 0 },
   ]);
   assert.deepEqual(service.blockFor(22308).customLines, [{ label: 'Panier petit-déjeuner', amount: 24 }]);
 });
