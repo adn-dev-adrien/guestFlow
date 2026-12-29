@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Draft |
+| **Status** | Approved |
 | **Branch** | `feature/purchase-reminder-push` |
 | **Created** | 2026-12-29 |
 | **Author** | Adrien |
@@ -141,6 +141,7 @@ avant », help « Notification à 09:00, deux jours avant le repas, la séance o
 
 ## 9. Open questions
 
-- **Q1** — Rule 8: a sale made at night for the next day or the same day pushes at once. Recommended: yes.
+None.
 
-**Resolved (2026-12-29):** switch per option; undated board = arrival day; 09:00; one push per reservation.
+**Resolved (2026-12-29):** switch per option; undated board = arrival day; 09:00; one push per reservation. A sale made
+less than two days ahead pushes at once, evenings included (rule 8).
