@@ -93,7 +93,7 @@ export default function UpdatesPanel({ open, onClose, updates, reload, ...restar
               key={`${item.kind}:${item.id}`}
               sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', columnGap: 1, py: 1.5, borderBottom: 1, borderColor: 'divider' }}
             >
-              <Box sx={{ flex: '1 1 190px', minWidth: 0 }}>
+              <Box sx={{ flex: { xs: '1 1 100%', sm: '1 1 190px' }, minWidth: 0 }}>
                 <Typography component="h3" variant="subsectionHeader" sx={{ overflowWrap: 'anywhere' }}>{item.name}</Typography>
                 <Typography variant="body2" color="text.secondary" sx={{ fontVariantNumeric: 'tabular-nums' }}>{`${item.from} → ${item.to}`}</Typography>
               </Box>

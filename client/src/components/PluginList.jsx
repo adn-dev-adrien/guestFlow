@@ -26,6 +26,8 @@ import EmptyState from './EmptyState';
 import PluginIcon from './PluginIcon';
 import UpdateActions, { offeredUpdate } from './UpdateActions';
 
+const chevron = { color: 'text.secondary', flex: 'none' };
+
 function PluginTile({ plugin, dot, manageable, busyId, error, onUpdate }) {
   const update = offeredUpdate(plugin, manageable);
   const installable = Boolean(update && update.installable);
@@ -49,7 +51,7 @@ function PluginTile({ plugin, dot, manageable, busyId, error, onUpdate }) {
             {dot || (plugin.badge && <StatusBadge status={plugin.badge.tone} label={plugin.badge.label} />)}
           </Box>
         </Box>
-        <ChevronRightIcon fontSize="small" aria-hidden sx={{ color: 'text.secondary', flex: 'none' }} />
+        {!installable && <ChevronRightIcon fontSize="small" aria-hidden sx={chevron} />}
       </ListItemButton>
       {installable && (
         <UpdateActions
@@ -70,7 +72,8 @@ function PluginTile({ plugin, dot, manageable, busyId, error, onUpdate }) {
           )}
         />
       )}
-      {error && <Typography role="alert" variant="body2" color="error" sx={{ flexBasis: '100%', px: 2, pb: 1.5, fontWeight: 600 }}>{error}</Typography>}
+      {installable && <ChevronRightIcon fontSize="small" aria-hidden sx={{ ...chevron, display: { xs: 'none', sm: 'block' }, mr: 1.5, order: 1 }} />}
+      {error && <Typography role="alert" variant="body2" color="error" sx={{ flexBasis: '100%', px: 2, pb: 1.5, fontWeight: 600, order: 3 }}>{error}</Typography>}
     </Card>
   );
 }

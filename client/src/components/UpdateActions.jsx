@@ -31,7 +31,7 @@ export default function UpdateActions({ name, notes, action, newsSx, notesSx }) 
       )}
       {action}
       {notes && (
-        <Collapse in={open} timeout={reduced ? 0 : 200} unmountOnExit sx={{ flexBasis: '100%', minWidth: 0 }}>
+        <Collapse in={open} timeout={reduced ? 0 : 200} unmountOnExit sx={{ flexBasis: '100%', minWidth: 0, order: 2 }}>
           <Box sx={notesSx}>
             {notes.length === 0 && <Typography variant="body2" color="text.secondary">Aucune note pour cette version.</Typography>}
             {notes.map((entry) => (

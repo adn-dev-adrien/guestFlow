@@ -58,7 +58,7 @@ test('rules 10, 11, 13: a plugin installs from the registry, and its page render
 // specs/plugins/plugin-updates-signalled.md rules 1-3, 10.
 test('rules 13, 16, 20: an update from the panel shows its notes, restarts the instance and offers the rollback', async ({ page }) => {
   await page.goto('/parametres/plugins/weather-alerts');
-  await page.getByRole('button', { name: /mises? à jour$/ }).click();
+  await page.getByRole('button', { name: /^\d+ mises? à jour$/ }).click();
   const panel = page.getByRole('dialog', { name: 'Mises à jour' });
   await panel.getByRole('button', { name: 'Nouveautés : Vigilance Météo-France' }).click();
   await expect(panel.getByText('L’alerte orange est rappelée la veille de l’arrivée.')).toBeVisible();
