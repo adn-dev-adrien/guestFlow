@@ -440,7 +440,13 @@ function removeEvSocket(equipmentId = 'ev-e2e') {
   });
 }
 
+/** The code printed on a lodging's poster (`/l/<code>`): the API only says that there is one. */
+function lodgingCodeOf(propertyId) {
+  return withDb((db) => db.prepare('SELECT lodgingCode FROM guest_app_lodgings WHERE propertyId = ?').get(propertyId).lodgingCode);
+}
+
 module.exports = {
+  lodgingCodeOf,
   seedEvSocket,
   removeEvSocket,
   cancelSeededPaymentLink,

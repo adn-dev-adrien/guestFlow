@@ -1,0 +1,2 @@
+- Guest app « Le domaine »: a satellite map of the estate in relief, with a card per point (texts, galleries, portraits, timeline, before / after, videos), some kept until the arrival day. Cards are made in the Studio or imported as a `.zip` recipe (`docs/estate-map-card-recipe.md`).
+- Guest app booklet: the blocks portraits, timeline, before / after and video; photos open full screen.

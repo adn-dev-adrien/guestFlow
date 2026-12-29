@@ -1,6 +1,6 @@
 /**
  * BilingualField — one text written in French and in English side by side (rule 19): the English may be left
- * empty, the guest then reads the French, and the field says so (« Non traduit »). Stacks under 600 px.
+ * empty, the guest then reads the French, and the field says so (« Non traduit »). Stacks when its column is narrow.
  *
  * Props: `label`, `value` ({ fr, en }), `onChange(next)`, `multiline`, `minRows`, `maxLength`, `required` (French),
  *        `helperText` (under both), `placeholder` ({ fr, en }), `error` (the server's refusal, drawn under both).
@@ -29,7 +29,7 @@ export default function BilingualField({
   return (
     <Box>
       {label ? <Typography variant="body2" sx={{ fontWeight: 600, mb: 1 }}>{label}</Typography> : null}
-      <Box sx={{ display: 'grid', gap: { xs: 0, sm: 1.5 }, gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' } }}>
+      <Box sx={{ display: 'grid', columnGap: 1.5, gridTemplateColumns: 'repeat(auto-fit, minmax(min(240px, 100%), 1fr))' }}>
         {field('fr', 'Français')}
         {field('en', 'English')}
       </Box>

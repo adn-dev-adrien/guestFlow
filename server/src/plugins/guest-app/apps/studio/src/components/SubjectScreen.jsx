@@ -33,6 +33,9 @@ import { usePreviewLang } from '../hooks/usePreviewLang';
 import { api } from '../services/api';
 import { allFields, isVisible, payloadOfDraft } from '../utils/screenValues';
 import { fill } from '../utils/texts';
+import {
+  MAX_VIDEO_BYTES, VIDEO_TOO_HEAVY, capturePoster, preparePhoto,
+} from '../utils/media';
 
 const PREVIEW_DELAY_MS = 300;
 export const REFUSED_SUMMARY = 'Corrigez les champs signalés.';
@@ -77,7 +80,7 @@ function ScreenBody({
   const fields = useMemo(() => allFields(screen), [screen]);
   const claimed = useMemo(() => claimedKeys(fields), [fields]);
   const base = `/${subject.slug}${subject.singleton ? '' : `/${subjectRef.id}`}/${screen.key}`;
-  const uploadField = (fields.find((f) => f.type === 'media' || f.type === 'mediaLibrary') || { key: 'heroMediaId' }).key;
+  const uploadField = (fields.find((f) => f.type === 'media' || f.type === 'mediaLibrary' || f.type === 'estateMap') || { key: 'heroMediaId' }).key;
 
   // ---------------------------------------------------------------- preview (rules 19, 20)
   useEffect(() => {
@@ -119,13 +122,22 @@ function ScreenBody({
     if (next.media) setMedia(next.media);
   }, [subjectRef, screen.key, d]);
 
-  const uploadMedia = useCallback(async (file) => {
+  const sendMedia = useCallback(async (name, file) => {
     const form = new FormData();
     form.append('file', file);
-    const { media: created } = await api.op(subjectRef, uploadField, 'upload', form);
+    const { media: created } = await api.op(subjectRef, uploadField, name, form);
     setMedia((list) => [created, ...list.filter((m) => m.id !== created.id)]);
     return created;
   }, [subjectRef, uploadField]);
+  const uploadMedia = useCallback(async (file) => sendMedia('upload', await preparePhoto(file)), [sendMedia]);
+  // The video first, then the picture of its first second, read from the stored file (guest-app-estate-map rule 26).
+  const uploadVideo = useCallback(async (file) => {
+    if (file.size > MAX_VIDEO_BYTES) throw new Error(VIDEO_TOO_HEAVY);
+    const video = await sendMedia('uploadVideo', file);
+    const poster = await capturePoster(video.url);
+    const posterId = poster ? await sendMedia('upload', poster).then((m) => m.id, () => null) : null;
+    return { video, posterId };
+  }, [sendMedia]);
 
   const runAction = async (key) => {
     setActionBusy(key);
@@ -286,8 +298,8 @@ function ScreenBody({
   ) : null;
 
   return (
-    <MediaContext.Provider value={{ library: media, upload: uploadMedia }}>
-      <StudioPage bar={pageBar} preview={phone}>
+    <MediaContext.Provider value={{ library: media, upload: uploadMedia, uploadVideo }}>
+      <StudioPage bar={pageBar} preview={phone} wide={fields.some((f) => f.type === 'estateMap')}>
         {refusal ? <ErrorAlert message={refusal} /> : null}
         {notice ? <Alert severity="success" onClose={() => setNotice(null)}>{notice}</Alert> : null}
         {screen.sections.map(renderSection)}

@@ -10,7 +10,7 @@ const { webManifest } = require('../webManifest');
 const { languageOf } = require('../language');
 
 function buildPublicRouter({
-  controller, shop, orders, arrivalTime, booklet, guestSession, limiters, appName = () => null, manifestModules = () => [], home, places, note, bath, arrivalSignal, babyBed, bedPlan, party, stayCode, evCharge,
+  controller, shop, orders, arrivalTime, booklet, guestSession, limiters, appName = () => null, manifestModules = () => [], home, places, note, bath, arrivalSignal, babyBed, bedPlan, party, stayCode, evCharge, estate,
 }) {
   const router = express.Router();
   // Rule 52 — the install manifest: the same for every guest, readable before any session, revalidated on each read.
@@ -110,6 +110,8 @@ function buildPublicRouter({
   router.get('/booklet/pages/:slug', ...bookletRoute, booklet.page);
   // specs/guest-app/guest-app-local-amenities.md rules 1, 5 — the « Pratique » places: a session or, in visitor mode, the printed code.
   router.get('/places', limiters.read, booklet.reader, requireModule('places', controller.shownKeysOf), places.guestRead);
+  // specs/guest-app/guest-app-estate-map.md §4.3 — the same readers as « Pratique », and « Mon bain ».
+  router.get('/estate', limiters.read, booklet.reader, requireModule('estate', controller.shownKeysOf), estate.guestRead);
   // specs/guest-app/guest-app-home-automation.md rules 17-22 — the « Domotique » page, a stay session only.
   const homeRoute = [limiters.read, guestSession.requireSession, requireModule('home', controller.shownKeysOf), guestSession.requireStayGuest];
   router.get('/home', ...homeRoute, home.read);

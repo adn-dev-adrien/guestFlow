@@ -1,0 +1,19 @@
+/* The map of « Le domaine » and its points (specs/guest-app/guest-app-estate-map.md §6), the same rules in the guest app and in the Studio: imported by
+   `components/EstateMap.jsx`. A host page gives `--sat`, `--body` and `--ease-out`. */
+.est-mapbox,.est-map{position:absolute;inset:0}
+.est-mapbox{background:#0b1a2b;isolation:isolate;font-family:var(--body)}
+.est-map{width:100%;height:100%}
+.est-attrib{position:absolute;left:50%;top:calc(var(--sat) + 2px);transform:translateX(-50%);z-index:1;font-size:10.5px;color:#fff;text-shadow:0 0 3px #000;pointer-events:none}
+/* A pin is MapLibre's element: it sets the position (absolute), never override it. */
+.est-pin{width:56px;height:56px;padding:0;border:0;background:none}
+.est-pin i{position:absolute;inset:3px;border-radius:50%;border:3px solid #fff;background:#777 center/cover;box-shadow:0 3px 10px rgba(0,0,0,.45);transition:scale .25s var(--ease-out),border-color .2s}
+.est-pin b{position:absolute;top:54px;left:50%;transform:translateX(-50%);white-space:nowrap;font:700 13px var(--body);color:#fff;text-shadow:0 0 4px #000,0 1px 2px #000,0 0 8px rgba(0,0,0,.7)}
+.est-pin:hover i,.est-pin.on i{scale:1.16}
+.est-pin.on i{border-color:#E8C286}
+.est-pin.on b,.est-pin.untitled b{visibility:hidden}
+.est-pin.draft i{border-style:dashed;filter:grayscale(.7)}
+.est-pin.locked i{filter:sepia(.75) saturate(.65) brightness(.72);border-color:#d9c9a3}
+.est-pin.locked::after{content:"";position:absolute;right:0;bottom:2px;width:22px;height:22px;border-radius:50%;background:#FDFAF3 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239A6318' stroke-width='2.5' stroke-linecap='round'%3E%3Crect x='5' y='11' width='14' height='9' rx='2'/%3E%3Cpath d='M8 11V8a4 4 0 018 0v3'/%3E%3C/svg%3E") center/14px no-repeat;box-shadow:0 1px 4px rgba(0,0,0,.4)}
+.diving .est-pin{visibility:hidden}
+.est-me{width:18px;height:18px;border-radius:50%;background:#2A6BB8;border:3px solid #fff;box-shadow:0 0 0 8px rgba(42,107,184,.2)}
+@media (prefers-reduced-motion:reduce){.est-pin i{transition:none}}

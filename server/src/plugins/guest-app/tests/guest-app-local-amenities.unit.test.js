@@ -261,7 +261,7 @@ test(`${SPEC} rule 2: the guest app's policy lets the map's tiles in as images, 
   const directives = Object.fromEntries(guestCsp().split('; ').map((d) => [d.split(' ')[0], d]));
   assert.match(directives['img-src'], /https:\/\/tile\.openstreetmap\.org/);
   assert.equal(directives['script-src'], "script-src 'self'");
-  assert.equal(directives['connect-src'], "connect-src 'self'");
+  assert.doesNotMatch(directives['connect-src'], /openstreetmap/);
   assert.doesNotMatch(studioCsp().replace(/img-src[^;]*/, ''), /openstreetmap/);
 });
 

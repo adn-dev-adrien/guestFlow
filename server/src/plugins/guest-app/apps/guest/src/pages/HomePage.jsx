@@ -117,6 +117,7 @@ export default function HomePage() {
     contacts: () => setSheet('contacts'),
     home: () => navigate('/domotique'),
     evCharging: () => navigate('/recharge'),
+    estate: () => navigate('/domaine'),
   };
   const tiles = (me.tiles || []).filter((tile) => !(tile.key === 'gate' && gateState === 'outside'));
 
@@ -326,6 +327,7 @@ export default function HomePage() {
         actions={[
           ...(thanks.actions || []).map((action) => ({ key: action.key, label: action.label, href: action.url })),
           ...(has('booklet') ? [{ key: 'booklet', label: t('home.endedAction'), icon: 'booklet', onClick: () => navigate('/livret') }] : []),
+          ...(has('estate') ? [{ key: 'estate', label: t('estate.title'), icon: 'estate', onClick: () => navigate('/domaine') }] : []),
         ]}
       />
     );

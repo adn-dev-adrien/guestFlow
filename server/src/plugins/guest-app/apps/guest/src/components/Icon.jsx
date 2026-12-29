@@ -6,7 +6,7 @@
  */
 import {
   ArrowDown, ArrowLeft, ArrowUp, ArrowUpRight, Bath, BookOpen, Check, ChevronDown, ChevronRight, Clock, CloudOff, CloudRain, Copy,
-  CreditCard, Droplet, Fence, Gift, Heater, House, Info, Lightbulb, LocateFixed, Lock, Mail, MapPin, MessageCircle, Minus, Moon, Navigation, Phone, Plus, QrCode,
+  CreditCard, Droplet, Fence, Gift, Heater, House, Info, Lightbulb, LocateFixed, Lock, Mail, MapPin, Maximize, MessageCircle, Minus, Moon, Mountain, Navigation, Phone, Plus, QrCode,
   ReceiptText, Search, Share, ShoppingBag, Snowflake, Store, Sun, Thermometer, Trash2, TriangleAlert, Wifi, WifiOff, Wind, X, Zap,
 } from 'lucide-react';
 
@@ -64,6 +64,9 @@ export const ICONS = Object.freeze({
   wind: Wind,
   gridOut: ArrowUp,
   gridIn: ArrowDown,
+  // specs/guest-app/guest-app-estate-map.md — « Le domaine ».
+  estate: Mountain,
+  whole: Maximize,
 });
 
 export default function Icon({ name, className }) {

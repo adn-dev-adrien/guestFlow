@@ -15,6 +15,10 @@ import PlaceBlock from './blocks/PlaceBlock';
 import FaqBlock from './blocks/FaqBlock';
 import ButtonBlock from './blocks/ButtonBlock';
 import HoursBlock from './blocks/HoursBlock';
+import PortraitsBlock from './blocks/PortraitsBlock';
+import TimelineBlock from './blocks/TimelineBlock';
+import BeforeAfterBlock from './blocks/BeforeAfterBlock';
+import VideoBlock from './blocks/VideoBlock';
 
 export const RENDERERS = Object.freeze({
   text: TextBlock,
@@ -28,6 +32,10 @@ export const RENDERERS = Object.freeze({
   faq: FaqBlock,
   button: ButtonBlock,
   hours: HoursBlock,
+  portraits: PortraitsBlock,
+  timeline: TimelineBlock,
+  beforeAfter: BeforeAfterBlock,
+  video: VideoBlock,
 });
 
 export default function BlockRenderer({ block, onNavigate, onCopy }) {
