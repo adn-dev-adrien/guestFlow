@@ -38,7 +38,7 @@ test('a card « À placer » dragged from the list onto the map is placed there'
     const canvas = page.locator('.maplibregl-canvas');
     await expect(canvas).toBeVisible();
 
-    const from = await page.getByTitle(`Placer ${title}`).boundingBox();
+    const from = await page.getByTitle(`Placer ${title}`, { exact: true }).boundingBox();
     const to = await canvas.boundingBox();
     await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
     await page.mouse.down();
@@ -46,7 +46,7 @@ test('a card « À placer » dragged from the list onto the map is placed there'
     await page.mouse.up();
 
     await expect(page.locator(`.est-pin[aria-label="${title}"]`)).toBeVisible();
-    await expect(page.getByTitle(`Placer ${title}`)).toHaveCount(0);
+    await expect(page.getByTitle(`Placer ${title}`, { exact: true })).toHaveCount(0);
     expect((await storedCard(title)).lat).toEqual(expect.any(Number));
   } finally {
     await apiSend('POST', `${OPS}/fields/estateMap/ops/remove`, { id: card.id });
