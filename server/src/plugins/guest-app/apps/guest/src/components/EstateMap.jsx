@@ -14,6 +14,7 @@ import {
 import { Map as MapLibre, Marker, setWorkerUrl } from 'maplibre-gl';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import 'maplibre-gl/dist/maplibre-gl.css';
+import '../estateMap.css';
 import { useT } from '../i18n';
 import { DEFAULT_VIEW, overviewCamera, thumbOf } from '../utils/estateView';
 
