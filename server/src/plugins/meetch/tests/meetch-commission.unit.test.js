@@ -15,7 +15,7 @@ const PRODUCTION = { environment: 'production', productionApiBase: 'https://meet
 function setup(config = PRODUCTION) {
   const db = freshMeetchDb();
   const model = buildModel(db);
-  const state = { at: '2027-06-01T10:00:00Z', config, taxed: true }; // date-literal-ok: the injected clock.
+  const state = { at: '2027-06-01T10:00:00', config, taxed: true }; // date-literal-ok: the injected clock.
   const now = () => new Date(state.at);
   const settingsModel = { config: () => fakeMeetchSettings(state.config).config(), upsert: () => {} };
   // 5.5 % all taxes included, 9 % of insurance tax inside.
@@ -52,7 +52,7 @@ test('one movement at the subscription, dated that day, and no second one at the
   const { db, state, pass, movements } = setup();
   stay(db);
   await pass();
-  state.at = '2027-06-02T10:00:00Z'; // date-literal-ok: the injected clock.
+  state.at = '2027-06-02T10:00:00'; // date-literal-ok: the injected clock.
   await pass();
   const found = movements();
   assert.equal(found.length, 1);
@@ -89,7 +89,7 @@ test('a tax Meetch states late is asked again, and the policy booked that day', 
   await pass();
   assert.deepEqual(movements(), []);
   state.taxed = true;
-  state.at = '2027-06-03T10:00:00Z'; // date-literal-ok: the injected clock.
+  state.at = '2027-06-03T10:00:00'; // date-literal-ok: the injected clock.
   await pass();
   assert.deepEqual(movements().map((m) => [m.date.slice(8), m.amountCents]), [['03', 454]]);
 });
@@ -109,10 +109,10 @@ test('new dates book nothing; a premium that drops, then a policy cancelled at M
   state.taxed = true;
   // The insured amount falls from 300 € to 200 €.
   db.prepare("UPDATE reservations SET endDate = date(endDate, '-1 day') WHERE id = ?").run(id);
-  state.at = '2027-06-10T10:00:00Z'; // date-literal-ok: the injected clock.
+  state.at = '2027-06-10T10:00:00'; // date-literal-ok: the injected clock.
   await pass();
   assert.equal(taxes(), 0.91);
-  state.at = '2027-06-12T10:00:00Z'; // date-literal-ok: the injected clock.
+  state.at = '2027-06-12T10:00:00'; // date-literal-ok: the injected clock.
   await controller.cancel({ params: { id } }, { json: () => {}, status: () => ({ json: (body) => assert.fail(JSON.stringify(body)) }) });
   const found = movements();
   assert.deepEqual(found.map((m) => [m.date.slice(8), m.amountCents]), [['01', 454], ['10', -151], ['12', -303]]);
