@@ -74,7 +74,7 @@ Plugins page without a GuestFlow release.
 9. **A lock file** (`scripts/plugins.lock.json`) lists, per moved plugin, its repository, version, commit and package SHA-256.
 10. **The sources are put back in place by one command**, run by the install step: each plugin lands in
     `server/src/plugins/<id>` and `client/src/plugins/<id>`, ignored by git. Every current tool, test, budget and the removal
-    matrix keeps reading the same paths. For local work the command links a sibling clone instead of the locked commit.
+    matrix keeps reading the same paths. For local work the command lays a copy of a sibling clone instead of the locked commit (rule 12b).
     Each laid folder carries its own `.gitignore` naming what was laid: `.git/info/exclude` is shared by every worktree.
     The command overwrites neither a tracked folder nor local changes, and lays all plugins or none. A link is made of
     symlinks: GuestFlow then runs with `NODE_OPTIONS=--preserve-symlinks`, read by Node and by the client's Vite config.
@@ -84,6 +84,21 @@ Plugins page without a GuestFlow release.
 12. **A change that needs the core still needs a release.** Order: the core change first (SDK bumped), then the plugin,
     whose `sdk` range names it. The Plugins page already says « mettre à jour GuestFlow » when the range is not met
     (phase 4 rule 63). A breaking SDK change is refused while a locked plugin does not admit it.
+12b. **No tool loses a moved plugin in silence** (study of 2026-12-29, before the first move). The laid folders are ignored by git,
+   so whatever lists files through git stops seeing them:
+   - *The release archive* copies `git ls-files server` (`release.sh`): it would ship no manifest for a moved plugin and
+     production would drop it with a mere log line. The archive takes the locked folders too, and its build **fails** when a
+     plugin of the catalogue has no manifest in it.
+   - *Selections made from changed files* (`scripts/prepush.mjs`, the isolated pass, the E2E areas of `scripts/verify.mjs`): a
+     changed lock entry counts as a change of that plugin.
+   - *Checks over tracked files* (`scripts/architecture/extract.mjs`, `scripts/check-spec-coverage.mjs`, the test-date,
+     machine-path and schema-probe checks): they read the locked folders too, `ci lite` lays them first, and
+     `scripts/check-plugin-versions.mjs` keeps checking the `sdk` and `requires` ranges.
+   - *Proofs* (`verify`, the removal matrix): refused while a laid folder differs from the lock.
+   - *Local work* uses a **copy** of the sibling clone, not symlinks: test discovery skips a linked folder and Node resolves
+     its imports from the clone.
+12c. **Before a plugin becomes a public repository**, its fixtures lose what identifies a real booking or place: the real
+   Airbnb confirmation code, booking and dossier numbers, street address. Its pending `versions.d/` fragments are applied first.
 13. **A new plugin still needs one release**, because the core lists the plugin ids it knows (phase 4 rule 10).
 
 ### 3.D Order of work
