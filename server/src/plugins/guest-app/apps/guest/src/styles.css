@@ -924,23 +924,28 @@ div.slot.own{cursor:default}
 .bedfloor{border:2px solid var(--sapin);border-radius:4px;padding:8px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;background:var(--paper)}
 .bedroom{border:1.5px solid var(--ctl);border-radius:3px;padding:8px;min-height:120px;background:var(--card);display:flex;flex-direction:column;min-width:0}
 .bedroom.wide{grid-column:1/-1}
-.bedroom h3{margin:0;font:400 15.5px/1.25 var(--display);display:flex;justify-content:space-between;gap:4px}
+.bedroom h3{margin:0;font:400 15.5px/1.25 var(--display);display:flex;flex-wrap:wrap;align-content:flex-start;justify-content:space-between;gap:4px}
 .bedroom h3 small{font:700 11.5px var(--body);color:var(--ok);white-space:nowrap}
-.bedrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;align-items:flex-end;flex:1}
-.bed{position:relative;border:1.5px solid var(--ctl);border-radius:6px 6px 3px 3px;background:var(--card);padding:0;display:flex;align-items:center;justify-content:center;color:var(--ink);min-height:44px;transition:background .15s,border-color .15s}
+.bedrow{display:flex;flex-wrap:wrap;gap:0 8px;justify-content:center;align-items:flex-end;align-content:flex-start;flex:1}
+/* Rule 44 — title, beds and notes share their rows with the next room, so the beds stand on one line whatever the title or the notes take. */
+@supports (grid-template-rows:subgrid){.bedroom{display:grid;grid-template-columns:minmax(0,1fr);grid-row:span 3;grid-template-rows:subgrid;row-gap:0}}
+.bed{position:relative;margin:14px 0 15px;border:1.5px solid var(--ctl);border-radius:6px 6px 3px 3px;background:var(--card);padding:0;display:flex;align-items:center;justify-content:center;color:var(--ink);min-height:44px;transition:background .15s,border-color .15s}
 .bed::before{content:"";position:absolute;top:3px;left:4px;right:4px;height:9px;border-radius:3px;background:var(--chip)}
 .bed.double{width:70px;height:62px}
 .bed.single,.bed.extra{width:46px;height:62px}
-.bed.bunk{width:48px;height:62px;box-shadow:4px -4px 0 -1.5px var(--card),4px -4px 0 0 var(--ctl)}
-.bed.bunk3{width:48px;height:62px;margin:8px 8px 0 0;box-shadow:4px -4px 0 -1.5px var(--card),4px -4px 0 0 var(--ctl),8px -8px 0 -1.5px var(--card),8px -8px 0 0 var(--ctl)}
+.bed.bunk{width:48px;height:62px;margin-right:4px;box-shadow:4px -4px 0 -1.5px var(--card),4px -4px 0 0 var(--ctl)}
+.bed.bunk3{width:48px;height:62px;margin-right:8px;box-shadow:4px -4px 0 -1.5px var(--card),4px -4px 0 0 var(--ctl),8px -8px 0 -1.5px var(--card),8px -8px 0 0 var(--ctl)}
 .bed.extra{border-style:dashed;background:transparent}
 .bed.on{background:var(--ok-soft);border-color:var(--ok)}
 .bed:disabled{cursor:default;opacity:1}
 .bed.cot{width:40px;height:44px;border-radius:8px;border-color:var(--ctl);opacity:.8}
+.bed.cot:first-child{margin-top:32px}
 .bed.cot::before{display:none}
 .bed .who{display:flex;gap:4px;flex-wrap:wrap;justify-content:center;max-width:36px}
 .bed .dot,.bedlegend .dot{display:inline-block;width:12px;height:12px;border-radius:50%;background:var(--ok)}
-.bed .cap{position:absolute;bottom:2px;left:0;right:0;text-align:center;font-size:10px;color:var(--ink-soft)}
+.bed .cap{position:absolute;top:calc(100% + 3px);left:50%;transform:translateX(-50%);white-space:nowrap;font-size:10px;line-height:1.2;color:var(--ink-soft)}
+.bed.bunk .cap{margin-left:2px}
+.bed.bunk3 .cap{margin-left:4px}
 .bedlegend{display:flex;flex-wrap:wrap;gap:12px;font-size:12.5px;color:var(--ink-soft)}
 .bedlegend i:not(.dot){display:inline-block;width:16px;height:12px;border:1.5px solid var(--ctl);border-radius:3px;vertical-align:-1px;margin-right:4px}
 .bedlegend i.x{border-style:dashed}

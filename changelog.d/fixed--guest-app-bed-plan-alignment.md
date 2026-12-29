@@ -1,0 +1,1 @@
+- Guest app « Couchages » page and its Studio preview: beds are centred in their room and aligned from one room to the next, bunks included; the kind of bed is written in full under the bed.
