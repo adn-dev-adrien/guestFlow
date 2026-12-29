@@ -130,3 +130,13 @@ describe('PreviewApp — versioned with the Studio (rule 23)', () => {
     expect(screen.getByText('6 → 9 nov.')).toBeInTheDocument();
   });
 });
+
+describe('PreviewApp — the estate card (guest-app-estate-map rule 23)', () => {
+  it('draws the card with the guest\'s blocks and no tab bar', () => {
+    render(<PreviewApp />);
+    send({ kind: 'estate', tabs: [], card: { title: 'Les brebis', teaser: 'Le troupeau', cover: null, blocks: [{ type: 'portraits', items: [{ name: 'Pâquerette', image: { url: '/p.webp', sizes: {} } }] }] } });
+    expect(screen.getByRole('heading', { name: 'Les brebis' })).toBeInTheDocument();
+    expect(screen.getByText('Pâquerette')).toBeInTheDocument();
+    expect(screen.queryByRole('navigation')).toBeNull();
+  });
+});

@@ -4,7 +4,7 @@
  * drift from what guests see. Nothing here fetches and nothing here is a sample: the stay or session on the card, the tiles, the tabs, the words are the model's.
  *
  * Models (`model.kind`): `home` (hero, the card — `StayCard` or `SessionCard` by `card.kind` — and the tiles), `page` (a booklet page), `shop` (the catalogue),
- * `smartHome` (the « Domotique » page: `data` is the server's payload, drawn by the guest page's own body), `bedPlan` (the guest's « Couchages » editor, every save inert).
+ * `smartHome` (the « Domotique » page: `data` is the server's payload, drawn by the guest page's own body), `bedPlan` (the guest's « Couchages » editor, every save inert), `estate` (a card of the estate map).
  *
  * Rule 23: the message carries the Studio build's id; a frame of another build reloads itself (once per id) before drawing.
  */
@@ -144,8 +144,20 @@ function BedPlan({ model }) {
   );
 }
 
+/** A card of the estate as its sheet shows it, fully raised (guest-app-estate-map rule 23). */
+function Estate({ model }) {
+  const { card } = model;
+  return (
+    <div className="scroll">
+      <div className="est-head"><div className="est-title"><div><h2>{card.title}</h2>{card.teaser ? <p>{card.teaser}</p> : null}</div></div></div>
+      {card.cover && card.cover.url ? <img className="est-cover" src={card.cover.url} alt={card.cover.alt || ''} /> : null}
+      <div className="est-body"><BlockList blocks={card.blocks} onNavigate={noop} onCopy={noop} /></div>
+    </div>
+  );
+}
+
 const SCREENS = {
-  home: Home, page: Page, shop: Shop, smartHome: SmartHome, bedPlan: BedPlan,
+  home: Home, page: Page, shop: Shop, smartHome: SmartHome, bedPlan: BedPlan, estate: Estate,
 };
 
 export default function PreviewApp() {
@@ -182,7 +194,7 @@ export default function PreviewApp() {
             <ToastProvider>
               <div className={`app${register === 'night' ? ' night' : ''}`} style={vars} lang={lang}>
                 <div className="shell"><main className="main">{Screen ? <Screen model={model} t={t} /> : null}</main></div>
-                {model ? (
+                {model && model.tabs.length ? (
                   <nav className="tabbar" aria-label={t('nav.label')}>
                     {model.tabs.map((tab) => (
                       <span key={tab.key} className="tab" aria-current={model.activeTab === tab.key ? 'page' : undefined}><Icon name={tab.icon} />{tab.label}</span>
