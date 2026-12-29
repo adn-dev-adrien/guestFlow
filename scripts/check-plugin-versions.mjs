@@ -371,7 +371,7 @@ export function preparedPlugins({
 
 /**
  * plugin-repositories rule 12b — a locked plugin needs neither fragment nor bump: its laid version is the lock's, and the pull
- * request that moves it out of git keeps the version it had. → ['message', …]
+ * request that moves it out of git never lowers the version it had. → ['message', …]
  * `lock` / `baseLock`: id → entry; `manifests`: the laid ones; `baseManifests`: the tracked ones at the base (null: none).
  */
 export function lockedViolations({ lock, baseLock = {}, manifests, baseManifests = {}, fragmentIds = new Set() }) {
@@ -386,7 +386,7 @@ export function lockedViolations({ lock, baseLock = {}, manifests, baseManifests
       out.push(`${id} moves from ${before.version} to ${version} in plugins.lock.json: another commit or package needs a higher version`);
     }
     const tracked = !before && baseManifests[id];
-    if (tracked && tracked.version !== version) out.push(`${id} leaves git at ${tracked.version}, plugins.lock.json says ${version}: a move keeps the version`);
+    if (tracked && cmp(triple(version), triple(tracked.version)) < 0) out.push(`${id} leaves git at ${tracked.version}, plugins.lock.json says ${version}: a move never lowers the version`);
     if (fragmentIds.has(id)) out.push(`${id} lives in its own repository: drop its ${FRAGMENT_DIR}/ fragment`);
   }
   return out;

@@ -118,7 +118,7 @@ Plugins page without a GuestFlow release.
      the plugins of 2026-12-29). The plugin's publication check runs them (rule 5b).
    - *Versions* (`scripts/check-plugin-versions.mjs`): a locked plugin needs neither fragment nor bump and may have none; its
      laid version is the lock's, its `sdk`, `guestflow` and `requires` ranges are still judged, and the pull request that moves
-     it out of git keeps its version. A lock entry that changes carries a higher version, except to add the SHA-256 of its
+     it out of git never lowers its version (its pending fragments are applied first). A lock entry that changes carries a higher version, except to add the SHA-256 of its
      first publication. `scripts/apply-version-fragments.mjs` skips it and refuses a fragment naming it.
    - *Proofs* (`verify`, the removal matrix): refused while a laid folder differs from the lock, or stays after its plugin left it.
      A plugin the matrix takes out of its copy of the tree leaves the copy's lock too.

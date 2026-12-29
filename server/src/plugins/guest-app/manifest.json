@@ -1,7 +1,7 @@
 {
   "id": "guest-app",
   "name": "Application clients",
-  "version": "1.35.0",
+  "version": "1.36.0",
   "description": "L’application « Mon séjour » des clients : livret d’accueil, portail, Soliomap et boutique du séjour.",
   "icon": "door",
   "group": "stay",
@@ -539,6 +539,14 @@
       "Nouveau couchage : lits superposés à 3 couchages.",
       "Le nom d’étage n’est demandé qu’à partir de deux étages.",
       "Studio : le plan des couchages s’enregistre.",
+      "Demande le SDK 2.99.0 de GuestFlow."
+    ],
+    "1.36.0": [
+      "Le domaine : une carte satellite en relief dans l'appli séjour, avec des fiches à toucher (animaux, lieux, histoire des travaux) en textes, photos, portraits, avant / après et vidéos.",
+      "Studio, Réglages › Le domaine : fiches créées, placées et rangées sur la carte, visibles tout de suite ou à partir du jour d'arrivée ; import et export d'une fiche en .zip.",
+      "Livret : quatre nouveaux blocs, Portraits, Chronologie, Avant / après et Vidéo ; les photos s'ouvrent en plein écran.",
+      "Photothèque : plusieurs photos envoyées à la fois, allégées avant l'envoi, et vidéos MP4 ou MOV (H.264).",
+      "Page « Couchages » : les lits sont centrés dans chaque chambre et alignés d'une chambre à l'autre ; le type de lit s'affiche en entier sous le lit.",
       "Demande le SDK 2.99.0 de GuestFlow."
     ]
   }

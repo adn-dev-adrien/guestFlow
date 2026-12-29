@@ -1,7 +1,7 @@
 {
   "id": "gites-de-france-intake",
   "name": "Saisie Gîtes de France",
-  "version": "1.8.0",
+  "version": "1.8.1",
   "description": "Remplit les fiches Gîtes de France depuis le mail de réservation de la centrale.",
   "icon": "mail",
   "group": "sales-channels",
@@ -12,7 +12,7 @@
   ],
   "requires": [],
   "guestflow": ">=3.18.0",
-  "sdk": "^2.97.0",
+  "sdk": "^2.99.0",
   "changelog": {
     "1.0.0": [
       "Première version publiée en paquet."
@@ -150,6 +150,10 @@
       "Sur une fiche de plusieurs logements, le ménage de la centrale n’ajoute plus de ligne de ménage au séjour : il reste dans le montant des options du relevé.",
       "La carte de saisie dit pourquoi la dernière relève n’a rien lu, au lieu d’indiquer une relève réussie.",
       "Demande le SDK 2.97.0 de GuestFlow."
+    ],
+    "1.8.1": [
+      "Dates annulées puis réservées à nouveau : seul le mail de la dernière réservation remplit la fiche.",
+      "Demande le SDK 2.99.0 de GuestFlow."
     ]
   }
 }

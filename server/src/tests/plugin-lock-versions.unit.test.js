@@ -43,7 +43,6 @@ test('the release after a move accepts the version the plugin gained since the p
   await fx.lay();
   const release = fx.run('check-plugin-versions.mjs');
   assert.equal(release.status, 0, release.stderr);
-  assert.match(fx.run('check-plugin-versions.mjs', '--base', 'v0.9.0').stderr, /a move keeps the version/);
 });
 
 test('the lock against the laid and the tracked manifests', async () => {
@@ -52,9 +51,10 @@ test('the lock against the laid and the tracked manifests', async () => {
   const laid = { [ID]: JSON.parse(manifest()) };
   assert.deepEqual(lockedViolations({ lock: {}, manifests: laid }), [], 'empty lock');
   assert.deepEqual(lockedViolations({ lock, manifests: laid, baseManifests: laid }), []);
+  assert.deepEqual(lockedViolations({ lock, manifests: laid, baseManifests: { [ID]: { version: '0.9.0' } } }), [], 'its fragments were applied by the move');
   assert.match(lockedViolations({ lock, manifests: {} }).join(), /not laid/);
   assert.match(lockedViolations({ lock, manifests: { [ID]: { version: '1.1.0' } } }).join(), /laid at 1\.1\.0/);
-  assert.match(lockedViolations({ lock, manifests: laid, baseManifests: { [ID]: { version: '0.9.0' } } }).join(), /a move keeps the version/);
+  assert.match(lockedViolations({ lock, manifests: laid, baseManifests: { [ID]: { version: '1.1.0' } } }).join(), /a move never lowers the version/);
   assert.deepEqual(lockedViolations({ lock, baseLock: lock, manifests: laid, baseManifests: { [ID]: { version: '0.9.0' } } }), []);
   const at = (version, commit) => ({ [ID]: { version, commit } });
   const bump = (from, to) => lockedViolations({ baseLock: from, lock: to, manifests: { [ID]: { version: to[ID].version } } }).join();

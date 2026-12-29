@@ -1,7 +1,7 @@
 {
   "id": "accounting-export",
   "name": "Export comptable",
-  "version": "1.11.1",
+  "version": "1.12.0",
   "description": "Écritures, plan comptable et export pour le cabinet comptable.",
   "icon": "book",
   "group": "payment-insurance",
@@ -319,6 +319,10 @@
     ],
     "1.11.1": [
       "L'acompte d'un devis réglé en plusieurs fois par lien de paiement compte dans « Lien de paiement ».",
+      "Demande le SDK 2.99.0 de GuestFlow."
+    ],
+    "1.12.0": [
+      "La commission d’assurance annulation est écrite au journal : débit du compte de l’assureur, crédit du compte « Commissions d’assurance » (70820000 par défaut, modifiable dans le Plan comptable).",
       "Demande le SDK 2.99.0 de GuestFlow."
     ]
   }

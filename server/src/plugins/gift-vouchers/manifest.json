@@ -1,7 +1,7 @@
 {
   "id": "gift-vouchers",
   "name": "Bons cadeaux",
-  "version": "1.33.0",
+  "version": "1.33.1",
   "description": "Des bons cadeaux vendus en ligne, au téléphone ou par carte commerçant : un montant pour un séjour, ou un contenu composé (bain nordique et options) réservé en ligne par le bénéficiaire.",
   "icon": "gift",
   "group": "payment-insurance",
@@ -18,7 +18,7 @@
   ],
   "requires": [],
   "guestflow": ">=3.10.0",
-  "sdk": "^2.97.0",
+  "sdk": "^2.99.0",
   "changelog": {
     "1.28.0": [
       "Les options et ajouts d’un bon cadeau sont valorisés à la journée ou à la soirée, en semaine ou en week-end, du bon ; à l’utilisation, ils sont facturés au moment du créneau choisi et comptent, avec la séance, dans la même comparaison : un seul supplément (soirée, week-end ou soirée week-end), la même boisson offerte, le même écart de créneau.",
@@ -306,6 +306,10 @@
       "Les mots du module sont neutres : « Séance à rembourser », « Les conditions de réservation ne sont pas encore publiées », « E-mail envoyé », « E-mail non envoyé ».",
       "Les titres de groupes de suppléments des pages bon cadeau se disent en anglais sur une page anglaise.",
       "Demande le SDK 2.97.0 de GuestFlow."
+    ],
+    "1.33.1": [
+      "Commentaires du code mis à jour, sans changement à l’écran.",
+      "Demande le SDK 2.99.0 de GuestFlow."
     ]
   }
 }

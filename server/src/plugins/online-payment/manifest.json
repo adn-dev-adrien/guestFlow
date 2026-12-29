@@ -1,7 +1,7 @@
 {
   "id": "online-payment",
   "name": "Paiement en ligne (Qonto)",
-  "version": "1.24.1",
+  "version": "1.25.0",
   "description": "Liens de paiement envoyés aux voyageurs, et rapprochement des virements du compte Qonto avec les fiches, retenue Mollie comprise.",
   "icon": "payments",
   "group": "payment-insurance",
@@ -376,6 +376,10 @@
     ],
     "1.24.1": [
       "Le paiement en ligne de l'acompte d'un devis réglé en plusieurs fois est rapproché automatiquement de l'échéance 1.",
+      "Demande le SDK 2.99.0 de GuestFlow."
+    ],
+    "1.25.0": [
+      "La commission d’assurance annulation part avec les ventes du mois vers l’outil Qonto.",
       "Demande le SDK 2.99.0 de GuestFlow."
     ]
   }

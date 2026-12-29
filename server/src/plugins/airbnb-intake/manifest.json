@@ -1,7 +1,7 @@
 {
   "id": "airbnb-intake",
   "name": "Saisie Airbnb",
-  "version": "1.8.0",
+  "version": "1.8.1",
   "description": "Remplit les fiches Airbnb depuis le mail « Réservation confirmée ».",
   "icon": "mail",
   "group": "sales-channels",
@@ -137,6 +137,10 @@
     ],
     "1.8.0": [
       "Les messages programmés Airbnb d'un logement avec plan de couchages demandent aux voyageurs de répartir les lits dans l'application séjour.",
+      "Demande le SDK 2.99.0 de GuestFlow."
+    ],
+    "1.8.1": [
+      "Dates annulées puis réservées à nouveau : seul le mail de la dernière réservation remplit la fiche.",
       "Demande le SDK 2.99.0 de GuestFlow."
     ]
   }
