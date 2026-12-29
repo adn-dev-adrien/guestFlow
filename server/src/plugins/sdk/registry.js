@@ -125,6 +125,7 @@ function emptyRecord(id) {
     confirmationAttachments: null,
     incomingPayments: null,
     journalEntries: null,
+    journalKinds: [],
     // specs/accounting/finance-internal-cash-and-plugin-activity.md rule 8 (SDK 2.60.0) — `({ from, to, today }) => [card]`: the activity cards a plugin adds beside the logements in the Suivi financier.
     financeActivity: null,
     // specs/clients/client-purchases-and-merge.md rule 17 — `({ clientId, email, emails }) => [entry]`: the purchases of a client the plugin holds; `({ fromId, toId }) => { moved: { label: count } }`: its rows moved to the kept client of a merge.

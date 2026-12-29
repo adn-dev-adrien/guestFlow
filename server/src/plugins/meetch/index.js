@@ -63,7 +63,7 @@ function register(ctx) {
   ctx.emailContext(emailContextProvider(ctx.db, store));
 
   // Rule 39 — the commission of each policy, booked by the accounting export.
-  ctx.journalEntries((window) => createCommissions(ctx.db).journal(window));
+  ctx.journalEntries((window) => createCommissions(ctx.db).journal(window), { kinds: ['insuranceCommission'] });
 
   ctx.pushChannel({ key: 'meetch', label: 'Souscriptions Meetch' });
   ctx.mount('/api/meetch', buildRouter(controller));
