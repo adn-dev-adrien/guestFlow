@@ -145,9 +145,16 @@ function writeJsonAtomic(file, value) {
   fs.renameSync(tmp, file);
 }
 
-/** The newer of the last release's connector and the index's; at the same version the index's, which carries its notes. */
-function newestPlugin({ latestPlugin, latestPublishedAt, indexPlugin }) {
-  if (indexPlugin && (!latestPlugin || compareVersions(indexPlugin.version, latestPlugin.version) >= 0)) return indexPlugin;
+/** The first connector that accepts an archive of its own repository (specs/site/wordpress-connector-repository.md rule 4). */
+const BRIDGE_CONNECTOR = '1.45.0';
+
+/**
+ * The newer of the last release's connector and the index's; at the same version the index's, which carries its notes.
+ * A site older than the bridge refuses the index's address: it is told of the release's only.
+ */
+function newestPlugin({ latestPlugin, latestPublishedAt, indexPlugin, seenConnectorVersion }) {
+  const readsIndex = !seenConnectorVersion || compareVersions(seenConnectorVersion, BRIDGE_CONNECTOR) >= 0;
+  if (indexPlugin && readsIndex && (!latestPlugin || compareVersions(indexPlugin.version, latestPlugin.version) >= 0)) return indexPlugin;
   return latestPlugin && latestPublishedAt ? { ...latestPlugin, publishedAt: latestPublishedAt } : latestPlugin;
 }
 

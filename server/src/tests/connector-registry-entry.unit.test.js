@@ -2,7 +2,10 @@
 // read, refused when malformed (the plugins are served all the same), and handed over at each successful read.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const crypto = require('crypto');
+const crypto = require('node:crypto');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
 const { createRegistryClient, parseConnector, signIndex } = require('../plugins/registryClient');
 
 const URL_OF = (v) => `https://github.com/adn-dev-adrien/guestflow-wordpress/releases/download/v${v}/guestflow-booking-${v}.zip`;
@@ -47,4 +50,19 @@ test('rule 3: each successful read hands the entry over, an unreachable index ha
   await client.refresh();
   assert.deepEqual(seen.at(-1), null);
   assert.equal(client.versions('demo').length, 1);
+});
+
+test('rule 3: the plugin host keeps what the index lists beside the last release\'s connector', async (t) => {
+  const { publicKey, privateKey } = crypto.generateKeyPairSync('ed25519');
+  const updateState = require('../domains/settings/models/updateStateModel');
+  const kept = t.mock.method(updateState, 'recordIndexConnector', () => {});
+  t.mock.method(globalThis, 'fetch', async (target) => new Response(String(target).endsWith('.sig') ? signIndex(index(entry), privateKey) : index(entry)));
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gf-connector-host-'));
+  t.after(() => fs.rmSync(dataDir, { recursive: true, force: true }));
+  const host = require('../plugins/host').init({ dataDir, env: {
+    GUESTFLOW_PLUGINS: 'sources', GUESTFLOW_REGISTRY_URL: 'https://registry.example.test',
+    GUESTFLOW_REGISTRY_PUBLIC_KEY: publicKey.export({ format: 'der', type: 'spki' }).toString('base64'),
+  } });
+  await host.registryClient.refresh();
+  assert.deepEqual(kept.mock.calls.map((c) => c.arguments[0]), [entry]);
 });

@@ -299,28 +299,32 @@ async function withClone(id, repo, { root, urlOf }, use) {
 }
 
 /** Builds the package into `outDir` and judges it (rule 6). → the `build` result and the built manifest. */
-export async function check(id, outDir, deps = defaults(), { repo = null } = {}) {
+export async function check(id, outDir, deps = defaults(), { repo = null, publishing = false } = {}) {
   if (!lockedPlugin(deps.root, id, repo)) return checkLaid(id, outDir, deps);
   return withClone(id, repo, deps, () => {
     const problems = addedLineProblems(id, repo, deps);
     if (problems.length) throw new Error(problems.join('\n'));
-    return id === CONNECTOR ? checkConnector(repo, outDir, deps) : checkLaid(id, outDir, deps);
+    return id === CONNECTOR ? checkConnector(repo, outDir, deps, publishing) : checkLaid(id, outDir, deps);
   });
 }
 
-/** PHP does not run everywhere this is used: without it the syntax is left to GuestFlow's CI, and said so. */
-function lintPhp(root, { run: sh, log }) {
-  try { sh('php', ['-v']); } catch { log('⚠ PHP is not installed: the connector\'s PHP syntax was NOT checked (ci lite checks it once the lock moves).'); return; }
+/** `check` runs without PHP and says so; `publish` does not: a syntax error would take the site down, and a published version never changes. */
+function lintPhp(root, { run: sh, log }, required) {
+  try { sh('php', ['-v']); } catch {
+    if (required) throw new Error('PHP is not installed: the connector is not published without its syntax checked');
+    log('⚠ PHP is not installed: the connector\'s PHP syntax was NOT checked, and `publish` will refuse.');
+    return;
+  }
   const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true })
     .flatMap((e) => (e.isDirectory() ? walk(path.join(dir, e.name)) : [path.join(dir, e.name)]));
   walk(path.join(root, CONNECTOR_DIR)).filter((f) => f.endsWith('.php')).forEach((f) => sh('php', ['-l', f]));
 }
 
 /** Rule 2 — tested in the released GuestFlow and in this tree, then zipped as `release.yml` zipped it. */
-async function checkConnector(repo, outDir, deps) {
+async function checkConnector(repo, outDir, deps, publishing) {
   const { root, run: sh, log } = deps;
   const version = connectorVersion(repo);
-  lintPhp(root, deps);
+  lintPhp(root, deps, publishing);
   if (fs.existsSync(path.join(root, 'client', 'package-lock.json'))) sh('npm', ['ci'], { cwd: path.join(root, 'client'), inherit: true });
   const tag = deps.releaseTag();
   if (!tag) throw new Error('no published GuestFlow release to check against');
@@ -545,7 +549,7 @@ export async function publish(id, { keyFile, dryRun = false, sdkReviewed = false
       git(['clone', '-q', repo, committed]);
       git(['checkout', '-q', head], committed);
     }
-    const built = await (deps.check || check)(id, out, deps, { repo: committed });
+    const built = await (deps.check || check)(id, out, deps, { repo: committed, publishing: true });
     const file = path.join(out, built.file);
     const bytes = fs.readFileSync(file);
     const url = `https://github.com/${repository}/releases/download/${tag}/${built.file}`;

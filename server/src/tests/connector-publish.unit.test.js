@@ -48,6 +48,7 @@ async function scratch(t) {
 
   const assets = new Map();
   const releases = [];
+  const php = [];
   const deps = {
     root, publicKey,
     releaseTag: () => 'v3.0.0',
@@ -56,7 +57,7 @@ async function scratch(t) {
     log: () => {},
     hostExports: {},
     run: (cmd, args, options = {}) => {
-      if (cmd === 'php') throw new Error('no php here');
+      if (cmd === 'php') { php.push(args); if (php.absent) throw new Error('no php here'); return ''; }
       if (cmd !== 'gh') return execFileSync(cmd, args, { cwd: options.cwd, input: options.input, encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'], env });
       if (args[1] === 'view') throw new Error('release not found');
       releases.push(args);
@@ -73,7 +74,7 @@ async function scratch(t) {
   const push = () => git(clone, 'push', '-q', 'origin', 'main');
   const indexText = () => git(`${root}.git`, 'show', 'plugin-registry:index.json');
   const options = { keyFile, releaseKeyFile, repo: clone };
-  return { dir, root, clone, deps, releases, assets, locked, bump, push, indexText, options, keyFile, releaseKey };
+  return { dir, root, clone, deps, php, releases, assets, locked, bump, push, indexText, options, keyFile, releaseKey };
 }
 
 async function prepared(t) {
@@ -99,6 +100,7 @@ test('rule 2: the version comes from the clone\'s own fragments, written in the 
 test('rule 2: publish releases v<version> with the zip, SHA256SUMS and the release signature, lists it and writes the lock', async (t) => {
   const s = await prepared(t);
   const entry = await s.publish('wordpress', s.options, s.deps);
+  assert.ok(s.php.some(([flag, file]) => flag === '-l' && file.endsWith('guestflow-booking/guestflow-booking.php')));
   const [, , tag] = s.releases[0];
   assert.equal(tag, 'v1.45.0');
   assert.equal(s.releases[0][s.releases[0].indexOf('--repo') + 1], 'adn-dev-adrien/guestflow-wordpress');
@@ -137,6 +139,33 @@ test('rule 2: a dry run releases nothing; another key, a pending fragment and a 
   s.bump();
   s.push();
   await assert.rejects(s.publish('wordpress', s.options, s.deps), /run `prepare wordpress --repo <clone>`/);
+});
+
+test('rule 2: without PHP `check` warns and `publish` refuses, releasing nothing', async (t) => {
+  const s = await prepared(t);
+  s.php.absent = true;
+  const said = [];
+  const deps = { ...s.deps, log: (line) => said.push(line) };
+  await s.check('wordpress', fs.mkdtempSync(path.join(s.dir, 'out-')), deps, { repo: s.clone });
+  assert.match(said.join('\n'), /syntax was NOT checked/);
+  await assert.rejects(s.publish('wordpress', s.options, deps), /not published without its syntax checked/);
+  assert.equal(s.releases.length, 0);
+});
+
+test('rule 2: a version older than the one the index lists is refused', async (t) => {
+  const s = await prepared(t);
+  const below = git(s.clone, 'rev-parse', 'HEAD');
+  s.bump();
+  s.prepare('wordpress', s.deps, { repo: s.clone });
+  git(s.clone, 'add', '-A');
+  commit(s.clone, '1.46.0');
+  s.push();
+  await s.publish('wordpress', s.options, s.deps);
+  git(s.root, 'checkout', '-q', '--', 'scripts/plugins.lock.json');
+  git(s.clone, 'checkout', '-q', below, '--', '.');
+  commit(s.clone, 'back to 1.45.0');
+  s.push();
+  await assert.rejects(s.publish('wordpress', s.options, s.deps), /1\.45\.0 is older than the 1\.46\.0 the index lists/);
 });
 
 test('rule 3: publishing a plugin keeps the connector in the index, and publishing the connector keeps the plugins', async (t) => {

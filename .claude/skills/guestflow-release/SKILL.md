@@ -84,7 +84,7 @@ Claude auto-memory directory (the folder `MEMORY.md` lives in): `release-a-venir
    **The WordPress connector has its own repository** (`connectors.wordpress` of the lock,
    specs/site/wordpress-connector-repository.md): no release sets its version, it is published on its own
    (`node scripts/publish-plugin.mjs prepare|check|publish wordpress --repo <clone>`). The release workflow still packages the
-   locked one (bridge version): while the site runs a connector older than 1.45.0, publish no connector version above the locked one.
+   locked one (bridge version): a site older than 1.45.0 is offered that one only, whatever the index lists.
 
 Update the `MEMORY.md` lines of both files to match.
 

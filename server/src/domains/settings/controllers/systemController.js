@@ -135,9 +135,9 @@ const NO_SITE_HINT = 'À installer depuis WordPress › Extensions';
 const updateLine = (kind, id, name, from, to, extra = {}) => ({ kind, id, name, from, to, notes: [], url: null, hint: null, ...extra });
 
 /** What `buildUpdates` reads outside the update state; tests replace any of them. */
-const updateSources = (overrides = {}) => ({
+const updateSources = (overrides = {}, env = process.env) => ({
   model: updateStateModel,
-  env: process.env,
+  env,
   views: pluginViews,
   managed: isOperatorManaged,
   // Lazy: the settings model opens the database.

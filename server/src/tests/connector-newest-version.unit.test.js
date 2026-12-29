@@ -1,4 +1,4 @@
-// specs/site/wordpress-connector-repository.md rule 3 — `latestPlugin` is the newer of the index's connector and the last
+// specs/site/wordpress-connector-repository.md rules 3, 4 — `latestPlugin` is the newer of the index's connector and the last
 // GuestFlow release's.
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -35,4 +35,14 @@ test('rule 3: a later release check keeps the index\'s, and the choice is never 
   assert.equal(state.readState().latestPlugin.url, 'i-1.46.0');
   state.recordIndexConnector(null);
   assert.equal(state.readState().latestPlugin.url, 'r-1.45.0');
+});
+
+test('rule 4: a site older than the bridge is told of the release\'s connector, whatever the index lists', (t) => {
+  const state = model(t);
+  state.recordCheck(release('1.45.0'));
+  state.recordIndexConnector(listed('1.46.0'));
+  state.recordConnectorVersion('1.44.0');
+  assert.equal(state.readState().latestPlugin.url, 'r-1.45.0');
+  state.recordConnectorVersion('1.45.0');
+  assert.equal(state.readState().latestPlugin.url, 'i-1.46.0');
 });

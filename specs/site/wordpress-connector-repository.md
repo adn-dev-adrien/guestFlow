@@ -39,7 +39,7 @@ A connector change reaches WordPress › Extensions without a GuestFlow release.
 
 **Edge cases:**
 - Index unreachable → GuestFlow answers with the last version it read.
-- A site still on a connector older than the bridge → it ignores the new address and offers nothing, as for any malformed answer.
+- A site still on a connector older than the bridge → GuestFlow offers it the bridge its last release ships, even when the index lists a newer one.
 
 ## 4. Architecture
 
@@ -80,9 +80,9 @@ in `client/src/__tests__/wordpress-connector/`; its server tests in `server/src/
   version the released GuestFlow already ships.
 - `isAllowedDownloadUrl` requires, on `github.com` and `api.github.com`, the path of one of the two repositories; GitHub's
   storage hosts name none and stay allowed.
-- While a site runs a connector older than the bridge, publishing a version above the bridge's hides the bridge from it
-  (the index's is the newest, and the old updater refuses its address): publish from the new repository only once the site
-  runs 1.45.0.
+- While the site sends a version older than the bridge (1.45.0), GuestFlow names the last release's connector and ignores the
+  index's, whose address that connector refuses: publishing from the new repository never hides the bridge.
+- `publish wordpress` refuses to run without PHP, because it checks the syntax of every PHP file; `check` only warns.
 
 ## 5. Data model
 
