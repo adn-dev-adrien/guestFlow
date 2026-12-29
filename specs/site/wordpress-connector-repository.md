@@ -35,6 +35,7 @@ A connector change reaches WordPress › Extensions without a GuestFlow release.
    therefore ships, one last time, a connector that also accepts the new repository. Once the site runs it, every later
    version comes from the connector's own repository, and the release workflow stops packaging it.
 5. **Installing stays a click in WordPress**, like today.
+   **Sans test** — WordPress's own update screen; nothing here installs anything.
 
 **Edge cases:**
 - Index unreachable → GuestFlow answers with the last version it read.
