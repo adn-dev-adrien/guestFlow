@@ -16,6 +16,10 @@ import PlaceEditor from './blockEditors/PlaceEditor';
 import FaqEditor from './blockEditors/FaqEditor';
 import ButtonEditor from './blockEditors/ButtonEditor';
 import HoursEditor from './blockEditors/HoursEditor';
+import PortraitsEditor from './blockEditors/PortraitsEditor';
+import TimelineEditor from './blockEditors/TimelineEditor';
+import BeforeAfterEditor from './blockEditors/BeforeAfterEditor';
+import VideoEditor from './blockEditors/VideoEditor';
 
 export const EDITORS = Object.freeze({
   text: TextEditor,
@@ -29,6 +33,10 @@ export const EDITORS = Object.freeze({
   faq: FaqEditor,
   button: ButtonEditor,
   hours: HoursEditor,
+  portraits: PortraitsEditor,
+  timeline: TimelineEditor,
+  beforeAfter: BeforeAfterEditor,
+  video: VideoEditor,
 });
 
 /** What a block holds when it comes out of the palette (rule 18). */
@@ -44,6 +52,10 @@ export function emptyData(type) {
     case 'faq': return { items: [{ question: { fr: '', en: '' }, answer: { fr: '', en: '' } }] };
     case 'button': return { label: { fr: '', en: '' }, target: { kind: 'page', slug: '' } };
     case 'hours': return { rows: [{ label: { fr: '', en: '' }, value: { fr: '', en: '' } }] };
+    case 'portraits': return { items: [] };
+    case 'timeline': return { steps: [{ date: { fr: '', en: '' }, title: { fr: '', en: '' }, mediaIds: [] }] };
+    case 'beforeAfter': return { beforeId: null, afterId: null };
+    case 'video': return { mediaId: null };
     default: return {};
   }
 }
