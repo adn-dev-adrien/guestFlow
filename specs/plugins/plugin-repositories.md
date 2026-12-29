@@ -61,6 +61,14 @@ Plugins page without a GuestFlow release.
    if any, a changelog, and the proprietary `LICENSE`. It starts from one import commit naming the commit it was taken from;
    the earlier history stays in this repository.
    > **Pending** — PR C (the four pilots move).
+5b. **Publishing from a plugin's repository.** `prepare`, `check` and `publish` of `scripts/publish-plugin.mjs` take `--repo <clone>` for a
+   locked plugin (refused without it, and with it for a plugin still in git). `prepare` applies the clone's own
+   `versions.d/<id>--<category>--<slug>.md` fragments to its manifest. `check` lays a copy of the clone in the GuestFlow tree, runs
+   rule 6, then lays the locked version back, whatever happened. It also refuses, on the lines added since the plugin's previous `v*`
+   tag (its first commit when it has none), a test date the calendar will pass and a schema probe: the gates `verify` cannot run on
+   a moved plugin. `publish` builds the clean tip of the clone's `origin/main`, in a clean GuestFlow tree at `origin/master`
+   (`--core-ref <ref>` names another branch, for the integration branch only); the release `v<version>` is one of the plugin's repository.
+   It then writes the new version, commit and SHA-256 in `scripts/plugins.lock.json`, to commit in GuestFlow.
 6. **It is tested inside GuestFlow.** There is no separate SDK package: the plugin's check lays its working tree over a
    checkout of GuestFlow, then runs the plugin's suites and the core tests that name it. It runs against the
    **released version production runs** and against `master`; both must pass to publish.
@@ -77,7 +85,7 @@ Plugins page without a GuestFlow release.
 
 ### 3.C GuestFlow consumes the plugins
 
-9. **A lock file** (`scripts/plugins.lock.json`) lists, per moved plugin, its repository, version, commit and package SHA-256.
+9. **A lock file** (`scripts/plugins.lock.json`) lists, per moved plugin, its repository, version, commit and, once published on its own, package SHA-256.
 10. **The sources are put back in place by one command**, run by the install step: each plugin lands in
     `server/src/plugins/<id>` and `client/src/plugins/<id>`, ignored by git. Every current tool, test, budget and the removal
     matrix keeps reading the same paths. For local work the command lays a copy of a sibling clone instead of the locked commit
@@ -88,7 +96,9 @@ Plugins page without a GuestFlow release.
 11. **The release ships the published packages**, taken from the registry and checked against the lock, not rebuilt: the
     same `id@version` is the same bytes in the archive and in the registry (phase 4 rule 27). From lot 1 on, this holds for any
    plugin whose current version is already published. A version that has its release tag but no entry in the index (withdrawn, or
-   the index cannot be found) stops the release: it is never rebuilt. A locked plugin always needs its entry, with the lock's SHA-256.
+   the index cannot be found) stops the release: it is never rebuilt. A locked plugin that was published names its
+   package's SHA-256 in the lock and needs that entry. **Without a SHA-256 in the lock** (a plugin moved and not yet published on its own, such as one that needs an
+   SDK not released yet), the release builds it from the locked commit; an index that lists that version all the same stops the release.
 12. **A change that needs the core still needs a release.** Order: the core change first (SDK bumped), then the plugin,
     whose `sdk` range names it. The Plugins page already says « mettre à jour GuestFlow » when the range is not met
     (phase 4 rule 63). A breaking SDK change is refused while a locked plugin does not admit it.
@@ -105,7 +115,7 @@ Plugins page without a GuestFlow release.
      they read the laid files too, and `ci lite` lays them first.
    - *Gates on added lines* (`scripts/check-test-dates.mjs`, `scripts/check-schema-probes.mjs`) do not read them: a lock entry
      carries no earlier content to compare with, so every line would count as added (3 430 date literals and 25 probes in
-     the plugins of 2026-12-29). See Open questions.
+     the plugins of 2026-12-29). The plugin's publication check runs them (rule 5b).
    - *Versions* (`scripts/check-plugin-versions.mjs`): a locked plugin needs neither fragment nor bump and may have none; its
      laid version is the lock's, its `sdk`, `guestflow` and `requires` ranges are still judged, and the pull request that moves
      it out of git keeps its version. A lock entry that changes carries a higher version. `scripts/apply-version-fragments.mjs` skips it and refuses a fragment naming it.
@@ -132,8 +142,9 @@ Plugins page without a GuestFlow release.
    > **Pending** — PR D (lot 3).
 17. **One merge into `master`** (owner, 2026-12-29): the lots gather on `inte/plugin-repositories`, without a pull request of their
     own, and reach `master` together through a single one. `master` stays free for other work, plugins included, and is merged
-    into the branch regularly. So that a plugin changed on `master` meanwhile is not lost, the plugins leave git last: just
-    before that pull request, each repository is taken from the up-to-date tree.
+    into the branch regularly. The plugins leave git on that branch at once (owner, 2026-12-29): a plugin file changed on `master`
+    meanwhile stops the merge (modify/delete), or leaves a tracked folder the laying command refuses, and is carried to the
+    plugin's repository, its fragment included.
    **Sans test** — an order of work.
 
 **Edge cases:**
@@ -226,14 +237,14 @@ lines, « Mettre à jour », then « Revenir à la version précédente ».
 
 ## 9. Open questions
 
-- Rule 12b: who runs the test-date and schema-probe gates on a moved plugin's new lines? Proposed: the plugin's publication
-  check (`publish-plugin.mjs check`), which has the previous version to compare with. To settle before lot 2.
+None.
 
 ### Resolved
 
 - 2026-12-29 — scope: registry **and** one repository per plugin, for all of them (owner's choice over « registry only » and
   « registry + the four intake plugins »).
 - 2026-12-29 — the three lots, lot 3 after one real update in production; the same day, all lots merged at once from an
-  integration branch (rule 17), so that update is made on a copy of production, and in production after the release.
+  integration branch (rule 17), repositories created and plugins removed on it without waiting, so that update is made on a copy of production, and in production after the release.
 - 2026-12-29 — visibility: as on Sowel, all public.
 - 2026-12-29 — Claude publishes when the checks are green; installing stays the operator's click.
+- 2026-12-29 — the test-date and schema-probe gates of a moved plugin run in its publication check, against its previous version (rule 5b).
