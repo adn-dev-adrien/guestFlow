@@ -56,6 +56,7 @@ test('rules 10, 11, 13: a plugin installs from the registry, and its page render
 });
 
 // specs/plugins/plugin-updates-signalled.md rules 1-3, 10.
+// specs/plugins/plugins-phase-4-registry.md
 test('rules 13, 16, 20: an update from the panel shows its notes, restarts the instance and offers the rollback', async ({ page }) => {
   await page.goto('/parametres/plugins/weather-alerts');
   await page.getByRole('button', { name: /^\d+ mises? à jour$/ }).click();
@@ -71,6 +72,7 @@ test('rules 13, 16, 20: an update from the panel shows its notes, restarts the i
   await expect(page.getByRole('menuitem', { name: `Revenir à la version ${bundled('weather-alerts')}` })).toBeVisible();
 });
 
+// specs/plugins/plugin-updates-signalled.md
 test('rules 8, 10: an update from its tile comes back to the tiles with the new version', async ({ page }) => {
   await page.goto('/parametres/plugins');
   await tile(page, 'Google Agenda').getByRole('button', { name: 'Mettre à jour Google Agenda' }).click();
@@ -80,6 +82,7 @@ test('rules 8, 10: an update from its tile comes back to the tiles with the new 
   await expect(tile(page, 'Google Agenda').getByRole('button', { name: /Mettre à jour/ })).toHaveCount(0);
 });
 
+// specs/plugins/plugins-phase-4-registry.md
 test('rule 22: a package that does not match its signature is refused, nothing changes', async ({ page }) => {
   await page.goto('/parametres/plugins');
   await tile(page, 'Vacances scolaires').getByRole('button', { name: 'Mettre à jour Vacances scolaires' }).click();
