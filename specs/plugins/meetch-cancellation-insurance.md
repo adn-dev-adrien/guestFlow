@@ -259,10 +259,13 @@ is subscribed at Meetch without any manual step once the guest's payment is rece
     - **Date.** The day the policy is subscribed. A premium that changes, or a policy cancelled at Meetch, writes one more entry for the difference (sides
       swapped when it goes down), dated the day it is seen: nothing already exported moves. A cancelled *stay* changes nothing, its policy stays active.
     - **Rate.** The rate of a policy is the one in force at its first entry; a new rate applies to later policies. Without a rate, or when Meetch
-      states no tax, nothing is booked until both are known.
+      states no tax, nothing is booked until both are known: each pass asks the missing tax again until the stay ends, keeps it when the premium is
+      still the one declared, and logs it otherwise. A rate of 0 books nothing and fixes no rate.
     - Pre-production books nothing. An « offert » line earns the commission too. Deleting the stay keeps its entries.
     - It is revenue in the synthesis (0 % row), never a collection, and carries the reference `COMA<id>-<YYMM>` in the sales connector.
-    - Deactivating or uninstalling the plugin takes its entries out of the export; the uninstall dialog says so.
+    - Deactivating or uninstalling the plugin takes its entries out of the export; the uninstall dialog says so. After an
+      uninstall that erases the data, a policy still to come is found again at Meetch and booked again at that day's date.
+    - A policy cancelled at Meetch after its stay was deleted here is not reversed: cancel the policy first.
     - Out of scope: Meetch's invoice and its payment, booked by the accountant; the Suivi financier.
 
 **Architecture of the amendment** (one new route: `POST /api/meetch/reservations/:id/refundable-amount`, no body, answers `{ meetch: block }`; 409 when the stay is not cancelled or the policy not active, 502 when Meetch refuses)

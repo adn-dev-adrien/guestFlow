@@ -116,6 +116,21 @@ function buildModel(database) {
       `).run(startDate, endDate, insuredAmount ?? null, premiumAmount ?? null, premiumTaxes ?? null, billedAmount ?? null, Number(id));
     },
 
+    // Active policies whose tax Meetch has not stated yet, until the stay ends (rule 39).
+    listWithoutTaxes(environment, today) {
+      return database.prepare(`
+        SELECT ms.id, ms.reservationId, ms.insuredAmount, ms.premiumAmount FROM meetch_subscriptions ms
+        JOIN read_reservations r ON r.id = ms.reservationId
+        WHERE ms.environment = ? AND ms.status = 'active' AND ms.premiumTaxes IS NULL AND ms.insuredAmount > 0
+          AND ms.premiumAmount IS NOT NULL AND r.endDate >= ?
+        ORDER BY ms.id
+      `).all(String(environment), String(today));
+    },
+
+    setPremiumTaxes(id, taxes) {
+      database.prepare("UPDATE meetch_subscriptions SET premiumTaxes = ?, updatedAt = datetime('now') WHERE id = ?").run(Number(taxes), Number(id));
+    },
+
     // The stay is back to what Meetch holds: a failure of an earlier send no longer says anything.
     clearSyncError(id) {
       database.prepare(`

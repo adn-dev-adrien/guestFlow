@@ -81,13 +81,37 @@ test('a rate set later books the policy that day; a rate changed afterwards leav
   assert.deepEqual(movements().map((m) => m.amountCents), [454]);
 });
 
-test('a premium that drops, then a policy cancelled at Meetch: two reversals dated their own day, down to zero', async () => {
+test('a tax Meetch states late is asked again, and the policy booked that day', async () => {
+  const { db, state, pass, movements } = setup();
+  stay(db);
+  state.taxed = false;
+  await pass();
+  await pass();
+  assert.deepEqual(movements(), []);
+  state.taxed = true;
+  state.at = '2027-06-03T10:00:00Z'; // date-literal-ok: the injected clock.
+  await pass();
+  assert.deepEqual(movements().map((m) => [m.date.slice(8), m.amountCents]), [['03', 454]]);
+});
+
+test('new dates book nothing; a premium that drops, then a policy cancelled at Meetch: two reversals dated their own day, down to zero', async () => {
   const { db, state, pass, controller, movements } = setup();
   const id = stay(db);
   await pass();
-  db.prepare('UPDATE meetch_subscriptions SET premiumAmount = 11, premiumTaxes = 0.91 WHERE reservationId = ?').run(id);
+  const taxes = () => db.prepare('SELECT premiumTaxes FROM meetch_subscriptions').get().premiumTaxes;
+  assert.equal(taxes(), 1.36);
+  // Meetch states no tax during the date change: the one already known stays.
+  state.taxed = false;
+  db.prepare("UPDATE reservations SET startDate = date(startDate, '+1 day'), endDate = date(endDate, '+1 day') WHERE id = ?").run(id);
+  await pass();
+  assert.equal(taxes(), 1.36);
+  assert.equal(movements().length, 1);
+  state.taxed = true;
+  // The insured amount falls from 300 € to 200 €.
+  db.prepare("UPDATE reservations SET endDate = date(endDate, '-1 day') WHERE id = ?").run(id);
   state.at = '2027-06-10T10:00:00Z'; // date-literal-ok: the injected clock.
-  createCommissions(db).book({ ratePercent: 30, now: new Date(state.at) });
+  await pass();
+  assert.equal(taxes(), 0.91);
   state.at = '2027-06-12T10:00:00Z'; // date-literal-ok: the injected clock.
   await controller.cancel({ params: { id } }, { json: () => {}, status: () => ({ json: (body) => assert.fail(JSON.stringify(body)) }) });
   const found = movements();

@@ -148,6 +148,20 @@ async function syncPolicy(deps, cfg, job, { today, funding }) {
   return 'sent';
 }
 
+/** Rule 39 — asks again the tax Meetch did not state; kept only when it goes with the premium declared. */
+async function completeTaxes(deps, cfg, today) {
+  const { model, logger } = deps;
+  for (const job of model.listWithoutTaxes(cfg.environment, today)) {
+    try {
+      const { price, taxes } = await clientOfMeetch(deps, cfg).computePricing(cfg.productId, job.insuredAmount);
+      if (taxes !== null && !amountDiffers(price, job.premiumAmount)) model.setPremiumTaxes(job.id, taxes);
+      else logger.error(`[meetch] commission of reservation ${job.reservationId} not booked: no tax stated for its premium`);
+    } catch (err) {
+      logger.error(`[meetch] tax of reservation ${job.reservationId} not read: ${err.message}`);
+    }
+  }
+}
+
 /** Rule 38 — arrival within 2 days, insurance paid but not reconciled: one push per stay. */
 async function remindUnreconciled(deps, envName, reservation, nowIso) {
   const { db, model, pushService, logger } = deps;
@@ -241,7 +255,10 @@ async function runMeetchSubscriptionPass(deps, reason = 'tick') {
   }
 
   // Rule 39 — compared with the policies themselves, so a pass cut short is made up by the next one.
-  if (envName === 'production') createCommissions(db).book({ ratePercent: cfg.commissionPercent, now: nowDate });
+  if (envName === 'production') {
+    if (cfg.commissionPercent != null) await completeTaxes(runDeps, cfg, today);
+    createCommissions(db).book({ ratePercent: cfg.commissionPercent, now: nowDate });
+  }
 
   const summary = { enqueued, dropped: disqualified.length, subscribed, failed, sent };
   if (enqueued || disqualified.length || subscribed || failed || sent) logger.log(`[meetch] pass (${reason}): ${JSON.stringify(summary)}`);
