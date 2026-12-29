@@ -79,7 +79,11 @@ An Abritel booking fills its own fiche, e-mail address included, with nothing fo
 10. A printed « Frais de transaction » amount (instead of « À confirmer ») is added to the commission, provided the payout agrees.
 11. Children are entered as « Enfants »: the mail gives no ages.
 12. The platform setting « relaie l'adresse du voyageur » is switched on for Abritel at release, like Booking.
+
+    > **Sans test** — a release step done on the instance, no code.
 13. At release, Claude types the two listing numbers (La Granja 2577203, L'Estiva 2622643): no operator step.
+
+    > **Sans test** — a release step done on the instance, no code.
 
 **Edge cases:**
 - Second mail with the same booking number → ignored.

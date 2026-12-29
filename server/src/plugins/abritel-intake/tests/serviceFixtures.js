@@ -15,6 +15,7 @@ const PLACEHOLDER = {
 const CATALOGUE = [{ id: 7, title: 'Ménage', autoOptionType: 'cleaning', price: 80, autoEnabled: 0 }];
 
 function setup({
+  // date-literal-ok: an input of a pure function or of the injected clock, never compared with the real day
   reservations = [PLACEHOLDER], mail = {}, mails = null, autoApply = true, today = '2026-12-29', contact = {}, updateStatus = 200,
   listingNumbers = { 1: '2577203' },
 } = {}) {
@@ -22,6 +23,7 @@ function setup({
   db.exec(TABLE_SQL);
   const intakes = buildModel(db);
   const calls = { updates: [] };
+  // date-literal-ok: an input of a pure function or of the injected clock, never compared with the real day
   const inbox = mails || [{ messageId: '<m1@homeaway>', receivedAt: '2026-12-29T09:00:00.000Z', text: BOOKING_MAIL, replyTo: REPLY_TO, authenticated: true, ...mail }];
   const service = createIntakeService(withStoredUpdateBody({
     intakes,
@@ -33,6 +35,7 @@ function setup({
     },
     readMails: async (cfg, h) => { for (const m of inbox) if (!h.seen(m.messageId)) await h.onMail(m); },
     findReservations: ({ propertyIds, startDate, endDate }) => reservations
+      // date-literal-ok: an input of a pure function or of the injected clock, never compared with the real day
       .filter((r) => propertyIds.includes(r.propertyId) && startDate === '2027-01-03' && endDate === '2027-01-05'),
     propertyOptions: () => CATALOGUE,
     getReservation: (id) => ({ ...reservations.find((r) => r.id === id), ...contact }),

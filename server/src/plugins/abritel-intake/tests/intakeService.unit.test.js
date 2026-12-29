@@ -55,6 +55,7 @@ test('no fiche yet: the mail waits; an unknown listing says its number', async (
 });
 
 test('a cancelled fiche and another platform are never chosen', async () => {
+  // date-literal-ok: an input of a pure function or of the injected clock, never compared with the real day
   for (const r of [{ ...PLACEHOLDER, cancelledAt: '2026-12-29' }, { ...PLACEHOLDER, platform: 'Airbnb' }]) {
     const { service, row } = setup({ reservations: [r] });
     await service.runPass();
@@ -81,9 +82,11 @@ test('a relay address on another domain is refused', async () => {
 });
 
 test('a second mail of the same booking is ignored; a started stay is refused', async () => {
+  // date-literal-ok: an input of a pure function or of the injected clock, never compared with the real day
   const twice = setup({ mails: ['<a>', '<b>'].map((messageId) => ({ messageId, receivedAt: '2026-12-29T09:00:00.000Z', text: bookingMail(), authenticated: true })) });
   await twice.service.runPass();
   assert.equal(twice.calls.updates.length, 1);
+  // date-literal-ok: an input of a pure function or of the injected clock, never compared with the real day
   const late = setup({ today: '2027-01-03' });
   await late.service.runPass();
   assert.equal(late.row().status, 'error');

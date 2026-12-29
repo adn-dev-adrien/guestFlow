@@ -14,7 +14,9 @@ vi.mock('../../sdk', async () => ({
 
 test('one line per mail: the server’s reason, else the status', async () => {
   api.getAbritelIntakeAlerts.mockResolvedValue({ items: [
+    // date-literal-ok: an input of a pure function or of the injected clock, never compared with the real day
     { id: 1, bookingNumber: 'HA-ABC123', receivedAt: '2026-12-29T09:00:00.000Z', status: 'pending', error: 'Aucun logement n’est relié à l’annonce Abritel n°2577203' },
+    // date-literal-ok: an input of a pure function or of the injected clock, never compared with the real day
     { id: 2, bookingNumber: 'HA-DEF456', receivedAt: '2026-12-29T09:00:00.000Z', status: 'pending', error: null },
   ] });
   render(<MemoryRouter><IntakeAlert attention={{ count: 2, title: 'Mails Abritel à vérifier', severity: 'todo' }} /></MemoryRouter>);

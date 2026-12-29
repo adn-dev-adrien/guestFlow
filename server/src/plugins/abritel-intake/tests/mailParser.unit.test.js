@@ -12,6 +12,7 @@ const booking = (text) => {
 
 test('the 2026-12 mail', () => {
   assert.deepEqual(booking(BOOKING_MAIL), {
+    // date-literal-ok: an input of a pure function or of the injected clock, never compared with the real day
     code: 'HA-ABC123', listingNumber: '2577203', startDate: '2027-01-03', endDate: '2027-01-05', adults: 10, children: 0,
     firstName: 'Lucas', lastName: 'MARTIN', phone: '+33600000001', message: '', items: [{ label: '2 nuits', amount: 656 }],
     total: 656, cleaningFee: 0, touristTax: 24, commission: 78.72, transactionFee: 0, payout: 577.28,
@@ -39,14 +40,18 @@ test('a guest message cannot override any field', () => {
 
 test('dates: across New Year, one night, a wrong night count', () => {
   const across = booking(bookingMail({ dates: '31 déc. 2026 - 3 janv. 2027, 3 nuits' }));
+  // date-literal-ok: an input of a pure function or of the injected clock, never compared with the real day
   assert.deepEqual([across.startDate, across.endDate], ['2026-12-31', '2027-01-03']);
   const yearOnEnd = booking(bookingMail({ dates: '31 déc. - 3 janv. 2027, 3 nuits' }));
+  // date-literal-ok: an input of a pure function or of the injected clock, never compared with the real day
   assert.equal(yearOnEnd.startDate, '2026-12-31');
   const one = booking(bookingMail({ dates: '24 déc. - 25 déc. 2027, 1 nuit' }));
+  // date-literal-ok: an input of a pure function or of the injected clock, never compared with the real day
   assert.equal(one.endDate, '2027-12-25');
   for (const dates of ['3 janv. - 5 janv. 2027, 4 nuits', '30 févr. - 2 mars 2027, 2 nuits', '5 janv. - 3 janv. 2027, 2 nuits']) {
     assert.equal(parseAbritelMail(bookingMail({ dates })).ok, false, dates);
   }
+  // date-literal-ok: an input of a pure function or of the injected clock, never compared with the real day
   assert.equal(booking(bookingMail({ dates: '30 juin - 2 juil. 2027, 2 nuits' })).endDate, '2027-07-02');
 });
 

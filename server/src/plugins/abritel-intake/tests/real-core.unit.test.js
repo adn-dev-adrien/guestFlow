@@ -55,6 +55,13 @@ async function runMail(mail = {}) {
 const fiche = (id) => f.db.prepare(`SELECT r.reservationNumber, r.adults, r.platformGrossAmount, r.platformCommissionAmount, r.platformPayoutAmount,
   c.lastName, c.email, c.phone FROM reservations r JOIN clients c ON c.id = r.clientId WHERE r.id = ?`).get(id);
 
+// specs/platforms/abritel-mail-intake.md rule 11 — children are entered as « Enfants ».
+test('children go in « Enfants », no teens nor babies from the mail', async () => {
+  const id = placeholder();
+  await runMail({ text: bookingMail({ dates: DATES, party: '4 adultes, 3 enfants' }) });
+  assert.deepEqual(f.db.prepare('SELECT adults, children, teens, babies FROM reservations WHERE id = ?').get(id), { adults: 4, children: 3, teens: 0, babies: 0 });
+});
+
 test('an iCal placeholder is filled through the real save path, client and relay address included', async () => {
   const id = placeholder();
   const intake = await runMail();
