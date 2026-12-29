@@ -8,7 +8,6 @@ function buildModel(database) {
       .get(source, key, optionId, date)),
     add: ({ source, key }, optionId, date) => database.prepare('INSERT OR IGNORE INTO purchase_reminder_log (source, sourceId, optionId, date) VALUES (?, ?, ?, ?)')
       .run(source, key, optionId, date),
-    pruneBefore: (date) => database.prepare('DELETE FROM purchase_reminder_log WHERE date < ?').run(date),
   };
 }
 

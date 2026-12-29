@@ -242,5 +242,6 @@ module.exports = {
   runArrivalDeparturePushPass,
   // Breakfast push — exposed for tests + ops trigger.
   runBreakfastPushPass,
+  runPurchaseReminderPushPass,
   runDatesTakenNoticePass,
 };

@@ -42,9 +42,11 @@ Two days before a board or a meal is due, the operator's phone says what to buy,
 
 ### 3.3 When
 7. The push leaves at **09:00, two days before** the day of rules 3-5 (process clock, `Europe/Paris`).
-8. **Sold later than that** → at the next pass (within a minute), as long as the day itself is not over.
+8. **Sold later than that** → at the next pass (within a minute), as long as the day itself is not over. A line
+   without moments sold during the stay is announced at once too, for « aujourd'hui », until the departure day.
 9. **Restart**: a reminder due while the server was down leaves at the next pass. Unlike arrivals, the first pass after
-   boot is not silent: a lost reminder means a missing board, and rule 10 already prevents repeats.
+   boot is not silent: a lost reminder means a missing board, and rule 10 already prevents repeats. A send that
+   reached no device (network down) is tried again at the next pass; with nobody subscribed it counts as done.
 10. Each article is announced **once** per reservation (or session) and day. An article added after the push gets a push
     naming that article only. A stay moved to other dates is a new day: it is announced again.
 11. A changed quantity on an article already announced does not push again.
@@ -53,7 +55,9 @@ Two days before a board or a meal is due, the operator's phone says what to buy,
 12. **One push per reservation (or session) and day**, listing all its articles.
     - Title: « À acheter pour jeudi 31/12 » (« aujourd'hui », « demain » when it is).
     - Body: « Planche M × 1, Le repas des trappeurs × 4 — Dupont · Gîte »; a session shows the resource's name as the place.
-    - The number is the line's quantity; for a per-person option with moments, people served × moments of that day.
+    - The number: with moments, that day's moments, × people served for a per-person option; without, the line's quantity,
+      or the people served for a per-person option. People served are those billed on the line (`billedUnits`), so a stay
+      over several properties counts each property's own; the push then names each property (« Gîte + Estiva »).
     - Tap: `/reservations/:id`, or `/passages/:id` for a session.
 13. Channel « Achats à prévoir » (`purchaseReminder`) in the notification settings, per user, ON by default.
 
@@ -112,7 +116,7 @@ settings card renders the served channel list as is.
 - `options.purchaseReminder INTEGER NOT NULL DEFAULT 0`.
 - `user_push_prefs.purchaseReminder INTEGER NOT NULL DEFAULT 1` (rule 13).
 - `purchase_reminder_log (source, sourceId, optionId, date, sentAt, UNIQUE (source, sourceId, optionId, date))`,
-  `source` = `stay` or the plugin's id. Rows older than 60 days are pruned.
+  `source` = `stay` or the plugin's id. Rows are kept: a few per week.
 
 No existing row is changed except the switch of rule 2.
 

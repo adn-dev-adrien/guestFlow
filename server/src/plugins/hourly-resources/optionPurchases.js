@@ -10,7 +10,7 @@ function createOptionPurchases(db) {
     SELECT rb.id AS bookingId, rb.date AS date, l.articleRef AS articleRef, l.quantity AS quantity, res.name AS resourceName,
       TRIM(COALESCE(cli.firstName, '') || ' ' || COALESCE(cli.lastName, '')) AS clientName
     FROM resource_bookings rb
-    JOIN standalone_sales s ON 'standalone:' || s.id = rb.saleRef
+    JOIN standalone_sales s ON s.id = CAST(substr(rb.saleRef, 12) AS INTEGER) AND rb.saleRef LIKE 'standalone:%'
     JOIN standalone_sale_lines l ON l.saleId = s.id
     JOIN read_resources res ON res.id = rb.resourceId
     LEFT JOIN read_clients cli ON cli.id = rb.clientId

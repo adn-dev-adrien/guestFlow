@@ -10,16 +10,15 @@ const MEAL = '2027-03-11'; // date-literal-ok: a Thursday, the clock is injected
 const line = (over = {}) => ({ source: 'stay', key: 5, optionId: 1, quantity: 1, date: MEAL, client: 'Dupont', place: 'Gîte', url: '/reservations/5', ...over });
 
 function harness() {
-  const db = testDb();
-  const state = { lines: [], outside: [], pushes: [] };
+  const state = { lines: [], outside: [], pushes: [], result: undefined };
   const deps = {
-    logModel: buildLog(db),
+    logModel: buildLog(testDb()),
     optionsModel: { purchaseReminderOptions: () => [{ id: 1, title: 'Planche M' }, { id: 2, title: 'Le repas des trappeurs' }] },
     linesModel: { dueLines: () => state.lines },
     optionPurchases: () => state.outside,
-    pushService: { sendToPref: async (pref, payload) => { state.pushes.push({ pref, ...payload }); } },
+    pushService: { sendToPref: async (pref, payload) => { state.pushes.push({ pref, ...payload }); return state.result; } },
   };
-  return { db, state, run: (day, time) => runPurchaseReminderPush({ ...deps, now: at(day, time) }) };
+  return { state, answer: (result) => { state.result = result; }, run: (day, time) => runPurchaseReminderPush({ ...deps, now: at(day, time) }) };
 }
 
 test('rule 7 — nothing at 08:59 two days before, one push at 09:00, with its text and link', async () => {
@@ -70,10 +69,29 @@ test('rule 10 — a moved stay is announced again, two days give two pushes, a s
   assert.equal(state.pushes.length, 4);
 });
 
-test('log rows older than 60 days are pruned', async () => {
-  const { db, state, run } = harness();
+test('rule 8 — a board of a stay in progress is announced once, not once a day', async () => {
+  const { state, run } = harness();
+  state.lines = [line({ logDate: '2027-03-09' })]; // date-literal-ok: injected clock
+  await run(MEAL, '15:00');
+  state.lines = [line({ date: '2027-03-12', logDate: '2027-03-09' })]; // date-literal-ok: injected clock
+  await run('2027-03-12', '09:00'); // date-literal-ok: injected clock
+  assert.deepEqual(state.pushes.map((p) => p.title), ['À acheter pour aujourd’hui']);
+});
+
+test('rule 9 — a send that reaches no device is retried; with nobody subscribed it is not', async () => {
+  const { state, run, answer } = harness();
   state.lines = [line()];
+  answer({ sent: 0, failed: 2 });
   await run(MEAL, '09:00');
-  await run('2027-06-01', '09:00'); // date-literal-ok: injected clock
-  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM purchase_reminder_log').get().n, 0);
+  answer({ sent: 0, failed: 0 });
+  await run(MEAL, '09:01');
+  await run(MEAL, '09:02');
+  assert.equal(state.pushes.length, 2);
+});
+
+test('rule 12 — a stay over several properties names each of them', async () => {
+  const { state, run } = harness();
+  state.lines = [line({ quantity: 6 }), line({ quantity: 2, place: 'Estiva' })];
+  await run(MEAL, '09:00');
+  assert.equal(state.pushes[0].body, 'Planche M × 8 — Dupont · Gîte + Estiva');
 });
