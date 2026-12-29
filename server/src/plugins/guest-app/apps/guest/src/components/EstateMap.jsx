@@ -7,7 +7,7 @@
  * `selectedId`, `onSelect(card)`, `intro` (descend from the globe when the map is built), `onIntroStart()`, `onIntroEnd()`,
  * `draggable`, `onMove(id, { lat, lng })`, `onMapClick({ lat, lng })`, `showDrafts`,
  * `pageGestures` ({ touch, wheel }, the hints shown when one finger or a bare wheel scrolls the page instead of the map; read when the map is built), `onLocateError()`, `onFail()` (the map could
- * not be created). `ref`: `{ flyTo(card, { padding }), overview(), camera(), locate(), skipIntro() }`.
+ * not be created). `ref`: `{ flyTo(card, { padding }), overview(), camera(), pointAt(clientX, clientY), locate(), skipIntro() }`.
  */
 import {
   forwardRef, useEffect, useImperativeHandle, useRef,
@@ -241,6 +241,15 @@ const EstateMap = forwardRef(function EstateMap(props, ref) {
     camera: () => {
       const { map } = inner.current;
       return map ? { zoom: map.getZoom(), bearing: map.getBearing(), pitch: map.getPitch() } : null;
+    },
+    // The point of the ground under a viewport position (terrain and tilt included), null outside the map.
+    pointAt: (x, y) => {
+      const { map } = inner.current;
+      if (!map) return null;
+      const rect = box.current.getBoundingClientRect();
+      if (x < rect.left || x > rect.right || y < rect.top || y > rect.bottom) return null;
+      const at = map.unproject([x - rect.left, y - rect.top]);
+      return { lat: at.lat, lng: at.lng };
     },
     // Rule 10 — the position stays on the device.
     locate: () => {

@@ -57,6 +57,9 @@ export default function EstateMapField({ field, value, ctx }) {
   const [menu, setMenu] = useState(null);
   const [removing, setRemoving] = useState(false);
   const map = useRef(null);
+  const mapBox = useRef(null);
+  const [dropOver, setDropOver] = useState(false);
+  const [mapFailed, setMapFailed] = useState(false);
   const file = useRef(null);
   const addButton = useRef(null);
   const preview = useRef(null);
@@ -73,6 +76,8 @@ export default function EstateMapField({ field, value, ctx }) {
   // Stacked, the opened card is below the list: it comes to the screen.
   const openId = edit ? edit.id : null;
   useEffect(() => { if (stacked && openId !== null) editor.current?.scrollIntoView?.({ block: 'start' }); }, [openId]); // eslint-disable-line react-hooks/exhaustive-deps
+  // So does a refusal, drawn there too: a card dropped too far away would come back without a word.
+  useEffect(() => { if (stacked && error) editor.current?.scrollIntoView?.({ block: 'start' }); }, [error]); // eslint-disable-line react-hooks/exhaustive-deps
   const placing = Boolean(edit) && !isPlaced(edit.form);
 
   const clear = () => { setErrors(NO_ERRORS); setError(null); setNotice(null); setImportErrors([]); };
@@ -121,7 +126,8 @@ export default function EstateMapField({ field, value, ctx }) {
       return result;
     } catch (err) {
       setError(err.message);
-      if (err.code === 'CARD_NOT_FOUND') { setEdit(null); await ctx.refresh(); }
+      // Only the card that is gone closes: another one's draft is kept.
+      if (err.code === 'CARD_NOT_FOUND') { setEdit((e) => (e && e.id === body.id ? null : e)); await ctx.refresh(); }
       return null;
     } finally {
       setBusy(false);
@@ -163,6 +169,11 @@ export default function EstateMapField({ field, value, ctx }) {
   const move = (id, position) => {
     if (edit && id === edit.id) { change(position); return; }
     run('move', { id, ...position });
+  };
+  // A card dropped from the list: the map must be what is under the pointer, not the page bar above it.
+  const pointAt = (x, y) => {
+    if (document.elementFromPoint && !mapBox.current.contains(document.elementFromPoint(x, y))) return null;
+    return map.current?.pointAt(x, y) || null;
   };
   const publish = async (published) => {
     const result = await run('publish', { id: edit.id, published });
@@ -285,12 +296,22 @@ export default function EstateMapField({ field, value, ctx }) {
           {props.models.map((m) => <MenuItem key={m.key} onClick={() => start(m)} sx={{ minHeight: 44 }}>{m.label}</MenuItem>)}
         </Menu>
         {data.cards.length ? (
-          <CardList cards={data.cards} selectedId={edit ? edit.id : null} onSelect={select} onOrder={(ids) => run('order', { ids })} texts={texts} />
+          <CardList
+            cards={data.cards}
+            selectedId={edit ? edit.id : null}
+            onSelect={select}
+            onOrder={(ids) => run('order', { ids })}
+            busy={busy}
+            pointAt={mapFailed ? null : pointAt}
+            onDropOver={setDropOver}
+            onPlace={move}
+            texts={texts}
+          />
         ) : null}
         {!data.cards.length && !edit ? <EmptyState message={texts.emptyMessage} actionLabel={texts.addLabel} onAction={() => setMenu(addButton.current)} /> : null}
       </Box>
 
-      <Box sx={{ gridArea: 'map', minWidth: 0, position: { lg: 'sticky' }, top: { lg: 'var(--gf-page-bar-bottom, 140px)' } }}>
+      <Box ref={mapBox} sx={{ gridArea: 'map', minWidth: 0, position: { lg: 'sticky' }, top: { lg: 'var(--gf-page-bar-bottom, 140px)' } }}>
         <MapPane
           mapRef={map}
           cards={pins}
@@ -298,6 +319,9 @@ export default function EstateMapField({ field, value, ctx }) {
           selectedId={edit ? edit.id : null}
           placing={placing}
           framing={framing}
+          dropOver={dropOver}
+          failed={mapFailed}
+          onFail={() => setMapFailed(true)}
           onSelect={select}
           onMove={move}
           onPlace={(position) => change(position)}

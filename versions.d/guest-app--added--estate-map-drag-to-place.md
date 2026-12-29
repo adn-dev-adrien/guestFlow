@@ -1,0 +1,1 @@
+- Le domaine : une fiche « À placer » se glisse depuis la liste jusqu'à son emplacement sur la carte.

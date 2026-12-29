@@ -8,9 +8,11 @@ import { fakeCtx, renderStudio } from './studioFixtures';
 
 export const camera = vi.fn();
 export const flyTo = vi.fn();
+export const pointAt = vi.fn();
 
 export const TEXTS = {
   addLabel: 'Ajouter', importLabel: 'Importer', exportLabel: 'Exporter', emptyMessage: 'Aucune fiche', unplaced: 'À placer',
+  dragHint: 'Glisser sur la carte', dragHandle: 'Placer {title}',
   placeHint: 'Toucher la carte pour placer la fiche.', online: 'En ligne', draft: 'Brouillon', visibility: 'Visible', visibleNow: 'Tout de suite',
   visibleFromArrival: 'À partir du jour d’arrivée', title: 'Titre', teaser: 'Accroche', cover: 'Couverture', viewTitle: 'Vue',
   setView: 'Régler la vue', keepView: 'Garder cette vue', resetView: 'Vue par défaut', blocks: 'Contenu', addBlock: 'Ajouter un bloc',

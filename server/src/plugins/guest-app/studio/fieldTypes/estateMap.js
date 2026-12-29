@@ -65,6 +65,8 @@ module.exports = {
       exportLabel: 'Exporter',
       emptyMessage: 'Aucune fiche',
       unplaced: 'À placer',
+      dragHint: 'Glisser sur la carte',
+      dragHandle: 'Placer {title}',
       placeHint: 'Toucher la carte pour placer la fiche.',
       newCard: 'Nouvelle fiche',
       untitled: 'Sans titre',

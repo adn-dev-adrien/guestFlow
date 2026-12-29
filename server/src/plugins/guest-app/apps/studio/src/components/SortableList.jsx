@@ -27,6 +27,24 @@ export function moveItem(list, from, to) {
   return next;
 }
 
+/** The grip a row is dragged by: `touchAction: 'none'` here only, so that the page still scrolls elsewhere. */
+export function DragHandle({ dragging, disabled, ...rest }) {
+  return (
+    <Box
+      component="span"
+      role="presentation"
+      aria-hidden="true"
+      {...rest}
+      sx={{
+        display: 'grid', placeItems: 'center', width: 32, height: 44, flexShrink: 0, color: 'text.secondary',
+        cursor: disabled ? 'default' : (dragging ? 'grabbing' : 'grab'), touchAction: 'none',
+      }}
+    >
+      <DragIndicatorIcon fontSize="small" />
+    </Box>
+  );
+}
+
 export default function SortableList({ items, getKey, onMove, renderItem, label, disabled = false }) {
   const rows = useRef([]);
   const [drag, setDrag] = useState(null);
@@ -69,22 +87,15 @@ export default function SortableList({ items, getKey, onMove, renderItem, label,
         const name = label(item);
         const dragging = drag && drag.from === index;
         const handle = (
-          <Box
-            component="span"
-            role="presentation"
-            aria-hidden="true"
+          <DragHandle
+            dragging={dragging}
+            disabled={disabled}
             onPointerDown={start(index)}
             onPointerMove={move}
             onPointerUp={end}
             onPointerCancel={end}
             title={`Déplacer ${name}`}
-            sx={{
-              display: 'grid', placeItems: 'center', width: 32, height: 44, flexShrink: 0, color: 'text.secondary',
-              cursor: disabled ? 'default' : (dragging ? 'grabbing' : 'grab'), touchAction: 'none',
-            }}
-          >
-            <DragIndicatorIcon fontSize="small" />
-          </Box>
+          />
         );
         const up = (
           <Tooltip title="Monter"><span>
