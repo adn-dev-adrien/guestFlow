@@ -4,6 +4,24 @@ All notable changes to GuestFlow are documented in this file. Format: [Keep a Ch
 
 ## [Unreleased]
 
+## [4.41.0] - 2026-12-29
+
+### Summary
+- Studio, « Couchages » : le plan s'enregistre enfin ; le bouton « Enregistrer » restait grisé après une modification.
+- Studio, « Couchages » : aperçu de la page du voyageur à côté du formulaire, avec les lits à toucher ; rien n'y est enregistré.
+- Nouveau couchage : lits superposés à 3 couchages, comptés comme trois lits simples pour le linge.
+- Un logement à un seul étage : aucun nom d'étage n'est demandé, ni affiché dans l'appli séjour.
+- Appli séjour, de nuit : la pastille « À placer » de la page « Couchages » redevient lisible.
+
+### Added
+- **Plugin `guest-app`** — The Studio's « Couchages » screen previews the guest's page on the draft plan, at a real phone's width; beds can be tapped, nothing is saved.
+- **Plugin `guest-app`** — New bed type: the three-sleeper bunk (« Lits superposés à 3 couchages »), counted as one single per person.
+- **Plugin `guest-app`** — A lodging with a single floor no longer asks for, nor shows, a floor name.
+
+### Fixed
+- **Plugin `guest-app`** — The bed plan can be saved: « Enregistrer » stayed greyed out after a change on the Studio's « Couchages » screen.
+- **Plugin `guest-app`** — The « À placer » badge of the guest's « Couchages » page is readable at night, and the Studio's « Couchages » screen no longer overflows on a phone.
+
 ## [4.40.0] - 2026-12-29
 
 ### Summary

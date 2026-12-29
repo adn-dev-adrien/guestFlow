@@ -1,7 +1,7 @@
 {
   "id": "guest-app",
   "name": "Application clients",
-  "version": "1.34.0",
+  "version": "1.35.0",
   "description": "L’application « Mon séjour » des clients : livret d’accueil, portail, Soliomap et boutique du séjour.",
   "icon": "door",
   "group": "stay",
@@ -532,6 +532,13 @@
     ],
     "1.34.0": [
       "Les e-mails d'avant l'arrivée (J-7, confirmation) annoncent les couchages et le lit bébé à saisir dans l'application séjour, et rappellent la répartition déjà faite.",
+      "Demande le SDK 2.99.0 de GuestFlow."
+    ],
+    "1.35.0": [
+      "Studio : aperçu de la page « Couchages » du voyageur.",
+      "Nouveau couchage : lits superposés à 3 couchages.",
+      "Le nom d’étage n’est demandé qu’à partir de deux étages.",
+      "Studio : le plan des couchages s’enregistre.",
       "Demande le SDK 2.99.0 de GuestFlow."
     ]
   }
