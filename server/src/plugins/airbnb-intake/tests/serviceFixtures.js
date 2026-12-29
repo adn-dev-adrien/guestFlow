@@ -6,7 +6,7 @@ const { createIntakeService } = require('../intakeService');
 const { withStoredUpdateBody } = require('../../sdk/testing');
 const { SUBJECT, SENT_AT, bookingMail } = require('./fixtures');
 
-const PLACEHOLDER = { id: 22326, propertyId: 1, platform: 'Airbnb', kind: 'reservation', sourceType: 'ical', icalSyncLocked: 0, platformGrossAmount: null, cancelledAt: null };
+const PLACEHOLDER = { id: 99326, propertyId: 1, platform: 'Airbnb', kind: 'reservation', sourceType: 'ical', icalSyncLocked: 0, platformGrossAmount: null, cancelledAt: null };
 const mail = (extra = {}) => ({ messageId: '<m1@airbnb>', receivedAt: SENT_AT, sentAt: SENT_AT, subject: SUBJECT, text: bookingMail(), ...extra });
 
 function setup(mails, extraDeps = {}) {

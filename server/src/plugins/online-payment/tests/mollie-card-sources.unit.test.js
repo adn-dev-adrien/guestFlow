@@ -1,5 +1,5 @@
 // specs/payments/mollie-rolling-reserve-and-incoming-payments.md rule 1 (second half) and rules 8, 16, 23, 28 — the card payments that
-// go through Mollie WITHOUT a GuestFlow payment link: a Qonto invoice paid by card (the measured 14,00 € of client Gruat,
+// go through Mollie WITHOUT a GuestFlow payment link: a Qonto invoice paid by card (the measured 14,00 € of client Vallon,
 // invoice F-2026-013) and a card payment recorded on site from the date of « CB sur place via Mollie depuis ». Fictional
 // data only, except the measured amounts.
 const test = require('node:test');
@@ -22,7 +22,7 @@ const START = dayAt(-120);
 /** A sale outside a stay, as the hourly-resources plugin lists it. */
 const gruatSale = (over = {}) => ({
   key: 'resource-booking:41', date: dayAt(-11), totalCents: 1400, booksCents: 1400, cardCents: 1400, label: 'Bain nordique du 05/11',
-  client: { firstName: 'Marc', lastName: 'Gruat' }, vatRate: 10, invoiceNumber: 'F-2026-013', ...over,
+  client: { firstName: 'Marc', lastName: 'Vallon' }, vatRate: 10, invoiceNumber: 'F-2026-013', ...over,
 });
 const provideSales = (sales) => createContext('hourly-resources', { db }).standaloneSales(() => sales);
 
@@ -42,7 +42,7 @@ async function readSettlement(payments, credits) {
 const itemsOf = (controller) => ['todo', 'waiting', 'done'].flatMap((view) => controller.list({ view }).body.items);
 const SALE_KEY = 'sale:resource-booking:41';
 
-test('rule 1 — the measured Gruat case: 14,00 € paid on invoice F-2026-013 is split in 11,20 € now and 2,80 € held, paired exactly with its Mollie payment', async () => {
+test('rule 1 — the measured Vallon case: 14,00 € paid on invoice F-2026-013 is split in 11,20 € now and 2,80 € held, paired exactly with its Mollie payment', async () => {
   provideSales([gruatSale()]);
   const { controller, transactions } = build({ startDate: START });
   const credits = [mollieCredit('c1', 1120, 7, { reference: 'REF T19274230.2611.01' })];
@@ -60,7 +60,7 @@ test('rule 1 — the measured Gruat case: 14,00 € paid on invoice F-2026-013 i
   assert.deepEqual([immediate.expectedCents, reserve.expectedCents], [1120, 280]);
   assert.equal(immediate.expectedDate, dayAt(-11 + 4), 'paid + 4 days');
   assert.equal(reserve.expectedDate, dayAt(-11 + 4 + 90));
-  assert.deepEqual([immediate.reservation.id, immediate.reservation.saleKey, immediate.reservation.clientName], [null, 'resource-booking:41', 'Marc Gruat']);
+  assert.deepEqual([immediate.reservation.id, immediate.reservation.saleKey, immediate.reservation.clientName], [null, 'resource-booking:41', 'Marc Vallon']);
   assert.equal(immediate.proposal.confidence, 'sur', 'the settlement names the payment: exact');
   assert.match(immediate.proposal.reason, /19274230\.2611\.01/);
 
@@ -146,10 +146,10 @@ test('rule 23 — a sale outside a stay is a sum to arrive grouped under its cli
   createContext('online-payment', { db }).incomingPayments(({ recent }) => controller.incomingItems({ recent }));
   const out = buildModel(db).get({ today: TODAY });
   const names = out.clients.map((c) => c.name).sort();
-  assert.deepEqual(names, ['Bain nordique du 06/11', 'Marc Gruat']);
-  const gruat = out.clients.find((c) => c.name === 'Marc Gruat');
-  assert.deepEqual([gruat.clientId, gruat.stays[0].reservationId, gruat.stays[0].saleKey], [null, null, 'resource-booking:41']);
-  assert.deepEqual(gruat.stays[0].items.map((i) => [i.kind, i.amountCents]).sort(), [['mollieReserve', 280], ['mollieTransit', 1120]]);
+  assert.deepEqual(names, ['Bain nordique du 06/11', 'Marc Vallon']);
+  const vallon = out.clients.find((c) => c.name === 'Marc Vallon');
+  assert.deepEqual([vallon.clientId, vallon.stays[0].reservationId, vallon.stays[0].saleKey], [null, null, 'resource-booking:41']);
+  assert.deepEqual(vallon.stays[0].items.map((i) => [i.kind, i.amountCents]).sort(), [['mollieReserve', 280], ['mollieTransit', 1120]]);
   assert.equal(out.totals.amountCents, 1400 + 1400);
 });
 
@@ -158,7 +158,7 @@ test('rule 13 — the late reserve of a sale outside a stay raises its own atten
   const { controller } = build({ startDate: dayAt(-200), settings: { mollieCardOnSiteSince: dayAt(-160), reconciliationStartDate: dayAt(-200) } });
   const { items, count } = controller.reserveAttention();
   assert.equal(count, 1);
-  assert.deepEqual([items[0].reservationId, items[0].saleKey, items[0].clientName, items[0].amountCents], [null, 'resource-booking:41', 'Marc Gruat', 280]);
+  assert.deepEqual([items[0].reservationId, items[0].saleKey, items[0].clientName, items[0].amountCents], [null, 'resource-booking:41', 'Marc Vallon', 280]);
 });
 
 test('rule 28 — the sale outside a stay books like a link: a link-like entry for the gross on its payment day, a credit entry on the bank day, and the clearing balance is what Mollie still holds', async () => {
@@ -171,7 +171,7 @@ test('rule 28 — the sale outside a stay books like a link: a link-like entry f
 
   const found = controller.journal({ from: dayAt(-30), to: dayAt(0) });
   const link = found.entries.find((e) => e.kind === 'link');
-  assert.deepEqual([link.date, link.amountCents, link.reservationId, link.client.lastName], [dayAt(-11), 1400, null, 'Gruat']);
+  assert.deepEqual([link.date, link.amountCents, link.reservationId, link.client.lastName], [dayAt(-11), 1400, null, 'Vallon']);
   assert.equal(found.entries.find((e) => e.kind === 'credit').amountCents, 1120);
   assert.deepEqual([found.clearing.balanceCents, found.clearing.clients.length, found.clearing.clients[0].saleKey, found.clearing.clients[0].balanceCents], [280, 1, 'resource-booking:41', 280]);
 
@@ -179,7 +179,7 @@ test('rule 28 — the sale outside a stay books like a link: a link-like entry f
   // accounting-mollie-journal.unit.test.js), so the entries balance by construction and the clearing balance is their difference.
   const booked = (kind) => found.entries.filter((e) => e.kind === kind).reduce((t, e) => t + e.amountCents, 0);
   assert.equal(booked('link') - booked('credit'), found.clearing.balanceCents, 'what Mollie still holds');
-  assert.equal(found.entries.find((e) => e.kind === 'link').libelle, 'Marc Gruat');
+  assert.equal(found.entries.find((e) => e.kind === 'link').libelle, 'Marc Vallon');
 });
 
 test('rule 1 — the CB line of a split payment goes through Mollie, its cheque line stays a receipt of its own; the tranches sit under the row it paid', () => {

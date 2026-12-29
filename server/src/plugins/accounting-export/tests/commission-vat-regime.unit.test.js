@@ -43,7 +43,7 @@ function journal(plan) {
   return month;
 }
 
-const FRAISSE = {
+const TANGO = {
   platform: 'Airbnb', adults: 10, selectedOptions: [{ optionId: 50, quantity: 1, inComplement: 0 }], options: [{ optionId: 50, quantity: 1, inComplement: 0 }],
   platformGrossAmount: 805, platformOptionsAmount: 80, platformTouristTaxAmount: 24, platformPayoutAmount: 704.22, platformCommissionAmount: 124.78,
 };
@@ -55,8 +55,8 @@ const DAUSQUE = {
   platformGrossAmount: 864, platformOptionsAmount: 80, platformTouristTaxAmount: 36, platformPayoutAmount: 786, platformCommissionAmount: 78,
 };
 
-test('rules 13, 15, 16 — Fraisse (Airbnb, EU): the cabinet\'s entry to the cent, the commission on 62260300 and its VAT self-assessed', () => {
-  const id = paid(FRAISSE);
+test('rules 13, 15, 16 — Tango (Airbnb, EU): the cabinet\'s entry to the cent, the commission on 62260300 and its VAT self-assessed', () => {
+  const id = paid(TANGO);
   const month = journal();
   assert.equal(month.totals.allBalanced, true);
   const entry = month.entries.find((e) => e.reservationId === id);

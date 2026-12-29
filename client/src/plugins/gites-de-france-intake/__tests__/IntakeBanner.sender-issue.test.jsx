@@ -19,7 +19,7 @@ const senderIssue = {
 
 test('an unrecognised sender: the server title and text, Appliquer and Ignorer, no domain button', async () => {
   api.getGdfIntakeForReservation.mockResolvedValue({ intake: { ...BASE, status: 'proposed', senderUnverified: true, senderIssue } });
-  render(<IntakeBanner reservationId={22308} />);
+  render(<IntakeBanner reservationId={99308} />);
   expect(await screen.findByText(senderIssue.title)).toBeInTheDocument();
   expect(screen.getByText(senderIssue.text)).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Appliquer' })).toBeInTheDocument();

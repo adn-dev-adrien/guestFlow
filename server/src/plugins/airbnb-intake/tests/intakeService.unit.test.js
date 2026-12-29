@@ -11,7 +11,7 @@ const { listingIdOf, detectedFromIcal, listingPairs } = require('../listings');
 const { SUBJECT, SENT_AT, bookingMail, WITH_CLEANING } = require('./fixtures');
 
 const PLACEHOLDER = {
-  id: 22326, propertyId: 1, platform: 'Airbnb', kind: 'reservation', sourceType: 'ical', icalSyncLocked: 0, platformGrossAmount: null, cancelledAt: null,
+  id: 99326, propertyId: 1, platform: 'Airbnb', kind: 'reservation', sourceType: 'ical', icalSyncLocked: 0, platformGrossAmount: null, cancelledAt: null,
 };
 const CATALOGUE = [
   { id: 7, title: 'Ménage', autoOptionType: 'cleaning', price: 80, autoEnabled: 0 },
@@ -72,7 +72,7 @@ test('rule 12: an untouched iCal fiche is filled — own client, party, code, me
   assert.deepEqual(await service.runPass(), { read: 1, applied: 1 });
   assert.deepEqual(calls.clients, [{ firstName: 'Camille', lastName: 'Martin' }]);
   const { id, patch, opts } = calls.updates[0];
-  assert.equal(id, 22326);
+  assert.equal(id, 99326);
   assert.equal(opts.label, 'Mail Airbnb du 24/10');
   assert.deepEqual({
     clientId: patch.clientId, reservationNumber: patch.reservationNumber, adults: patch.adults, children: patch.children,
@@ -120,7 +120,7 @@ test('rule 13: a fiche already edited becomes a proposal, applied only from the 
   const { service, calls } = setup({ reservations: [{ ...PLACEHOLDER, icalSyncLocked: 1 }] });
   assert.deepEqual(await service.runPass(), { read: 1, proposed: 1 });
   assert.equal(calls.updates.length, 0);
-  const block = service.blockFor(22326);
+  const block = service.blockFor(99326);
   assert.deepEqual([block.status, block.code, block.airbnbUrl], ['proposed', 'HMTEST1234', 'https://www.airbnb.fr/hosting/reservations/details/HMTEST1234']);
   assert.equal(service.applyFromBanner(block.id).status, 'applied');
   assert.equal(calls.updates.length, 1);
@@ -149,7 +149,7 @@ test('rule 17: nothing is read before a property is tied to a listing', async ()
 test('rule 17: a refused save (stay started) is recorded as an error', async () => {
   const { service } = setup({ updateStatus: 409 });
   assert.deepEqual(await service.runPass(), { read: 1, error: 1 });
-  assert.equal(service.blockFor(22326).error, 'Séjour commencé ou passé');
+  assert.equal(service.blockFor(99326).error, 'Séjour commencé ou passé');
 });
 
 test('edge cases: the same mail twice, and a second mail with the same code', async () => {
@@ -208,5 +208,5 @@ test('rule 11: a booking of the property’s second listing is matched too', asy
   const other = { ...MAIL, text: bookingMail().replace('1234567890123456789', '5555') };
   const { service, calls } = setup({ listings: [[1, '1234567890123456789'], [1, '5555']], mails: [other] });
   assert.equal((await service.runPass()).applied, 1);
-  assert.equal(calls.updates[0].id, 22326);
+  assert.equal(calls.updates[0].id, 99326);
 });

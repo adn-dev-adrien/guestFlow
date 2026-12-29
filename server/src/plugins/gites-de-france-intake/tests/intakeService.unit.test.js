@@ -21,7 +21,7 @@ test('rule 10: an untouched iCal fiche is filled — guest, party, number, ména
   const result = await service.runPass();
   assert.equal(result.applied, 1);
   const { id, patch, opts } = calls.updates[0];
-  assert.equal(id, 22308);
+  assert.equal(id, 99308);
   assert.equal(patch.clientId, 141);
   assert.equal(patch.reservationNumber, '10001');
   assert.deepEqual([patch.adults, patch.children, patch.teens, patch.babies], [8, 2, 0, 2]);
@@ -51,7 +51,7 @@ test('rules 7, 12: two rents (dossier 10001) → filled without the payment, the
   const result = await service.runPass();
   assert.equal(result.needs_rent, 1);
   assert.equal(calls.updates[0].patch.platformGrossAmount, undefined);
-  const block = service.blockFor(22308);
+  const block = service.blockFor(99308);
   assert.equal(block.status, 'needs_rent');
   assert.deepEqual(block.rentCandidates, [{ rent: 504, commission: 50 }, { rent: 505, commission: 51 }]);
   assert.match(block.iteaUrl, /goto=2026_10001_centrale_309700$/);
@@ -68,7 +68,7 @@ test('rule 11: a fiche already edited gets a proposal, never a write', async () 
   const result = await service.runPass();
   assert.equal(result.proposed, 1);
   assert.equal(calls.updates.length, 0);
-  assert.equal(service.blockFor(22308).status, 'proposed');
+  assert.equal(service.blockFor(99308).status, 'proposed');
 });
 
 test('rule 4 answer: auto-apply off → always a proposal', async () => {
@@ -150,7 +150,7 @@ test('rule 13: a supplement with no matching catalogue option becomes a line wit
   assert.deepEqual(calls.updates[0].patch.customOptions, [
     { customKey: 'gdf_10001_2', description: 'Panier petit-déjeuner', amount: 24, offered: false, inComplement: 0 },
   ]);
-  assert.deepEqual(service.blockFor(22308).customLines, [{ label: 'Panier petit-déjeuner', amount: 24 }]);
+  assert.deepEqual(service.blockFor(99308).customLines, [{ label: 'Panier petit-déjeuner', amount: 24 }]);
 });
 
 test('a refused save is recorded as an error with the core’s message', async () => {
@@ -169,8 +169,8 @@ test('rule 15: the pass never sends an e-mail (no sender is even injected)', asy
 test('rule 12: a dismissed banner is gone', async () => {
   const { service } = setup();
   await service.runPass();
-  service.dismiss(service.blockFor(22308).id);
-  assert.equal(service.blockFor(22308), null);
+  service.dismiss(service.blockFor(99308).id);
+  assert.equal(service.blockFor(99308), null);
 });
 
 test('no mailbox configured → the pass does nothing', async () => {

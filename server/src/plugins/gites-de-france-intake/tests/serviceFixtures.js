@@ -8,7 +8,7 @@ const { withStoredUpdateBody } = require('../../sdk/testing');
 const { BOOKING_MAIL } = require('./fixtures');
 
 const PLACEHOLDER = {
-  id: 22308, propertyId: 1, platform: 'GitesDeFrance', kind: 'reservation', sourceType: 'ical', icalSyncLocked: 0, platformGrossAmount: null,
+  id: 99308, propertyId: 1, platform: 'GitesDeFrance', kind: 'reservation', sourceType: 'ical', icalSyncLocked: 0, platformGrossAmount: null,
 };
 const CATALOGUE = [
   { id: 7, title: 'Ménage', autoOptionType: 'cleaning', price: 80, autoEnabled: 0 },

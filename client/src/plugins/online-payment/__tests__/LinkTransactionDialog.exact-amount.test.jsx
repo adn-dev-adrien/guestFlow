@@ -19,12 +19,12 @@ vi.mock('../../../services/paymentsApi', () => ({
 import { paymentsApi } from '../../../services/paymentsApi';
 
 const exactRow = {
-  key: '22293|endOfStayComplement', ledgerKey: 'endOfStayComplement', label: 'Versement GreenGo', amountCents: 73066, paid: true,
+  key: '99293|endOfStayComplement', ledgerKey: 'endOfStayComplement', label: 'Versement GreenGo', amountCents: 73066, paid: true,
   stateLabel: 'Perçue le 06/11', detailLabel: 'Perçue le 06/11', linkedCents: 0, linkableCents: 73066, paidDate: '2026-11-06', dueDate: null, // date-literal-ok: mocked server payload, the dialog never compares it with today
 };
 const exactFiche = {
   reservation: {
-    id: 22293, clientName: 'Manoé Gruat', reservationNumber: '202609004', propertyName: 'Granja', platform: 'GreenGo', platformDisplay: 'GreenGo',
+    id: 99293, clientName: 'Milo Vallon', reservationNumber: '202609999', propertyName: 'Granja', platform: 'GreenGo', platformDisplay: 'GreenGo',
     startDate: '2026-10-23', endDate: '2026-10-26', datesLabel: '23/10 → 26/10/2026', outOfPeriod: true, // date-literal-ok: mocked server payload, the dialog never compares it with today
   },
   rows: [exactRow],
@@ -45,14 +45,14 @@ beforeEach(() => {
   window.innerWidth = 1280;
   paymentsApi.getReconciliationCandidates.mockResolvedValue(payload());
   paymentsApi.previewReconciliationAllocation.mockResolvedValue(previewPayload({
-    pairs: [{ transactionId: 'c1', reservationId: 22293, ledgerKey: 'endOfStayComplement', amountCents: 73066 }], totalCents: 73066, summaryLabel: '1 virement · 730,66 €',
+    pairs: [{ transactionId: 'c1', reservationId: 99293, ledgerKey: 'endOfStayComplement', amountCents: 73066 }], totalCents: 73066, summaryLabel: '1 virement · 730,66 €',
   }));
 });
 
 test('rule 15 — the group « Fiches au montant exact » is drawn without any typing, with the fiche heading and « Hors période »', async () => {
   renderDialog();
   expect(await screen.findByText('Fiches au montant exact')).toBeTruthy();
-  expect(screen.getByText(/Manoé Gruat · 202609004/)).toBeTruthy();
+  expect(screen.getByText(/Milo Vallon · 202609999/)).toBeTruthy();
   expect(screen.getByText('Hors période')).toBeTruthy();
   expect(screen.getByText(/Versement GreenGo/)).toBeTruthy();
   expect(screen.queryByText(/Aucune échéance proche du montant/)).toBeNull();
@@ -85,18 +85,18 @@ test('rule 15 — ticking a row of the group sends its key to the preview like a
   const onSubmit = vi.fn();
   renderDialog({ onSubmit });
   fireEvent.click((await screen.findAllByRole('checkbox'))[0]);
-  await waitFor(() => expect(paymentsApi.previewReconciliationAllocation).toHaveBeenLastCalledWith({ transactionIds: ['c1'], receiptKeys: ['22293|endOfStayComplement'] }));
+  await waitFor(() => expect(paymentsApi.previewReconciliationAllocation).toHaveBeenLastCalledWith({ transactionIds: ['c1'], receiptKeys: ['99293|endOfStayComplement'] }));
   await screen.findByText('1 virement · 730,66 €');
   await waitFor(() => expect(screen.getByRole('button', { name: 'Rattacher' }).disabled).toBe(false));
   fireEvent.click(screen.getByRole('button', { name: 'Rattacher' }));
-  expect(onSubmit).toHaveBeenCalledWith([{ transactionId: 'c1', reservationId: 22293, ledgerKey: 'endOfStayComplement', amountCents: 73066 }]);
+  expect(onSubmit).toHaveBeenCalledWith([{ transactionId: 'c1', reservationId: 99293, ledgerKey: 'endOfStayComplement', amountCents: 73066 }]);
 });
 
 test('rule 16 — the hint closes the list without a text token, and goes away once a text search answers', async () => {
   renderDialog();
   expect(await screen.findByText('Pas trouvé ? Tapez le nom du client : les fiches de toutes dates apparaissent.')).toBeTruthy();
   paymentsApi.getReconciliationCandidates.mockResolvedValue(payload({ otherFiches: { total: 1, offset: 0, nextOffset: null, exactAmount: false, items: [exactFiche] } }));
-  fireEvent.change(screen.getByLabelText(/Client, logement/), { target: { value: 'gruat' } });
+  fireEvent.change(screen.getByLabelText(/Client, logement/), { target: { value: 'vallon' } });
   expect(await screen.findByText('Autres fiches (1)')).toBeTruthy();
   expect(screen.queryByText(/Pas trouvé/)).toBeNull();
   expect(screen.queryByText('Fiches au montant exact')).toBeNull();

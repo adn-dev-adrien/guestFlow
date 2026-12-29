@@ -5,9 +5,9 @@ import { MemoryRouter } from 'react-router';
 import { describe, expect, test } from 'vitest';
 import { EncaissementRow } from '../AccountingPage';
 
-const GROUP = { id: '22281:2026-08-31', at: '2026-08-31', cash: false, total: 281.98 }; // date-literal-ok: a payload date shown or grouped, compared with nothing of today
+const GROUP = { id: '99281:2026-08-31', at: '2026-08-31', cash: false, total: 281.98 }; // date-literal-ok: a payload date shown or grouped, compared with nothing of today
 const row = (over = {}) => ({
-  reservationId: 22281, propertyName: 'Aventura lodge', client: 'Whiskey Lima', platform: 'direct',
+  reservationId: 99281, propertyName: 'Aventura lodge', client: 'Whiskey Lima', platform: 'direct',
   date: '2026-08-31', kind: 'balance', encaissement: 100, net: 100, commission: null, paymentGroup: GROUP, ...over, // date-literal-ok: a payload date shown or grouped, compared with nothing of today
 });
 

@@ -36,7 +36,7 @@ function renderPage() {
 }
 
 test('rule 43 — a tax-only entry is announced with its client and amount', async () => {
-  financeApi.getAccountingSales.mockResolvedValue(sales([{ reservationId: 22224, kind: 'balance', libelle: 'PSI BRAVO', paidDate: '2026-06-19', amount: 67.13 }]));
+  financeApi.getAccountingSales.mockResolvedValue(sales([{ reservationId: 99224, kind: 'balance', libelle: 'PSI BRAVO', paidDate: '2026-06-19', amount: 67.13 }]));
   renderPage();
   expect(await screen.findByText(/Une écriture porte tout leur montant sur la taxe de séjour/)).toHaveTextContent('PSI BRAVO (67,13 €)');
 });

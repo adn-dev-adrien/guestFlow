@@ -15,7 +15,7 @@ test('offers both rents with their commission, applies the chosen one and reload
     .mockResolvedValue({ intake: { ...BASE, status: 'applied' } });
   api.applyGdfIntake.mockResolvedValue({ status: 'applied' });
   const onChanged = vi.fn();
-  render(<IntakeBanner reservationId={22308} onReservationChanged={onChanged} />);
+  render(<IntakeBanner reservationId={99308} onReservationChanged={onChanged} />);
 
   expect(await screen.findByText('Prix de location : 504 € ou 505 € ?')).toBeInTheDocument();
   expect(screen.getByText('commission 51 €')).toBeInTheDocument();

@@ -8,7 +8,7 @@ const { createEvSessions } = require('../evSessions');
 const STAYS = Object.freeze({
   1: { reservationId: 1, guestName: 'Jean Martin', lodgingName: 'Le Gîte' },
   2: { reservationId: 2, guestName: 'Claire Durand-Lemoine', lodgingName: 'Granja' },
-  3: { reservationId: 3, guestName: 'Paul Imhoff', lodgingName: 'L’Estiva' },
+  3: { reservationId: 3, guestName: 'Paul Orme', lodgingName: 'L’Estiva' },
 });
 
 function build({ price = 0.35, stays = [1, 2] } = {}) {

@@ -2,7 +2,7 @@
 // une fois ») and the SAS stay payment share one bucket capture. When the acompte captured its per-line
 // split and the solde's capture fails (stored amounts that drifted from today's engine), the solde gets
 // the stored-amount split: leaving it NULL booked the whole solde on 46710000 — no revenue, no VAT
-// (production stay 22224, June 2026). And whatever happens to the split, the payment is recorded.
+// (production stay 99224, June 2026). And whatever happens to the split, the payment is recorded.
 
 process.env.TZ = 'Europe/Paris'; // the zone the server declares at boot (shared/serverTimezone.js): the day these tests read is Paris's
 process.env.DB_PATH = ':memory:';

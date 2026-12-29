@@ -20,7 +20,7 @@ const settingsOf = (values = {}) => ({ get: (k) => values[k] || '' });
 test('rule 1 — reserve = round(gross × rate) to the cent, the immediate share absorbs the rounding', () => {
   assert.deepEqual(computeSplit({ grossCents: 73240, ratePercent: 20 }), { grossCents: 73240, reserveCents: 14648, immediateCents: 58592 });
   assert.deepEqual(computeSplit({ grossCents: 19680, ratePercent: 20 }), { grossCents: 19680, reserveCents: 3936, immediateCents: 15744 }, 'the measured 157,44 + 39,36 pair');
-  assert.deepEqual(computeSplit({ grossCents: 1400, ratePercent: 20 }), { grossCents: 1400, reserveCents: 280, immediateCents: 1120 }, 'the measured Gruat 14,00 -> 11,20');
+  assert.deepEqual(computeSplit({ grossCents: 1400, ratePercent: 20 }), { grossCents: 1400, reserveCents: 280, immediateCents: 1120 }, 'the measured Vallon 14,00 -> 11,20');
   const odd = computeSplit({ grossCents: 10003, ratePercent: 20 });
   assert.equal(odd.reserveCents, 2001);
   assert.equal(odd.immediateCents + odd.reserveCents, 10003);

@@ -13,14 +13,14 @@ afterEach(() => vi.clearAllMocks());
 
 test('without a phone on the client: « Téléphone : ouvrir la réservation sur Airbnb. », no word about the e-mail', async () => {
   api.getAirbnbIntakeForReservation.mockResolvedValue({ intake: { ...BASE, clientHasPhone: false } });
-  render(<IntakeBanner reservationId={22326} />);
+  render(<IntakeBanner reservationId={99326} />);
   expect(await screen.findByText(/Rempli depuis l’e-mail Airbnb du 24\/10\. Téléphone : ouvrir la réservation sur Airbnb\./)).toBeInTheDocument();
   expect(screen.queryByText(/e-mail à reprendre/)).not.toBeInTheDocument();
 });
 
 test('with a phone on the client: nothing more than where the fiche came from', async () => {
   api.getAirbnbIntakeForReservation.mockResolvedValue({ intake: { ...BASE, clientHasPhone: true } });
-  render(<IntakeBanner reservationId={22326} />);
+  render(<IntakeBanner reservationId={99326} />);
   const line = await screen.findByText(/Rempli depuis l’e-mail Airbnb du 24\/10\./);
   expect(line).not.toHaveTextContent('Téléphone');
 });

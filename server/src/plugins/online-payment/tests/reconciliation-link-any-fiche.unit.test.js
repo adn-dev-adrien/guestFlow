@@ -15,8 +15,8 @@ const splitsOf = () => db.prepare("SELECT * FROM mollie_payment_splits WHERE sou
 const pair = (transactionId, reservationId, ledgerKey, amountCents) => ({ transactionId, reservationId, ledgerKey, amountCents });
 
 // A platform stay long over (out of the period) whose end-of-stay complement the guest paid to the host by card on a Qonto invoice.
-const gruat = (over = {}) => addReservation({
-  clientId: 2, reservationNumber: '202609004', platform: 'Booking', startDate: dayAt(-153), endDate: dayAt(-150),
+const vallon = (over = {}) => addReservation({
+  clientId: 2, reservationNumber: '202609999', platform: 'Booking', startDate: dayAt(-153), endDate: dayAt(-150),
   finalPrice: 14, balanceAmount: 0, depositAmount: 0, endOfStayComplementAmount: 14, endOfStayComplementPaid: 1, endOfStayComplementPaidDate: dayAt(-104), ...over,
 });
 const settle = (payments = [{ id: 'tr_abc', kind: 'immediate', amountCents: 1120, grossCents: 1400, reserveCents: 280, feeCents: 0, paidAt: `${dayAt(-104)}T10:00:00Z`, description: 'F-2026-013', splitId: null }]) => createSettlementsModel(db).store(
@@ -33,12 +33,12 @@ const everyItem = (controller) => ['todo', 'done', 'waiting'].flatMap((view) => 
 const rowsOf = (answer, id) => answer.body.otherFiches.items.find((f) => f.reservation.id === id).rows;
 
 test('rules 1, 5 — « Autres fiches » finds a fiche by name, booking number or property, and only with a text token', () => {
-  const id = gruat();
+  const id = vallon();
   const other = addReservation({ clientId: 1, startDate: dayAt(-12), endDate: dayAt(-10) });
   const { controller } = setup([mollie('m1', 1120, 100)]);
   const found = (q) => controller.candidates({ transactionId: 'm1', q }).body.otherFiches;
   assert.deepEqual(found('rossi').items.map((f) => f.reservation.id), [id]);
-  assert.deepEqual(found('202609004').items.map((f) => f.reservation.id), [id], 'a booking number finds that fiche alone');
+  assert.deepEqual(found('202609999').items.map((f) => f.reservation.id), [id], 'a booking number finds that fiche alone');
   assert.deepEqual(found('gîte').items.map((f) => f.reservation.id), [id], 'a fiche whose rows the first groups list is left out (rule 4)');
   assert.ok(other);
   assert.equal(found('14'), null, 'an amount alone is no search over every fiche');
@@ -48,15 +48,15 @@ test('rules 1, 5 — « Autres fiches » finds a fiche by name, booking number o
 });
 
 test('rule 5 — a cancelled stay and a devis are not fiches of the search', () => {
-  const live = gruat();
-  gruat({ reservationNumber: '202609005', cancelledAt: dayAt(-90) });
-  gruat({ reservationNumber: '202609006', kind: 'devis' });
+  const live = vallon();
+  vallon({ reservationNumber: '202609005', cancelledAt: dayAt(-90) });
+  vallon({ reservationNumber: '202609006', kind: 'devis' });
   const { controller } = setup([mollie('m1', 1120, 100)]);
   assert.deepEqual(controller.candidates({ transactionId: 'm1', q: 'rossi' }).body.otherFiches.items.map((f) => f.reservation.id), [live]);
 });
 
 test('rules 2, 3 — the incoming rows only, with their state words and what is already linked', () => {
-  const id = gruat({ cautionAmount: 500, cautionReceived: 1, cautionReceivedDate: dayAt(-153), cautionReturned: 1, cautionReturnedDate: dayAt(-149) });
+  const id = vallon({ cautionAmount: 500, cautionReceived: 1, cautionReceivedDate: dayAt(-153), cautionReturned: 1, cautionReturnedDate: dayAt(-149) });
   const { controller } = setup([mollie('m1', 1120, 100)]);
   const rows = rowsOf(controller.candidates({ transactionId: 'm1', q: 'rossi' }), id);
   const keys = rows.map((r) => r.ledgerKey);
@@ -71,7 +71,7 @@ test('rules 2, 3 — the incoming rows only, with their state words and what is 
 });
 
 test('rule 1 — amount and date tokens of the same search filter the rows', () => {
-  const id = gruat({ cautionAmount: 500, cautionReceived: 1, cautionReceivedDate: dayAt(-153) });
+  const id = vallon({ cautionAmount: 500, cautionReceived: 1, cautionReceivedDate: dayAt(-153) });
   const { controller } = setup([mollie('m1', 1120, 100)]);
   assert.deepEqual(rowsOf(controller.candidates({ transactionId: 'm1', q: 'rossi 14' }), id).map((r) => r.ledgerKey), ['endOfStayComplement']);
   assert.deepEqual(rowsOf(controller.candidates({ transactionId: 'm1', q: 'rossi 500' }), id).map((r) => r.ledgerKey), ['cautionReceived']);
@@ -79,7 +79,7 @@ test('rule 1 — amount and date tokens of the same search filter the rows', () 
 });
 
 test('rule 4 — at most 20 fiches a page, most recent stay first, « Afficher plus » beyond', () => {
-  Array.from({ length: 23 }, (_, i) => gruat({ reservationNumber: `2026091${String(i).padStart(2, '0')}`, endDate: dayAt(-150 + i), startDate: dayAt(-153 + i) }));
+  Array.from({ length: 23 }, (_, i) => vallon({ reservationNumber: `2026091${String(i).padStart(2, '0')}`, endDate: dayAt(-150 + i), startDate: dayAt(-153 + i) }));
   const { controller } = setup([mollie('m1', 1120, 100)]);
   const first = controller.candidates({ transactionId: 'm1', q: 'rossi' }).body.otherFiches;
   assert.equal(first.total, 23);
@@ -101,7 +101,7 @@ test('rule 4 — a row the first groups already list is not repeated under « Au
 });
 
 test('rules 6, 10 — the real case: 11,20 € of a Mollie settlement linked to a paid complement of a finished platform stay', () => {
-  const id = gruat();
+  const id = vallon();
   settle();
   const { controller, transactions, model } = setup([mollie('m1', 1120, 100)]);
   const preview = controller.previewAllocation({ transactionIds: ['m1'], receiptKeys: [`${id}|endOfStayComplement`] });
@@ -129,7 +129,7 @@ test('rules 6, 10 — the real case: 11,20 € of a Mollie settlement linked to 
 });
 
 test('rule 14 — « Rattacher des virements » on a finished fiche answers, with its rows', () => {
-  const id = gruat();
+  const id = vallon();
   const { controller } = setup([mollie('m1', 1120, 100)]);
   const answer = controller.ficheCredits({ reservationId: id });
   assert.equal(answer.status, 200);
@@ -138,7 +138,7 @@ test('rule 14 — « Rattacher des virements » on a finished fiche answers, wit
 });
 
 test('rule 14 — from the fiche, the ticked credit and the ticked row link, whatever the dates', () => {
-  const id = gruat();
+  const id = vallon();
   settle();
   const { controller } = setup([mollie('m1', 1120, 100)]);
   const preview = controller.previewAllocation({ reservationId: id, transactionIds: ['m1'], receiptKeys: [`${id}|endOfStayComplement`] });
@@ -147,7 +147,7 @@ test('rule 14 — from the fiche, the ticked credit and the ticked row link, wha
 });
 
 test('rule 6 — 11,20 € then the 2,80 € reserve fit in the 14,00 € row; a further cent does not (ROW_AMOUNT_EXCEEDED)', () => {
-  const id = gruat();
+  const id = vallon();
   const { controller } = setup([credit('x1', 1120), credit('x2', 280), credit('x3', 1)]);
   const link = (tx, cents) => controller.linkBatch({ pairs: [pair(tx, id, 'endOfStayComplement', cents)], user: USER });
   assert.equal(link('x1', 1120).status, 201);
@@ -161,7 +161,7 @@ test('rule 6 — 11,20 € then the 2,80 € reserve fit in the 14,00 € row; a
 });
 
 test('rule 6 — the Mollie reserve expected on the row counts against the cap', () => {
-  const id = gruat();
+  const id = vallon();
   settle();
   const { controller } = setup([mollie('m1', 1120, 100), credit('x1', 1)]);
   assert.equal(controller.linkBatch({ pairs: [pair('m1', id, 'endOfStayComplement', 1120)], user: USER }).status, 201);
@@ -175,7 +175,7 @@ test('rule 6 — the Mollie reserve expected on the row counts against the cap',
 });
 
 test('rule 6 — a pair above what a row can still take is refused in the preview too, on the pair', () => {
-  const id = gruat();
+  const id = vallon();
   const { controller } = setup([credit('x1', 2000)]);
   const answer = controller.previewAllocation({ pairs: [pair('x1', id, 'endOfStayComplement', 1500)] });
   assert.equal(answer.body.valid, false);
@@ -184,7 +184,7 @@ test('rule 6 — a pair above what a row can still take is refused in the previe
 });
 
 test('rule 11 — a Mollie credit that is no payment of its settlement, or whose settlement was never read, says so', () => {
-  const id = gruat();
+  const id = vallon();
   settle();
   const { controller } = setup([mollie('m1', 700, 100), mollie('m2', 700, 99, { reference: 'REF T19274230.2611.77' })]);
   const none = controller.previewAllocation({ pairs: [pair('m1', id, 'endOfStayComplement', 700)] });
@@ -197,8 +197,8 @@ test('rule 11 — a Mollie credit that is no payment of its settlement, or whose
 });
 
 test('rule 10 — two credits paying two payments of one settlement store two splits, each payment at most once', () => {
-  const a = gruat();
-  const b = gruat({ reservationNumber: '202609007', endOfStayComplementPaidDate: dayAt(-103) });
+  const a = vallon();
+  const b = vallon({ reservationNumber: '202609007', endOfStayComplementPaidDate: dayAt(-103) });
   settle([
     { id: 'tr_abc', kind: 'immediate', amountCents: 1120, grossCents: 1400, reserveCents: 280, feeCents: 0, paidAt: null, description: '', splitId: null },
     { id: 'tr_def', kind: 'immediate', amountCents: 800, grossCents: 1000, reserveCents: 200, feeCents: 0, paidAt: null, description: '', splitId: null },
@@ -210,8 +210,8 @@ test('rule 10 — two credits paying two payments of one settlement store two sp
 });
 
 test('rule 10 — a payment already attached is attached once: a second credit of its amount links without a reserve', () => {
-  const a = gruat();
-  const b = gruat({ reservationNumber: '202609007' });
+  const a = vallon();
+  const b = vallon({ reservationNumber: '202609007' });
   settle();
   const { controller } = setup([mollie('m1', 1120, 100), mollie('m2', 1120, 99)]);
   assert.equal(controller.linkBatch({ pairs: [pair('m1', a, 'endOfStayComplement', 1120)], user: USER }).status, 201);
@@ -225,8 +225,8 @@ test('rule 10 — a payment already attached is attached once: a second credit o
 });
 
 test('rule 10 — storing the payment of a split already attached refuses the whole link and writes nothing', () => {
-  const a = gruat();
-  const b = gruat({ reservationNumber: '202609007' });
+  const a = vallon();
+  const b = vallon({ reservationNumber: '202609007' });
   settle();
   const { controller, model } = setup([mollie('m1', 1120, 100), mollie('m2', 1120, 99)]);
   assert.equal(controller.linkBatch({ pairs: [pair('m1', a, 'endOfStayComplement', 1120)], user: USER }).status, 201);
@@ -238,7 +238,7 @@ test('rule 10 — storing the payment of a split already attached refuses the wh
 });
 
 test('rule 12 — the release of the reserve names the payment: proposed « sûr » and linked by itself when the automatic confirmation is on', async () => {
-  const id = gruat();
+  const id = vallon();
   settle();
   const { controller, transactions, model } = setup([mollie('m1', 1120, 100), mollie('m3', 280, 1, { reference: 'REF T19274230.2702.01' })]);
   assert.equal(controller.linkBatch({ pairs: [pair('m1', id, 'endOfStayComplement', 1120)], user: USER }).status, 201);
@@ -255,7 +255,7 @@ test('rule 12 — the release of the reserve names the payment: proposed « sûr
 });
 
 test('rule 12 — a reserve whose window has passed without a credit is late, a finished fiche included', () => {
-  const id = gruat();
+  const id = vallon();
   settle();
   const { controller } = setup([mollie('m1', 1120, 140)]);
   assert.equal(controller.linkBatch({ pairs: [pair('m1', id, 'endOfStayComplement', 1120)], user: USER }).status, 201);
@@ -264,8 +264,8 @@ test('rule 12 — a reserve whose window has passed without a credit is late, a 
 });
 
 test('rule 8 — a row still due is marked perçue by the credit, exactly as an open receipt is; a perçue row is not written', () => {
-  const due = gruat({ reservationNumber: '202609010', endOfStayComplementPaid: 0, endOfStayComplementPaidDate: null });
-  const paid = gruat({ reservationNumber: '202609011' });
+  const due = vallon({ reservationNumber: '202609010', endOfStayComplementPaid: 0, endOfStayComplementPaidDate: null });
+  const paid = vallon({ reservationNumber: '202609011' });
   const { controller } = setup([credit('x1', 1400, { settledAt: `${dayAt(-100)}T09:00:00.000Z` }), credit('x2', 1400)]);
   const dueAnswer = controller.linkBatch({ pairs: [pair('x1', due, 'endOfStayComplement', 1400)], user: USER });
   assert.equal(dueAnswer.status, 201);
@@ -279,7 +279,7 @@ test('rule 8 — a row still due is marked perçue by the credit, exactly as an 
 });
 
 test('rule 8 — a Mollie credit linked to a row still due marks the fiche perçue, dated by the credit; « Défaire » puts it due again', () => {
-  const id = gruat({ endOfStayComplementPaid: 0, endOfStayComplementPaidDate: null });
+  const id = vallon({ endOfStayComplementPaid: 0, endOfStayComplementPaidDate: null });
   settle();
   const { controller } = setup([mollie('m1', 1120, 100)]);
   const answer = controller.linkBatch({ pairs: [pair('m1', id, 'endOfStayComplement', 1120)], user: USER });
@@ -294,7 +294,7 @@ test('rule 8 — a Mollie credit linked to a row still due marks the fiche perç
 });
 
 test('rule 8 — a Mollie credit on a row already perçue writes nothing on the fiche', () => {
-  const id = gruat();
+  const id = vallon();
   settle();
   const { controller } = setup([mollie('m1', 1120, 100)]);
   const answer = controller.linkBatch({ pairs: [pair('m1', id, 'endOfStayComplement', 1120)], user: USER });
@@ -334,7 +334,7 @@ test('rule 10 — the same, from the fiche (« Rattacher des virements »)', () 
 });
 
 test('rule 9 — the other rows of a finished fiche stay out: no gap is ever raised for them', () => {
-  const id = gruat({ cautionAmount: 500, cautionReceived: 1, cautionReceivedDate: dayAt(-153) });
+  const id = vallon({ cautionAmount: 500, cautionReceived: 1, cautionReceivedDate: dayAt(-153) });
   const { controller } = setup([credit('x1', 1400, { settledAt: `${dayAt(-104)}T09:00:00.000Z` })]);
   assert.equal(controller.list({ view: 'todo' }).body.items.some((i) => i.reservation.id === id), false);
   assert.equal(controller.linkBatch({ pairs: [pair('x1', id, 'endOfStayComplement', 1400)], user: USER }).status, 201);
@@ -345,7 +345,7 @@ test('rule 9 — the other rows of a finished fiche stay out: no gap is ever rai
 });
 
 test('rule 9 — a row already perçue, linked short of its amount, expects what is linked: reconciled, never a gap, never proposed', () => {
-  const id = gruat();
+  const id = vallon();
   const { controller } = setup([credit('x1', 700, { settledAt: `${dayAt(-104)}T09:00:00.000Z` }), credit('x2', 700, { settledAt: `${dayAt(-100)}T09:00:00.000Z`, counterpartyName: 'ROSSI Lucia', label: 'ROSSI' })]);
   assert.equal(controller.linkBatch({ pairs: [pair('x1', id, 'endOfStayComplement', 700)], user: USER }).status, 201);
   const mine = everyItem(controller).filter((i) => i.reservation.id === id);
@@ -357,7 +357,7 @@ test('rule 9 — a row already perçue, linked short of its amount, expects what
 });
 
 test('rule 9 — the same for a Mollie credit short of any payment, or whose settlement was never read', () => {
-  const id = gruat();
+  const id = vallon();
   settle();
   const { controller } = setup([mollie('m1', 700, 100), mollie('m2', 300, 99, { reference: 'REF T19274230.2611.77' })]);
   assert.equal(controller.linkBatch({ pairs: [pair('m1', id, 'endOfStayComplement', 700)], user: USER }).status, 201);
@@ -367,7 +367,7 @@ test('rule 9 — the same for a Mollie credit short of any payment, or whose set
 });
 
 test('rule 9 — a row still due keeps its remainder expected (the fiche is not complete)', () => {
-  const id = gruat({ endOfStayComplementPaid: 0, endOfStayComplementPaidDate: null });
+  const id = vallon({ endOfStayComplementPaid: 0, endOfStayComplementPaidDate: null });
   const { controller } = setup([credit('x1', 700, { settledAt: `${dayAt(-104)}T09:00:00.000Z` })]);
   assert.equal(controller.linkBatch({ pairs: [pair('x1', id, 'endOfStayComplement', 700)], user: USER }).status, 201);
   const item = everyItem(controller).find((i) => i.reservation.id === id);
@@ -376,7 +376,7 @@ test('rule 9 — a row still due keeps its remainder expected (the fiche is not 
 });
 
 test('rule 7 — rows of other fiches mix with open receipts of the period in one call', () => {
-  const finished = gruat();
+  const finished = vallon();
   const open = addReservation({ clientId: 1, depositAmount: 300, depositDueDate: dayAt(-9), balanceAmount: 700, finalPrice: 1000, startDate: dayAt(-21), endDate: dayAt(-19) });
   const { controller } = setup([credit('x1', 31400)]);
   const preview = controller.previewAllocation({ transactionIds: ['x1'], receiptKeys: [`${open}|deposit`, `${finished}|endOfStayComplement`] });
@@ -388,7 +388,7 @@ test('rule 7 — rows of other fiches mix with open receipts of the period in on
 });
 
 test('rule 13 — « Défaire » on the immediate link removes the payment it recorded; refused once the reserve is linked', () => {
-  const id = gruat();
+  const id = vallon();
   settle();
   const { controller } = setup([mollie('m1', 1120, 100), mollie('m3', 280, 1, { reference: 'REF T19274230.2702.01' })]);
   controller.linkBatch({ pairs: [pair('m1', id, 'endOfStayComplement', 1120)], user: USER });
@@ -411,7 +411,7 @@ test('rule 13 — « Défaire » on the immediate link removes the payment it re
 });
 
 test('rule 6 — an unknown row of an existing fiche is refused (UNKNOWN_ROW, 404), an unknown fiche as before', () => {
-  const id = gruat();
+  const id = vallon();
   const { controller } = setup([credit('x1', 1400)]);
   const row404 = controller.linkBatch({ pairs: [pair('x1', id, 'noSuchRow', 1400)], user: USER });
   assert.equal(row404.status, 404);
@@ -452,7 +452,7 @@ test('rule 6 — a row a receipt of the period already covers is not offered tic
 });
 
 test('rule 4 — « Afficher plus » goes beyond 200 fiches: the total is read in SQL, a page builds only its own rows', () => {
-  const ids = Array.from({ length: 230 }, (_, i) => gruat({ reservationNumber: `2026${String(100000 + i)}`, startDate: dayAt(-1000 + i), endDate: dayAt(-997 + i) }));
+  const ids = Array.from({ length: 230 }, (_, i) => vallon({ reservationNumber: `2026${String(100000 + i)}`, startDate: dayAt(-1000 + i), endDate: dayAt(-997 + i) }));
   const { controller } = setup([mollie('m1', 1120, 100)]);
   const page = (othersOffset) => controller.candidates({ transactionId: 'm1', q: 'rossi', othersOffset }).body.otherFiches;
   const first = page(0);
@@ -469,8 +469,8 @@ test('rule 4 — « Afficher plus » goes beyond 200 fiches: the total is read i
 });
 
 test('rule 4 — a fiche left with no row by the amount filter is skipped, not counted as a page slot', () => {
-  gruat();
-  gruat({ reservationNumber: '202609008', endOfStayComplementAmount: 30, finalPrice: 30 });
+  vallon();
+  vallon({ reservationNumber: '202609008', endOfStayComplementAmount: 30, finalPrice: 30 });
   const { controller } = setup([mollie('m1', 1120, 100)]);
   const found = controller.candidates({ transactionId: 'm1', q: 'rossi 30' }).body.otherFiches;
   assert.equal(found.items.length, 1);
@@ -479,7 +479,7 @@ test('rule 4 — a fiche left with no row by the amount filter is skipped, not c
 });
 
 test('rule 10 — the fiche\'s own payment schedule shows the immediate share and the reserve of a payment attached by hand', () => {
-  const id = gruat();
+  const id = vallon();
   settle();
   const { controller } = setup([mollie('m1', 1120, 100)]);
   assert.equal(controller.linkBatch({ pairs: [pair('m1', id, 'endOfStayComplement', 1120)], user: USER }).status, 201);
@@ -491,7 +491,7 @@ test('rule 10 — the fiche\'s own payment schedule shows the immediate share an
 });
 
 test('rule 6 — the immediate share counts whole against the row: the fees Mollie kept leave no room', () => {
-  const id = gruat();
+  const id = vallon();
   settle([{ id: 'tr_abc', kind: 'immediate', amountCents: 1070, grossCents: 1400, reserveCents: 280, feeCents: 50, paidAt: null, description: '', splitId: null }]);
   const { controller } = setup([mollie('m1', 1070, 100), credit('x1', 50)]);
   assert.equal(controller.linkBatch({ pairs: [pair('m1', id, 'endOfStayComplement', 1070)], user: USER }).status, 201);
@@ -502,7 +502,7 @@ test('rule 6 — the immediate share counts whole against the row: the fees Moll
 });
 
 test('rule 10 — two Mollie credits on the same row in one batch: the second is linked without a reserve, no misleading refusal', () => {
-  const id = gruat({ endOfStayComplementAmount: 20, finalPrice: 20 });
+  const id = vallon({ endOfStayComplementAmount: 20, finalPrice: 20 });
   settle([
     { id: 'tr_abc', kind: 'immediate', amountCents: 1120, grossCents: 1400, reserveCents: 280, feeCents: 0, paidAt: null, description: '', splitId: null },
     { id: 'tr_def', kind: 'immediate', amountCents: 300, grossCents: 375, reserveCents: 75, feeCents: 0, paidAt: null, description: '', splitId: null },
@@ -517,7 +517,7 @@ test('rule 10 — two Mollie credits on the same row in one batch: the second is
 });
 
 test('rule 14 — from a finished fiche whose only linkable item is a remainder, the row is offered and the preview resolves it', () => {
-  const id = gruat({ endOfStayComplementPaid: 0, endOfStayComplementPaidDate: null });
+  const id = vallon({ endOfStayComplementPaid: 0, endOfStayComplementPaidDate: null });
   const { controller } = setup([credit('x1', 700, { settledAt: `${dayAt(-104)}T09:00:00.000Z` }), credit('x2', 700, { settledAt: `${dayAt(-103)}T09:00:00.000Z` })]);
   assert.equal(controller.linkBatch({ pairs: [pair('x1', id, 'endOfStayComplement', 700)], user: USER }).status, 201);
   const open = controller.ficheCredits({ reservationId: id }).body;

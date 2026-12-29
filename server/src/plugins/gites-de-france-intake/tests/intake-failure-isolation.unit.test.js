@@ -23,7 +23,7 @@ test('an intake that throws is recorded as an error and the intake behind it is 
     findReservations: () => {
       calls += 1;
       if (calls === 1) throw new Error('database is locked');
-      return [{ id: 22308, propertyId: 1, platform: 'GitesDeFrance', kind: 'reservation', sourceType: 'ical', icalSyncLocked: 0, platformGrossAmount: null }];
+      return [{ id: 99308, propertyId: 1, platform: 'GitesDeFrance', kind: 'reservation', sourceType: 'ical', icalSyncLocked: 0, platformGrossAmount: null }];
     },
   });
   const outcome = await service.runPass();

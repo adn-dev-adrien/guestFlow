@@ -12,7 +12,7 @@ const KEEPS = ({ touristTax, ...figures }) => computePlatformCommission(figures)
 const paymentBlock = (booking, options) => block(booking, { platform: 'Airbnb', platformCommission: options.mode === 'platform_reversed' ? REVERSES : KEEPS, ...options });
 
 // Amended 2026-11-26 (specs/platforms/platform-host-statement-and-commission-vat.md rules 1, 5, 20): the block is the host side of « Vous gagnez ».
-// Toussaint (#22326) and Fraisse (#22291), figures measured in production.
+// Uniform (#99326) and Tango (#99291), figures measured in production.
 const LOUIS = { roomFees: 1598, adjustments: -443.4, cleaningFee: 0, payout: 1028.44, guestTaxes: 81.66, hostTaxes: 52.8, hostFee: 178.96 };
 const NICOLAS = { roomFees: 725, adjustments: 0, cleaningFee: 80, payout: 704.22, guestTaxes: 63.87, hostTaxes: 24, hostFee: 124.78 };
 

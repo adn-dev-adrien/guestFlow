@@ -24,10 +24,10 @@ function setup() {
   db.exec(TABLE_SQL);
   property(db, { id: 1 });
   client(db, { id: 140, firstName: 'Closed', lastName: 'Not available', email: null }); // the placeholder has no e-mail (the column defaults to '')
-  [22307, 22308].forEach((id) => reservation(db, { id, propertyId: 1, clientId: 140, startDate: '2026-11-06', endDate: '2026-11-08', platform: 'Booking', adults: 1, children: 0, teens: 0, babies: 0, notes: '' })); // date-literal-ok: window scenario
+  [99307, 99308].forEach((id) => reservation(db, { id, propertyId: 1, clientId: 140, startDate: '2026-11-06', endDate: '2026-11-08', platform: 'Booking', adults: 1, children: 0, teens: 0, babies: 0, notes: '' })); // date-literal-ok: window scenario
   const RES_COLUMNS = ['clientId', 'platform', 'reservationNumber', 'adults', 'children', 'teens', 'babies', 'checkInTime', 'notes',
     'platformGrossAmount', 'platformTouristTaxAmount', 'platformPayoutAmount'];
-  const target = { id: 22307 };
+  const target = { id: 99307 };
   const findOrCreate = (p) => db.prepare('SELECT * FROM clients WHERE lower(email) = lower(?)').get(p.email)
     || db.prepare('SELECT * FROM clients WHERE id = ?').get(db.prepare(
       'INSERT INTO clients (firstName, lastName, email, phone, emailLanguage) VALUES (?, ?, ?, ?, ?)',
@@ -67,12 +67,12 @@ function setup() {
 
 test('specs/platforms/booking-extranet-intake.md rule 27: two stays sharing the placeholder client, filled in turn, each get their own guest', () => {
   const { fill, guestOf, db } = setup();
-  assert.equal(fill(22307, DAVID).status, 'applied');
-  assert.equal(guestOf(22307).email, DAVID.email);
-  assert.equal(guestOf(22308).email, null, 'the other stay keeps its placeholder');
-  assert.equal(fill(22308, MIKE).status, 'applied', 'the second stay is still untouched, not « déjà remplie »');
-  assert.deepEqual([guestOf(22307).firstName, guestOf(22307).email], ['David', DAVID.email]);
-  assert.deepEqual([guestOf(22308).firstName, guestOf(22308).email], ['Mike', MIKE.email]);
+  assert.equal(fill(99307, DAVID).status, 'applied');
+  assert.equal(guestOf(99307).email, DAVID.email);
+  assert.equal(guestOf(99308).email, null, 'the other stay keeps its placeholder');
+  assert.equal(fill(99308, MIKE).status, 'applied', 'the second stay is still untouched, not « déjà remplie »');
+  assert.deepEqual([guestOf(99307).firstName, guestOf(99307).email], ['David', DAVID.email]);
+  assert.deepEqual([guestOf(99308).firstName, guestOf(99308).email], ['Mike', MIKE.email]);
   assert.deepEqual(db.prepare('SELECT firstName, lastName, email FROM clients WHERE id = 140').get(),
     { firstName: 'Closed', lastName: 'Not available', email: null }, 'the shared placeholder is never written');
 });
@@ -80,28 +80,28 @@ test('specs/platforms/booking-extranet-intake.md rule 27: two stays sharing the 
 test('specs/platforms/booking-extranet-intake.md rule 27: a shared client already carrying another guest’s e-mail counts as untouched', () => {
   const { db, fill, guestOf } = setup();
   db.prepare("UPDATE clients SET firstName = 'David', lastName = 'Roux', email = ? WHERE id = 140").run(DAVID.email);
-  assert.equal(fill(22308, MIKE).status, 'applied');
-  assert.equal(guestOf(22308).email, MIKE.email);
-  assert.equal(guestOf(22307).email, DAVID.email, 'the other stay is left as it was');
+  assert.equal(fill(99308, MIKE).status, 'applied');
+  assert.equal(guestOf(99308).email, MIKE.email);
+  assert.equal(guestOf(99307).email, DAVID.email, 'the other stay is left as it was');
 });
 
 test('specs/platforms/booking-extranet-intake.md rule 27: « Appliquer » on a proposal relinks the fiche, never renames the other guest', () => {
   const { db, service, fill, guestOf } = setup();
-  fill(22307, DAVID);
-  db.prepare('UPDATE reservations SET clientId = (SELECT clientId FROM reservations WHERE id = 22307), platformGrossAmount = 1 WHERE id = 22308').run();
-  const proposed = fill(22308, MIKE);
+  fill(99307, DAVID);
+  db.prepare('UPDATE reservations SET clientId = (SELECT clientId FROM reservations WHERE id = 99307), platformGrossAmount = 1 WHERE id = 99308').run();
+  const proposed = fill(99308, MIKE);
   assert.equal(proposed.status, 'proposed');
   const intake = db.prepare("SELECT id FROM booking_intakes WHERE status = 'proposed'").get();
   assert.equal(service.applyProposal(intake.id).status, 'applied');
-  assert.equal(guestOf(22308).email, MIKE.email);
-  assert.deepEqual([guestOf(22307).firstName, guestOf(22307).email], ['David', DAVID.email]);
+  assert.equal(guestOf(99308).email, MIKE.email);
+  assert.deepEqual([guestOf(99307).firstName, guestOf(99307).email], ['David', DAVID.email]);
 });
 
 test('specs/platforms/booking-extranet-intake.md rule 27: a client found by e-mail that another stay uses is linked, not rewritten', () => {
   const { db, fill, guestOf } = setup();
   db.prepare("INSERT INTO clients (id, firstName, lastName, email) VALUES (200, 'Dave', 'Roux-Martin', ?)").run(DAVID.email);
   db.prepare("INSERT INTO reservations (id, propertyId, clientId, startDate, endDate) VALUES (21000, 1, 200, '2025-07-01', '2025-07-04')").run();
-  assert.equal(fill(22307, DAVID).status, 'applied');
-  assert.equal(guestOf(22307).id, 200);
+  assert.equal(fill(99307, DAVID).status, 'applied');
+  assert.equal(guestOf(99307).id, 200);
   assert.deepEqual([guestOf(21000).firstName, guestOf(21000).lastName], ['Dave', 'Roux-Martin']);
 });

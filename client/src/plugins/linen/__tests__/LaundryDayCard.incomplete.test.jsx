@@ -11,7 +11,7 @@ import LaundryDayCard from '../LaundryDayCard';
 
 const ZERO = { singleBeds: 0, doubleBeds: 0, babyBeds: 0, largeTowels: 0, mediumTowels: 0, smallTowels: 0 };
 
-const STAY = { id: 22212, clientName: 'Jean Dupont', propertyName: 'Aventura lodge', endDate: '2026-08-13' };
+const STAY = { id: 99212, clientName: 'Jean Dupont', propertyName: 'Aventura lodge', endDate: '2026-08-13' };
 
 test('renders the warning + one chip per stay that declares linen without a quantity', () => {
   render(<LaundryDayCard data={{
@@ -23,7 +23,7 @@ test('renders the warning + one chip per stay that declares linen without a quan
 });
 
 test('pluralises the caption and renders one chip per stay', () => {
-  const second = { id: 22208, clientName: 'Marie Martin', propertyName: 'Gite', endDate: '2026-08-12' };
+  const second = { id: 99208, clientName: 'Marie Martin', propertyName: 'Gite', endDate: '2026-08-12' };
   render(<LaundryDayCard data={{
     dropOff: { ...ZERO, doubleBeds: 3, incomplete: [STAY, second] },
     pickUp: ZERO,
@@ -62,7 +62,7 @@ test('clicking a chip calls onOpenReservation with the reservation id', () => {
     onOpenReservation={onOpenReservation}
   />);
   fireEvent.click(screen.getByText('Jean Dupont · Aventura lodge'));
-  expect(onOpenReservation).toHaveBeenCalledWith(22212);
+  expect(onOpenReservation).toHaveBeenCalledWith(99212);
 });
 
 test('a skipped trip shows its caption, not the warning (the batch moves to the next trip)', () => {

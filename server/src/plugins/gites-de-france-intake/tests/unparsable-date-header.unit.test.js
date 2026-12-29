@@ -10,7 +10,7 @@ const { createIntakeService } = require('../intakeService');
 const { BOOKING_MAIL } = require('./fixtures');
 const { readMailsFrom } = require('../../sdk/mailboxReader');
 
-const PH = { id: 22308, propertyId: 1, platform: 'GitesDeFrance', kind: 'reservation', sourceType: 'ical', icalSyncLocked: 0, platformGrossAmount: null };
+const PH = { id: 99308, propertyId: 1, platform: 'GitesDeFrance', kind: 'reservation', sourceType: 'ical', icalSyncLocked: 0, platformGrossAmount: null };
 const NOW = new Date('2026-10-15T08:00:00Z');
 
 function imap(mails) {

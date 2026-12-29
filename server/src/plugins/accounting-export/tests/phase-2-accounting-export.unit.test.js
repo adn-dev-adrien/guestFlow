@@ -50,7 +50,7 @@ function freshDb() {
 function bankCompensation(db) {
   const compensations = buildCompensationsModel(db);
   const created = compensations.create({
-    propertyName: 'Le Lodge', platform: 'Airbnb', clientFirstName: 'Claire', clientLastName: 'Notin',
+    propertyName: 'Le Lodge', platform: 'Airbnb', clientFirstName: 'Claire', clientLastName: 'Morel',
     startDate: '2026-10-04', endDate: '2026-10-07', cancelledStayAmount: 612.5, expectedAmount: 84,
     expectedDate: '2026-09-20', notes: '',
   });

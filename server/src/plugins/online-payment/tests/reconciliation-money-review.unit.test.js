@@ -29,7 +29,7 @@ const mk = (id, date, openCents, recorded = true, grossCents = Math.round(openCe
 
 test('rules 20, 32 — a credit 40 days before the expected date is no match for a platform paying after the stay, so never auto-confirmed', () => {
   const tx = { id: 't1', amountCents: 7706, remainingCents: 7706, currency: 'EUR', settledAt: `${dayAt(-158)}T14:08:19Z`, counterpartyName: 'AIRBNB PAYMENTS LUXEMBOURG S', label: 'Airbnb', reference: 'Airbnb' };
-  const receipt = mk(22208, dayAt(-117), 7706, true, 9142, 'Airbnb');
+  const receipt = mk(99208, dayAt(-117), 7706, true, 9142, 'Airbnb');
   const { byTransaction } = buildProposals({ transactions: [tx], receipts: [receipt], settings });
   assert.equal(byTransaction.t1.proposal, null);
   const data = { byTransaction, receiptsByKey: new Map([[receipt.key, receipt]]), txById: new Map([['t1', tx]]), allocatedOf: new Map() };

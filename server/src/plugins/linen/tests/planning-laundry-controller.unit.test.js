@@ -349,7 +349,7 @@ test('laundryDays: `from` malformed → still 400 even when `to` is omitted', ()
 
 // specs/linen/laundry-counts-explicit-option-only.md rule 8 — drop-off side only, `{ id, clientName, propertyName, endDate }`.
 test('laundryDays: the drop-off carries the stays that declare linen with no quantity yet', () => {
-  const stay = { id: 22212, clientName: 'Jean Dupont', propertyName: 'Aventura lodge', endDate: '2026-06-01' };
+  const stay = { id: 99212, clientName: 'Jean Dupont', propertyName: 'Aventura lodge', endDate: '2026-06-01' };
   const { settingsModel, laundryModel, laundryTripSkipsModel, laundryExtraTripsModel, linenInventoryModel, calls } = makeFake({
     laundryWeekday: 2,
     incompleteFn: (start, end) => ((start === '2026-05-26' && end === '2026-06-02') ? [stay] : []),
@@ -369,7 +369,7 @@ test('laundryDays: the drop-off carries the stays that declare linen with no qua
 // specs/linen/laundry-counts-explicit-option-only.md rule 10 — the warning is informational: the counts stay
 // exactly what the window says.
 test('laundryDays: a flagged stay leaves the drop-off counts untouched', () => {
-  const stay = { id: 22212, clientName: 'Jean Dupont', propertyName: 'Aventura lodge', endDate: '2026-06-01' };
+  const stay = { id: 99212, clientName: 'Jean Dupont', propertyName: 'Aventura lodge', endDate: '2026-06-01' };
   const { settingsModel, laundryModel, laundryTripSkipsModel, laundryExtraTripsModel, linenInventoryModel } = makeFake({
     laundryWeekday: 2,
     windowFn: (start, end) => ((start === '2026-05-26' && end === '2026-06-02')

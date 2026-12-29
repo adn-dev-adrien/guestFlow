@@ -70,7 +70,7 @@ test('linenShortage: returns grouped-by-type shortages with resolved client name
       },
     },
     reservations: new Map([
-      [10, { id: 10, firstName: 'Claire', lastName: 'Notin', startDate: '2026-06-12', endDate: '2026-06-15' }],
+      [10, { id: 10, firstName: 'Claire', lastName: 'Morel', startDate: '2026-06-12', endDate: '2026-06-15' }],
       [11, { id: 11, firstName: 'Jean', lastName: 'Dupont', startDate: '2026-06-14', endDate: '2026-06-17' }],
     ]),
   });
@@ -88,7 +88,7 @@ test('linenShortage: returns grouped-by-type shortages with resolved client name
     lastShortageDate: null,
     laterShortage: false,
     impactedReservations: [
-      { id: 10, clientName: 'Claire Notin', startDate: '2026-06-12', endDate: '2026-06-15' },
+      { id: 10, clientName: 'Claire Morel', startDate: '2026-06-12', endDate: '2026-06-15' },
       { id: 11, clientName: 'Jean Dupont', startDate: '2026-06-14', endDate: '2026-06-17' },
     ],
   });
@@ -100,7 +100,7 @@ test('linenShortage: returns grouped-by-type shortages with resolved client name
     lastShortageDate: null,
     laterShortage: false,
     impactedReservations: [
-      { id: 10, clientName: 'Claire Notin', startDate: '2026-06-12', endDate: '2026-06-15' },
+      { id: 10, clientName: 'Claire Morel', startDate: '2026-06-12', endDate: '2026-06-15' },
     ],
   });
 });

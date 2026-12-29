@@ -7,7 +7,7 @@ const { TABLE_SQL, addContactColumns, buildContactModel } = require('../intakesM
 const { createContactService } = require('../contactService');
 const { CODE, MANAGE, PAGE_CO_TRAVELLER_RESIDENCE, PAGE_BOOKER_RESIDENCE, PAGE_NO_RESIDENCE } = require('./contactFixtures');
 
-function setup({ rows = [{ id: 22326, clientId: 7, platform: 'Airbnb' }], client = { phone: '', city: '' }, shared = false } = {}) {
+function setup({ rows = [{ id: 99326, clientId: 7, platform: 'Airbnb' }], client = { phone: '', city: '' }, shared = false } = {}) {
   const db = new Database(':memory:');
   db.exec(TABLE_SQL);
   addContactColumns(db);
@@ -49,7 +49,7 @@ test('rule 12: a fiche of another platform is not the fiche', () => {
 });
 
 test('rule 14: a shared client, or none, is never written', () => {
-  for (const options of [{ shared: true }, { rows: [{ id: 22326, clientId: null, platform: 'Airbnb' }] }]) {
+  for (const options of [{ shared: true }, { rows: [{ id: 99326, clientId: null, platform: 'Airbnb' }] }]) {
     const { service, writes, logged } = setup(options);
     assert.deepEqual(service.handlePage(page()), { status: 'refused', message: 'Client partagé : téléphone à saisir à la main' });
     assert.equal(writes.length, 0);
@@ -61,7 +61,7 @@ test('rule 15: an empty phone gets the phone, the language and the city of the b
   const { service, writes, logged } = setup();
   const answer = service.handlePage(page(PAGE_BOOKER_RESIDENCE.replace('HMZX4K7Q2T', CODE)));
   assert.deepEqual(writes, [{ id: 7, patch: { phone: '+33612345678', emailLanguage: 'en', city: 'Montréal' } }]);
-  assert.deepEqual(answer, { status: 'applied', message: 'GuestFlow : téléphone ajouté à la fiche 22326 ✓ (langue : anglais, ville : Montréal)', reservationId: 22326 });
+  assert.deepEqual(answer, { status: 'applied', message: 'GuestFlow : téléphone ajouté à la fiche 99326 ✓ (langue : anglais, ville : Montréal)', reservationId: 99326 });
   assert.equal(logged().contactOutcome, 'applied');
   assert.ok(logged().contactReadAt);
 });
@@ -86,7 +86,7 @@ test('rule 15: a city already on the client is kept', () => {
 
 test('rule 16: the same phone, written another way, is « déjà à jour »', () => {
   const { service, writes, logged } = setup({ client: { phone: '06 12 34 56 78', city: '' } });
-  assert.deepEqual(service.handlePage(page()), { status: 'same', message: 'GuestFlow : déjà à jour', reservationId: 22326 });
+  assert.deepEqual(service.handlePage(page()), { status: 'same', message: 'GuestFlow : déjà à jour', reservationId: 99326 });
   assert.equal(writes.length, 0);
   assert.equal(logged().contactOutcome, 'same');
 });

@@ -14,7 +14,7 @@ afterEach(() => vi.clearAllMocks());
 
 test('a verified sender with contact details kept: the reason is shown, no warning title', async () => {
   api.getGdfIntakeForReservation.mockResolvedValue({ intake: { ...BASE, status: 'proposed', senderUnverified: false, reason: 'E-mail ou téléphone déjà renseigné sur la fiche' } });
-  render(<IntakeBanner reservationId={22308} />);
+  render(<IntakeBanner reservationId={99308} />);
   expect(await screen.findByText('E-mail ou téléphone déjà renseigné sur la fiche')).toBeInTheDocument();
   expect(screen.queryByText('Expéditeur non vérifié')).not.toBeInTheDocument();
 });

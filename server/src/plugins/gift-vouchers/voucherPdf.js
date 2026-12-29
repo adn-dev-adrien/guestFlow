@@ -389,7 +389,7 @@ function drawLegalMention(sheet, F) {
 const identityOf = (company) => [company.name, company.town, company.department].filter(Boolean).join(' · ');
 
 /**
- * Rule 18c — a French number typed as digits reads in pairs (« 06 15 73 93 37 », « +33 6 15 73 93 37 »); anything else
+ * Rule 18c — a French number typed as digits reads in pairs (« 06 12 34 56 78 », « +33 6 12 34 56 78 »); anything else
  * (any other or international number) is kept as typed, only its blanks collapsed.
  */
 function phoneOf(raw) {

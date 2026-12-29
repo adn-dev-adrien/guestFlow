@@ -159,9 +159,9 @@ function vatAccountForRate(ratePercent) {
 }
 
 // Auxiliary client-account format: `C` + first N chars of the last name, uppercased, accent-stripped,
-// non-alphanumerics removed. N = 6 (matches the accountant's example: `CNOTIN`, `CCAGGUI`).
-// No X-padding — the accountant's example uses variable-width codes (`CNOTIN` = 6 chars,
-// `CCAGGUI` = 7 chars). Empty / unknown names fall back to `CXXXXX` so the column is never
+// non-alphanumerics removed. N = 6 (matches the accountant's example: `CMOREL`, `CCARREL`).
+// No X-padding — the accountant's example uses variable-width codes (`CMOREL` = 6 chars,
+// `CCARREL` = 7 chars). Empty / unknown names fall back to `CXXXXX` so the column is never
 // blank (the accountant's import requires a non-empty customer code).
 const CLIENT_ACCOUNT_NAME_CHARS = 6;
 const CLIENT_ACCOUNT_FALLBACK = 'CXXXXX';

@@ -1,7 +1,7 @@
 // specs/accounting/accounting-books-the-money-collected.md rule 15 — per-line contribs drive an entry only when
 // they ADD UP to it. Audit 2026-10-28 (finding 1): contribs below the encaissement passed rule 11's
 // one-directional guard and the gap fell on the last credit, the VAT line — #13 (October 2026) booked
-// 44571100 C265,38 on 641,82 of revenue, #22298 (September 2026) C37,13 on 177,00.
+// 44571100 C265,38 on 641,82 of revenue, #99298 (September 2026) C37,13 on 177,00.
 
 process.env.DB_PATH = ':memory:';
 
@@ -50,7 +50,7 @@ test('rule 15 — #13 as it is today (solde 907,20 saved after a 706 contrib was
   assert.deepEqual(linesOf(entry), ['CCONTRI D786', '622600 D121.2', '70600000 C824.73', '44571100 C82.47']);
 });
 
-test('rule 15 — #22298: a custom option without a captured contrib no longer lands on the VAT line', () => {
+test('rule 15 — #99298: a custom option without a captured contrib no longer lands on the VAT line', () => {
   const row = baseRow({
     platform: 'Booking', balanceAmount: 214.13, finalPrice: 214.13, totalPrice: 214.13,
     platformCommissionAmount: null, accommodationSoldeContribTtc: 194.7,

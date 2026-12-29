@@ -31,7 +31,7 @@ test('specs/platforms/booking-extranet-intake.md rule 22: one line per stay with
   const link = screen.getByRole('link', { name: 'Ouvrir dans Booking' });
   expect(link).toHaveAttribute('href', PENDING[1].extranetUrl);
   expect(link).toHaveAttribute('target', '_blank');
-  expect(screen.getByRole('link', { name: 'Ouvrir la fiche' })).toHaveAttribute('href', '/reservations/22310?from=%2F');
+  expect(screen.getByRole('link', { name: 'Ouvrir la fiche' })).toHaveAttribute('href', '/reservations/99310?from=%2F');
   expect(screen.queryByRole('button', { name: 'Ouvrir la fiche' })).toBeNull();
 });
 
@@ -40,7 +40,7 @@ test('specs/platforms/booking-extranet-intake.md rule 23: « Pas une réservatio
   api.dismissBookingIntakePending.mockResolvedValue({ ok: true });
   renderIn(<PendingAlert attention={ATTENTION} />);
   await userEvent.click(await screen.findByRole('button', { name: 'Pas une réservation Booking' }));
-  expect(api.dismissBookingIntakePending).toHaveBeenCalledWith(22310);
+  expect(api.dismissBookingIntakePending).toHaveBeenCalledWith(99310);
   await waitFor(() => expect(screen.queryByText(/La Granja/)).not.toBeInTheDocument());
 });
 

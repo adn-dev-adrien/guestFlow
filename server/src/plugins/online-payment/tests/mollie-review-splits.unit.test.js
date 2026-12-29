@@ -17,7 +17,7 @@ const itemsOf = (controller) => ['todo', 'waiting', 'done'].flatMap((view) => co
 let sales = [];
 const sale = (over = {}) => ({
   key: 'resource-booking:9', date: dayAt(-10), totalCents: 1400, booksCents: 1400, cardCents: 1400, label: 'Bain nordique',
-  client: { firstName: 'Marc', lastName: 'Gruat' }, vatRate: 10, invoiceNumber: null, ...over,
+  client: { firstName: 'Marc', lastName: 'Vallon' }, vatRate: 10, invoiceNumber: null, ...over,
 });
 const provide = (list) => { sales = list; };
 test.beforeEach(() => { sales = []; createContext('hourly-resources', { db }).standaloneSales(() => sales); });

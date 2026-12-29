@@ -22,7 +22,7 @@ function makeEntry(overrides = {}) {
     reservationId: 11,
     kind: 'balance',
     paidDate: '2025-10-17',
-    client: { firstName: 'Claire', lastName: 'Notin' },
+    client: { firstName: 'Claire', lastName: 'Morel' },
     platform: 'direct',
     clientGrossAmount: null,
     finalPrice: 623,
@@ -56,7 +56,7 @@ test('a single entry serialises to the standard row shape: debit + revenue + VAT
   // 1 header + 3 data rows (1 debit + 1 revenue + 1 VAT).
   assert.equal(lines.length, 4);
 
-  // The 3 data lines all carry day=17, month=10, year=2025, Journal=VT, libellé=CLAIRE NOTIN.
+  // The 3 data lines all carry day=17, month=10, year=2025, Journal=VT, libellé=CLAIRE MOREL.
   for (const line of lines.slice(1)) {
     const cols = line.split(';');
     assert.equal(cols[0], '17');
@@ -64,12 +64,12 @@ test('a single entry serialises to the standard row shape: debit + revenue + VAT
     assert.equal(cols[2], '2025');
     assert.equal(cols[3], 'VT');
     assert.equal(cols[4], '');                // empty Pièce
-    assert.equal(cols[5], 'CLAIRE NOTIN');
+    assert.equal(cols[5], 'CLAIRE MOREL');
   }
 
-  // Debit row: client account CNOTIN, debit 623, credit 0 (integer → bare).
+  // Debit row: client account CMOREL, debit 623, credit 0 (integer → bare).
   const debitCols = lines[1].split(';');
-  assert.equal(debitCols[6], 'CNOTIN');
+  assert.equal(debitCols[6], 'CMOREL');
   assert.equal(debitCols[7], '623');
   assert.equal(debitCols[8], '0');
 
@@ -93,7 +93,7 @@ test('entry with tourist tax → an extra 46710000 row matching the example F-20
   const rows = buildRows([makeEntry({
     reservationId: 20,
     paidDate: '2025-10-28',
-    client: { firstName: 'Teddy', lastName: 'Caggui' },
+    client: { firstName: 'Teddy', lastName: 'Carrel' },
     encaissementTtc: 775,
     taxTtc: 16,
     finalPrice: 759,
@@ -105,13 +105,13 @@ test('entry with tourist tax → an extra 46710000 row matching the example F-20
   const taxLine = lines.find((l) => l.includes(';46710000;'));
   assert.ok(taxLine, 'expected a 46710000 credit row');
   const taxCols = taxLine.split(';');
-  assert.equal(taxCols[5], 'TEDDY CAGGUI');
+  assert.equal(taxCols[5], 'TEDDY CARREL');
   assert.equal(taxCols[7], '0');           // debit zerofied
   assert.equal(taxCols[8], '16');          // tax credit — integer 16 renders bare per the standard format
 
   // Sanity: the debit row carries the full 775.
   const debitCols = lines[1].split(';');
-  assert.equal(debitCols[6], 'CCAGGUI');
+  assert.equal(debitCols[6], 'CCARREL');
   assert.equal(debitCols[7], '775');
 });
 
@@ -136,11 +136,11 @@ test('every printable byte of a typical French libellé survives the latin1 roun
 // specs/accounting/accountant-accounting-export.md rule 20
 test('uppercased libellé regardless of input casing — matches the accountant\'s example style', () => {
   const rows = buildRows([makeEntry({
-    client: { firstName: 'claire', lastName: 'notin' }, // lowercase input
+    client: { firstName: 'claire', lastName: 'morel' }, // lowercase input
   })]);
   const csv = serializeCsv(CSV_HEADERS, rows, { bom: false });
-  assert.ok(csv.includes('CLAIRE NOTIN'));
-  assert.ok(!csv.includes('claire notin'));
+  assert.ok(csv.includes('CLAIRE MOREL'));
+  assert.ok(!csv.includes('claire morel'));
 });
 
 test('platform info columns appear on the debit row only — accountant ignores them, Adrien sees them', () => {

@@ -11,7 +11,7 @@ const { createIntakeService } = require('../intakeService');
 const { BOOKING_MAIL } = require('./fixtures');
 const { readMailsFrom } = require('../../sdk/mailboxReader');
 
-const PLACEHOLDER = { id: 22308, propertyId: 1, platform: 'GitesDeFrance', kind: 'reservation', sourceType: 'ical', icalSyncLocked: 0, platformGrossAmount: null };
+const PLACEHOLDER = { id: 99308, propertyId: 1, platform: 'GitesDeFrance', kind: 'reservation', sourceType: 'ical', icalSyncLocked: 0, platformGrossAmount: null };
 const bogus = Array.from({ length: 30 }, (_, i) => `dkim=neutral (body hash did not verify) header.i=@${'x'.repeat(60)}${i}.evil.example header.s=${'s'.repeat(40)} header.b=Qw3rTy12`).join(';\r\n       ');
 const INFLATED = `Authentication-Results: mx.google.com;\r\n       ${bogus};\r\n       spf=softfail smtp.mailfrom=resa@gdf07.com;\r\n       dmarc=fail header.from=gdf07.com\r\n`;
 const FORGED = 'Authentication-Results: mx.google.com; dkim=pass header.i=@gdf07.com header.s=sel1 header.b=x\r\n';

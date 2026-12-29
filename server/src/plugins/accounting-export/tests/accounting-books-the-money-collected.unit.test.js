@@ -44,13 +44,13 @@ function perLine({ options = 0, resources = 0, destinations }) {
   return { hasContribs: false, optionsTtc: options, resourcesTtc: resources, destinations };
 }
 
-// ── Marchand #22275 — a bain nordique sold DURING the stay ───────────────────────────────────────────
+// ── Marchand #99275 — a bain nordique sold DURING the stay ───────────────────────────────────────────
 // Abracadaroom bills 720,82 and wires 573,77 (147,05 of commission). The stay also collects a 132 €
 // arrival complement and a 30 € checkout complement. The 30 € used to be missing from the gross-up
 // denominator, inflating every entry by 3,5 %: the solde debited the client 599,24 € against a 573,77 €
 // transfer, and credited 113,63 € HT of extras it had not collected.
 const MARCHAND = baseRow({
-  id: 22275, lastName: 'Marchand', platform: 'Abracadaroom',
+  id: 99275, lastName: 'Marchand', platform: 'Abracadaroom',
   finalPrice: 865.82, totalPrice: 865.82, touristTaxTotal: 13.05,
   balanceAmount: 720.82, balancePaid: 1, balancePaidDate: '2026-08-10',
   complementAmount: 132, complementPaid: 1, complementPaidDate: '2026-08-19',
@@ -110,10 +110,10 @@ test('an end-of-stay complement without mid-stay lines stays on the prestations 
   assert.ok(!rows.has('70601000'));
 });
 
-// ── Papa #22269 — a checkout complement settled in caisse interne ─────────────────────────────────
+// ── Papa #99269 — a checkout complement settled in caisse interne ─────────────────────────────────
 test('Papa: a caisse-interne complement never leaks back into the solde', () => {
   const row = baseRow({
-    id: 22269, lastName: 'Papa', platform: 'Lodgify',
+    id: 99269, lastName: 'Papa', platform: 'Lodgify',
     finalPrice: 462.23, totalPrice: 462.23, touristTaxTotal: 21,
     balanceAmount: 452.73, balancePaid: 1, balancePaidDate: '2026-08-05',
     complementAmount: 24, complementPaid: 1, complementPaidDate: '2026-08-05',
@@ -131,10 +131,10 @@ test('Papa: a caisse-interne complement never leaks back into the solde', () => 
   assert.equal(round2(entry.taxTtc), 21, 'the reversed tax rides the solde');
 });
 
-// ── Sigma #22226 — a schedule that drifted above the stay total ───────────────────────────────────
+// ── Sigma #99226 — a schedule that drifted above the stay total ───────────────────────────────────
 test('Sigma: a drifted schedule books the money banked, never an invented total', () => {
   const row = baseRow({
-    id: 22226, lastName: 'Sigma', platform: 'Lodgify',
+    id: 99226, lastName: 'Sigma', platform: 'Lodgify',
     finalPrice: 281.82, totalPrice: 281.82, touristTaxTotal: 2.94,
     depositAmount: 126.38, depositPaid: 1, depositPaidDate: '2026-06-22',
     balanceAmount: 126.38, balancePaid: 1, balancePaidDate: '2026-07-13',

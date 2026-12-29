@@ -539,7 +539,7 @@ function foldPaymentGroups(items, field, blockKey) {
  * Écrit dans la spec dès la v2.9.0 mais jamais construit : le tableau listait deux encaissements pour
  * un seul mouvement bancaire, pendant que la carte de journal juste au-dessus les regroupait déjà.
  * L'opérateur lisait donc deux versements là où il n'y en avait qu'un (constaté en production le
- * 2026-09-01, réservations 22281 et 12).
+ * 2026-09-01, réservations 99281 et 12).
  *
  * Même contrat que `groupEntries` : un groupe qui ne réunit qu'une ligne redevient une ligne
  * ordinaire — nommer « paiement unique » une collecte qui ne groupe rien serait un mensonge.

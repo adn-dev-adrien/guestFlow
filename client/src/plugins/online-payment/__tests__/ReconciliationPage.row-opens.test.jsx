@@ -33,8 +33,8 @@ const payload = (items) => ({
 const reservation = (over) => ({ id: 7, clientName: 'Luca Rossi', propertyName: 'Estiva', platform: 'direct', platformDisplay: 'Direct', ...over });
 const STAY = done({ key: 'stay', clientHeading: 'Luca Rossi', reservation: reservation({ opens: '/reservations/7', number: '1234567890' }) });
 const PASSAGE = item({
-  key: 'passage', label: 'Vente hors séjour', clientHeading: 'Charlotte Kieffer',
-  reservation: reservation({ id: null, saleKey: 'standalone:1:x', clientName: 'Charlotte Kieffer', opens: '/passages/7', number: '23/12' }),
+  key: 'passage', label: 'Vente hors séjour', clientHeading: 'Charlotte Verger',
+  reservation: reservation({ id: null, saleKey: 'standalone:1:x', clientName: 'Charlotte Verger', opens: '/passages/7', number: '23/12' }),
 });
 const LOOSE = item({
   key: 'loose', label: 'Vente isolée', clientHeading: '', reservation: reservation({ id: null, saleKey: 'standalone:2:x', clientName: 'Vente isolée', opens: null, number: null }),
@@ -48,13 +48,13 @@ test('rule 10 — a click on a row navigates to the path the server named, a sta
   renderPage();
   fireEvent.click(await screen.findByRole('link', { name: 'Ouvrir Luca Rossi' }));
   expect(navigate).toHaveBeenLastCalledWith('/reservations/7');
-  fireEvent.click(rowOf('Ouvrir Charlotte Kieffer'));
+  fireEvent.click(rowOf('Ouvrir Charlotte Verger'));
   expect(navigate).toHaveBeenLastCalledWith('/passages/7');
 });
 
 test('rule 10 — Enter and Space on a focused row open it', async () => {
   renderPage();
-  const row = await screen.findByRole('link', { name: 'Ouvrir Charlotte Kieffer' });
+  const row = await screen.findByRole('link', { name: 'Ouvrir Charlotte Verger' });
   expect(row).toHaveAttribute('tabindex', '0');
   fireEvent.keyDown(row, { key: 'Enter' });
   fireEvent.keyDown(row, { key: ' ' });
@@ -96,7 +96,7 @@ test('rule 12 — « N° » is the first column: the server\'s number, « — »
   const headers = screen.getAllByRole('columnheader');
   expect(headers[0]).toHaveTextContent('N°');
   expect(within(rowOf('Ouvrir Luca Rossi')).getAllByRole('cell')[0]).toHaveTextContent('1234567890');
-  expect(within(rowOf('Ouvrir Charlotte Kieffer')).getAllByRole('cell')[0]).toHaveTextContent('23/12');
+  expect(within(rowOf('Ouvrir Charlotte Verger')).getAllByRole('cell')[0]).toHaveTextContent('23/12');
   expect(within(screen.getAllByText('Vente isolée')[0].closest('tr')).getAllByRole('cell')[0]).toHaveTextContent('—');
 });
 
@@ -113,8 +113,8 @@ test('rule 10 — a line given no `onOpen` (the fiche\'s own card) is inert, and
   expect(screen.queryByRole('link')).toBeNull();
   unmount();
   render(<ReconciliationLine item={PASSAGE} showReservation onOpen={navigate} onConfirm={noop} onDiscard={noop} onUndo={noop} />);
-  const card = screen.getByRole('link', { name: 'Ouvrir Charlotte Kieffer' });
-  expect(card).toHaveTextContent(/^23\/12 · Charlotte Kieffer · Vente hors séjour/);
+  const card = screen.getByRole('link', { name: 'Ouvrir Charlotte Verger' });
+  expect(card).toHaveTextContent(/^23\/12 · Charlotte Verger · Vente hors séjour/);
   fireEvent.click(card);
   expect(navigate).toHaveBeenCalledWith('/passages/7');
 });

@@ -14,10 +14,10 @@ const ATTENTION = { key: 'reconciliation-gaps', severity: 'todo', count: 3, titl
 const line = (key, clientHeading, opens) => gap({ key, clientHeading, reservation: { id: null, clientName: clientHeading, platform: 'direct', opens, number: null } });
 
 test('a gap opens its stay or its passage; a gap with no target is drawn without a link', async () => {
-  paymentsApi.getReconciliation.mockResolvedValue({ items: [line('a', 'Luca Rossi', '/reservations/7'), line('b', 'Charlotte Kieffer', '/passages/7'), line('c', 'Vente isolée', null)] });
+  paymentsApi.getReconciliation.mockResolvedValue({ items: [line('a', 'Luca Rossi', '/reservations/7'), line('b', 'Charlotte Verger', '/passages/7'), line('c', 'Vente isolée', null)] });
   render(<MemoryRouter><ReconciliationAlert attention={ATTENTION} /></MemoryRouter>);
   expect(await screen.findByRole('link', { name: 'Ouvrir la fiche de Luca Rossi' })).toHaveAttribute('href', expect.stringContaining('/reservations/7'));
-  expect(screen.getByRole('link', { name: 'Ouvrir la fiche de Charlotte Kieffer' })).toHaveAttribute('href', expect.stringContaining('/passages/7'));
+  expect(screen.getByRole('link', { name: 'Ouvrir la fiche de Charlotte Verger' })).toHaveAttribute('href', expect.stringContaining('/passages/7'));
   expect(screen.getByText(/Vente isolée/)).toBeInTheDocument();
   expect(screen.queryByRole('link', { name: /Vente isolée/ })).toBeNull();
 });

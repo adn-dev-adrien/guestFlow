@@ -17,7 +17,7 @@ const {
 const { DECLARED, validateAccount, validateJournalCode } = require('../settings');
 
 const sale = {
-  reservationId: 11, kind: 'balance', paidDate: '2025-10-17', client: { firstName: 'Claire', lastName: 'Notin' },
+  reservationId: 11, kind: 'balance', paidDate: '2025-10-17', client: { firstName: 'Claire', lastName: 'Morel' },
   platform: 'direct', clientGrossAmount: null, finalPrice: 775, encaissementTtc: 775, taxTtc: 16, fraction: 1,
   buckets: [
     { name: 'accommodation', ht: 600, vat: 60, ratePercent: 10 },
@@ -26,7 +26,7 @@ const sale = {
   ],
 };
 const discount = {
-  reservationId: 11, kind: 'discount', direction: 'discount', paidDate: '2025-10-18', client: { lastName: 'Notin' },
+  reservationId: 11, kind: 'discount', direction: 'discount', paidDate: '2025-10-18', client: { lastName: 'Morel' },
   encaissementTtc: 11, discount: { account: DISCOUNT_ACCOUNT, ttc: 11, ht: 10, vat: 1, ratePercent: 10 },
 };
 const csv = (plan) => serializeCsv(CSV_HEADERS, buildRows([sale, discount], plan), { bom: false });
@@ -91,7 +91,7 @@ test('rule 27: a changed plan puts every line and the journal on its numbers, th
   const rows = buildRows([sale, discount], PLAN);
   assert.ok(rows.every((r) => r[3] === 'VE'));
   const accounts = rows.map((r) => r[6]);
-  for (const own of ['706100', '706200', '706300', '445712', '445711', '467100', '709000', 'CNOTIN']) assert.ok(accounts.includes(own), own);
+  for (const own of ['706100', '706200', '706300', '445712', '445711', '467100', '709000', 'CMOREL']) assert.ok(accounts.includes(own), own);
   for (const old of ['70600000', '70600010', '70601000', '44571200', '44571100', '46710000', '70900000']) assert.ok(!accounts.includes(old), old);
 });
 

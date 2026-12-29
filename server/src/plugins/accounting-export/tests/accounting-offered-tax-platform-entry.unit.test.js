@@ -8,7 +8,7 @@ const { __test: { buildEntry } } = require('../accountingModel');
 const { entryToRows } = require('../accountingExport');
 
 // specs/tourist-tax/platform-brut-excludes-offered-tourist-tax.md §1 + rules 8-9 — the accountant's 2026-08-24
-// report, end to end. Réservation #22225 (Stéphane Victor, Gîtes de France, 26-28 June 2026) as the
+// report, end to end. Réservation #99225 (Samuel Victor, Gîtes de France, 26-28 June 2026) as the
 // engine stores it AFTER the fix: the brut GdF bills (653 location + 80 ménage = 733) is entirely
 // revenue, the tourist tax the centrale collects and remits is nowhere in our books, and the 65 € of
 // commission splits at 20 % because the GdF platform row carries hasVatOnCommission = 1.
@@ -23,7 +23,7 @@ const { entryToRows } = require('../accountingExport');
 //   Σ débits = Σ crédits = 733,00
 
 const OFFERED_TAX_ROW = {
-  id: 22225, firstName: 'Stéphane', lastName: 'Victor', propertyName: 'Domaine Solio',
+  id: 99225, firstName: 'Samuel', lastName: 'Victor', propertyName: 'Domaine Solio',
   platform: 'GitesDeFrance',
   finalPrice: 733, totalPrice: 733,
   // Offered tax: collected AND remitted by the centrale → zero in our books, and no 46710000 line.
@@ -55,7 +55,7 @@ function entryRows() {
   return entryToRows(buildEntry(OFFERED_TAX_ROW, 'balance', PER_LINE_DATA, COMMISSION_CONTEXT, { collectedOnArrival: false }));
 }
 
-test('Victor #22225: the journal entry matches the accountant’s expected lines to the cent', () => {
+test('Victor #99225: the journal entry matches the accountant’s expected lines to the cent', () => {
   const rows = entryRows();
   // [day, month, year, journal, piece, libellé, compte, débit, crédit, …platform info]
   const byAccount = new Map(rows.map((r) => [r[6], { debit: r[7], credit: r[8] }]));
@@ -68,14 +68,14 @@ test('Victor #22225: the journal entry matches the accountant’s expected lines
   assert.equal(round2(byAccount.get('44571100').credit), 66.63, 'TVA collectée 10 %');
 });
 
-test('Victor #22225: the entry balances at 733, the full amount Gîtes de France billed', () => {
+test('Victor #99225: the entry balances at 733, the full amount Gîtes de France billed', () => {
   const rows = entryRows();
   const sum = (i) => round2(rows.reduce((s, r) => s + (typeof r[i] === 'number' ? r[i] : 0), 0));
   assert.equal(sum(7), 733, 'Σ débits');
   assert.equal(sum(8), 733, 'Σ crédits');
 });
 
-test('Victor #22225: no 46710000 line — the centrale remits the tourist tax itself', () => {
+test('Victor #99225: no 46710000 line — the centrale remits the tourist tax itself', () => {
   const accounts = entryRows().map((r) => r[6]);
   assert.ok(!accounts.includes('46710000'), 'the offered tax never transits through our accounts');
 });

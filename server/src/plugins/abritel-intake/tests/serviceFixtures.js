@@ -10,7 +10,7 @@ const statementCommission = ({ gross, payout }) => Math.round((gross - payout) *
 const { BOOKING_MAIL, REPLY_TO } = require('./fixtures');
 
 const PLACEHOLDER = {
-  id: 22372, propertyId: 1, platform: 'Abritel', kind: 'reservation', sourceType: 'ical', icalSyncLocked: 0, platformGrossAmount: null,
+  id: 99372, propertyId: 1, platform: 'Abritel', kind: 'reservation', sourceType: 'ical', icalSyncLocked: 0, platformGrossAmount: null,
 };
 const CATALOGUE = [{ id: 7, title: 'Ménage', autoOptionType: 'cleaning', price: 80, autoEnabled: 0 }];
 

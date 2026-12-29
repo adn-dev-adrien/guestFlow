@@ -78,8 +78,8 @@ test('rule 16 — Mollie\'s payment is attached to GuestFlow, first match wins: 
   assert.deepEqual(pairPayment(payment({ description: 'a1b2c3' }), links), { kind: 'link', paymentLinkId: '1' });
   assert.deepEqual(pairPayment(payment({ description: 'F-2025-016', paymentLinkId: 'LINK-2' }), links), { kind: 'link', paymentLinkId: '2' }, 'the 2025 link carried metadata.payment_link_id');
   assert.deepEqual(pairPayment(payment({ description: 'a1b2c3', paymentLinkId: 'LINK-2' }), links), { kind: 'link', paymentLinkId: '1' }, 'the description wins over the metadata');
-  const gruat = { sourceType: 'invoice', sourceKey: 'F-2026-013', reservationId: null, ledgerKey: 'sale:s1' };
-  assert.deepEqual(pairPayment(payment({ description: 'F-2026-013' }), links, new Map([['F-2026-013', gruat]])), { kind: 'invoice', number: 'F-2026-013', source: gruat });
+  const vallon = { sourceType: 'invoice', sourceKey: 'F-2026-013', reservationId: null, ledgerKey: 'sale:s1' };
+  assert.deepEqual(pairPayment(payment({ description: 'F-2026-013' }), links, new Map([['F-2026-013', vallon]])), { kind: 'invoice', number: 'F-2026-013', source: vallon });
   assert.deepEqual(pairPayment(payment({ amountCents: 5000, paidAt: `${dayAt(-15)}T10:05:00Z` }), links), { kind: 'link', paymentLinkId: '3' }, 'same amount, within 10 minutes');
   assert.equal(pairPayment(payment({ amountCents: 5000, paidAt: `${dayAt(-15)}T11:05:00Z` }), links), null, 'an hour away is no match');
   assert.equal(pairPayment(payment({ amountCents: 5000, paidAt: `${dayAt(-15)}T10:05:00Z` }), [...links, { ...links[2], id: 4, providerPaymentId: 'ww', providerLinkId: 'LINK-4' }]), null, 'two links at that moment: no guess');

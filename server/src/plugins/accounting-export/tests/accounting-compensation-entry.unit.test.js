@@ -31,7 +31,7 @@ const DRAFT = {
   propertyName: 'Le Lodge',
   platform: 'Airbnb',
   clientFirstName: 'Claire',
-  clientLastName: 'Notin',
+  clientLastName: 'Morel',
   startDate: '2026-09-04',
   endDate: '2026-09-07',
   cancelledStayAmount: 612.5,
@@ -69,9 +69,9 @@ test('the trigger case — an 84 € indemnity is one balanced entry, no VAT', (
 
   const rows = buildRows(entries);
   assert.equal(rows.length, 2, 'debit client + credit produit, nothing else');
-  assert.deepEqual(money(rows, DEBIT), [['CNOTIN', 84]]);
+  assert.deepEqual(money(rows, DEBIT), [['CMOREL', 84]]);
   assert.deepEqual(money(rows, CREDIT), [['75880000', 84]]);
-  assert.equal(rows[0][LIBELLE], 'CLAIRE NOTIN');
+  assert.equal(rows[0][LIBELLE], 'CLAIRE MOREL');
   assert.equal(rows[0][PLATFORM], 'Airbnb', 'the payer is reported on the anchor row');
 });
 
@@ -96,7 +96,7 @@ test('taxable indemnity (10 %) splits HT / TVA and still balances', () => {
   banked(env, {}, { receivedAmount: 84, receivedDate: '2026-08-28' });
 
   const rows = buildRows(env.accounting.compensationsByMonth({ month: 8, year: 2026 }));
-  assert.deepEqual(money(rows, DEBIT), [['CNOTIN', 84]]);
+  assert.deepEqual(money(rows, DEBIT), [['CMOREL', 84]]);
   assert.deepEqual(money(rows, CREDIT), [['75880000', 76.36], ['44571100', 7.64]]);
   const sumDebits = rows.reduce((s, r) => s + Number(r[DEBIT] || 0), 0);
   const sumCredits = rows.reduce((s, r) => s + Number(r[CREDIT] || 0), 0);
@@ -142,7 +142,7 @@ test('the structured preview mirrors the CSV and carries the cancelled stay', ()
   assert.equal(entry.stayShare, null, 'there is no séjour to take a share of');
   assert.equal(entry.platformName, 'Airbnb');
   assert.deepEqual(entry.compensationStay, { startDate: '2026-09-04', endDate: '2026-09-07' });
-  assert.deepEqual(entry.lines.map((l) => [l.compte, l.type]), [['CNOTIN', 'client'], ['75880000', 'revenue']]);
+  assert.deepEqual(entry.lines.map((l) => [l.compte, l.type]), [['CMOREL', 'client'], ['75880000', 'revenue']]);
   assert.equal(entry.lines[1].accountLabel, "Indemnité d'annulation");
 });
 

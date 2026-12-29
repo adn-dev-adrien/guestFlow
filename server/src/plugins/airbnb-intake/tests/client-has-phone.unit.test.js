@@ -6,9 +6,9 @@ const { mail, setup } = require('./serviceFixtures');
 
 for (const hasPhone of [true, false]) {
   test(`rule 20: the banner's JSON carries clientHasPhone = ${hasPhone}`, async () => {
-    const { service } = setup([mail()], { clientHasPhone: (id) => (id === 22326 ? hasPhone : !hasPhone) });
+    const { service } = setup([mail()], { clientHasPhone: (id) => (id === 99326 ? hasPhone : !hasPhone) });
     await service.runPass();
-    const block = JSON.parse(JSON.stringify(service.blockFor(22326)));
+    const block = JSON.parse(JSON.stringify(service.blockFor(99326)));
     assert.equal(block.clientHasPhone, hasPhone);
   });
 }

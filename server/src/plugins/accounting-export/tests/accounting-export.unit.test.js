@@ -222,15 +222,15 @@ test('paidDate "YYYY-MM-DD" is split into day, month, year integers', () => {
 
 // specs/accounting/accountant-accounting-export.md rule 14
 test('client account formatting: C + up to 6 chars (variable width, matches the standard format)', () => {
-  // The example file shows variable-width codes: CNOTIN (6 chars), CCAGGUI (7 chars). We follow:
+  // The example file shows variable-width codes: CMOREL (6 chars), CCARREL (7 chars). We follow:
   // 'C' + lastname uppercased, accent-stripped, non-alpha removed, truncated to 6 chars.
   // Empty / unknown names fall back to the literal `CXXXXX` placeholder.
   assert.equal(buildClientAccount('Élise'),     'CELISE');     // accent stripped, 5 letters
   assert.equal(buildClientAccount('Müller'),    'CMULLER');    // 6 letters
   assert.equal(buildClientAccount('Li'),        'CLI');        // short names stay short
   assert.equal(buildClientAccount('Saint-Cyr'), 'CSAINTC');    // hyphen stripped, truncated to 6
-  assert.equal(buildClientAccount('Caggui'),    'CCAGGUI');
-  assert.equal(buildClientAccount('Notin'),     'CNOTIN');
+  assert.equal(buildClientAccount('Carrel'),    'CCARREL');
+  assert.equal(buildClientAccount('Morel'),     'CMOREL');
   assert.equal(buildClientAccount(''),          'CXXXXX');
   assert.equal(buildClientAccount(null),        'CXXXXX');
 });
@@ -238,8 +238,8 @@ test('client account formatting: C + up to 6 chars (variable width, matches the 
 // ---------- Helpers ----------
 
 test('libelleFor: uppercases "Firstname Lastname"; falls back to RÉSERVATION #ID', () => {
-  assert.equal(libelleFor({ client: { firstName: 'Claire', lastName: 'Notin' } }), 'CLAIRE NOTIN');
-  assert.equal(libelleFor({ client: { firstName: '', lastName: 'Cagi' } }), 'CAGI');
+  assert.equal(libelleFor({ client: { firstName: 'Claire', lastName: 'Morel' } }), 'CLAIRE MOREL');
+  assert.equal(libelleFor({ client: { firstName: '', lastName: 'Caro' } }), 'CARO');
   assert.equal(libelleFor({ client: {}, reservationId: 17 }), 'RÉSERVATION #17');
 });
 

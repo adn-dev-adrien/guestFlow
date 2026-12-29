@@ -17,7 +17,7 @@ const TRANCHE_REFUSAL = 'Cette ligne attend un versement Mollie : ce virement n\
 
 // A platform stay long over (out of the period) whose end-of-stay complement was paid to the host: a perçue row of 14 €.
 const stay = (over = {}) => addReservation({
-  clientId: 2, reservationNumber: '202609004', platform: 'Booking', startDate: dayAt(-153), endDate: dayAt(-150),
+  clientId: 2, reservationNumber: '202609999', platform: 'Booking', startDate: dayAt(-153), endDate: dayAt(-150),
   finalPrice: 14, balanceAmount: 0, depositAmount: 0, endOfStayComplementAmount: 14, endOfStayComplementPaid: 1, endOfStayComplementPaidDate: dayAt(-104), ...over,
 });
 const settle = () => createSettlementsModel(db).store(

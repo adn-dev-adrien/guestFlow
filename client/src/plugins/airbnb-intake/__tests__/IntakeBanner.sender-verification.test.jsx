@@ -14,7 +14,7 @@ const BASE = { id: 1, receivedLabel: '14/10', code: 'HMABC12345', airbnbUrl: nul
 
 test('a verified sender on an edited fiche keeps the usual proposal text', async () => {
   api.getAirbnbIntakeForReservation.mockResolvedValue({ intake: { ...BASE, status: 'proposed', senderUnverified: false } });
-  render(<IntakeBanner reservationId={22326} />);
+  render(<IntakeBanner reservationId={99326} />);
   expect(await screen.findByText(/déjà modifiée à la main/)).toBeInTheDocument();
   expect(screen.queryByText('Expéditeur non vérifié')).not.toBeInTheDocument();
 });

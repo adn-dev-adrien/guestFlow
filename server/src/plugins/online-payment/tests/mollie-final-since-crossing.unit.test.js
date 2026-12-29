@@ -13,7 +13,7 @@ test.afterEach(() => { registry.reset(); });
 let sales = [];
 const sale = (date) => ({
   key: 'resource-booking:9', date, totalCents: 1400, booksCents: 1400, cardCents: 1400, label: 'Bain nordique',
-  client: { firstName: 'Marc', lastName: 'Gruat' }, vatRate: 10, invoiceNumber: null,
+  client: { firstName: 'Marc', lastName: 'Vallon' }, vatRate: 10, invoiceNumber: null,
 });
 test('rule 2 — a sale moved from before to after the reserve start gets its reserve, and back', () => {
   sales = [sale(dayAt(-10))];

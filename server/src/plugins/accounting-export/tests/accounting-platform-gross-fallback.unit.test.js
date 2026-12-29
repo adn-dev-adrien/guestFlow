@@ -1,7 +1,7 @@
 // specs/accounting/accounting-books-the-money-collected.md rule 12 — every entry of a platform stay carries the gross the guest
 // paid (`clientGrossAmount`, the « Brut » of Comptabilité › Plateformes), whichever path books it. The stored-money
 // fallback used to return the stored column, NULL on a fiche that never held one: the « Brut » cell went blank
-// (shadow trial of 4.0.0: stays #13 of Oct-2026 = 907,20 and #22298 of Sep-2026 = 259,13 under 3.21.0).
+// (shadow trial of 4.0.0: stays #13 of Oct-2026 = 907,20 and #99298 of Sep-2026 = 259,13 under 3.21.0).
 
 process.env.DB_PATH = ':memory:';
 
@@ -42,7 +42,7 @@ test('rule 12 — contribs that overflow the entry fall back to stored money and
   assert.equal(entry.clientGrossAmount, 907.2);
 });
 
-test('rule 12 — a fiche without captured contribs carries the gross too (#22298 = 259,13)', () => {
+test('rule 12 — a fiche without captured contribs carries the gross too (#99298 = 259,13)', () => {
   const row = baseRow({
     platform: 'Booking', balanceAmount: 259.13, finalPrice: 259.13, totalPrice: 259.13, platformCommissionAmount: null,
   });
@@ -75,7 +75,7 @@ test('rule 12 — the own-channel test reads the platform\'s mode, not its name:
 // complements paid on site.
 const lines = (overrides = {}) => ({ optionLines: [], customOptionLines: [], resourceLines: [], hasContribs: false, accommodationTtcCurrent: 700, optionsTtc: 0, resourcesTtc: 0, destinations: NO_DESTINATION, ...overrides });
 
-test('rule 12 — entered commission: the balance row shows the recorded platform gross, not the price with on-site complements (22275 = 720,82)', () => {
+test('rule 12 — entered commission: the balance row shows the recorded platform gross, not the price with on-site complements (99275 = 720,82)', () => {
   const row = baseRow({
     platform: 'Abracadaroom', finalPrice: 865.82, totalPrice: 496.47, balanceAmount: 720.82, complementAmount: 132,
     platformGrossAmount: 720.82, platformCommissionAmount: 147.05, clientGrossAmount: null, accommodationSoldeContribTtc: 0,
@@ -85,7 +85,7 @@ test('rule 12 — entered commission: the balance row shows the recorded platfor
   assert.equal(buildEntry({ ...row, complementPaid: 1, complementPaidDate: '2026-08-24' }, 'complement', lines(), COMMISSION_CONTEXT, ctx).clientGrossAmount, 720.82, 'every row of the stay shows the same gross');
 });
 
-test('rule 12 — the recorded platform gross wins on the stored-money fallback too (#11 = 1 983,92, 22209 = 315)', () => {
+test('rule 12 — the recorded platform gross wins on the stored-money fallback too (#11 = 1 983,92, 99209 = 315)', () => {
   for (const [gross, price] of [[1983.92, 2004.92], [315, 381]]) {
     const row = baseRow({ platform: 'GitesDeFrance', finalPrice: price, balanceAmount: gross, platformGrossAmount: gross, platformCommissionAmount: 100, clientGrossAmount: null, accommodationSoldeContribTtc: 1 });
     assert.equal(buildEntry(row, 'balance', lines({ hasContribs: true }), COMMISSION_CONTEXT, ctx).clientGrossAmount, gross);
@@ -126,7 +126,7 @@ test('rule 12 — the gross is display only: the journal lines of an entry do no
   assert.deepEqual(accounts(withRecorded), accounts(without));
 });
 
-test('rule 12 — nothing recorded: the tourist tax a complement carries is not subtracted from the price (22211 = 171,14)', () => {
+test('rule 12 — nothing recorded: the tourist tax a complement carries is not subtracted from the price (99211 = 171,14)', () => {
   const row = baseRow({
     platform: 'Abracadaroom', finalPrice: 241.14, balanceAmount: 171.14, complementAmount: 75.86, touristTaxTotal: 5.86, touristTaxInComplement: 1,
     platformGrossAmount: '', clientGrossAmount: null, platformCommissionAmount: null, accommodationSoldeContribTtc: 0,

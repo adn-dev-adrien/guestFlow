@@ -136,7 +136,7 @@ test('Case 4bis: NEW model — operator-entered commission, no clientGrossAmount
 });
 
 // specs/accounting/accounting-platform-commission-and-no-deposit.md rule 12
-test('Case 4ter: real Booking reservation (Mike F.) — revenu brut 102.50, commission 16.48, versement 86.02', () => {
+test('Case 4ter: real Booking reservation — revenu brut 102.50, commission 16.48, versement 86.02', () => {
   // Regression for the prod report (2026-06-22): Booking #6600000003. The owner listed the stay at
   // 102,50 € (= what the guest pays the platform), Booking kept 16,48 € commission, and wired 86,02 €.
   // The accounting MUST surface: CA (revenu brut) = 102,50 ; commission = 16,48 ; net (versement) = 86,02.

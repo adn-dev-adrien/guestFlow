@@ -33,7 +33,7 @@ const saleEntry = {
 
 const compensationEntry = {
   compensationId: 3, reservationId: 12, kind: 'compensation', direction: 'compensation',
-  paidDate: '2026-08-05', client: { firstName: 'Claire', lastName: 'Notin' },
+  paidDate: '2026-08-05', client: { firstName: 'Claire', lastName: 'Morel' },
   propertyName: 'Le Lodge', platform: 'Airbnb',
   clientGrossAmount: null, finalPrice: 84, encaissementTtc: 84, encaissementNetTtc: 84,
   commission: null, taxTtc: 0, fraction: 1, buckets: [],
@@ -67,7 +67,7 @@ test('the same compensation appears in the CSV — the two outputs cannot drift'
   const csv = res.sent.toString('latin1');
   const lines = csv.trim().split('\n').slice(1).map((l) => l.split(';'));
   assert.equal(lines.some((cells) => cells[ACCOUNT] === '75880000'), true);
-  assert.equal(lines.some((cells) => cells[ACCOUNT] === 'CNOTIN'), true);
+  assert.equal(lines.some((cells) => cells[ACCOUNT] === 'CMOREL'), true);
 });
 
 test('no compensation in the month → the journal is exactly what it was before', () => {

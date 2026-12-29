@@ -12,7 +12,7 @@ const round2 = (n) => Math.round(Number(n) * 100) / 100;
 
 // Non-regression suite for specs/accounting/accounting-encaissement-effective-percent.md — one test per
 // problem (P1..P7) Adrien reported on the Comptabilité page (2026-07-15), pinned on the exact
-// prod reference: reservation #22224 (Psi Bravo, Lodgify, Aventura lodge).
+// prod reference: reservation #99224 (Psi Bravo, Lodgify, Aventura lodge).
 //
 //   Stored money: finalPrice 131,28 (accommodation 86,28 + options 21 + 24), tourist tax 2,98,
 //   depositAmount = balanceAmount = 67,13 (Lodgify charged 50 % of the 134,26 gross),
@@ -244,10 +244,10 @@ test('direct reservation with automatic deposit — effective % equals the prope
 });
 
 test('BRUT convention (India Sigma) — the entered deposit/balance is the client-paid GROSS → CA = gross, net perçu = gross − commission', () => {
-  // Resolved with Adrien 2026-07-16 (prod investigation on résa #22226, Lodgify). The amount the
+  // Resolved with Adrien 2026-07-16 (prod investigation on résa #99226, Lodgify). The amount the
   // operator enters for a platform échéance is the GROSS (what the guest pays). The accounting CA =
   // that stored amount; the « net perçu » (owner take = the fiche summary Acompte/Solde line) =
-  // gross − the échéance commission. Damien's guest pays 126,38 per échéance (= Adrien's 122,97 net
+  // gross − the échéance commission. The guest pays 126,38 per échéance (= Adrien's 122,97 net
   // take + 3,41 Lodgify commission), split evenly deposit = balance → CA 126,38 / net 122,97 each.
   // This is the SAME convention as Bravo (deposit = gross): it locks that a per-échéance-commission
   // reservation entered as gross never gets its CA grossed a second time.

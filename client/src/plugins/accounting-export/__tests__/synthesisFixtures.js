@@ -42,11 +42,11 @@ export function synthesisPayload(over = {}) {
       vatCoherence: {
         source: 'collections', status: 'gap', gap: 0.01,
         entries: [{
-          key: 'sale:22281:deposit:2099-08-04:', reservationId: 22281, kind: 'deposit', direction: 'sale', paidDate: '2099-08-04', libelle: 'ANNA LIMA',
+          key: 'sale:99281:deposit:2099-08-04:', reservationId: 99281, kind: 'deposit', direction: 'sale', paidDate: '2099-08-04', libelle: 'ANNA LIMA',
           gap: -0.01, rates: [{ ratePercent: 10, base: 117.28, vat: 11.72, expectedVat: 11.73, gap: -0.01 }],
         }],
       },
-      settled: { source: 'stays', status: 'gap', count: 1, stays: [{ reservationId: 22290, name: 'Paul Martin', propertyName: 'Gîte', endDate: '2099-09-14', remaining: 412.5 }] },
+      settled: { source: 'stays', status: 'gap', count: 1, stays: [{ reservationId: 99290, name: 'Paul Martin', propertyName: 'Gîte', endDate: '2099-09-14', remaining: 412.5 }] },
       lastExport: { at: '2099-10-02T09:14', month: '2099-09', monthLabel: 'septembre 2099' },
     },
     collections: {

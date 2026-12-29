@@ -38,7 +38,7 @@ test('rule 27 — the VAT gap opens its entries; « Écritures du mois » leads 
 test('rules 27 and 34 — an unsettled stay links to its fiche for an admin, reads as text for the accountant', async () => {
   const { unmount } = renderTab(synthesisPayload());
   await userEvent.click(within(screen.getByTestId('check-settled')).getByRole('button', { name: 'voir' }));
-  expect(screen.getByRole('link', { name: 'Paul Martin' })).toHaveAttribute('href', '/reservations/22290');
+  expect(screen.getByRole('link', { name: 'Paul Martin' })).toHaveAttribute('href', '/reservations/99290');
   unmount();
   renderTab(synthesisPayload(), { canOpenReservation: false });
   await userEvent.click(within(screen.getByTestId('check-settled')).getByRole('button', { name: 'voir' }));

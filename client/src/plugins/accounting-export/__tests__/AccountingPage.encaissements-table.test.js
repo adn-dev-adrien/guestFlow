@@ -4,14 +4,14 @@
 // La règle était écrite depuis la v2.9.0 mais jamais construite : les cartes de journal regroupaient
 // bien les écritures d'un paiement unique, pendant que le tableau juste en dessous en listait deux.
 // L'opérateur lisait donc deux versements là où le relevé bancaire n'en porte qu'un — signalé en
-// production le 2026-09-01 sur les réservations 22281 (281,98 €) et 12 (27 €).
+// production le 2026-09-01 sur les réservations 99281 (281,98 €) et 12 (27 €).
 import { describe, test, expect } from 'vitest';
 import { groupPreviewRows } from '../AccountingPage';
 
-const GROUP = { id: '22281:2026-08-31', at: '2026-08-31', cash: false, total: 281.98 };
+const GROUP = { id: '99281:2026-08-31', at: '2026-08-31', cash: false, total: 281.98 };
 
 const row = (over = {}) => ({
-  reservationId: 22281, propertyName: 'Aventura lodge', client: 'Whiskey Lima',
+  reservationId: 99281, propertyName: 'Aventura lodge', client: 'Whiskey Lima',
   platform: 'direct', date: '2026-08-31', kind: 'balance',
   encaissement: 231.98, net: 231.98, commission: null, paymentGroup: null,
   ...over,

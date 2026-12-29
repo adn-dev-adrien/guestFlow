@@ -23,8 +23,8 @@ export const PROPOSED = {
 };
 
 export const PENDING = [
-  { reservationId: 22309, propertyName: 'La Granja', startDate: '2026-10-19', endDate: '2026-10-21', daysToArrival: 3, urgent: true,
+  { reservationId: 99309, propertyName: 'La Granja', startDate: '2026-10-19', endDate: '2026-10-21', daysToArrival: 3, urgent: true,
     extranetUrl: 'https://admin.booking.com/hotel/hoteladmin/extranet_ng/manage/search_reservations.html?hotel_id=14407976&date_type=arrival&date_from=2026-10-19&date_to=2026-10-19' },
-  { reservationId: 22310, propertyName: 'La Granja', startDate: '2026-12-01', endDate: '2026-12-03', daysToArrival: 46, urgent: false,
+  { reservationId: 99310, propertyName: 'La Granja', startDate: '2026-12-01', endDate: '2026-12-03', daysToArrival: 46, urgent: false,
     extranetUrl: 'https://admin.booking.com/hotel/hoteladmin/extranet_ng/manage/search_reservations.html?hotel_id=14407976&date_type=arrival&date_from=2026-12-01&date_to=2026-12-01' },
 ];

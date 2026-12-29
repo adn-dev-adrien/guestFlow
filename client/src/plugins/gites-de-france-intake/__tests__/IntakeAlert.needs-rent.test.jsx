@@ -20,12 +20,12 @@ const ATTENTION = { key: 'gdf-intake', severity: 'todo', count: 1, title: 'Mails
 
 test('rule 14: a rent to choose is listed with a link to the fiche', async () => {
   api.getGdfIntakeAlerts.mockResolvedValue({ items: [
-    { id: 1, dossierNumber: '10001', receivedAt: '2026-10-14T16:32:00.000Z', status: 'needs_rent', reservationId: 22304, error: null },
+    { id: 1, dossierNumber: '10001', receivedAt: '2026-10-14T16:32:00.000Z', status: 'needs_rent', reservationId: 99304, error: null },
     { id: 2, dossierNumber: null, receivedAt: '2026-10-13T08:00:00.000Z', status: 'pending', reservationId: null, error: null },
   ] });
   render(<MemoryRouter><IntakeAlert attention={ATTENTION} /></MemoryRouter>);
   expect(await screen.findByText(/Dossier 10001 du 14\/10\/2026 — loyer à choisir sur la fiche/)).toBeInTheDocument();
   expect(screen.getByText(/E-mail du 13\/10\/2026 — aucune fiche sur ces dates/)).toBeInTheDocument();
   expect(screen.getAllByRole('link', { name: 'Ouvrir la fiche' })).toHaveLength(1);
-  expect(screen.getByRole('link', { name: 'Ouvrir la fiche' })).toHaveAttribute('href', '/reservations/22304?from=%2F');
+  expect(screen.getByRole('link', { name: 'Ouvrir la fiche' })).toHaveAttribute('href', '/reservations/99304?from=%2F');
 });

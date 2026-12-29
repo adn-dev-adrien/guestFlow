@@ -18,7 +18,7 @@ const senderIssue = {
 
 test('an unrecognised sender: the server title and text, Appliquer and Ignorer, no domain button', async () => {
   api.getAirbnbIntakeForReservation.mockResolvedValue({ intake: { id: 1, receivedLabel: '14/10', code: 'HMABC12345', airbnbUrl: null, error: null, status: 'proposed', senderUnverified: true, senderIssue } });
-  render(<IntakeBanner reservationId={22326} />);
+  render(<IntakeBanner reservationId={99326} />);
   expect(await screen.findByText(senderIssue.title)).toBeInTheDocument();
   expect(screen.getByText(senderIssue.text)).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Appliquer' })).toBeInTheDocument();

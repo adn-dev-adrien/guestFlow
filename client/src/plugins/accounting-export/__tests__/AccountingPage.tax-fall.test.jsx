@@ -7,7 +7,7 @@ import { JournalEntryCard } from '../AccountingPage';
 
 const FALL = {
   // date-literal-ok: fixture data drawn as given; nothing compares it with today
-  reservationId: 22348, kind: 'taxFall', direction: 'taxFall', day: 10, month: 12, year: 2026, paidDate: '2026-12-10',
+  reservationId: 99348, kind: 'taxFall', direction: 'taxFall', day: 10, month: 12, year: 2026, paidDate: '2026-12-10',
   libelle: 'JEAN DUPONT', encaissementTtc: 2.4, finalPrice: 600, stayShare: null, balanced: true, client: { firstName: 'Jean', lastName: 'Dupont' },
   platform: { platform: null, gross: null, net: null, commission: null }, sumDebits: 2.4, sumCredits: 2.4,
   lines: [

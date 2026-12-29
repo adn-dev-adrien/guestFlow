@@ -17,7 +17,7 @@ test('applied: says where the values come from, lists the lines added as is, can
   api.getGdfIntakeForReservation.mockResolvedValueOnce({ intake: { ...BASE, status: 'applied', customLines: [{ label: 'Panier petit-déjeuner', amount: 24 }] } })
     .mockResolvedValue({ intake: null });
   api.dismissGdfIntake.mockResolvedValue({ ok: true });
-  render(<IntakeBanner reservationId={22308} />);
+  render(<IntakeBanner reservationId={99308} />);
   expect(await screen.findByText(/Rempli depuis l’e-mail Gîtes de France du 14\/10 à 18:32/)).toBeInTheDocument();
   expect(screen.getByText(/« Panier petit-déjeuner » 24 €/)).toBeInTheDocument();
   await userEvent.click(screen.getByRole('button', { name: /close/i }));
@@ -28,7 +28,7 @@ test('applied: says where the values come from, lists the lines added as is, can
 test('proposal on a fiche already edited: Appliquer writes, Ignorer dismisses', async () => {
   api.getGdfIntakeForReservation.mockResolvedValue({ intake: { ...BASE, status: 'proposed' } });
   api.applyGdfIntake.mockResolvedValue({ status: 'applied' });
-  render(<IntakeBanner reservationId={22308} onReservationChanged={() => {}} />);
+  render(<IntakeBanner reservationId={99308} onReservationChanged={() => {}} />);
   expect(await screen.findByText(/déjà modifiée à la main/)).toBeInTheDocument();
   await userEvent.click(screen.getByRole('button', { name: 'Appliquer' }));
   expect(api.applyGdfIntake).toHaveBeenCalledWith(1);
@@ -36,13 +36,13 @@ test('proposal on a fiche already edited: Appliquer writes, Ignorer dismisses', 
 
 test('error: shows the reason', async () => {
   api.getGdfIntakeForReservation.mockResolvedValue({ intake: { ...BASE, status: 'error', error: 'Aucun logement n’est relié au gîte n°309700' } });
-  render(<IntakeBanner reservationId={22308} />);
+  render(<IntakeBanner reservationId={99308} />);
   expect(await screen.findByText(/n’a pas pu être appliqué : Aucun logement/)).toBeInTheDocument();
 });
 
 test('no intake, or one still pending: nothing at all', async () => {
   api.getGdfIntakeForReservation.mockResolvedValue({ intake: { ...BASE, status: 'pending' } });
-  const { container } = render(<IntakeBanner reservationId={22308} />);
+  const { container } = render(<IntakeBanner reservationId={99308} />);
   await act(() => api.getGdfIntakeForReservation.mock.results.at(-1).value);
   expect(container).toBeEmptyDOMElement();
 });

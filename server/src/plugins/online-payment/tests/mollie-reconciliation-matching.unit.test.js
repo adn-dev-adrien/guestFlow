@@ -1,6 +1,6 @@
 // specs/payments/mollie-rolling-reserve-and-incoming-payments.md rules 5, 8-13 and 20 — a paid link is two expected receipts, and a
 // Mollie credit is matched against them. Fictional data; the measured cases are the 157,44 / 39,36 pair (196,80 € at
-// 80 / 20), the Gruat 14,00 € sale (11,20 €), and a grouped credit of three immediate shares and one release.
+// 80 / 20), the Vallon 14,00 € sale (11,20 €), and a grouped credit of three immediate shares and one release.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { upV3 } = require('../reconciliation/schema');
@@ -63,7 +63,7 @@ test('rule 9 — the measured pair: 157,44 then 39,36, each one tranche, « sûr
   assert.ok(everyItem(controller).filter((i) => i.reservation.id === reservationId).every((i) => i.state === 'reconciled'));
 });
 
-test('rule 9 — the Gruat sale: 80 % of 14,00 € is the 11,20 € credit, « sûr », and « Défaire » removes the lines (rule 11)', () => {
+test('rule 9 — the Vallon sale: 80 % of 14,00 € is the 11,20 € credit, « sûr », and « Défaire » removes the lines (rule 11)', () => {
   const { reservationId } = paidStay({ cents: 1400, daysAgo: 8, clientId: 2 });
   const { controller, transactions, model } = build({ startDate: START });
   transactions.upsertMany([mollieCredit('g1', 1120, 4, { reference: 'REF T19274230.2611.01' })], { bankAccountId: 'acc-1' });

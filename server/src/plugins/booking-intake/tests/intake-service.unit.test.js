@@ -9,7 +9,7 @@ const { createIntakeService } = require('../intakeService');
 const { PAGE_6300000001, replaceOnce } = require('./fixtures');
 
 const PLACEHOLDER = {
-  id: 22309, kind: 'reservation', propertyId: 1, clientId: 700, platform: 'Lodgify', startDate: '2026-11-06', endDate: '2026-11-08',
+  id: 99309, kind: 'reservation', propertyId: 1, clientId: 700, platform: 'Lodgify', startDate: '2026-11-06', endDate: '2026-11-08',
   firstName: 'C', lastName: 'G', email: null, phone: null, adults: 1, children: 0, teens: 0, babies: 0,
   platformGrossAmount: null, reservationNumber: '202610123', checkInTime: '15:00', notes: 'Note de l’opérateur',
 };
@@ -20,7 +20,7 @@ const FILLED = {
   notes: 'Booking, 15/10 :\nEst ce possible d\'avoir 2 lits d\'appoints (nous ne sommes pas certains d\'en avoir besoin)\nDemande de lit d\'appoint: Le client a demandé un lit d\'appoint pour un bébé de adult an.',
 };
 
-function setup({ reservation = PLACEHOLDER, rows = [{ id: 22309 }], hotels = { 1: '14407976' }, updateStatus = 200, today = '2026-10-16', shared = () => false, mode = 'platform' } = {}) { // date-literal-ok: the intake reads this injected today, never the calendar
+function setup({ reservation = PLACEHOLDER, rows = [{ id: 99309 }], hotels = { 1: '14407976' }, updateStatus = 200, today = '2026-10-16', shared = () => false, mode = 'platform' } = {}) { // date-literal-ok: the intake reads this injected today, never the calendar
   const db = new Database(':memory:');
   db.exec(TABLE_SQL);
   const intakes = buildModel(db);
@@ -72,7 +72,7 @@ test('specs/platforms/booking-extranet-intake.md rule 13: the fiche is found by 
   const { service, calls } = setup();
   service.handlePage(page);
   assert.deepEqual(calls.searches[0], { propertyId: 1, startDate: '2026-11-06', endDate: '2026-11-08' });
-  assert.equal(calls.reservation[0].id, 22309);
+  assert.equal(calls.reservation[0].id, 99309);
 });
 
 test('specs/platforms/booking-extranet-intake.md rule 13: no fiche → refused, asks to retry after the iCal import, creates nothing', () => {
@@ -87,8 +87,8 @@ test('specs/platforms/booking-extranet-intake.md rule 14: an untouched placehold
   const { service } = setup();
   const r = service.handlePage(page);
   assert.equal(r.status, 'applied');
-  assert.equal(r.message, 'GuestFlow : fiche 22309 remplie ✓');
-  assert.equal(r.reservationId, 22309);
+  assert.equal(r.message, 'GuestFlow : fiche 99309 remplie ✓');
+  assert.equal(r.reservationId, 99309);
 });
 
 test('specs/platforms/booking-extranet-intake.md rule 14: a fiche with a client e-mail is never overwritten silently', () => {
@@ -146,7 +146,7 @@ test('specs/platforms/booking-extranet-intake.md rule 15: requests already in th
 test('specs/platforms/booking-extranet-intake.md rule 15: a phone Booking did not give is not written over the client’s, and the toast says so', () => {
   const { service, calls } = setup();
   const r = service.handlePage({ ...page, text: replaceOnce(PAGE_6300000001, '+33 6 12 34 56 78\n', '') });
-  assert.equal(r.message, 'GuestFlow : fiche 22309 remplie ✓ (téléphone non communiqué)');
+  assert.equal(r.message, 'GuestFlow : fiche 99309 remplie ✓ (téléphone non communiqué)');
   assert.equal('phone' in calls.client[0].patch, false);
 });
 
@@ -191,31 +191,31 @@ test('specs/platforms/booking-extranet-intake.md rule 17: a filled fiche that di
   assert.equal(r.status, 'proposed');
   assert.equal(r.message, 'GuestFlow : fiche déjà remplie, 2 champs diffèrent — à valider dans GuestFlow');
   assert.deepEqual(calls.reservation, []);
-  const stored = intakes.latestForReservation(22309);
+  const stored = intakes.latestForReservation(99309);
   assert.deepEqual(stored.parsed.differences.map((d) => [d.field, d.from, d.to]), [['adults', 8, 10], ['platformPayoutAmount', 600, 606.44]]);
 });
 
 test('specs/platforms/booking-extranet-intake.md rule 17: Appliquer writes Booking’s values, Ignorer drops the proposal', () => {
   const { service, intakes, calls } = setup({ reservation: { ...FILLED, adults: 8 } });
   service.handlePage(page);
-  const id = intakes.latestForReservation(22309).id;
+  const id = intakes.latestForReservation(99309).id;
   assert.deepEqual(service.applyProposal(id), { status: 'applied' });
   assert.equal(calls.reservation[0].patch.adults, 10);
   assert.equal(intakes.get(id).status, 'applied');
 
   const second = setup({ reservation: { ...FILLED, adults: 8 } });
   second.service.handlePage(page);
-  const proposalId = second.intakes.latestForReservation(22309).id;
+  const proposalId = second.intakes.latestForReservation(99309).id;
   second.service.ignoreProposal(proposalId);
   assert.equal(second.intakes.get(proposalId).status, 'ignored');
-  assert.equal(second.intakes.latestForReservation(22309), null);
+  assert.equal(second.intakes.latestForReservation(99309), null);
   assert.deepEqual(second.calls.reservation, []);
 });
 
 test('specs/platforms/booking-extranet-intake.md rule 18: the banner of an applied intake carries the date and the unanswered guest message', () => {
   const { service } = setup();
   service.handlePage(page);
-  const block = service.blockFor(22309);
+  const block = service.blockFor(99309);
   assert.equal(block.status, 'applied');
   assert.match(block.appliedLabel, /^\d{2}\/\d{2} à \d{2}:\d{2}$/);
   assert.equal(block.guestMessagePending, false);
@@ -224,16 +224,16 @@ test('specs/platforms/booking-extranet-intake.md rule 18: the banner of an appli
 test('specs/platforms/booking-extranet-intake.md rule 18: a later view of the page updates the unanswered-message flag, and Masquer hides the banner', () => {
   const { service, intakes } = setup({ reservation: FILLED });
   service.handlePage(page);
-  assert.equal(service.blockFor(22309), null, 'a « same » view alone shows no banner');
+  assert.equal(service.blockFor(99309), null, 'a « same » view alone shows no banner');
 
   const applied = setup();
   applied.service.handlePage(page);
   applied.state.reservation = FILLED; // what the fiche has become
   const waiting = replaceOnce(PAGE_6300000001, 'Demande acceptée\nEnvoyé\n11h19\n', 'Demande acceptée\nEnvoyé\n11h19\nEt le parking ?\nRépondre\n11h45\n').replace('Aucune réponse requise\n', '');
   applied.service.handlePage({ ...page, text: waiting });
-  assert.equal(applied.service.blockFor(22309).guestMessagePending, true);
-  applied.service.hide(applied.intakes.latestForReservation(22309).id);
-  assert.equal(applied.service.blockFor(22309), null);
+  assert.equal(applied.service.blockFor(99309).guestMessagePending, true);
+  applied.service.hide(applied.intakes.latestForReservation(99309).id);
+  assert.equal(applied.service.blockFor(99309), null);
   assert.equal(intakes.count(), 1);
 });
 
@@ -291,7 +291,7 @@ test('specs/platforms/booking-extranet-intake.md rule 31: a fiche filled with a 
   const r = service.handlePage(page);
   assert.equal(r.status, 'proposed');
   assert.deepEqual(calls.reservation, []);
-  assert.deepEqual(intakes.latestForReservation(22309).parsed.differences.map((d) => [d.field, d.from, d.to]),
+  assert.deepEqual(intakes.latestForReservation(99309).parsed.differences.map((d) => [d.field, d.from, d.to]),
     [['platformTouristTaxAmount', 20.02, null]]);
 });
 
