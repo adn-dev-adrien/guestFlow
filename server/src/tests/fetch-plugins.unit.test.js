@@ -72,7 +72,7 @@ test('a lock entry of the wrong shape, and a wrong argument, are refused', async
     [{ alpha: { ...good, repo: 'someone/guestflow-plugin-alpha' } }, /repo must be/],
     [{ alpha: { ...good, version: '1.0' } }, /version/],
     [{ alpha: { ...good, commit: 'b'.repeat(39) } }, /commit/],
-    [{ alpha: { ...good, sha256: undefined } }, /sha256/],
+    [{ alpha: { ...good, sha256: 'abc' } }, /sha256/],
   ]) {
     setLock(root, plugins);
     assert.throws(() => readLock(root), why);
