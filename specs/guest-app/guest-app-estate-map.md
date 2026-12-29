@@ -124,27 +124,30 @@ Everything lives in the `guest-app` plugin. `docs/architecture/model.mjs` maps t
 |---|---|---|---|
 | plugin | `server/src/plugins/guest-app/migrations.js` | T | Table `guest_estate_cards`, columns of `guest_media` (§5) |
 | plugin | `server/src/plugins/guest-app/bookletBlocks.js` | T | The four new shapes, `mediaIdsOf` |
-| plugin | `server/src/plugins/guest-app/estateCards.js` (planned) | C | Pure: card validation, default view, guest payload, order |
-| plugin | `server/src/plugins/guest-app/estateCardRecipe.js` (planned) | C | Zip read, checked, written; export (`fflate`, already installed) |
+| plugin | `server/src/plugins/guest-app/estateCards.js` | C | Pure: card validation, default view, guest payload, order |
+| plugin | `server/src/plugins/guest-app/estateCardRecipe.js` | C | Zip read, checked, written; export (`fflate`, already installed) |
 | plugin | `server/src/plugins/guest-app/media.js` | T | Video stored on disk, codec check |
 | plugin | `server/src/plugins/guest-app/modules.js` | T | Module `estate`, prerequisite `onlineEstateCards > 0` |
 | plugin | `server/src/plugins/guest-app/bathModules.js` | T | The module for « Mon bain » |
 | script | `scripts/backup-from-pi.sh` | T | Uploads hard-linked to the previous backup (rule 27) |
 | plugin | `server/src/plugins/guest-app/appHosting.js` | T | CSP `connect-src`: the IGN and elevation origins |
-| models | `server/src/plugins/guest-app/models/estateCardsModel.js` (planned) | C | Prepared statements |
-| controllers | `server/src/plugins/guest-app/controllers/estateCardsController.js` (planned) | C | Guest read, Studio operations, import, export |
-| studio | `server/src/plugins/guest-app/studio/fieldTypes/estateMap.js` (planned) | C | Field type `estateMap`: value, words, operations |
+| models | `server/src/plugins/guest-app/models/estateCardsModel.js` | C | Prepared statements |
+| models | `server/src/plugins/guest-app/models/mediaModel.js`, `server/src/plugins/guest-app/models/itemsModel.js` | T | A media is a photo or a video, and a slot takes its own kind only |
+| controllers | `server/src/plugins/guest-app/controllers/studioController.js`, `server/src/plugins/guest-app/controllers/bookletController.js`, `server/src/plugins/guest-app/controllers/sessionController.js`, `server/src/plugins/guest-app/controllers/bathSessionController.js` | T | Video upload, the buttons a card's reader can follow, the module's prerequisite |
+| subjects | `server/src/studio/lodgingSubject.js`, `server/src/plugins/hourly-resources/studioSubject.js` | T | Both offer the module `estate` |
+| controllers | `server/src/plugins/guest-app/controllers/estateCardsController.js` | C | Guest read, Studio operations, import, export |
+| studio | `server/src/plugins/guest-app/studio/fieldTypes/estateMap.js` | C | Field type `estateMap`: value, words, operations |
 | studio | `server/src/plugins/guest-app/studio/establishmentSubject.js` | T | Screen « Le domaine » |
 | routes | `server/src/plugins/guest-app/routes/public.js`, `server/src/plugins/guest-app/routes/admin.js` | T | §4.3 |
-| tests | `server/src/plugins/guest-app/tests/guest-app-estate-map.unit.test.js` (planned) | C | §7 |
+| tests | `server/src/plugins/guest-app/tests/guest-app-estate-map.unit.test.js` | C | §7 |
 
 ### 4.2 Client side
 
 | App | File | T/C | Responsibility |
 |---|---|---|---|
-| guest | `server/src/plugins/guest-app/apps/guest/src/pages/EstatePage.jsx` (planned) | C | Map or list, sheet, navigation between cards |
-| guest | `server/src/plugins/guest-app/apps/guest/src/components/EstateMap.jsx` (planned) | C | One imperative MapLibre map: sources, points, flights; used by the Studio too |
-| guest | `server/src/plugins/guest-app/apps/guest/src/components/EstateSheet.jsx` (planned) | C | Two-height sheet over a live map (the modal `BottomSheet` hides what is behind and has one height) |
+| guest | `server/src/plugins/guest-app/apps/guest/src/pages/EstatePage.jsx` | C | Map or list, sheet, navigation between cards |
+| guest | `server/src/plugins/guest-app/apps/guest/src/components/EstateMap.jsx` | C | One imperative MapLibre map: sources, points, flights; used by the Studio too |
+| guest | `server/src/plugins/guest-app/apps/guest/src/components/EstateSheet.jsx` | C | Two-height sheet over a live map (the modal `BottomSheet` hides what is behind and has one height) |
 | guest | `server/src/plugins/guest-app/apps/guest/src/components/BlockRenderer.jsx` | T | The four new blocks |
 | guest | `server/src/plugins/guest-app/apps/guest/src/chunks.js`, `server/src/plugins/guest-app/apps/guest/public/sw.js` | T | Lazy chunk, offline read of the cards |
 | guest | `server/src/plugins/guest-app/apps/guest/package.json` | T | `maplibre-gl` 6 (BSD-3) |
@@ -163,7 +166,7 @@ its worker, loaded only when the page opens: the 200 kB first-load budget is unt
 | Method | Endpoint | Response | Notes |
 |---|---|---|---|
 | GET | `/public/v1/guest/estate` | `{ center, cards: [{ id, title, teaser, cover, lat, lng, view, blocks }] }` | Session or visitor, module guard, online cards only |
-| POST | `/api/guest-app/studio/subjects/:type/:id/fields/estateMap/ops/:op` | fresh value | `create`, `update`, `move`, `order`, `publish`, `remove` |
+| POST | `/api/guest-app/studio/subjects/:type/:id/fields/estateMap/ops/:op` | fresh value | `create`, `update`, `move`, `order`, `publish`, `remove`, `preview` (the draft as a guest reads it, nothing written), `upload`, `uploadVideo` |
 | POST | `/api/guest-app/estate-cards/import` | `201 { card }` / `422 { errors: [{ field, message }] }` | Admin; always a draft |
 | GET | `/api/guest-app/estate-cards/:id/recipe` | `.zip` | Admin |
 
@@ -173,7 +176,7 @@ Guest payload, the one contract between the server and the app:
 { "center": { "lat": 45.16, "lng": 4.62 },
   "cards": [
     { "id": 5, "title": "Les brebis", "lat": 45.16, "lng": 4.63, "cover": { "url": "…", "sizes": {}, "alt": "" }, "locked": false,
-      "teaser": "…", "view": { "zoom": 18.1, "bearing": 15, "pitch": 55 }, "blocks": [ { "type": "portraits", "data": {} } ] },
+      "teaser": "…", "view": { "zoom": 18.1, "bearing": 15, "pitch": 55 }, "blocks": [ { "type": "portraits", "items": [] } ] },
     { "id": 7, "title": "Les chèvres", "lat": 45.16, "lng": 4.62, "cover": {}, "locked": true, "opensAt": "2027-02-12T00:00:00+01:00" } ] }
 ```
 Blocks are resolved exactly as `/booklet/pages/:slug` resolves them (language applied, media ids replaced by the media view). Resolved shapes of the new
