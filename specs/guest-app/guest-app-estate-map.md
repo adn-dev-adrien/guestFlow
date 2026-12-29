@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Draft |
+| **Status** | Approved |
 | **Branch** | `feature/guest-app-estate-map` |
 | **Created** | 2026-12-29 |
 | **Author** | Adrien |
@@ -27,7 +27,7 @@ such card in a few minutes in the Studio, or has it prepared by a Claude session
 
 ## 3. Functional rules
 
-Rules marked (Qn) follow the recommended answer of §9 until it is settled.
+Rules marked (Qn) come from the answers recorded in §9.
 
 ### 3.A The map (guest)
 
@@ -51,9 +51,18 @@ Rules marked (Qn) follow the recommended answer of §9 until it is settled.
 12. Without WebGL or without network, the page shows the cards as a list; a card opens in the same sheet. Cards read once stay
     readable offline like the booklet; videos do not.
 
+12a. **Cards kept for the arrival** (Adrien, 2026-12-29). Each card is visible « tout de suite » or « à partir du jour d'arrivée ». The second
+    kind opens at 00:00 Europe/Paris on the stay's arrival date; for « Mon bain », on the session's date; in visitor mode (the
+    lodging's own poster, read on the spot) and once the stay has started or ended it is open. The demo follows its fictitious stay.
+12b. Before that instant the point is on the map in a distinct look (dulled photo, sand ring, padlock) and its accessible name says it is not
+    open yet. Touching it moves nothing and shows the card's title with « Un peu de patience, on en garde pour le jour de l'arrivée au
+    domaine. » (EN « A little patience: we are saving some for the day you arrive. »).
+12c. The server decides: a locked card carries its title, cover and position only, never its teaser nor its blocks. « ‹ previous » and
+    « next › » skip locked cards. The page reads the cards again at the opening instant and when it comes back to the front.
+
 ### 3.B The cards
 
-13. A card: title (≤ 80), teaser (≤ 120), cover photo, position, view (zoom, bearing, tilt), order, online or draft, and a list
+13. A card: title (≤ 80), teaser (≤ 120), cover photo, position, view (zoom, bearing, tilt), order, online or draft, visible at once or from the arrival day (default: at once), and a list
     of blocks. No category: the photo and the title say what it is.
 14. Blocks: those of the booklet that make sense here (`text`, `image`, `gallery`, `callout`, `faq`, `button`) and four new types:
     - `portraits`: 1 to 60 entries, photo, name, short line, text (the sheep one by one);
@@ -82,8 +91,8 @@ Rules marked (Qn) follow the recommended answer of §9 until it is settled.
 25. An MP4 or MOV file in H.264, 100 MB at most, written straight to disk, served with byte ranges. Another codec (iPhone HEVC) is
     refused with the way out: export in H.264, or let Claude convert it.
 26. The Studio takes the poster from the video's first second; it can be replaced by a photo.
-27. Before the build: check that the instance backup's size and duration stay acceptable with 1 GB of videos, and that the proxy
-    in front of production accepts a 100 MB body.
+27. The off-device backup hard-links the uploads unchanged since the previous backup (`rsync --link-dest`): a video is stored once, not once
+    per backup. Production's proxy (Caddy) sets no body limit; checked 2026-12-29.
 
 ### 3.E Cards prepared by Claude (Q7)
 
@@ -120,6 +129,7 @@ Everything lives in the `guest-app` plugin. `docs/architecture/model.mjs` maps t
 | plugin | `server/src/plugins/guest-app/media.js` | T | Video stored on disk, codec check |
 | plugin | `server/src/plugins/guest-app/modules.js` | T | Module `estate`, prerequisite `onlineEstateCards > 0` |
 | plugin | `server/src/plugins/guest-app/bathModules.js` | T | The module for « Mon bain » |
+| script | `scripts/backup-from-pi.sh` | T | Uploads hard-linked to the previous backup (rule 27) |
 | plugin | `server/src/plugins/guest-app/appHosting.js` | T | CSP `connect-src`: the IGN and elevation origins |
 | models | `server/src/plugins/guest-app/models/estateCardsModel.js` (planned) | C | Prepared statements |
 | controllers | `server/src/plugins/guest-app/controllers/estateCardsController.js` (planned) | C | Guest read, Studio operations, import, export |
@@ -157,10 +167,24 @@ its worker, loaded only when the page opens: the 200 kB first-load budget is unt
 | POST | `/api/guest-app/estate-cards/import` | `201 { card }` / `422 { errors: [{ field, message }] }` | Admin; always a draft |
 | GET | `/api/guest-app/estate-cards/:id/recipe` | `.zip` | Admin |
 
+Guest payload, the one contract between the server and the app:
+
+```json
+{ "center": { "lat": 45.16, "lng": 4.62 },
+  "cards": [
+    { "id": 5, "title": "Les brebis", "lat": 45.16, "lng": 4.63, "cover": { "url": "…", "sizes": {}, "alt": "" }, "locked": false,
+      "teaser": "…", "view": { "zoom": 18.1, "bearing": 15, "pitch": 55 }, "blocks": [ { "type": "portraits", "data": {} } ] },
+    { "id": 7, "title": "Les chèvres", "lat": 45.16, "lng": 4.62, "cover": {}, "locked": true, "opensAt": "2027-02-12T00:00:00+01:00" } ] }
+```
+Blocks are resolved exactly as `/booklet/pages/:slug` resolves them (language applied, media ids replaced by the media view). Resolved shapes of the new
+types: `portraits` `{ items: [{ image, name, line, text }] }`; `timeline` `{ steps: [{ date, title, text, images: [] }] }`; `beforeAfter`
+`{ before, after, caption }`; `video` `{ url, poster, caption }`. Stored shapes are the same with `mediaId`, `mediaIds`, `beforeId`, `afterId`, `posterId` and
+bilingual texts (`name` is plain text, the animal's name).
+
 ## 5. Data model
 
 `guest_estate_cards`: `id`, `title` and `teaser` (bilingual JSON), `coverMediaId`, `lat`, `lng` (both nullable), `zoom`, `bearing`, `pitch`, `blocks` (JSON),
-`sortOrder`, `published` (default 0), `createdAt`, `updatedAt`. `guest_media` gains `kind` (default `image`) and `posterMediaId`. Additive and
+`sortOrder`, `published` (default 0), `fromArrival` (default 0), `createdAt`, `updatedAt`. `guest_media` gains `kind` (default `image`) and `posterMediaId`. Additive and
 idempotent; no existing row changes. The table joins the list erased with the plugin's data.
 
 ## 6. UI / UX
@@ -172,9 +196,9 @@ with « Ajouter ».
 
 ## 7. Test plan
 
-- Server: shapes and limits of the four blocks; online refused without title, cover or position; order; module prerequisite; CSP;
+- Server: a card kept for the arrival at 23:59 the eve and 00:00 the day (Paris, summer and winter time), its payload without teaser nor blocks, bath, visitor and demo; shapes and limits of the four blocks; online refused without title, cover or position; order; module prerequisite; CSP;
   import all-or-nothing, draft, missing position, oversized or hostile archive; export then import gives the same card; codec refusal.
-- Guest: list without WebGL, reduced motion, sheet heights and close, next / previous, before / after by keyboard.
+- Guest: locked point, its message, skipped by next / previous; list without WebGL, reduced motion, sheet heights and close, next / previous, before / after by keyboard.
 - Studio: model pre-fill, several photos → several portraits, « À placer », view kept.
 - E2E: one journey, card created and placed in the Studio, then read by a guest (tiles stubbed).
 - By hand: a recent iPhone and an older Android (fluidity, battery, 4G weight), Safari desktop.
@@ -187,10 +211,14 @@ with « Ajouter ».
 
 ## 9. Open questions
 
-- **Q1** First opening: descent from the globe (recommended) or straight on the estate.
-- **Q2** 3D relief: yes (recommended) or flat.
-- **Q3** Videos: file in the Studio (recommended), YouTube link, or none at first.
-- **Q4** Audience: stay, pre-arrival and bath guests (recommended), stay only, or the public site later.
-- **Q5** Before / after block: yes (recommended) or no.
-- **Q6** « Où suis-je »: yes (recommended) or no.
-- **Q7** Claude's cards: imported directly as drafts (recommended) or a file imported by hand.
+None.
+
+### Resolved (2026-12-29, Adrien, on the mock-up)
+
+- **Q1** First opening: descent from the globe.
+- **Q2** 3D relief: yes.
+- **Q3** Videos: files uploaded in the Studio.
+- **Q4** Audience: stay, pre-arrival and bath guests; some cards kept for the arrival day, shown but locked (rules 12a-12c).
+- **Q5** Before / after block: yes.
+- **Q6** « Où suis-je »: yes.
+- **Q7** Claude's cards: imported directly, as drafts.
