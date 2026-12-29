@@ -141,9 +141,8 @@ Or in a single command:
 ```bash
 npm install && npm run install:all
 ```
-`install:all` first lays the plugins listed in `scripts/plugins.lock.json`; `node scripts/fetch-plugins.mjs --link <id>=<path>`
-uses a sibling clone instead (then run with `NODE_OPTIONS=--preserve-symlinks`).
-
+`install:all` first lays the plugins listed in `scripts/plugins.lock.json`; `node scripts/fetch-plugins.mjs --local <id>=<path>`
+lays a copy of a sibling clone instead, until the next plain run.
 
 ### Stopping Running Instances
 

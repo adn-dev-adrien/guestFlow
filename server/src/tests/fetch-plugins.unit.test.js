@@ -64,7 +64,7 @@ test('the committed lock is valid, and an empty lock needs neither git nor the n
 });
 
 test('a lock entry of the wrong shape, and a wrong argument, are refused', async (t) => {
-  const { readLock, parseLinks } = await load();
+  const { readLock, parseLocals } = await load();
   const root = tmp(t);
   const good = entry('alpha', { version: '1.0.0', commit: 'b'.repeat(40) });
   for (const [plugins, why] of [
@@ -77,9 +77,9 @@ test('a lock entry of the wrong shape, and a wrong argument, are refused', async
     setLock(root, plugins);
     assert.throws(() => readLock(root), why);
   }
-  assert.deepEqual(parseLinks(['--link', 'alpha=../a=b']), { alpha: '../a=b' });
-  assert.throws(() => parseLinks(['--link', 'alpha']), /usage/);
-  assert.throws(() => parseLinks(['--force']), /usage/);
+  assert.deepEqual(parseLocals(['--local', 'alpha=../a=b']), { alpha: '../a=b' });
+  assert.throws(() => parseLocals(['--local', 'alpha']), /usage/);
+  assert.throws(() => parseLocals(['--link', 'alpha=x']), /usage/);
 });
 
 test('the locked commit is laid in both folders, ignored by git, and a second run does nothing', async (t) => {
@@ -152,23 +152,35 @@ test('a failure halfway leaves every folder as it was', async (t) => {
   assert.throws(() => fetchPlugins({ root, urlOf }), /symbolic link/);
 });
 
-test('--link symlinks a sibling clone, and a plain run restores the locked commit without touching it', async (t) => {
+test('--local lays a copy of a sibling clone, refreshed by running it again; a plain run restores the locked commit', async (t) => {
   const { fetchPlugins, lockProblems } = await load();
   const dir = tmp(t);
   const alpha = pluginRepo(dir, 'alpha');
   const { root, urlOf } = tree(dir, { alpha: entry('alpha', alpha) });
-  assert.throws(() => fetchPlugins({ root, urlOf, links: { beta: alpha.repo } }), /not in plugins\.lock/);
+  const local = () => fetchPlugins({ root, urlOf, locals: { alpha: alpha.repo } });
+  const laid = 'server/src/plugins/alpha/index.js';
+  assert.throws(() => fetchPlugins({ root, urlOf, locals: { beta: alpha.repo } }), /not in plugins\.lock/);
 
-  fetchPlugins({ root, urlOf, links: { alpha: alpha.repo } });
-  write(alpha.repo, 'server/index.js', "module.exports = [require('../sdk'), 'work'];\n");
-  const out = execFileSync(process.execPath, ['--preserve-symlinks', '-p', 'require("./server/src/plugins/alpha/index.js").join()'], { cwd: root, encoding: 'utf8' });
-  assert.equal(out.trim(), 'sdk,work', 'the linked sources run against GuestFlow');
+  write(alpha.repo, 'server/index.js', 'work\n');
+  write(alpha.repo, 'server/apps/x/node_modules/dep/index.js', 'dep\n');
+  local();
+  assert.equal(read(root, laid), 'work\n');
+  assert.ok(!fs.lstatSync(path.join(root, laid)).isSymbolicLink());
+  assert.ok(!fs.existsSync(path.join(root, 'server/src/plugins/alpha/apps/x/node_modules')), 'no node_modules');
   assert.equal(status(root), '');
-  assert.match(lockProblems(root).join(), /lié à/);
+  assert.match(lockProblems(root).join(), /copie locale/);
+
+  write(alpha.repo, 'server/index.js', 'more work\n');
+  local();
+  assert.equal(read(root, laid), 'more work\n');
+
+  write(root, laid, 'edited in the copy\n');
+  assert.throws(local, /local changes.*alpha\/index\.js/);
+  assert.throws(() => fetchPlugins({ root, urlOf }), /local changes/);
+  write(root, laid, 'more work\n');
 
   assert.deepEqual(fetchPlugins({ root, urlOf }), ['alpha']);
-  assert.equal(read(root, 'server/src/plugins/alpha/index.js'), "module.exports = require('../sdk');\n");
-  assert.ok(!fs.lstatSync(path.join(root, 'server/src/plugins/alpha/index.js')).isSymbolicLink());
-  assert.match(read(alpha.repo, 'server/index.js'), /work/, 'the clone is untouched');
+  assert.equal(read(root, laid), "module.exports = require('../sdk');\n");
+  assert.equal(read(alpha.repo, 'server/index.js'), 'more work\n', 'the clone is untouched');
   assert.deepEqual(lockProblems(root), []);
 });
