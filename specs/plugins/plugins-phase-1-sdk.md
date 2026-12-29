@@ -646,7 +646,7 @@ Optional: a plugin that declares nothing reads « Actif ».
     [tranche] }, schedule } | null)` adds dated tranches under a paid row of the payments ledger and a recap line to the
     money summary; `ctx.incomingPayments(({ recent }) → [item])` feeds « Versements à venir »; `ctx.journalEntries(({ from, to })
     → { entries, unattached, clearing })` feeds the accounting export, which reads it through `coreModule('journalEntries')`
-    (`list`). One declaration per plugin each, synchronous, read only while the plugin is live; a provider that throws is
+    (`list`); an entry of kind `insuranceCommission` (`{ id, date, amountCents signed, reference, reservationId, client }`) is booked in the sales journal. One declaration per plugin each, synchronous, read only while the plugin is live; a provider that throws is
     logged and skipped. A plugin that calls them asks for `sdk` `^2.29.0` (the hardening floor list holds it); `online-payment`
     1.8.0 and `accounting-export` 1.3.0 range `^2.29.0`; `coreModuleHistory.json` records 2.29.0 (`journalEntries`). Tests:
     `plugin-core-hardening-floor.unit.test.js`, `incoming-payments.unit.test.js`, `mollie-ledger-tranches.unit.test.js`,

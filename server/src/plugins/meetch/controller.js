@@ -7,9 +7,10 @@
 const sdk = require('../sdk');
 const { buildMeetchClient, resolveBase } = require('./client');
 const { runMeetchSubscriptionPass, buildStaySnapshot } = require('./subscriptionRunner');
-const {
-  round2, totalPercent, workedExample, validMargin, pricingReady, connectionReady,
-} = require('./pricing');
+const { round2, commissionExample, pricingReady, connectionReady } = require('./pricing');
+const { createFunding } = require('./funding');
+const { refundableOf } = require('./refundable');
+const { createCommissions } = require('./commissions');
 
 // What the fiche says of a failed job: Meetch's own text is English, so it follows a French lead (rule 16).
 function failureMessage(job) {
@@ -18,11 +19,13 @@ function failureMessage(job) {
   return job.lastError ? `Refus de Meetch : ${job.lastError}` : 'Refus de Meetch.';
 }
 
+const hasNoAddress = (client) => !String(client.street || client.address || '').trim() || !String(client.postalCode || '').trim() || !String(client.city || '').trim();
+
 const isDirectChannel = (platform) => sdk.coreModule('platformNameFormat').isDirectChannel(platform);
 
 const EMPTY_CFG = {
   environment: 'preprod', apiKey: '', productionApiBase: '', productId: '', productLabel: '',
-  ratePercent: null, rateCheckedAt: '', marginPoints: null, marginVatRate: 20, documentsUrl: '',
+  ratePercent: null, rateCheckedAt: '', rateTaxes: null, commissionPercent: null, documentsUrl: '',
 };
 
 const REFERENCE_AMOUNT = 1000;
@@ -47,6 +50,8 @@ function createMeetchController({
   passLock = { held: false },
   // Another insurance plugin already declared the quote processor: Meetch does not price.
   otherInsurancePlugin = () => false,
+  // Tests replace the bank reading (rule 38).
+  statesOf = undefined,
 } = {}) {
   const currentConfig = () => (settingsModel && typeof settingsModel.config === 'function' ? settingsModel.config() : EMPTY_CFG);
   const clientFor = (cfg) => buildClient({ environment: cfg.environment, apiKey: cfg.apiKey, productionApiBase: cfg.productionApiBase });
@@ -61,10 +66,8 @@ function createMeetchController({
       productLabel: cfg.productLabel,
       meetchRatePercent: cfg.ratePercent,
       meetchRateCheckedAt: cfg.rateCheckedAt || null,
-      marginPoints: cfg.marginPoints,
-      marginVatRate: cfg.marginVatRate,
-      totalPercent: totalPercent(cfg.ratePercent, cfg.marginPoints),
-      example: workedExample(cfg.ratePercent, cfg.marginPoints),
+      commissionPercent: cfg.commissionPercent,
+      example: commissionExample(cfg),
       documentsUrl: cfg.documentsUrl,
       ready: pricingReady(cfg),
       otherInsurancePlugin: Boolean(otherInsurancePlugin()),
@@ -76,8 +79,8 @@ function createMeetchController({
 
   // Rule 5: Meetch's rate measured on a reference amount, never typed.
   async function measureRate(client, productId) {
-    const { price } = await client.computePricing(productId, REFERENCE_AMOUNT);
-    return { meetchRatePercent: round2((price / REFERENCE_AMOUNT) * 100), meetchRateCheckedAt: now().toISOString() };
+    const { price, taxes } = await client.computePricing(productId, REFERENCE_AMOUNT);
+    return { meetchRatePercent: round2((price / REFERENCE_AMOUNT) * 100), meetchRateTaxes: taxes, meetchRateCheckedAt: now().toISOString() };
   }
 
   async function runPass(reason) {
@@ -85,7 +88,7 @@ function createMeetchController({
     if (passLock.held) return { skipped: 'in-progress' };
     passLock.held = true;
     try {
-      return await runMeetchSubscriptionPass({ db, settingsModel, model, buildClient, pushService, now, logger }, reason);
+      return await runMeetchSubscriptionPass({ db, settingsModel, model, buildClient, pushService, statesOf, now, logger }, reason);
     } finally {
       passLock.held = false;
     }
@@ -132,22 +135,16 @@ function createMeetchController({
         if (url && !isHttpsUrl(url)) return invalid(res, 'documentsUrl', 'Lien en https:// attendu.');
         payload.documentsUrl = url;
       }
-      if (body.marginPoints !== undefined) {
-        const raw = body.marginPoints;
+      if (body.commissionPercent !== undefined) {
+        const raw = body.commissionPercent;
         if (raw === null || raw === '') {
-          payload.marginPoints = null;
+          payload.commissionPercent = null;
         } else {
           // A French comma is accepted: normalised here, at the trust boundary.
-          const n = typeof raw === 'number' ? raw : (typeof raw === 'string' ? Number(raw.trim().replace(',', '.')) : NaN);
-          if (!validMargin(n) || round2(n) !== n) return invalid(res, 'marginPoints', 'Marge invalide (0 à 20 points, 2 décimales).');
-          payload.marginPoints = n;
+          const n = typeof raw === 'number' ? raw : (typeof raw === 'string' && raw.trim() !== '' ? Number(raw.trim().replace(',', '.')) : NaN);
+          if (!Number.isFinite(n) || n < 0 || n > 100 || round2(n) !== n) return invalid(res, 'commissionPercent', 'Pourcentage entre 0 et 100, deux décimales au plus.');
+          payload.commissionPercent = n;
         }
-      }
-      if (body.marginVatRate !== undefined) {
-        const raw = body.marginVatRate;
-        const n = typeof raw === 'number' ? raw : (typeof raw === 'string' && raw.trim() !== '' ? Number(raw.trim().replace(',', '.')) : NaN);
-        if (!Number.isFinite(n) || n < 0 || n >= 100 || round2(n) !== n) return invalid(res, 'marginVatRate', 'Taux de TVA invalide (0 à 99,99 %).');
-        payload.marginVatRate = n;
       }
       const envName = payload.environment || cfg.environment;
       const base = payload.productionApiBase !== undefined ? payload.productionApiBase : cfg.productionApiBase;
@@ -158,7 +155,7 @@ function createMeetchController({
       const connectionChanged = (payload.environment !== undefined && payload.environment !== cfg.environment)
         || (payload.apiKey !== undefined && payload.apiKey !== cfg.apiKey)
         || (payload.productionApiBase !== undefined && payload.productionApiBase !== cfg.productionApiBase);
-      if (connectionChanged) Object.assign(payload, { productId: '', productLabel: '', meetchRatePercent: '', meetchRateCheckedAt: '' });
+      if (connectionChanged) Object.assign(payload, { productId: '', productLabel: '', meetchRatePercent: '', meetchRateTaxes: '', meetchRateCheckedAt: '' });
       settingsModel.upsert(payload);
       return res.json(settingsView());
     },
@@ -228,8 +225,8 @@ function createMeetchController({
       if (!job) return res.status(404).json({ error: 'Aucune souscription Meetch pour cette réservation.' });
       const reservation = db.prepare('SELECT * FROM read_reservations WHERE id = ?').get(reservationId);
       if (reservation && isLocked(reservation)) return res.status(409).json({ error: 'Fiche verrouillée.' });
-      const datesPending = job.status === 'active' && job.errorKind === 'dates';
-      if (job.status === 'cancelled' || (job.status === 'active' && !datesPending)) {
+      const syncPending = job.status === 'active' && (job.errorKind === 'dates' || job.errorKind === 'amount');
+      if (job.status === 'cancelled' || (job.status === 'active' && !syncPending)) {
         return res.status(409).json({ error: 'Cette souscription n’est pas en échec.' });
       }
       model.makeDue(job.id);
@@ -248,15 +245,38 @@ function createMeetchController({
       try {
         await clientFor(cfg).cancelSubscription(job.meetchReference);
         model.markCancelled(job.id);
+        if (cfg.environment === 'production') createCommissions(db).book({ ratePercent: cfg.commissionPercent, now: now() });
         return res.json({ meetch: this.buildFicheBlock(reservation) });
       } catch (err) {
         return res.status(502).json({ error: `Annulation Meetch impossible : ${err.meetchMessage || err.message}` });
       }
     },
 
+    // POST /api/meetch/reservations/:id/refundable-amount — rule 34: never automatic, the amount is the server's own.
+    async refundableAmount(req, res) {
+      const reservationId = Number(req.params.id);
+      const cfg = currentConfig();
+      const job = model.getByReservationId(reservationId, cfg.environment);
+      const reservation = db.prepare('SELECT * FROM read_reservations WHERE id = ?').get(reservationId);
+      if (!reservation || reservation.kind !== 'cancelled') return res.status(409).json({ error: 'Le séjour n’est pas annulé.' });
+      if (!job || job.status !== 'active' || !job.meetchReference) return res.status(409).json({ error: 'Aucune souscription Meetch active.' });
+      const amount = refundableOf(db, reservationId);
+      try {
+        await clientFor(cfg).sendRefundableAmount(job.meetchReference, {
+          refundable_amount: amount, cancellation_date: String(reservation.cancelledAt || now().toISOString()).slice(0, 10),
+        });
+      } catch (err) {
+        return res.status(502).json({ error: `Transmission à Meetch impossible : ${err.meetchMessage || err.message}` });
+      }
+      model.markRefundableSent(job.id, amount, now().toISOString());
+      return res.json({ meetch: this.buildFicheBlock(reservation) });
+    },
+
     /**
      * The fiche's `meetch` block (rule 22) — null when there is nothing to show: a platform stay, or no job.
-     * `warning` ∈ line_removed_active | amount_changed | dates_not_sent | zero_amount | paid_not_subscribed | null.
+     * `warning` ∈ line_removed_active | amount_changed | amount_not_sent | amount_waiting_payment | amount_line_behind | dates_not_sent | zero_amount |
+     * paid_not_subscribed | null. `addressWarning` (rule 35) never blocks anything. A cancelled stay with an active policy
+     * carries `refundableAmount` and `refundableSentAmount` (rule 34).
      */
     buildFicheBlock(reservation) {
       if (!reservation || !isDirectChannel(reservation.platform)) return null;
@@ -269,11 +289,14 @@ function createMeetchController({
         WHERE ro.reservationId = ? AND o.isCancellationInsurance = 1
       `).get(reservation.id);
       const hasInsuranceLine = Boolean(line);
+      const client = db.prepare('SELECT * FROM read_clients WHERE id = ?').get(reservation.clientId) || {};
+      const addressWarning = reservation.kind === 'reservation' && hasNoAddress(client) ? 'Adresse du client manquante' : null;
+      const funding = createFunding({ db, statesOf });
       if (!job) {
         if (!line || !connectionReady(cfg) || reservation.kind !== 'reservation') return null;
         const bare = {
-          reference: null, premiumAmount: null, billedAmount: null, marginAmount: null, totalPercent: null,
-          insuredAmount: null, currentInsuredAmount: null, lastError: null,
+          reference: null, premiumAmount: null, billedAmount: null, totalPercent: null,
+          insuredAmount: null, currentInsuredAmount: null, lastError: null, addressWarning,
         };
         // Paid but the stay has started: the pass never subscribes it (rule 14), the guest is not covered (rule 22).
         if (isLocked(reservation)) {
@@ -285,38 +308,50 @@ function createMeetchController({
         if (!Number(line.offered) && !(Number(line.totalPrice) > 0)) {
           return { ...bare, status: 'not_subscribed', warning: 'zero_amount', caption: null };
         }
-        return { ...bare, status: 'pending', warning: null, caption: 'Souscription au premier paiement reçu.' };
+        const caption = funding.paid(reservation) ? 'Paiement reçu, souscription après rapprochement.' : 'Souscription après paiement et rapprochement.';
+        return { ...bare, status: 'pending', warning: null, caption: funding.covers(reservation) ? null : caption };
       }
+      const cancelled = reservation.kind === 'cancelled';
       let warning = null;
       let currentInsured = null;
-      if (job.status === 'active') {
+      if (job.status === 'active' && !cancelled) {
         if (!hasInsuranceLine) warning = 'line_removed_active';
         else if (job.errorKind === 'dates') warning = 'dates_not_sent';
         else {
           try {
             const insured = buildStaySnapshot(db, reservation).insuredAmount;
             if (job.insuredAmount != null && Math.abs(insured - Number(job.insuredAmount)) >= 0.01) {
-              warning = 'amount_changed';
               currentInsured = insured;
+              if (job.errorKind === 'amount') warning = 'amount_not_sent';
+              else {
+                // The new premium as the fiche can tell without a call: the measured rate.
+                const due = Math.round(insured * Number(cfg.ratePercent || 0));
+                const higher = due > Math.round(Number(job.premiumAmount || 0) * 100) && !isLocked(reservation);
+                if (higher && !funding.reaches(funding.inHandCents(reservation), due)) warning = 'amount_waiting_payment';
+                else if (higher && !funding.lineCarries(reservation, due)) warning = 'amount_line_behind';
+                else warning = 'amount_changed';
+              }
             }
           } catch (err) {
             logger.warn(`[meetch] amount check skipped: ${err.message}`);
           }
         }
       }
-      const margin = job.premiumAmount != null && job.billedAmount != null ? round2(job.billedAmount - job.premiumAmount) : null;
       return {
         status: job.status,
         reference: job.meetchReference || null,
         premiumAmount: job.premiumAmount ?? null,
         billedAmount: job.billedAmount ?? null,
-        marginAmount: margin,
         totalPercent: job.insuredAmount && job.billedAmount != null ? round2((job.billedAmount / job.insuredAmount) * 100) : null,
         insuredAmount: job.insuredAmount ?? null,
         currentInsuredAmount: currentInsured,
-        lastError: job.status === 'failed' ? failureMessage(job) : null,
+        lastError: warning === 'amount_not_sent' ? `Réponse de Meetch : ${job.lastError}` : (job.status === 'failed' ? failureMessage(job) : null),
         caption: null,
         warning,
+        addressWarning,
+        ...(cancelled && job.status === 'active'
+          ? { refundableAmount: refundableOf(db, reservation.id), refundableSentAmount: job.sentRefundableAmount ?? null }
+          : {}),
       };
     },
   };

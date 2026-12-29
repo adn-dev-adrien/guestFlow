@@ -81,6 +81,7 @@ const EXEMPT = {
     'POST /api/google-vacation-rentals/check',
     'POST /api/google-vacation-rentals/push',
     'POST /api/meetch/reservations/:id/cancel',
+    'POST /api/meetch/reservations/:id/refundable-amount',
     'POST /api/meetch/reservations/:id/retry',
     'POST /api/meetch/test-connection',
     'POST /api/neat/reservations/:id/retry',

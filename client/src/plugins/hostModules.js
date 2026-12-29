@@ -8,8 +8,9 @@ import { alpha as M3_alpha, useTheme as M3_useTheme } from '@mui/material/styles
 import * as M4 from './sdk';
 import * as M5 from './sdk/ui';
 import * as M6 from 'react';
-import { Link as M7_Link, Navigate as M7_Navigate, useLocation as M7_useLocation, useNavigate as M7_useNavigate, useParams as M7_useParams, useSearchParams as M7_useSearchParams } from 'react-router';
-import * as M8 from 'react/jsx-runtime';
+import { createPortal as M7_createPortal } from 'react-dom';
+import { Link as M8_Link, Navigate as M8_Navigate, useLocation as M8_useLocation, useNavigate as M8_useNavigate, useParams as M8_useParams, useSearchParams as M8_useSearchParams } from 'react-router';
+import * as M9 from 'react/jsx-runtime';
 
 export const HOST_MODULES = Object.freeze({
   '@mui/material': Object.freeze({ Alert: M0_Alert, AlertTitle: M0_AlertTitle, Autocomplete: M0_Autocomplete, Box: M0_Box, Button: M0_Button, ButtonBase: M0_ButtonBase, Card: M0_Card, CardActionArea: M0_CardActionArea, CardContent: M0_CardContent, Checkbox: M0_Checkbox, Chip: M0_Chip, CircularProgress: M0_CircularProgress, Collapse: M0_Collapse, Dialog: M0_Dialog, DialogActions: M0_DialogActions, DialogContent: M0_DialogContent, DialogTitle: M0_DialogTitle, Divider: M0_Divider, FormControl: M0_FormControl, FormControlLabel: M0_FormControlLabel, FormGroup: M0_FormGroup, FormHelperText: M0_FormHelperText, FormLabel: M0_FormLabel, Grid: M0_Grid, IconButton: M0_IconButton, InputAdornment: M0_InputAdornment, InputBase: M0_InputBase, InputLabel: M0_InputLabel, LinearProgress: M0_LinearProgress, Link: M0_Link, List: M0_List, ListItem: M0_ListItem, ListItemButton: M0_ListItemButton, ListItemText: M0_ListItemText, ListSubheader: M0_ListSubheader, MenuItem: M0_MenuItem, Paper: M0_Paper, Radio: M0_Radio, RadioGroup: M0_RadioGroup, Select: M0_Select, Skeleton: M0_Skeleton, Stack: M0_Stack, Switch: M0_Switch, Table: M0_Table, TableBody: M0_TableBody, TableCell: M0_TableCell, TableContainer: M0_TableContainer, TableFooter: M0_TableFooter, TableHead: M0_TableHead, TableRow: M0_TableRow, TextField: M0_TextField, ToggleButton: M0_ToggleButton, ToggleButtonGroup: M0_ToggleButtonGroup, Tooltip: M0_Tooltip, Typography: M0_Typography, useMediaQuery: M0_useMediaQuery, useTheme: M0_useTheme }),
@@ -19,6 +20,7 @@ export const HOST_MODULES = Object.freeze({
   'guestflow/sdk': M4,
   'guestflow/sdk/ui': M5,
   'react': M6,
-  'react-router': Object.freeze({ Link: M7_Link, Navigate: M7_Navigate, useLocation: M7_useLocation, useNavigate: M7_useNavigate, useParams: M7_useParams, useSearchParams: M7_useSearchParams }),
-  'react/jsx-runtime': M8,
+  'react-dom': Object.freeze({ createPortal: M7_createPortal }),
+  'react-router': Object.freeze({ Link: M8_Link, Navigate: M8_Navigate, useLocation: M8_useLocation, useNavigate: M8_useNavigate, useParams: M8_useParams, useSearchParams: M8_useSearchParams }),
+  'react/jsx-runtime': M9,
 });

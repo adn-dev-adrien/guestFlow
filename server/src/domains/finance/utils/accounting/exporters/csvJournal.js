@@ -126,6 +126,7 @@ function createCsvJournal({ accountPlan }) {
     const first = String(entry.client?.firstName || '').trim();
     const last = String(entry.client?.lastName || '').trim();
     const joined = `${first} ${last}`.trim();
+    if (entry.direction === 'insuranceCommission') return `COMMISSION ASSURANCE ${joined || entry.insuranceReference}`.trim().toUpperCase();
     if (joined) return joined.toUpperCase();
     // A compensation outlives its reservation, so the id fallback names the compensation itself.
     if (entry.direction === 'compensation') return `INDEMNITÉ ANNULATION #${entry.compensationId}`;
@@ -163,7 +164,7 @@ function createCsvJournal({ accountPlan }) {
   // its platform; every other entry leaves the three cells empty.
   function anchorColumns(entry) {
     if (entry.direction === 'compensation') return [entry.platform && entry.platform !== 'direct' ? entry.platform : '', '', ''];
-    const sale = !['refund', 'discount', 'tip', 'penalty', 'standalone', 'mollie', 'taxFall'].includes(entry.direction);
+    const sale = !['refund', 'discount', 'tip', 'penalty', 'standalone', 'mollie', 'taxFall', 'insuranceCommission'].includes(entry.direction);
     if (!sale || !entry.platform || entry.platform === 'direct') return ['', '', ''];
     const commission = entry.commission || null;
     return [entry.platform, entry.clientGrossAmount == null ? '' : Number(entry.clientGrossAmount), commission ? round2(commission.ttc) : ''];

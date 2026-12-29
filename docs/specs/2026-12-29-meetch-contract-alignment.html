@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Meetch : mise en conformité avec le contrat</title>
+<style>
+  :root {
+    --fir: #2F5D46; --fir-dark: #214131; --ink: #27251F; --muted: #6E6A5E; --paper: #F8F5EF; --white: #FFF;
+    --divider: rgba(60,54,36,.1); --border: #E4E0D6;
+    --ok: #3E7D54; --ok-soft: #E6EFE7; --ok-text: #2C5C3C;
+    --warn: #8F6A1D; --warn-soft: #F6EDD7; --warn-text: #6B4F14;
+    --err: #A8433A; --err-soft: #F8E7E4; --err-text: #8A342C;
+    --neutral-soft: #EEEBE4;
+    --card-shadow: 0 3px 16px rgba(60,54,36,.09);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", system-ui, sans-serif; color: var(--ink); background: var(--paper); -webkit-text-size-adjust: 100%; }
+  main { max-width: 1080px; margin: 0 auto; padding: 24px 16px 64px; }
+  h1 { font: 600 1.6rem/1.2 Georgia, serif; margin: 0 0 .3rem; }
+  h2 { font: 600 1.25rem/1.25 Georgia, serif; margin: 2.2rem 0 .7rem; }
+  .lede { color: var(--muted); margin: 0 0 1.2rem; max-width: 75ch; }
+  .facts { display: grid; gap: 12px; grid-template-columns: 1fr; }
+  @media (min-width: 760px) { .facts { grid-template-columns: 1fr 1fr; } }
+  .fact, .card { background: var(--white); border: 1px solid var(--divider); border-radius: 14px; padding: 14px 16px; }
+  .card { box-shadow: var(--card-shadow); border: 0; max-width: 640px; }
+  .cap { margin: 0 0 .35rem; font-size: .74rem; font-weight: 600; text-transform: uppercase; letter-spacing: .09em; color: var(--muted); }
+  .fact p, .fact ul { margin: 0; font-size: .95rem; }
+  .fact ul { padding-left: 1.1rem; }
+  .card h3 { font-size: 1rem; font-weight: 600; margin: 1.1rem 0 .5rem; }
+  .card h3:first-child { margin-top: 0; }
+  label.f { display: flex; flex-direction: column; gap: 4px; font-size: .8rem; color: var(--muted); margin-bottom: 10px; }
+  input[type=text], input[type=password], input[type=number], textarea { min-height: 44px; width: 100%; font: inherit; font-size: 1rem; color: var(--ink); border: 1px solid #C9C4B6; border-radius: 10px; padding: 8px 10px; background: var(--white); }
+  :focus-visible { outline: 2px solid var(--fir); outline-offset: 2px; }
+  input[aria-invalid=true] { border-color: var(--err); }
+  .ferr { color: var(--err); font-size: .8rem; min-height: 1.1em; }
+  .seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; background: var(--white); margin-bottom: 12px; }
+  .seg button { min-height: 44px; padding: 8px 16px; border: 0; background: none; font: inherit; cursor: pointer; color: var(--muted); }
+  .seg button[aria-pressed=true] { background: var(--fir); color: #fff; font-weight: 600; }
+  .btn { min-height: 44px; padding: 0 16px; border-radius: 10px; border: 1px solid var(--fir); background: var(--white); color: var(--fir); font: inherit; font-weight: 600; cursor: pointer; }
+  .btn.primary { background: var(--fir); color: #fff; }
+  .btn.danger { border-color: var(--err); color: var(--err); }
+  .btn[disabled] { opacity: .45; cursor: not-allowed; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; }
+  @media (max-width: 600px) { .row .btn { width: 100%; } }
+  .badge { display: inline-block; padding: 5px 12px; border-radius: 999px; font-size: .8rem; font-weight: 600; background: var(--neutral-soft); color: var(--ink); }
+  .badge.ok { background: var(--ok-soft); color: var(--ok-text); }
+  .badge.err { background: var(--err-soft); color: var(--err-text); }
+  .badge.warn { background: var(--warn-soft); color: var(--warn-text); }
+  .small { font-size: .85rem; color: var(--muted); margin: .35rem 0; }
+  .warnline { font-size: .85rem; color: var(--warn-text); margin: .35rem 0; }
+  .readout { background: var(--ok-soft); border-radius: 12px; padding: 12px 14px; margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .readout strong { font-size: 1.25rem; color: var(--ok-text); }
+  .radio { display: flex; gap: 10px; align-items: flex-start; min-height: 44px; padding: 8px 0; cursor: pointer; }
+  .radio input { margin-top: 5px; accent-color: var(--fir); width: 18px; height: 18px; flex: none; }
+  .line { display: flex; justify-content: space-between; gap: 12px; padding: .35rem 0; font-variant-numeric: tabular-nums; }
+  .rule { border-top: 1px solid var(--divider); margin: .7rem 0; }
+  .q { background: var(--white); border: 1px solid var(--divider); border-radius: 14px; padding: 14px 16px; margin-bottom: 12px; }
+  .q h3 { margin: 0 0 .2rem; font-size: 1rem; }
+  .q .small { margin-top: 0; }
+  pre { background: var(--white); border: 1px solid var(--border); border-radius: 10px; padding: 12px; white-space: pre-wrap; font: .85rem/1.45 ui-monospace, Menlo, monospace; }
+  a { color: var(--fir); }
+  @media (prefers-reduced-motion: no-preference) { .badge, .readout { transition: background-color .15s ease-out; } }
+  .line span:last-child { white-space: nowrap; }</style>
+</head>
+<body><main>
+<h1>Meetch : mise en conformité avec le contrat</h1>
+<p class="lede">Le client paie 5,5 % de sa réservation, sans marge ajoutée. La rémunération vient de la commission de 30 % versée par Meetch.</p>
+<div class="facts">
+<div class="fact"><p class="cap">Constat</p><p>Le plugin assure l'hébergement seul, ajoute une marge et ne transmet ni changement de montant ni annulation. Le contrat dit autre chose sur ces trois points.</p></div>
+<div class="fact"><p class="cap">Ce qui est proposé</p><ul><li>Assurer hébergement, options et ressources, après remise.</li><li>Remplacer la marge par la commission, affichée pour information.</li><li>Transmettre à Meetch les changements de montant et les annulations.</li><li>Joindre la notice à la confirmation, retirer le mot « Premium ».</li></ul></div>
+<div class="fact"><p class="cap">Ce qui n'est pas fait</p><ul><li>Comptabiliser la commission : il faut savoir si Meetch la déduit de sa facture.</li><li>Texte des CGV du site : il faut la notice.</li><li>Noms de tous les voyageurs, sauf si Meetch les exige.</li></ul></div>
+<div class="fact"><p class="cap">Risque</p><p>Aucun essai réel n'est possible sans clé Meetch. Le plugin n'est pas installé en prod : aucune réservation existante n'est touchée.</p></div>
+</div>
+
+<h2>1. Réglages du plugin</h2>
+<div class="card">
+<h3>Formule</h3><p>Meetch 5,5 · annulation et frais d'interruption</p>
+<h3>Prix et commission</h3>
+<label class="f">Commission Meetch (% de la prime HT)<input type="text" inputmode="decimal" id="com" value="30" aria-describedby="comErr"><span class="ferr" id="comErr" aria-live="polite"></span></label>
+<div class="readout" id="readout" aria-live="polite"></div>
+</div>
+
+<h2>2. Une réservation, de la vente à l'annulation</h2>
+<div class="card">
+<label class="f">Hébergement (€)<input type="text" inputmode="decimal" id="stay" value="800"></label>
+<label class="f">Options vendues à la réservation (€)<input type="text" inputmode="decimal" id="opt" value="200"></label>
+<label class="f">Taxe de séjour (€)<input type="text" inputmode="decimal" id="tax" value="12"></label>
+<p class="ferr" id="err" aria-live="polite"></p>
+<div class="row"><button class="btn" id="pay">Encaisser</button><button class="btn" id="add">Ajouter une option de 100 €</button><button class="btn danger" id="cancel">Annuler le séjour</button><button class="btn" id="reset">Recommencer</button></div>
+<div class="rule"></div>
+<div id="fiche" aria-live="polite"></div>
+</div>
+<p class="small">Les choix ci-dessous changent le comportement de cette réservation.</p>
+
+<h2>3. Arbitrages</h2>
+<div class="q" data-q="Taxe de séjour"><h3>La taxe de séjour entre-t-elle dans le montant assuré ?</h3><p class="small">Le contrat dit « montant TTC du dossier », sans préciser. À confirmer aussi par Meetch.</p>
+<label class="radio"><input type="radio" name="a" value="non" data-t="non, hors du montant assuré" checked><span>Non, elle est collectée pour la commune (recommandé)</span></label>
+<label class="radio"><input type="radio" name="a" value="oui" data-t="oui, comprise dans le montant assuré"><span>Oui, tout ce que le client paie</span></label></div>
+<div class="q" data-q="Montant modifié après paiement"><h3>Une option est ajoutée après le paiement : que devient l'assurance du client ?</h3><p class="small">Meetch reçoit le nouveau montant dans les deux cas.</p>
+<label class="radio"><input type="radio" name="b" value="suit" data-t="la ligne du client suit, différence au solde ou remboursée" checked><span>Elle suit : la différence va au solde, ou est remboursée (recommandé)</span></label>
+<label class="radio"><input type="radio" name="b" value="fige" data-t="la ligne du client reste figée, différence à ma charge"><span>Elle reste figée : la différence est à la charge du domaine</span></label></div>
+<div class="q" data-q="Séjour annulé"><h3>Un séjour est annulé : comment envoyer à Meetch le montant à rembourser ?</h3><p class="small">Cet envoi peut débloquer le remboursement du client par l'assurance.</p>
+<label class="radio"><input type="radio" name="c" value="bouton" data-t="montant proposé, envoyé après confirmation" checked><span>Montant proposé sur la fiche, envoyé après confirmation (recommandé)</span></label>
+<label class="radio"><input type="radio" name="c" value="auto" data-t="envoi automatique"><span>Envoi automatique dès l'annulation</span></label></div>
+<div class="q" data-q="Remarques"><h3>Remarques</h3><textarea id="notes" rows="3" aria-label="Remarques"></textarea></div>
+<div class="row"><button class="btn primary" id="copy">Copier</button><span class="small" id="copied" aria-live="polite"></span></div>
+<pre id="summary"></pre>
+</main>
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)},r2=function(n){return Math.round(n*100)/100};
+var eur=function(n){return n.toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})+'\u00a0€'};
+var num=function(s){s=s.trim().replace(',','.');return /^\d+(\.\d{1,2})?$/.test(s)?Number(s):NaN};
+var pick=function(n){return document.querySelector('input[name='+n+']:checked')};
+var S;function fresh(){S={paid:null,extra:0,cancelled:false,sent:false}}fresh();
+function com(p){return r2(p/1.09*num($('com').value)/100)}
+function render(){
+ var c=num($('com').value),bad=isNaN(c)||c>100;
+ $('com').setAttribute('aria-invalid',bad);$('comErr').textContent=bad?'Pourcentage entre 0 et 100, deux décimales au plus.':'';
+ $('readout').innerHTML='<strong>5,5 % du séjour</strong> payés par le client'+(bad?'':'<br><span class="small">Pour 1 000 € assurés : '+eur(55)+' payés par le client, environ '+eur(com(55))+' de commission</span>');
+ var a=num($('stay').value),o=num($('opt').value),t=num($('tax').value),ko=isNaN(a)||isNaN(o)||isNaN(t);
+ $('err').textContent=ko?'Montants positifs, deux décimales au plus.':'';
+ ['pay','add','cancel'].forEach(function(i){$(i).disabled=ko||S.cancelled});if(S.paid)$('pay').disabled=true;if(!S.paid)$('cancel').disabled=true;
+ ['stay','opt','tax'].forEach(function(i){$(i).disabled=!!S.paid});
+ var h='';
+ if(!ko){
+  var base=r2(a+o+S.extra+(pick('a').value==='oui'?t:0)),prem=r2(base*.055);
+  var line=S.paid&&pick('b').value==='fige'?r2((base-S.extra+S.before)*.055):prem;
+  var L=function(x,y){return '<div class="line"><span>'+x+'</span><span>'+y+'</span></div>'};
+  h+=L('Montant assuré',eur(base))+L('Assurance annulation, payée par le client',eur(line))+L('Prime due à Meetch',eur(prem));
+  if(!bad)h+=L('Commission estimée',eur(com(prem)));
+  h+='<div class="rule"></div><span class="badge '+(S.paid?'ok':'')+'">'+(S.paid?'Meetch : souscrite':'Meetch : en attente')+'</span>';
+  if(!S.paid)h+='<p class="small">Souscription au premier paiement reçu.</p>';
+  if(S.paid&&S.extra>S.before){var d=r2(prem-r2((base-S.extra+S.before)*.055));h+='<p class="small">Nouveau montant transmis à Meetch.</p><p class="warnline">'+(pick('b').value==='suit'?eur(d)+' d’assurance ajoutés au solde du client.':eur(d)+' de prime à la charge du domaine.')+'</p>'}
+  if(S.cancelled){var due=r2(S.paidBase===undefined?0:S.paidBase+(pick('a').value==='oui'?t:0));
+   if(S.sent||pick('c').value==='auto')h+='<p class="small">Séjour annulé. '+eur(due)+' à rembourser transmis à Meetch.</p>';
+   else h+='<p class="warnline">Séjour annulé. Reste à rembourser au client : '+eur(due)+'.</p><div class="row"><button class="btn primary" data-send>Transmettre à Meetch</button></div>'}
+ }
+ $('fiche').innerHTML=h;
+ var out=['Meetch, mise en conformité : mes choix'];document.querySelectorAll('.q').forEach(function(q){var i=q.querySelector('input:checked');if(i)out.push('- '+q.dataset.q+' : '+i.dataset.t)});
+ if($('notes').value.trim())out.push('- Remarques : '+$('notes').value.trim());$('summary').textContent=out.join('\n');
+}
+$('pay').onclick=function(){S.paid=true;S.before=S.extra;S.paidBase=num($('stay').value)+num($('opt').value)+S.extra;render()};
+$('add').onclick=function(){S.extra+=100;render()};$('cancel').onclick=function(){S.cancelled=true;render()};$('reset').onclick=function(){fresh();render()};
+$('fiche').onclick=function(e){if(e.target.hasAttribute('data-send')){S.sent=true;render()}};
+document.querySelectorAll('input,textarea').forEach(function(i){i.addEventListener('input',render);i.addEventListener('change',render)});
+$('copy').onclick=function(){var p=navigator.clipboard?navigator.clipboard.writeText($('summary').textContent):Promise.reject();p.then(function(){$('copied').textContent='Copié.'},function(){var r=document.createRange();r.selectNodeContents($('summary'));var s=getSelection();s.removeAllRanges();s.addRange(r);$('copied').textContent='Texte sélectionné : Cmd+C.'})};
+render();
+})();
+</script></body></html>

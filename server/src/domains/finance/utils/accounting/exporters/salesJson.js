@@ -31,6 +31,7 @@ function createSalesJson({ accountPlan, csvJournal }) {
     const isMollie = entry.direction === 'mollie';
     // Rule 19 (D-L2-12) — a zero-money entry: it settles a tax that fell, no platform, no share of the stay.
     const isTaxFall = entry.direction === 'taxFall';
+    const isInsuranceCommission = entry.direction === 'insuranceCommission';
     const platformInfo = (entry.platform && entry.platform !== 'direct' && !isRefund && !isCompensation
       && !isDiscount && !isTip && !isPenalty && !isTaxFall)
       ? {
@@ -91,7 +92,8 @@ function createSalesJson({ accountPlan, csvJournal }) {
       // specs/payments/cancellation-compensation.md §6.3 — « compensation » renders as an indemnity card.
       direction: isRefund ? 'refund'
         : (isCompensation ? 'compensation'
-          : (isDiscount ? 'discount' : (isTip ? 'tip' : (isPenalty ? 'penalty' : (isMollie ? 'mollie' : (isTaxFall ? 'taxFall' : 'sale')))))),
+          : (isDiscount ? 'discount' : (isTip ? 'tip' : (isPenalty ? 'penalty' : (isMollie ? 'mollie' : (isTaxFall ? 'taxFall' : (isInsuranceCommission ? 'insuranceCommission' : 'sale'))))))),
+      ...(isInsuranceCommission ? { insuranceCommissionId: entry.insuranceCommissionId, reversed: entry.reversed } : {}),
       // specs/resources/resource-booking-pricing-and-invoicing.md rule 22 — a sale made outside any stay, and its Qonto invoice.
       ...(entry.direction !== 'standalone' && entry.piece ? { invoiceNumber: entry.piece } : {}),
       installmentNumber: entry.installment ? entry.installment.number : null,

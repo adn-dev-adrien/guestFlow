@@ -797,6 +797,14 @@
           "departureRefusal"
         ]
       }
+    },
+    {
+      "version": "next",
+      "modules": [
+        "moneyInHand",
+        "refundRegister"
+      ],
+      "names": {}
     }
   ]
 }

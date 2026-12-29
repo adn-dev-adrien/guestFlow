@@ -1,8 +1,8 @@
 import React from 'react';
-import { render, screen, fireEvent, waitFor, createEvent } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, } from '@testing-library/react';
 
 // specs/plugins/meetch-cancellation-insurance.md §6.1 — the « Assurance annulation (Meetch) » card: the server's
-// total percentage and worked example, the live preview while typing, the products of a test, the field errors,
+// rate, commission read-out, the products of a test, the field errors,
 // the production base shown for Production only.
 
 vi.mock('../../../services/pluginsApi', () => ({
@@ -36,22 +36,14 @@ test('unconfigured: badge, no formula, the rate is unknown', async () => {
   expect(screen.getByRole('button', { name: 'Tester la connexion' })).toBeDisabled();
 });
 
-test('configured: the server\'s total percentage and worked example are shown', async () => {
+test('configured: what the guest pays and the commission, both from the server', async () => {
   pluginsApi.getMeetchSettings.mockResolvedValue(CONFIGURED_SETTINGS);
   renderSection();
   expect(await screen.findByText('Connectée — pré-production')).toBeInTheDocument();
-  expect(screen.getByText('6,5 % de l’hébergement')).toBeInTheDocument();
-  expect(screen.getByText(/Hébergement de 1 000 € : 65,00 € facturés, 50,00 € reversés à Meetch, 15,00 € de marge\./)).toBeInTheDocument();
+  expect(screen.getByText('5,5 % du séjour')).toBeInTheDocument();
+  expect(screen.getByText('Pour 1 000 € assurés : 55,00 € payés par le client, environ 15,14 € de commission.')).toBeInTheDocument();
   expect(screen.getByText('Souscriptions : 1 en attente · 0 en échec · 3 active(s)')).toBeInTheDocument();
-});
-
-test('typing a margin previews rate + margin before saving', async () => {
-  pluginsApi.getMeetchSettings.mockResolvedValue(CONFIGURED_SETTINGS);
-  renderSection();
-  const field = await screen.findByLabelText('Marge de revente (points)');
-  fireEvent.change(field, { target: { value: '2' } });
-  expect(screen.getByText('7 % de l’hébergement')).toBeInTheDocument();
-  expect(screen.getByText(/70,00 € facturés, 50,00 € reversés à Meetch, 20,00 € de marge/)).toBeInTheDocument();
+  expect(screen.queryByText(/Marge|Premium au premier/)).not.toBeInTheDocument();
 });
 
 test('the production address is asked for Production only', async () => {
@@ -86,15 +78,16 @@ test('a refused key shows the server\'s message and no product', async () => {
   expect(await screen.findByText('Clé refusée par Meetch.')).toBeInTheDocument();
 });
 
-test('a refused margin lands under its field and the save throws', async () => {
+test('a refused commission lands under its field and the save throws', async () => {
+  const message = 'Pourcentage entre 0 et 100, deux décimales au plus.';
   pluginsApi.getMeetchSettings.mockResolvedValue(CONFIGURED_SETTINGS);
-  pluginsApi.updateMeetchSettings.mockRejectedValue(Object.assign(new Error('Marge invalide (0 à 20 points, 2 décimales).'), { field: 'marginPoints' }));
+  pluginsApi.updateMeetchSettings.mockRejectedValue(Object.assign(new Error(message), { field: 'commissionPercent' }));
   const ref = React.createRef();
   renderSection(ref);
-  fireEvent.change(await screen.findByLabelText('Marge de revente (points)'), { target: { value: '25' } });
-  await expect(ref.current.save()).rejects.toThrow('Marge invalide');
-  expect(await screen.findByText('Marge invalide (0 à 20 points, 2 décimales).')).toBeInTheDocument();
-  expect(pluginsApi.updateMeetchSettings).toHaveBeenCalledWith(expect.objectContaining({ marginPoints: '25' }));
+  fireEvent.change(await screen.findByLabelText('Commission Meetch (% de la prime HT)'), { target: { value: '101' } });
+  await expect(ref.current.save()).rejects.toThrow(message);
+  expect(await screen.findByText(message)).toBeInTheDocument();
+  expect(pluginsApi.updateMeetchSettings).toHaveBeenCalledWith(expect.objectContaining({ commissionPercent: '101' }));
 });
 
 test('another insurance plugin live: the card warns', async () => {
@@ -107,10 +100,10 @@ test('reset reverts the drafts', async () => {
   pluginsApi.getMeetchSettings.mockResolvedValue(CONFIGURED_SETTINGS);
   const ref = React.createRef();
   renderSection(ref);
-  const field = await screen.findByLabelText('Marge de revente (points)');
+  const field = await screen.findByLabelText('Commission Meetch (% de la prime HT)');
   fireEvent.change(field, { target: { value: '9' } });
   expect(ref.current.isDirty()).toBe(true);
   await waitFor(() => ref.current.reset());
-  await waitFor(() => expect(screen.getByLabelText('Marge de revente (points)')).toHaveValue('1.5'));
+  await waitFor(() => expect(screen.getByLabelText('Commission Meetch (% de la prime HT)')).toHaveValue('30'));
   expect(ref.current.isDirty()).toBe(false);
 });

@@ -58,13 +58,20 @@ function monthEntries(accountingModel, params, plan = {}, mollie = null) {
     .sort((a, b) => String(a.paidDate || '').localeCompare(String(b.paidDate || '')));
 }
 
+// specs/plugins/meetch-cancellation-insurance.md rule 39 — the commission an insurance plugin earned, or gave back (negative cents).
+const insuranceCommissionEntries = (found) => found.entries.filter((e) => e.kind === 'insuranceCommission' && e.amountCents !== 0).map((e) => ({
+  reservationId: e.reservationId ?? null, kind: 'insuranceCommission', direction: 'insuranceCommission', paidDate: e.date,
+  client: e.client || { firstName: '', lastName: '' }, encaissementTtc: fromCentsStrict(Math.abs(e.amountCents)),
+  reversed: e.amountCents < 0, insuranceCommissionId: e.id, insuranceReference: e.reference || '',
+}));
+
 const MOLLIE_KINDS = new Set(['link', 'refund', 'credit', 'cost']);
 
 /**
  * specs/payments/mollie-rolling-reserve-and-incoming-payments.md rules 28-31 — the Mollie facts of the month as journal entries
  * (their accounts are the plan's), and what the export page shows beside them: the clearing account's balance at month
  * end (rule 30) and the credits no payment explains yet, which book nothing (rule 31). The bank lines are left out when
- * the accountant books the bank himself (rule 29).
+ * the accountant books the bank himself (rule 29). The other entries live plugins book ride the same read.
  */
 function mollieEntries(accountingModel, params, plan = {}) {
   const found = accountingModel.mollieByMonth ? accountingModel.mollieByMonth(params) : { entries: [], unattached: [], clearing: null };
@@ -91,7 +98,7 @@ function mollieEntries(accountingModel, params, plan = {}) {
     mollieAccounts,
   }));
   return {
-    entries,
+    entries: [...entries, ...insuranceCommissionEntries(found)],
     unattached: found.unattached.map((u) => ({ ...u, amount: fromCentsStrict(u.amountCents) })),
     clearing: found.clearing ? {
       account: String(accounts.mollieClearingAccount), asOf: found.clearing.asOf, balance: fromCentsStrict(found.clearing.balanceCents),

@@ -36,26 +36,26 @@ function setup({ settings = {}, clientFactory = fakeMeetchClientFactory(), produ
 
 const CONFIGURED = {
   environment: 'preprod', apiKey: 'secret-key', productId: 'prod_1', productLabel: 'Premium',
-  meetchRatePercent: '5', meetchRateCheckedAt: '2027-05-01T00:00:00.000Z', marginPoints: '1.5', documentsUrl: 'https://meetch.example/n.pdf', // date-literal-ok: fixed input of a pure function or injected clock, nothing compares it with today.
+  meetchRatePercent: '5', meetchRateCheckedAt: '2027-05-01T00:00:00.000Z', meetchRateTaxes: '4.54', commissionPercent: '30', documentsUrl: 'https://meetch.example/n.pdf', // date-literal-ok: fixed input of a pure function or injected clock, nothing compares it with today.
 };
 
-test('rules 2, 6 — GET returns the server\'s total percentage and example, never the key', () => {
+test('rules 2, 6 — GET returns the server\'s rate and commission example, never the key', () => {
   const { controller } = setup({ settings: CONFIGURED });
   const r = res();
   controller.getSettings({}, r);
-  assert.equal(r.body.totalPercent, 6.5);
-  assert.deepEqual(r.body.example, { accommodation: 1000, billed: 65, premium: 50, margin: 15 });
+  assert.equal(r.body.meetchRatePercent, 5);
+  assert.deepEqual(r.body.example, { accommodation: 1000, billed: 50, commission: 13.64 });
   assert.equal(r.body.hasApiKey, true);
   assert.equal(r.body.ready, true);
   assert.equal(JSON.stringify(r.body).includes('secret-key'), false);
 });
 
-test('rule 2 — PUT validates every field; the margin is 0-20 with at most 2 decimals', () => {
+test('rule 2 — PUT validates every field; the commission is 0-100 with at most 2 decimals', () => {
   const { controller, store } = setup();
   const put = (body) => { const r = res(); controller.updateSettings({ body }, r); return r; };
   for (const [body, field] of [
-    [{ marginPoints: 21 }, 'marginPoints'], [{ marginPoints: -1 }, 'marginPoints'], [{ marginPoints: 1.234 }, 'marginPoints'],
-    [{ marginPoints: 'abc' }, 'marginPoints'], [{ marginPoints: {} }, 'marginPoints'],
+    [{ commissionPercent: 101 }, 'commissionPercent'], [{ commissionPercent: -1 }, 'commissionPercent'], [{ commissionPercent: 1.234 }, 'commissionPercent'],
+    [{ commissionPercent: 'abc' }, 'commissionPercent'], [{ commissionPercent: {} }, 'commissionPercent'],
     [{ environment: 'sandbox' }, 'environment'], [{ apiKey: { a: 1 } }, 'apiKey'],
     [{ documentsUrl: 'http://insecure.example/n.pdf' }, 'documentsUrl'], [{ productionApiBase: 'ftp://x' }, 'productionApiBase'],
     [{ environment: 'production' }, 'productionApiBase'],
@@ -65,12 +65,12 @@ test('rule 2 — PUT validates every field; the margin is 0-20 with at most 2 de
     assert.equal(r.body.code, 'VALIDATION_FAILED');
     assert.equal(r.body.field, field);
   }
-  assert.equal(put({ marginPoints: 0 }).statusCode, 200);
-  assert.equal(put({ marginPoints: '2.5', apiKey: ' k ', documentsUrl: 'https://m.example/n.pdf' }).statusCode, 200);
-  assert.equal(store.config().marginPoints, 2.5);
+  assert.equal(put({ commissionPercent: 0 }).statusCode, 200);
+  assert.equal(put({ commissionPercent: '27,5', apiKey: ' k ', documentsUrl: 'https://m.example/n.pdf' }).statusCode, 200);
+  assert.equal(store.config().commissionPercent, 27.5);
   assert.equal(store.config().apiKey, 'k');
-  assert.equal(put({ marginPoints: '' }).statusCode, 200);
-  assert.equal(store.config().marginPoints, null);
+  assert.equal(put({ commissionPercent: '' }).statusCode, 200);
+  assert.equal(store.config().commissionPercent, null);
   const prod = put({ environment: 'production', productionApiBase: 'https://api.example/v1/' });
   assert.equal(prod.statusCode, 200);
   assert.equal(store.config().productionApiBase, 'https://api.example/v1');
@@ -112,7 +112,7 @@ test('rule 4 — a typed key wins over the stored one', async () => {
 });
 
 test('rule 5 — picking a product measures the rate on 1 000 € (price / 10), and refuses an unknown product', async () => {
-  const { controller, store, clientFactory } = setup({ settings: { apiKey: 'k', marginPoints: '1.5', documentsUrl: 'https://m.example/n.pdf' }, clientFactory: fakeMeetchClientFactory({ premium: 52.5 }) });
+  const { controller, store, clientFactory } = setup({ settings: { apiKey: 'k', documentsUrl: 'https://m.example/n.pdf' }, clientFactory: fakeMeetchClientFactory({ premium: 52.5 }) });
   const bad = res();
   await controller.selectProduct({ body: { productId: 'nope' } }, bad);
   assert.equal(bad.statusCode, 422);
@@ -121,7 +121,7 @@ test('rule 5 — picking a product measures the rate on 1 000 € (price / 10), 
   assert.deepEqual(clientFactory.calls.computePricing, [{ productId: 'prod_1', amount: 1000 }]);
   assert.equal(store.config().ratePercent, 5.25);
   assert.equal(store.config().productLabel, 'Premium');
-  assert.equal(r.body.totalPercent, 6.75);
+  assert.equal(r.body.meetchRatePercent, 5.25);
   assert.equal(r.body.ready, true);
 });
 
@@ -136,7 +136,7 @@ function activeJob(db, model, extra = {}) {
   model.enqueue(id, 'preprod');
   const job = model.getByReservationId(id, 'preprod');
   model.markActive(job.id, {
-    reference: 'MT1', insuredAmount: 300, premiumAmount: 15, billedAmount: 19.5, startDate: '2027-07-01', endDate: '2027-07-04', ...extra, // date-literal-ok: fixed input of a pure function or injected clock, nothing compares it with today.
+    reference: 'MT1', insuredAmount: 300, premiumAmount: 15, billedAmount: 15, startDate: '2027-07-01', endDate: '2027-07-04', ...extra, // date-literal-ok: fixed input of a pure function or injected clock, nothing compares it with today.
   });
   return { id, job };
 }
@@ -146,8 +146,8 @@ test('rule 22 — the fiche block carries the figures; rules 19-20 — its warni
   const { id, job } = activeJob(db, model);
   const reservation = () => db.prepare('SELECT * FROM read_reservations WHERE id = ?').get(id);
   let block = controller.buildFicheBlock(reservation());
-  assert.deepEqual([block.status, block.reference, block.premiumAmount, block.billedAmount, block.marginAmount, block.totalPercent, block.warning],
-    ['active', 'MT1', 15, 19.5, 4.5, 6.5, null]);
+  assert.deepEqual([block.status, block.reference, block.premiumAmount, block.billedAmount, block.totalPercent, block.warning],
+    ['active', 'MT1', 15, 15, 5, null]);
 
   db.prepare('UPDATE meetch_subscriptions SET insuredAmount = 500 WHERE id = ?').run(job.id);
   block = controller.buildFicheBlock(reservation());

@@ -47,6 +47,7 @@ test('rule 27: the defaults are today\'s constants', () => {
     vat10Account: VAT_ACCOUNTS.REDUCED_10,
     touristTaxAccount: PASS_THROUGH_ACCOUNTS.TOURIST_TAX,
     insurancePremiumAccount: PASS_THROUGH_ACCOUNTS.INSURANCE_PREMIUM,
+    insuranceCommissionAccount: REVENUE_ACCOUNTS.INSURANCE_COMMISSION,
     commissionVatAccount: VAT_DEDUCTIBLE_COMMISSION_ACCOUNT,
     discountAccount: DISCOUNT_ACCOUNT,
     tipAccount: TIP_ACCOUNT,

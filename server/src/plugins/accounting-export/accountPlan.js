@@ -14,6 +14,8 @@ const REVENUE_ACCOUNTS = {
   ACCOMMODATION: '70600000', // LOCATION GITE
   COMPLEMENTARY: '70600010', // PRESTATIONS COMPLÉMENTAIRES GITE (options + custom options)
   ACTIVITIES:    '70601000', // ACTIVITÉS DIVERSES (resources)
+  // specs/plugins/meetch-cancellation-insurance.md rule 39 — what the insurer pays the domain for a policy sold: exempt of VAT (art. 261 C 2° CGI).
+  INSURANCE_COMMISSION: '70820000',
 };
 
 const VAT_ACCOUNTS = {
@@ -106,6 +108,7 @@ const ACCOUNT_LABELS = {
   [REVENUE_ACCOUNTS.ACCOMMODATION]: 'Location gîte',
   [REVENUE_ACCOUNTS.COMPLEMENTARY]: 'Prestation complémentaire',
   [REVENUE_ACCOUNTS.ACTIVITIES]:    'Activité diverse',
+  [REVENUE_ACCOUNTS.INSURANCE_COMMISSION]: 'Commission d’assurance',
   [VAT_ACCOUNTS.REDUCED_10]:  'TVA 10 %',
   [VAT_ACCOUNTS.STANDARD_20]: 'TVA 20 %',
   [PASS_THROUGH_ACCOUNTS.TOURIST_TAX]: 'Taxe de séjour',
@@ -183,6 +186,7 @@ const PLAN_DEFAULTS = Object.freeze({
   vat10Account: VAT_ACCOUNTS.REDUCED_10,
   touristTaxAccount: PASS_THROUGH_ACCOUNTS.TOURIST_TAX,
   insurancePremiumAccount: PASS_THROUGH_ACCOUNTS.INSURANCE_PREMIUM,
+  insuranceCommissionAccount: REVENUE_ACCOUNTS.INSURANCE_COMMISSION,
   commissionVatAccount: VAT_DEDUCTIBLE_COMMISSION_ACCOUNT,
   discountAccount: DISCOUNT_ACCOUNT,
   tipAccount: TIP_ACCOUNT,
@@ -207,7 +211,7 @@ const PLAN_DEFAULTS = Object.freeze({
 });
 const MAPPED_ROLES = Object.freeze([
   'accommodationAccount', 'complementaryAccount', 'activitiesAccount', 'vat20Account', 'vat10Account',
-  'touristTaxAccount', 'insurancePremiumAccount', 'commissionVatAccount', 'discountAccount', 'reverseChargeDeductibleAccount', 'reverseChargeDueAccount',
+  'touristTaxAccount', 'insurancePremiumAccount', 'insuranceCommissionAccount', 'commissionVatAccount', 'discountAccount', 'reverseChargeDeductibleAccount', 'reverseChargeDueAccount',
 ]);
 
 function planMapper(plan = {}) {

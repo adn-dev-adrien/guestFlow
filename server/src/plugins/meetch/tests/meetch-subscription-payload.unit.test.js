@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const { buildSubscriptionBody, buildItem, parisIso, DataRefusal } = require('../subscriptionPayload');
 
 const reservation = {
-  id: 7, reservationNumber: 'R-2027-007', startDate: '2027-07-01', endDate: '2027-07-04', checkInTime: '16:00', checkOutTime: '10:00', // date-literal-ok: fixed input of a pure function or injected clock, nothing compares it with today.
+  id: 7, reservationNumber: 'R-2027-007', startDate: '2027-07-01', endDate: '2027-07-04', checkInTime: '16:00', checkOutTime: '10:00', adults: 2, babies: 1, // date-literal-ok: fixed input of a pure function or injected clock, nothing compares it with today.
   createdAt: '2026-12-01 09:30:00', // date-literal-ok: fixed input of a pure function or injected clock, nothing compares it with today.
 };
 const client = {
@@ -34,7 +34,7 @@ test('every documented field is filled from the stay and the client', () => {
     items: [{
       number: 'R-2027-007', label: 'Aventura Lodge', event_name: 'Aventura Lodge', price: 1000, insurance_amount: 50,
       event_date_start: '2027-07-01T16:00:00+02:00', event_date_end: '2027-07-04T10:00:00+02:00', // date-literal-ok: fixed input of a pure function or injected clock, nothing compares it with today.
-      event_country: 'FR', holder_name: 'Jeanne Durand', quantity: 1,
+      event_country: 'FR', holder_name: 'Jeanne Durand', holder_email: 'jeanne@x.fr', additional_data: { insured_count: 3 }, quantity: 1,
     }],
   });
 });

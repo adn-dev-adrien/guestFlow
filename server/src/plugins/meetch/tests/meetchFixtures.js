@@ -10,8 +10,7 @@ const { testDb, insertRow, settings, property, client, option } = require('../..
 
 const INSURANCE_OPTION_ID = 10;
 
-function freshMeetchDb() {
-  const db = testDb({ plugins: ['meetch'] });
+function freshMeetchDb(db = testDb({ plugins: ['meetch'] })) {
   settings(db, { vatRate: 10 });
   property(db, {
     id: 1, name: 'Aventura Lodge', depositPercent: 30, balanceDaysBefore: 7, defaultCheckIn: '16:00', defaultCheckOut: '10:00',
@@ -31,7 +30,7 @@ function fakeMeetchSettings(overrides = {}) {
   return {
     config: () => ({
       environment: 'preprod', apiKey: 'key', productionApiBase: '', productId: 'prod_1', productLabel: 'Premium',
-      ratePercent: 5, rateCheckedAt: '2026-12-18T10:00:00.000Z', marginPoints: 1.5, // date-literal-ok: fixed input of a pure function or injected clock, nothing compares it with today.
+      ratePercent: 5, rateTaxes: 0, rateCheckedAt: '2026-12-18T10:00:00.000Z', commissionPercent: 30, // date-literal-ok: fixed input of a pure function or injected clock, nothing compares it with today.
       documentsUrl: 'https://meetch.example/notice.pdf',
       ...overrides,
     }),
@@ -51,6 +50,8 @@ function insertReservation(db, {
   const id = insertRow(db, 'reservations', {
     kind, propertyId: 1, clientId, startDate, endDate, platform, depositPaid, depositDisabled, balancePaid,
     adults: 2, checkInTime: '16:00', checkOutTime: '10:00',
+    // Money « engaged » here is cash: it is in hand as soon as it is received (rule 38). A test of the bank reading sets its own marks.
+    depositAmount: depositPaid ? 100 : 0, depositPaidCash: depositPaid, balanceAmount: balancePaid ? 200 : 0, balancePaidCash: balancePaid,
   });
   if (insured) {
     insertRow(db, 'reservation_options', {
@@ -65,7 +66,7 @@ function insertReservation(db, {
 function fakeMeetchClientFactory({
   premium = 50, reference = 'MT123456', existing = null, createError = null, failWith = null, updateError = null,
 } = {}) {
-  const calls = { computePricing: [], createSubscription: [], findByOrderReference: [], updateSubscription: [], cancelSubscription: [] };
+  const calls = { computePricing: [], createSubscription: [], findByOrderReference: [], updateSubscription: [], cancelSubscription: [], sendRefundableAmount: [] };
   const factory = () => ({
     async computePricing(productId, amount) {
       calls.computePricing.push({ productId, amount });
@@ -84,6 +85,11 @@ function fakeMeetchClientFactory({
     async updateSubscription(ref, body) {
       calls.updateSubscription.push({ ref, body });
       if (updateError) throw updateError;
+      return { reference: ref };
+    },
+    async sendRefundableAmount(ref, body) {
+      calls.sendRefundableAmount.push({ ref, body });
+      if (failWith) throw failWith;
       return { reference: ref };
     },
     async cancelSubscription(ref) {

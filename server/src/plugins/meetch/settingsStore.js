@@ -13,13 +13,10 @@ const KEYS = Object.freeze([
   'productLabel',
   'meetchRatePercent',
   'meetchRateCheckedAt',
-  'marginPoints',
-  'marginVatRate',
+  'meetchRateTaxes',
+  'commissionPercent',
   'documentsUrl',
 ]);
-
-// specs/payments/cancellation-insurance.md rule 36 — the VAT rate of the resale margin (the insurer's premium is exempt): 20 % until the operator sets another.
-const DEFAULT_MARGIN_VAT_RATE = 20;
 
 const SECRET_KEYS = new Set(['apiKey']);
 
@@ -40,7 +37,7 @@ function createSettingsStore({ settings }) {
   const str = (key) => String(settings.get(key) || '');
 
   return {
-    // Secret decrypted, internal use only (never over HTTP). `marginPoints` null when unset: pricing inactive.
+    // Secret decrypted, internal use only (never over HTTP).
     config() {
       return {
         environment: str('environment') === 'production' ? 'production' : 'preprod',
@@ -50,8 +47,8 @@ function createSettingsStore({ settings }) {
         productLabel: str('productLabel'),
         ratePercent: numberOrNull(str('meetchRatePercent')),
         rateCheckedAt: str('meetchRateCheckedAt'),
-        marginPoints: numberOrNull(str('marginPoints')),
-        marginVatRate: numberOrNull(str('marginVatRate')) ?? DEFAULT_MARGIN_VAT_RATE,
+        rateTaxes: numberOrNull(str('meetchRateTaxes')),
+        commissionPercent: numberOrNull(str('commissionPercent')),
         documentsUrl: str('documentsUrl'),
       };
     },
@@ -71,4 +68,4 @@ function createSettingsStore({ settings }) {
   };
 }
 
-module.exports = { KEYS, DECLARED, DEFAULT_MARGIN_VAT_RATE, createSettingsStore };
+module.exports = { KEYS, DECLARED, createSettingsStore };
