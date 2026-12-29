@@ -113,15 +113,15 @@
     },
     "website-booking": {
       "repo": "adn-dev-adrien/guestflow-plugin-website-booking",
-      "version": "1.17.0",
-      "commit": "6fe7f5171fb6ea33e77f5c91388a56b6ef7d6521"
+      "version": "1.18.0",
+      "commit": "48539f4866e85a49e3cab5e220aacba95353df25"
     }
   },
   "connectors": {
     "wordpress": {
       "repo": "adn-dev-adrien/guestflow-wordpress",
       "version": "1.45.0",
-      "commit": "dfc4db8ec2917366ebaf3edc4473f2ed0ed5269b"
+      "commit": "07ba8bdcb2e3725ae75db4c6e0dc274853d473a1"
     }
   }
 }
