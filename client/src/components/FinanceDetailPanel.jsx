@@ -48,7 +48,7 @@ const TITLES = {
   late: ['En retard', 'Échéances dépassées des réservations en direct et versements plateforme attendus, tous exercices'],
   stays: ['Réservations', 'Rattachées à la période par leur date comptable'],
   properties: ['Logements', 'Nuits, occupation, revenu moyen par nuit vendue, RevPAR (revenu des nuits ÷ nuits ouvertes)'],
-  insurance: ['Assurance', 'Commissions reversées par l\'assureur, à leur date comptable · déjà comprises dans les primes du chiffre d\'affaires, jamais ajoutées'],
+  insurance: ['Assurance', 'Commissions reversées par l\'assureur, une ligne par police'],
   channels: ['Canaux', 'Ce que chaque canal rapporte vraiment, commission déduite'],
 };
 
@@ -425,7 +425,7 @@ export default function FinanceDetailPanel({
       />
     );
   } else if (tile === 'insurance') {
-    body = <MovementsTable data={data} emptyText="Aucune commission d'assurance sur la période." totalLabel="Total des commissions" onOpenReservation={onOpenReservation} onOpenLink={onOpenLink} />;
+    body = <MovementsTable data={data} emptyText="Aucune commission d'assurance sur la période." totalLabel="Total" onOpenReservation={onOpenReservation} onOpenLink={onOpenLink} />;
   } else if (tile === 'collected') body = <CollectedTable data={data} onOpenReservation={onOpenReservation} onOpenLink={onOpenLink} />;
   else if (tile === 'incoming') body = <IncomingPaymentsTable data={data} recent={incomingRecent} onRecentChange={onIncomingRecentChange} onOpenReservation={onOpenReservation} />;
   else if (tile === 'late') body = <LateTable data={data} onOpenReservation={onOpenReservation} onSettleOverdue={onSettleOverdue} />;

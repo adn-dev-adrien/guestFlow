@@ -54,6 +54,7 @@ The operator sees, for a period and a logement, what the sales of insurance earn
 |---|---|---|---|
 | pages | `client/src/pages/FinancePage.jsx` | T | The tile |
 | components | `client/src/components/FinanceDetailPanel.jsx` | T | Its table, through the panel's `MovementsTable` |
+| constants | `client/src/constants/financeDefinitions.js` | T | The definition behind the « i » of the tile |
 
 **Components:** consumed `SelectableTile`, `ResponsiveTable`; none created.
 
