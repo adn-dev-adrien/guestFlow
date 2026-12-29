@@ -50,6 +50,10 @@ command, and bring a crashed/replaced Raspberry Pi back to that exact state with
    It also takes `data/recipes/` (the tariff recipes, which live beside the database since 4.38.0
    and are no longer shipped with the plugin after the following release) as `recipes/`; the restore
    puts it back (added 2026-12-28).
+4bis. A file of `uploads/` unchanged since the previous backup is hard-linked to it
+   (`rsync --link-dest`), not copied again: a video is stored once, not once per backup
+   (`specs/guest-app/guest-app-estate-map.md` rule 27). Without a previous backup, everything is
+   copied (added 2026-12-29).
 5. The backup directory is created `0700` and `.env.local` / `server.key` are `0600`: a backup is a
    pile of production secrets in clear, and is treated as such.
 6. Backups are timestamped (`guestflow-YYYYMMDD-HHMMSS`) and never overwrite each other; a `latest`
