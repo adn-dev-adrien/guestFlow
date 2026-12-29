@@ -128,3 +128,8 @@ test('waiting increase and missing address are both said', async () => {
   expect(await screen.findByText(/envoi à Meetch après paiement et rapprochement/)).toBeInTheDocument();
   expect(screen.getByText('Adresse du client manquante')).toBeInTheDocument();
 });
+
+test('an increase the guest is not billed for is said not sent', async () => {
+  renderExtras({ meetch: { ...ACTIVE, warning: 'amount_line_behind', currentInsuredAmount: 1200 } });
+  expect(await screen.findByText(/l’assurance facturée au client ne couvre pas la nouvelle prime/)).toBeInTheDocument();
+});
