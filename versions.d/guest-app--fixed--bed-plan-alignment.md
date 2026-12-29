@@ -1,1 +1,0 @@
-- Page « Couchages » : les lits sont centrés dans chaque chambre et alignés d'une chambre à l'autre ; le type de lit s'affiche en entier sous le lit.

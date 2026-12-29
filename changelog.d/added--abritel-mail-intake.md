@@ -1,1 +1,0 @@
-- **Abritel booking mail fills the fiche** (spec `abritel-mail-intake.md`): new plugin `abritel-intake` reads Abritel's booking mail and fills the iCal fiche (guest, relay e-mail address, party, booking number, message, payment block).

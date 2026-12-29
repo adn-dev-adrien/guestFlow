@@ -1,1 +1,0 @@
-- Les options des séances réservées hors séjour entrent dans le rappel d'achat envoyé deux jours avant.

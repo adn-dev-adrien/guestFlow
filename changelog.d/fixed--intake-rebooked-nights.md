@@ -1,1 +1,0 @@
-- Airbnb and Gîtes de France intakes: when nights are cancelled then booked again before the fiche exists, only the latest booking's mail fills it; the cancelled guest is no longer written on the new guest's stay.
