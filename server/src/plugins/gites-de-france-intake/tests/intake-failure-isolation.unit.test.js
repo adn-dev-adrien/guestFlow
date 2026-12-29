@@ -10,7 +10,8 @@ const { BOOKING_MAIL, withTotals } = require('./fixtures');
 const { readMailsFrom } = require('../../sdk/mailboxReader');
 
 const ONE_RENT = withTotals(BOOKING_MAIL, { net: '455.00', options: '80.00', total: '535.00' });
-const otherDossier = (text) => text.replace(/11773-2026/g, '11774-2026');
+// Other nights too: the same ones would set the first mail aside (rule 38).
+const otherDossier = (text) => text.replace(/11773-2026/g, '11774-2026').replace('13/11/2026', '20/11/2026').replace('15/11/2026', '22/11/2026');
 
 test('an intake that throws is recorded as an error and the intake behind it is still applied', async () => {
   let calls = 0;

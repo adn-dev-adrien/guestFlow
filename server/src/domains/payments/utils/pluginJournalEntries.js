@@ -8,11 +8,11 @@ const { registry } = require('../../settings/ports/pluginHost');
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
-function list({ from, to }, logger = console) {
+function list({ from, to }, logger = console, wanted = () => true) {
   const out = { entries: [], unattached: [], clearing: null };
   if (!DAY.test(String(from || '')) || !DAY.test(String(to || ''))) return out;
   registry.all().forEach((record) => {
-    if (!record.journalEntries || !registry.isLive(record.id)) return;
+    if (!record.journalEntries || !registry.isLive(record.id) || !wanted(record)) return;
     try {
       const found = record.journalEntries({ from, to }) || {};
       (found.entries || []).forEach((e) => out.entries.push({ ...e, pluginId: record.id }));
@@ -25,4 +25,11 @@ function list({ from, to }, logger = console) {
   return out;
 }
 
-module.exports = { list };
+/** The entries of one kind, asked only from the live providers that declare it; null when none does. */
+function listKind(kind, window, logger = console) {
+  const declares = (record) => Boolean(record.journalKinds && record.journalKinds.includes(kind));
+  if (!registry.all().some((record) => record.journalEntries && declares(record) && registry.isLive(record.id))) return null;
+  return list(window, logger, declares).entries.filter((e) => e.kind === kind);
+}
+
+module.exports = { list, listKind };

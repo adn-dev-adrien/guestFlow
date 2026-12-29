@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Commission d'assurance dans le Suivi financier</title>
+<style>
+:root{color-scheme:light;--bg:#F8F5EF;--paper:#fff;--ink:#27251F;--muted:#6E6A5E;--fir:#2F5D46;--honey:#B07F2E;--sand:#D9CFBA;--edge:#8E8470;--grid:#EFEBE3;--band:#F3EFE6;--div:#E4DED2;--err:#A8433A;--soft:#EAF1EC}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Inter","Segoe UI",sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Iowan Old Style",Charter,Georgia,serif;font-weight:600;line-height:1.15;margin:0}
+h1{font-size:clamp(28px,4vw,40px);letter-spacing:-.02em;text-wrap:balance}
+h2{font-size:1.05rem;margin-bottom:.4rem}
+.wrap{max-width:1240px;margin:0 auto;padding:24px max(4vw,16px) 64px}
+.lede{max-width:70ch;color:var(--muted);margin:.6rem 0 1.4rem}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px;margin-bottom:28px}
+.fact{background:var(--paper);border:1px solid var(--div);border-radius:14px;padding:14px 16px;font-size:14.5px}
+.fact b{display:block;font-size:13px;color:var(--fir);margin-bottom:2px}
+.main{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:24px;align-items:start}
+@media(max-width:1000px){.main{grid-template-columns:minmax(0,1fr)}}
+.stage{display:flex;flex-direction:column;gap:16px;margin-inline:auto;width:100%;transition:max-width .25s ease}
+.stage.phone{max-width:390px}
+@media(prefers-reduced-motion:reduce){.stage{transition:none}}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:14px}
+.seg{display:inline-flex;border:1px solid var(--div);border-radius:10px;overflow:hidden;background:var(--paper)}
+.seg button{font:inherit;font-size:13.5px;border:0;background:none;padding:0 12px;min-height:40px;cursor:pointer;color:var(--muted)}
+.seg button[aria-pressed=true]{background:var(--fir);color:#fff}
+.seg button:focus-visible,.opt:focus-within,.btn:focus-visible,input:focus-visible{outline:2px solid var(--fir);outline-offset:2px}
+.card{background:var(--paper);border:1px solid var(--div);border-radius:14px;padding:18px 20px}
+.hero{box-shadow:inset 0 3px 0 var(--fir)}
+.eyebrow{font-family:"Iowan Old Style",Charter,Georgia,serif;font-weight:600;color:var(--fir);font-size:1.02rem}
+.big{font-weight:700;font-size:clamp(34px,6vw,48px);letter-spacing:-.02em;line-height:1.05;margin:6px 0;font-variant-numeric:tabular-nums}
+.sub{font-size:13px;color:var(--muted);display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.pill{background:var(--soft);color:var(--fir);font-weight:600;border-radius:99px;padding:1px 8px;font-size:12.5px}
+.ht{margin-top:16px;max-width:560px}
+.stack{display:flex;height:10px;border-radius:99px;overflow:hidden;background:var(--grid)}
+.stack span{display:block;height:100%}
+.trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.trio div{font-size:12.5px;color:var(--muted)}
+.trio strong{display:block;font-size:1.15rem;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+.dot{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:5px;vertical-align:baseline}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:10px}
+.tile{background:var(--paper);border-radius:14px;padding:12px 14px;box-shadow:0 3px 16px rgba(60,54,36,.09);font-size:12.5px;color:var(--muted)}
+.tile.new{outline:2px solid var(--honey);outline-offset:-2px}
+.tile.ghost{opacity:.45}
+.tile b{display:block;color:var(--ink);font-size:1.2rem;font-variant-numeric:tabular-nums;white-space:nowrap;margin:2px 0}
+.tile .l{font-weight:600;font-size:11.5px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin:8px 0 4px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.legend i.dash{width:18px;height:0;border-top:2px dashed var(--edge);border-radius:0;vertical-align:3px}
+.fig{position:relative;height:240px}
+.fig svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:#fff;border-radius:6px;padding:6px 10px;font-size:12px;line-height:1.6;white-space:nowrap;font-variant-numeric:tabular-nums;display:none;z-index:2}
+.note{font-size:12px;color:var(--muted);margin-top:4px}
+.sim{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start;margin-top:14px;font-size:13.5px}
+.sim label{width:100%;color:var(--muted)}
+.sim input{font:inherit;font-size:16px;width:150px;min-height:44px;padding:0 10px;border:1px solid var(--div);border-radius:10px}
+.sim input[aria-invalid=true]{border-color:var(--err)}
+.btn{font:inherit;font-size:14px;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--div);background:var(--paper);cursor:pointer}
+.btn.primary{background:var(--fir);border-color:var(--fir);color:#fff}
+.err{width:100%;color:var(--err);font-size:13px;min-height:1.2em}
+aside{position:sticky;top:16px;display:flex;flex-direction:column;gap:14px}
+@media(max-width:1000px){aside{position:static}}
+fieldset{border:1px solid var(--div);border-radius:14px;background:var(--paper);padding:14px 16px;margin:0}
+legend{font-weight:600;font-size:14.5px;padding:0 4px}
+.opt{display:flex;gap:10px;align-items:flex-start;padding:8px 6px;border-radius:10px;cursor:pointer;font-size:14px}
+.opt:hover{background:var(--bg)}
+.opt input{margin-top:4px;accent-color:var(--fir);width:18px;height:18px;flex:none}
+.opt small{display:block;color:var(--muted);font-size:12.5px}
+.rec{color:var(--fir);font-weight:600}
+textarea{width:100%;font:13px/1.5 ui-monospace,Menlo,monospace;border:1px solid var(--div);border-radius:10px;padding:10px;min-height:150px;resize:vertical;background:var(--paper);color:var(--ink)}
+.copyrow{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--fir)}
+.out ul{margin:.3rem 0 0;padding-left:1.1rem;font-size:14.5px}
+
+.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:12px}
+.fields label{font-size:13px;color:var(--muted)}
+.fields input{display:block;width:100%;font:inherit;font-size:16px;min-height:44px;padding:0 10px;margin-top:4px;border:1px solid var(--div);border-radius:10px;color:var(--ink);background:var(--paper)}
+.fields input[aria-invalid=true]{border-color:var(--err)}
+.steps{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.btn:disabled{opacity:.45;cursor:default}
+.calc{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;font-size:14.5px;margin-top:10px;font-variant-numeric:tabular-nums}
+.calc b{border-top:1px solid var(--div);padding-top:6px}
+.calc span:nth-child(even),.calc b:nth-child(even){text-align:right;white-space:nowrap}
+button.tile{font:inherit;font-size:12.5px;text-align:left;border:1.5px solid transparent;cursor:pointer;min-height:44px}
+button.tile[aria-expanded=true]{border-color:var(--fir)}
+button.tile:focus-visible{outline:2px solid var(--fir);outline-offset:2px}
+.rows{list-style:none;margin:8px 0 0;padding:0}
+.rows li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 14px;padding:10px 0;border-top:1px solid var(--div);font-size:14px;font-variant-numeric:tabular-nums}
+.rows small{color:var(--muted);font-size:12.5px}
+.rows .r{text-align:right;white-space:nowrap}
+pre{white-space:pre-wrap;font:13px/1.5 ui-monospace,Menlo,monospace;margin:8px 0}
+[hidden]{display:none!important}
+</style></head><body><div class="wrap">
+<h1>Ce que l'assurance te rapporte, dans le Suivi financier</h1>
+<p class="lede">Le Suivi financier montrera ce que l'assurance te rapporte. Les montants ci-dessous sont des exemples : modifie-les et fais avancer le séjour.</p>
+<div class="facts">
+<div class="fact"><b>Constat</b>Ta commission n'apparaît que dans l'export comptable. Le Suivi financier n'en dit rien.</div>
+<div class="fact"><b>Ce qu'on propose</b>Une tuile « Assurance » : le total de tes commissions sur la période, avec le détail par police.</div>
+<div class="fact"><b>Ce qui ne change pas</b>Le CA garde tout le montant de l'assurance, comme les autres calculs. La commission en fait déjà partie : elle n'est pas ajoutée.</div>
+<div class="fact"><b>Risque</b>Faible : aucun chiffre existant ne bouge.</div>
+</div>
+<div class="main"><div class="stage" id="stage">
+<div class="bar"><span class="seg" role="group" aria-label="Largeur"><button data-w="0" aria-pressed="true">Ordinateur</button><button data-w="1" aria-pressed="false">Téléphone</button></span></div>
+<section class="card"><h2>Un séjour assuré</h2>
+<div class="fields"><label>Prix du séjour (€)<input id="stay" inputmode="decimal" value="300" aria-describedby="err"></label><label>Ta commission (%)<input id="rate" inputmode="decimal" value="30" aria-describedby="err"></label></div>
+<div class="err" id="err" role="alert"></div>
+<div class="steps"><button class="btn primary" id="next"></button><button class="btn" id="cancel">Annuler la police chez Meetch</button><button class="btn" id="reset">Recommencer</button></div>
+<div class="note" id="state" aria-live="polite"></div>
+<div class="calc" id="calc"></div></section>
+<section class="card hero"><div class="eyebrow">Chiffre d'affaires · Exercice 2027 · Aventura Lodge</div><div class="big" id="big"></div>
+<div class="sub"><span>net de commissions · 24 séjours</span></div><div class="sub" id="line" style="margin-top:4px"></div></section>
+<div class="tiles" id="tiles"></div>
+<section class="card" id="panel" hidden><h2>Assurance</h2><div class="note">Ce que l'assureur te reverse pour les séjours de la période</div><ul class="rows" id="rows"></ul></section>
+</div><aside><fieldset><legend>Décidé le 29/12/2026</legend><p class="note">Le CA garde tout le montant de l'assurance.<br>La commission compte à la souscription chez Meetch.<br>Son total est une tuile « Assurance » avec son détail.</p></fieldset></aside></div></div>
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)},r2=function(n){return Math.round((n+1e-9)*100)/100};
+var eur=function(n){return n.toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})+' €'};
+var num=function(v){v=v.replace(/\s/g,'').replace(',','.');return /^\d+(\.\d{1,2})?$/.test(v)?Number(v):NaN};
+var prem=function(s){return r2(s*.055)},com=function(s,r){var p=prem(s);return r2((p-r2(p*9/109))*r/100)};
+var BASE=11240,OLD=[['Martin','12 au 15 mars',420],['Lefèvre','3 au 7 avril',610],['Garcia','20 au 22 avril',280]],S,open=false;
+// sold, paid, reconciled (policy subscribed), cancelled at Meetch
+var STEP=[['Encaisser le paiement','Assurance vendue, paiement attendu.'],['Rapprocher le paiement','Paiement reçu, pas encore rapproché : police non souscrite.'],[null,'Police souscrite chez Meetch.'],[null,'Police annulée chez Meetch : la commission est reprise.']];
+function fresh(){S=0}fresh();
+function render(){
+ var s=num($('stay').value),r=num($('rate').value),koS=isNaN(s)||s<=0||s>20000,koR=isNaN(r)||r>100,ko=koS||koR;
+ $('stay').setAttribute('aria-invalid',koS);$('rate').setAttribute('aria-invalid',koR);
+ $('err').textContent=koS?'Prix entre 0,01 et 20 000 €, deux décimales au plus.':koR?'Commission entre 0 et 100 %.':'';
+ $('next').textContent=STEP[S][0]||'Paiement rapproché';$('next').disabled=ko||!STEP[S][0];$('cancel').disabled=ko||S!==2;$('state').textContent=STEP[S][1];
+ if(!ko){
+  var p=prem(s),full=com(s,r),est=false,c=S===2?full:0;
+  var old=OLD.reduce(function(n,o){return n+com(o[2],r)},0),total=r2(old+c),stays=OLD.reduce(function(n,o){return n+o[2]},0),oldPrem=OLD.reduce(function(n,o){return n+prem(o[2])},0);
+  var cell=function(a,b,t){t=t||'span';return '<'+t+'>'+a+'</'+t+'><'+t+'>'+b+'</'+t+'>'};
+  $('calc').innerHTML=cell('Séjour',eur(s))+cell('Assurance payée par le client',eur(p))+cell('CA du logement pour ce séjour',eur(r2(s+p)),'b')+cell('Dont ta commission'+(S<2?', à la souscription':''),eur(c));
+  $('big').textContent=eur(r2(BASE+stays+oldPrem+s+p));
+  var isTile=true;
+  
+  var t=function(l,v,x){return '<div class="tile"><span class="l">'+l+'</span><b>'+v+'</b>'+x+'</div>'},n=OLD.length+(c>0?1:0);
+  var paid=r2(BASE+stays+oldPrem+(S>0?s+p:0));
+  $('tiles').innerHTML=t('Encaissé',eur(paid),'98 % du CA')+t('À encaisser',eur(S>0?0:r2(s+p)),S>0?'rien à encaisser':'1 paiement attendu')+t('Séjours','24','3 à venir')+(isTile?'<button class="tile" id="tile" aria-expanded="'+open+'" aria-controls="panel"><span class="l">Assurance</span><b>'+eur(total)+'</b>'+n+' assurances</button>':'');
+  $('panel').hidden=!(open&&isTile);
+  var row=function(who,when,amount,co,st){return '<li><span>'+who+'<br><small>'+when+' · '+st+'</small></span><span class="r">'+eur(co)+'<br><small>prime '+eur(prem(amount))+'</small></span></li>'};
+  $('rows').innerHTML=row('Durand','1 au 4 juillet',s,c,S===2?'souscrite':S===3?'annulée chez Meetch':'en attente de souscription')+OLD.map(function(o){return row(o[0],o[1],o[2],com(o[2],r),'souscrite')}).join('');
+ }
+}
+$('next').onclick=function(){S++;render()};$('cancel').onclick=function(){S=3;render()};$('reset').onclick=function(){fresh();$('stay').value='300';$('rate').value='30';render()};
+$('tiles').onclick=function(e){if(e.target.closest('#tile')){open=!open;render();$('tile').focus()}};
+document.querySelectorAll('input,textarea').forEach(function(i){i.addEventListener('input',render)});
+document.querySelectorAll('[data-w]').forEach(function(b){b.onclick=function(){$('stage').classList.toggle('phone',b.dataset.w==='1');document.querySelectorAll('[data-w]').forEach(function(x){x.setAttribute('aria-pressed',x===b)})}});
+render();
+})();
+</script></body></html>
