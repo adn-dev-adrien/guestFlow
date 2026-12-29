@@ -25,7 +25,7 @@ const insurer = (entries) => createContext('insurer', { db: {} }).journalEntries
 );
 const stay = (db, over = {}) => insert(db, { startDate: `${Y}-07-01`, endDate: `${Y}-07-04`, balanceAmount: 316.5, balancePaid: 1, balancePaidDate: `${Y}-06-01`, finalPrice: 316.5, ...over });
 
-test('rules 1-2 — the commissions of the window beside a revenue that keeps the whole premium', () => {
+test('rules 1, 2, 3, 7 — the commissions dated in the window, beside a page that does not move: the revenue keeps the whole premium', () => {
   const { db, dashboard } = freshDb();
   const a = stay(db);
   live('insurer');
@@ -35,7 +35,8 @@ test('rules 1-2 — the commissions of the window beside a revenue that keeps th
   const after = dashboard.getDashboard(YEAR).data;
   assert.deepEqual(after.tiles.insurance, { amount: 13.63, count: 2, lines: 2 });
   assert.equal(after.hero.revenue, 316.5);
-  assert.deepEqual(after.hero, before.hero);
+  const { insurance, ...tiles } = after.tiles;
+  assert.deepEqual({ ...after, tiles }, before);
   assert.deepEqual(dashboard.getDashboard({ period: 'month', fiscalYear: Y, month: `${Y}-06` }).data.tiles.insurance, { amount: 4.54, count: 1, lines: 1 });
 });
 
