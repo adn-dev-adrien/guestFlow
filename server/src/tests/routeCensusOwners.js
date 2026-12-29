@@ -39,6 +39,13 @@ const PLUGIN_ROUTES = {
     'POST /public/v1/home/series',
     'PUT /public/v1/home/catalog',
   ],
+  'abritel-intake': [
+    'POST /api/abritel-intake/:intakeId/apply',
+    'POST /api/abritel-intake/:intakeId/dismiss',
+    'POST /api/abritel-intake/run',
+    'POST /api/abritel-intake/test-mailbox',
+    'PUT /api/abritel-intake/properties/:propertyId/identifier',
+  ],
   'gites-de-france-intake': [
     'POST /api/gdf-intake/:intakeId/apply',
     'POST /api/gdf-intake/:intakeId/dismiss',

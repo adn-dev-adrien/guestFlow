@@ -22,7 +22,7 @@ const PROPERTY_TAB = 'Fiche du logement › Plateformes & iCal';
 test('plugins-list-detail rule 9 — no surface names the plugin\'s own page; the four platform plugins name the property sheet tab', { skip: skipWithoutAnyPlugin() }, () => {
   const own = manifests.flatMap((m) => (m.surfaces || []).filter((s) => /^Paramètres › Plugins ›/.test(s)).map((s) => `${m.id}: ${s}`));
   assert.deepEqual(own, []);
-  ['booking-intake', 'airbnb-intake', 'gites-de-france-intake', 'google-vacation-rentals'].forEach((id) => {
+  ['booking-intake', 'airbnb-intake', 'gites-de-france-intake', 'abritel-intake', 'google-vacation-rentals'].forEach((id) => {
     const m = manifests.find((x) => x.id === id);
     if (m) assert.ok(m.surfaces.includes(PROPERTY_TAB), id);
   });

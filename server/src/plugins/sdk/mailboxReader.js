@@ -12,7 +12,8 @@
  * body is downloaded —, `onMail(mail)` — each mail is handed over as it is read and none is kept, the
  * function then returns `[]` — and `limit` (default 200) — at most that many UNAUTHENTICATED bodies per pass, newest first (rule 31: a mail with
  * a good DKIM verdict is read whatever the cap).
- * Without `onMail` it returns `[{ messageId, receivedAt, sentAt, subject, text, authenticated, authReason }]`, the text being
+ * Without `onMail` it returns `[{ messageId, receivedAt, sentAt, subject, text, authenticated, authReason,
+ * replyTo }]`, the text being
  * the plain-text part, or the HTML part reduced to text when the mail has no plain part.
  *
  * A mail is returned only when its header From address IS the sender (the IMAP search is a
@@ -153,6 +154,7 @@ const validDate = (value) => {
   return Number.isNaN(date.getTime()) ? null : date;
 };
 const capHeader = (value) => Buffer.from(String(value || '').slice(0, MAX_HEADER_VALUE)).toString();
+const REPLY_ADDRESS = /^[^\s@<>]{1,200}@[^\s@<>]{1,200}$/;
 
 /**
  * Rule 32 — which unauthenticated mails a pass reads when there are more than `limit`, newest first in `mails`.
@@ -219,8 +221,11 @@ async function readMailsFrom({
         const auth = verifyDkim(msg.headers, { domains, trustedAuthservId: trusted });
         const from = String(msg.envelope.from[0].address).toLowerCase(); // addressMatches guarantees it
         const plainPart = findPart(msg.bodyStructure, 'text/plain');
+        // An IMAP server repeats From as Reply-To when the mail has none: that says nothing, so it is null.
+        const reply = String((msg.envelope.replyTo && msg.envelope.replyTo[0] && msg.envelope.replyTo[0].address) || '').trim().toLowerCase();
+        const replyTo = REPLY_ADDRESS.test(reply) && reply !== from ? capHeader(reply) : null;
         (auth.ok ? verified : unverified).push({
-          uid: msg.uid, messageId, auth, from, plainPart, partId: plainPart || findPart(msg.bodyStructure, 'text/html'), internalDate: validDate(msg.internalDate),
+          uid: msg.uid, messageId, auth, from, replyTo, plainPart, partId: plainPart || findPart(msg.bodyStructure, 'text/html'), internalDate: validDate(msg.internalDate),
           sentDate: validDate(msg.envelope && msg.envelope.date), subject: capHeader(msg.envelope && msg.envelope.subject),
         });
       }
@@ -231,7 +236,7 @@ async function readMailsFrom({
       log(`mail intake: ${notRead} unauthenticated mails not read in this pass (cap ${limit})`);
       if (onCap) onCap({ notRead, limit });
     }
-    for (const { uid, messageId, auth, from, plainPart, partId, sentDate, subject, internalDate } of [...verified, ...chosen]) {
+    for (const { uid, messageId, auth, from, replyTo, plainPart, partId, sentDate, subject, internalDate } of [...verified, ...chosen]) {
       const raw = partId ? await readPart(client, uid, partId) : ''; // eslint-disable-line no-await-in-loop
       const tooLarge = Boolean(raw && raw.tooLarge);
       if (tooLarge) log(`mail intake: ${messageId} skipped, its text part is over ${MAX_PART_BYTES} bytes (read ${raw.tooLarge}+)`);
@@ -244,6 +249,7 @@ async function readMailsFrom({
         authenticated: auth.ok,
         authReason: auth.reason,
         from,
+        replyTo,
         authSigners: auth.signers,
         authExpected: domainList(domains),
         ...(tooLarge ? { skipped: 'tooLarge' } : {}),

@@ -9,7 +9,7 @@ const { createContext } = require('../plugins/sdk/createContext');
 const { skipWithout } = require('../plugins/sdk/testing');
 const { testDb } = require('./testDb');
 
-const SETTINGS = { 'gites-de-france-intake': { giteNumbers: '{"1":"309700"}' }, 'airbnb-intake': { listings: '{"1":"1234567890123456789"}' } };
+const SETTINGS = { 'gites-de-france-intake': { giteNumbers: '{"1":"309700"}' }, 'airbnb-intake': { listings: '{"1":"1234567890123456789"}' }, 'abritel-intake': { listingNumbers: '{"1":"2577203"}' } };
 
 for (const id of Object.keys(SETTINGS)) {
   test(`rule 18: ${id} — /mailbox says why the last pass read nothing`, { skip: skipWithout([id]) }, async () => {

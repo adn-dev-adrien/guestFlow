@@ -24,6 +24,14 @@ export const pluginsApi = {
   // A plugin's own routes under `/api` (its `ctx.mount`), through the same session, errors and data-changed event as
   // every core call — so a plugin keeps its endpoints in its own folder instead of this file (SDK 2.26.0).
   pluginRequest: (path, options) => request(path, options),
+  // Saisie Abritel plugin (specs/platforms/abritel-mail-intake.md §4.3).
+  getAbritelIntakeForReservation: (reservationId) => request(`/abritel-intake/reservation/${reservationId}`),
+  applyAbritelIntake: (intakeId) => request(`/abritel-intake/${intakeId}/apply`, { method: 'POST', body: {} }),
+  dismissAbritelIntake: (intakeId) => request(`/abritel-intake/${intakeId}/dismiss`, { method: 'POST' }),
+  getAbritelIntakeAlerts: () => request('/abritel-intake'),
+  getAbritelIntakeMailbox: () => request('/abritel-intake/mailbox'),
+  testAbritelIntakeMailbox: () => request('/abritel-intake/test-mailbox', { method: 'POST' }),
+  runAbritelIntake: () => request('/abritel-intake/run', { method: 'POST' }),
   // Saisie Gîtes de France plugin (specs/platforms/gites-de-france-mail-intake.md §4.4).
   getGdfIntakeForReservation: (reservationId) => request(`/gdf-intake/reservation/${reservationId}`),
   applyGdfIntake: (intakeId, body = {}) => request(`/gdf-intake/${intakeId}/apply`, { method: 'POST', body }),

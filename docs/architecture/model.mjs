@@ -262,6 +262,7 @@ const orderedClient = groups(['auth', 'shell', 'settings', 'devis', 'dashboard',
 /* ---- Server plugins: one component per plugin (server code, and its management UI in client/src/plugins/<id>). */
 
 const pluginDefs = [
+  ['abritel-intake', 'Abritel intake', 'Reads Abritel booking e-mails and fills the reservation fiche.'],
   ['accounting-export', 'Accounting export', 'Journal and sales exports for the accountant, per period.'],
   ['airbnb-intake', 'Airbnb intake', 'Reads Airbnb notification e-mails and proposes the reservation fiche.'],
   ['booking-intake', 'Booking.com intake', 'Reads Booking.com notification e-mails and proposes the reservation fiche.'],

@@ -9,7 +9,7 @@ const express = require('express');
 const { listenLocal } = require('./listenLocal');
 const { requirePlugins } = require('../plugins/sdk/testing');
 
-if (requirePlugins(['booking-intake', 'airbnb-intake', 'gites-de-france-intake', 'google-vacation-rentals'])) {
+if (requirePlugins(['booking-intake', 'airbnb-intake', 'gites-de-france-intake', 'abritel-intake', 'google-vacation-rentals'])) {
   const silent = console.log;
   console.log = () => {};
   const db = require('../database');
@@ -22,7 +22,7 @@ if (requirePlugins(['booking-intake', 'airbnb-intake', 'gites-de-france-intake',
 
   const MODULES = [
     require('../plugins/booking-intake'), require('../plugins/airbnb-intake'),
-    require('../plugins/gites-de-france-intake'), require('../plugins/google-vacation-rentals'),
+    require('../plugins/gites-de-france-intake'), require('../plugins/abritel-intake'), require('../plugins/google-vacation-rentals'),
   ];
   const plugins = buildPluginsModel(db);
   const settingsModel = buildPluginSettingsModel(db);
@@ -65,6 +65,7 @@ if (requirePlugins(['booking-intake', 'airbnb-intake', 'gites-de-france-intake',
       ['booking-intake', 'booking-intake', 'hotelIds', '1234567'],
       ['airbnb-intake', 'airbnb-intake', 'listings', '987654'],
       ['gites-de-france-intake', 'gdf-intake', 'giteNumbers', '4321'],
+      ['abritel-intake', 'abritel-intake', 'listingNumbers', '2577203'],
     ]) {
       assert.equal((await call(app, 'GET', url(base))).body.value, '', plugin);
       const put = await call(app, 'PUT', url(base), { value });
