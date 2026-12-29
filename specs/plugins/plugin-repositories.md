@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Draft |
+| **Status** | Approved |
 | **Branch** | `feature/plugin-repositories` |
 | **Created** | 2026-12-29 |
 | **Author** | Adrien |
@@ -36,19 +36,25 @@ Plugins page without a GuestFlow release.
 
 ### 3.A The registry
 
-1. **One static registry.** A repository `guestflow-plugins` holds `index.json`, `index.json.sig` and
-   `packages/<id>-<version>.tgz`, read over https as plain files. No server is run for it; the instance's client
-   (`plugins-phase-4-registry.md` rules 6, 9) is unchanged. The console keeps its own registry for managed spaces.
+1. **Laid out like Sowel's** (owner's choice, 2026-12-29): everything is public, each package is an asset of a GitHub release,
+   and the list of versions lives in the core repository. Here the list is `index.json` and `index.json.sig` on a dedicated
+   branch `plugin-registry` of this repository, read over https as plain files. *Two differences with Sowel:* the list is
+   signed (phase 4 rule 6), and it is a branch, not a file of `master`, so that publishing needs neither a pull request
+   nor a GitHub Actions run. The console keeps its own registry for managed spaces.
+1b. **An entry names its package's address.** `url` is optional: without it the instance builds the address as today (the
+   console's registry). With it, the address must be an asset of a release of an `adn-dev-adrien` repository on `github.com`;
+   the single redirect GitHub answers is followed only to a `githubusercontent.com` host, over https. Size, SHA-256 and
+   content are checked as before. Every other redirect stays refused.
 2. **Its own key.** The index is signed with an Ed25519 key made for it, kept on the owner's Mac beside the release key,
    never in a repository nor in GitHub. The production instance receives the URL and the public key once, in its
-   environment.
-3. **A published version never changes.** Publishing refuses an existing `id@version`. A bad version is withdrawn from
+   environment, by the operator or with their explicit agreement.
+3. **A published version never changes.** Publishing refuses an existing `id@version`, and never replaces a release asset. A bad version is withdrawn from
    the index; the instance that runs it can go back to the previous one (phase 4 rule 16).
-4. **Publishing is not installing.** The operator clicks « Mettre à jour »; nothing updates by itself (phase 4 P25).
+4. **Publishing is not installing.** Claude publishes once the checks of rule 6 are green (owner, 2026-12-29). The operator clicks « Mettre à jour »; nothing updates by itself (phase 4 P25).
 
 ### 3.B The plugin repository
 
-5. **One repository per plugin**, `guestflow-plugin-<id>`: `manifest.json`, `server/`, `client/`, their tests, its web apps
+5. **One public repository per plugin**, `guestflow-plugin-<id>`: `manifest.json`, `server/`, `client/`, their tests, its web apps
    if any, a changelog, and the proprietary `LICENSE`. It starts from one import commit naming the commit it was taken from;
    the earlier history stays in this repository.
 6. **It is tested inside GuestFlow.** There is no separate SDK package: the plugin's check lays its working tree over a
@@ -56,6 +62,10 @@ Plugins page without a GuestFlow release.
    **released version production runs** and against `master`; both must pass to publish.
 7. **Checked on the Mac, no GitHub Actions** in the plugin repositories, like `verify`
    (`specs/tech/ci-lite-local-proof.md`): 23 more workflows would exceed the monthly ceiling.
+7b. **What lot 1 publishes comes from `master`**: a plugin still in this repository is published from a merged commit. Its pending
+   `versions.d/` fragments are applied in a pull request that moves that plugin's manifest alone, the one exception to
+   `release-versions-from-fragments.md`; the package is a release `plugin-<id>-v<version>` of this repository, a tag no
+   workflow listens to.
 8. **The version is set at publication** in the plugin's own manifest, from its change categories, with the French lines
    the update dialog shows. `versions.d/` keeps only the SDK, the WordPress connector and the plugins not yet moved.
 
@@ -66,7 +76,8 @@ Plugins page without a GuestFlow release.
     `server/src/plugins/<id>` and `client/src/plugins/<id>`, ignored by git. Every current tool, test, budget and the removal
     matrix keeps reading the same paths. For local work the command links a sibling clone instead of the locked commit.
 11. **The release ships the published packages**, taken from the registry and checked against the lock, not rebuilt: the
-    same `id@version` is the same bytes in the archive and in the registry (phase 4 rule 27).
+    same `id@version` is the same bytes in the archive and in the registry (phase 4 rule 27). From lot 1 on, this holds for any
+   plugin whose current version is already published.
 12. **A change that needs the core still needs a release.** Order: the core change first (SDK bumped), then the plugin,
     whose `sdk` range names it. The Plugins page already says « mettre à jour GuestFlow » when the range is not met
     (phase 4 rule 63). A breaking SDK change is refused while a locked plugin does not admit it.
@@ -74,8 +85,8 @@ Plugins page without a GuestFlow release.
 
 ### 3.D Order of work
 
-14. **Lot 1, registry:** rules 1–4, publishing from this repository. Every plugin can then be updated without a release,
-    before any split.
+14. **Lot 1, registry:** rules 1–4, 6 (check against the released version and `master`), 7b and 11, publishing from this repository. Every plugin can then be updated without a release,
+    before any split. The instance needs the release that carries rule 1b.
 15. **Lot 2, pilot:** rules 5–12 for `abritel-intake`, `airbnb-intake`, `gites-de-france-intake` and `booking-intake`.
     Lot 3 starts only after one real update of a pilot plugin in production.
 16. **Lot 3, the others**, smallest first, those another plugin requires after their dependants (`sas`,
@@ -97,8 +108,8 @@ Plugins page without a GuestFlow release.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| plugin host | `server/src/plugins/registryClient.js` | — | Unchanged: reads the signed index |
-| plugin host | `server/src/plugins/packageStore.js` | — | Unchanged: verifies and installs a package |
+| plugin host | `server/src/plugins/registryClient.js` | T | Reads the optional `url` of an entry (rule 1b) |
+| plugin host | `server/src/plugins/packageStore.js` | T | Follows GitHub's one redirect for a named address (rule 1b) |
 | plugins | `server/src/plugins/airbnb-intake/` and the other plugin folders | T | Leave git, laid back in place by the lock |
 
 No route, controller, model or middleware changes.
@@ -112,7 +123,7 @@ Plugins page (`client/src/pages/PluginsPage.jsx`) already renders updates and re
 
 | File | T/C | Responsibility |
 |---|---|---|
-| `scripts/publish-plugin.mjs` (planned) | C | Checks, builds, signs and pushes one plugin version to the registry (lot 1) |
+| `scripts/publish-plugin.mjs` (planned) | C | Checks, builds, releases and lists one plugin version, signed (lot 1) |
 | `scripts/fetch-plugins.mjs` (planned) | C | Lays the locked sources, or sibling clones, in place (lot 2) |
 | `plugins.lock.json` (planned) | C | Repository, version, commit and SHA-256 per moved plugin (lot 2) |
 | `scripts/build-plugin-packages.mjs` | T | Builds one plugin for publication; the release takes published packages |
@@ -137,7 +148,7 @@ lines, « Mettre à jour », then « Revenir à la version précédente ».
 
 ## 7. Test plan
 
-- [ ] Lot 1: unit tests of publication (existing version refused, bad key refused, index readable by
+- [ ] Lot 1: unit tests of the named address (foreign host, second redirect, http refused; an entry without `url` as before) and of publication (existing version refused, bad key refused, index readable by
   `registryClient.js`); on a copy of production, a real update from the online registry, then a rollback.
 - [ ] Lot 2: unit tests of the lock (missing commit, wrong SHA-256, linked clone refused by `verify`); package bytes equal
   in the archive and in the registry; full suites and removal matrix green with the four pilots outside git.
@@ -152,10 +163,12 @@ lines, « Mettre à jour », then « Revenir à la version précédente ».
 
 ## 9. Open questions
 
-1. Visibility of the plugin repositories: public like this one, or private.
-2. Who decides a publication: the owner each time, or Claude once the checks are green.
+None.
 
 ### Resolved
 
 - 2026-12-29 — scope: registry **and** one repository per plugin, for all of them (owner's choice over « registry only » and
   « registry + the four intake plugins »).
+- 2026-12-29 — the three lots, lot 3 after one real update in production.
+- 2026-12-29 — visibility: as on Sowel, all public.
+- 2026-12-29 — Claude publishes when the checks are green; installing stays the operator's click.
