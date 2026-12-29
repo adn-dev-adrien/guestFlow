@@ -47,7 +47,7 @@ grouped by theme. Installing a plugin opens that place.
    « Séjour », « Calendrier et tarifs ». A plugin's group is the `group` field of its manifest; a manifest
    without one goes to a last group « Autres ». Inside a group the order is alphabetical on the name.
 4. **Each line of the list** shows the plugin's icon, its name and one state: « À configurer » (amber),
-   « Désactivé » (neutral), « Mise à jour » (info) or nothing when it is active and set up. Only one state at a
+   « Désactivé » (neutral) or nothing when it is active and set up (an update has its own place, `plugin-updates-signalled.md` rule 8). Only one state at a
    time, in that priority. A plugin with an unsaved draft shows the « modifié » dot in place of the state; one
    whose save was refused shows the « refusé » dot.
 5. **Search** filters the list on the name and on the keywords the plugin declares. The filter « À configurer (n) »
@@ -189,7 +189,7 @@ Follows `DESIGN.md`. Summary and interactive mock-up: `docs/specs/2026-12-19-plu
 ### Implementation notes (2026-12-19)
 
 - The managed list carries no `state` (the hidden-surface guard forbids the word): a plugin with none reads as active.
-- The server answers a `badge` (`{ tone, label }`, one state at a time: « Erreur », « À configurer », « Désactivé », « Mise à jour ») which the list and the page draw.
+- The server answers a `badge` (`{ tone, label }`, one state at a time: « Erreur », « À configurer », « Désactivé ») which the list and the page draw.
 - Surfaces of the manifests no longer name the plugin's own page; the changelog history of each manifest is untouched.
 - `ctx.propertyIdentifier` is declared last in each plugin's `register`, so the plugin's own mount stays its first.
 - Other plugin cards (Neat, Meetch, website, Google Agenda, gate access, weather, guest app, domain privatization) still draw their own title under the page's header: to look at in a browser.

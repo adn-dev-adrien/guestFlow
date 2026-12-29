@@ -12,6 +12,9 @@ const controller = require('../controllers/systemController');
 router.get('/version', controller.getVersion);
 router.post('/version/check', controller.checkNow);
 
+router.get('/updates', controller.getUpdates);
+router.post('/updates/dismiss', controller.dismissPluginUpdates);
+
 router.get('/update/status', controller.getUpdateStatus);
 router.post('/update/start', controller.startUpdate);
 router.post('/update/dismiss', controller.dismissUpdate);

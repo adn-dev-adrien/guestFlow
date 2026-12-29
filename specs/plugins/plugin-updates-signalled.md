@@ -81,10 +81,12 @@ it is announced.
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| plugin host | `server/src/plugins/hostSupport/pluginsController.js` | T | The plugin lines and the postponed versions |
+| plugin host | `server/src/plugins/hostSupport/pluginsController.js` | T | `update.installable` on each view, no « Mise à jour » state |
 | settings | `server/src/domains/settings/controllers/systemController.js` | T | Answers the lines of the three kinds in one read |
 | settings | `server/src/domains/settings/models/updateStateModel.js` | T | Postponed plugin versions, connector version seen |
-| shared | `server/src/shared/visitorContext.js` | T | Already reads the connector's header; hands its version over |
+| settings | `server/src/domains/settings/routes/system.js` | T | `/api/system/updates` and its dismissal |
+| settings | `server/src/domains/settings/utils/connectorVisitorContext.js` | C | Keeps the version the connector sends |
+| plugin host | `server/src/plugins/sdk/index.js` | T | `middleware.visitorContext` is that wrapper |
 | dashboard | `server/src/domains/dashboard/utils/dashboardAttention.js`, `server/src/domains/dashboard/routes/dashboard.js` | T | Subject `plugin-updates` |
 
 ### 4.2 Client side (`client/src/`)
@@ -128,6 +130,11 @@ Both routes are for the administrator, like every `/api/system/*` route.
 says rule 14's words when no site address is known. The home subject `plugin-updates` carries `versions` (`{ <plugin id>: <version> }`), the body of « Plus tard ».
 The published connector version is `readState().latestPlugin`, which answers the newest of its sources
 (`specs/site/wordpress-connector-repository.md` rule 3).
+
+A plugin view (`GET /api/plugins`) carries `update.installable`: the update is neither refused nor out of plan (rule 1).
+
+« Plus tard » answers `400` on anything but a non-empty object of known plugin ids to versions, `403` on a managed space. A plugin is
+« postponed » when the version it offers is the one kept for it.
 
 Existing `POST /api/plugins/:id/update` and « update all » are unchanged.
 

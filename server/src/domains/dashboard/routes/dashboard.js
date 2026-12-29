@@ -108,6 +108,12 @@ function coreAttentionSources() {
     },
     { key: 'update-available', rank: 40, handler: require('../../settings/controllers/systemController').getVersion },
     {
+      key: 'plugin-updates',
+      rank: 41,
+      handler: require('../../settings/controllers/systemController').getPluginUpdatesAttention,
+      skip: (req) => !userHasRole(req.user, ADMIN),
+    },
+    {
       key: 'plugins-switched-off',
       rank: 45,
       handler: require('../../settings/controllers/pluginsAttentionController').handler(require('../../settings/models/pluginsModel'), require('../../settings/utils/pluginGovernance').isOperatorManaged),
