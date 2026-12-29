@@ -1,0 +1,1 @@
+- `ctx.mailbox.readMailsFrom` / `sdk.mailbox.readMailsFrom`: each mail now carries `replyTo` (lower-cased first Reply-To, null when absent, equal to From, or malformed).

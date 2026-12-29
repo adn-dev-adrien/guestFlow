@@ -36,7 +36,7 @@ test('rule 45: every site of the table is behind the stay clock but the guest ap
   const waiting = [...new Set(allowed.map((entry) => entry.file))];
   assert.deepEqual(waiting.filter((file) => !file.startsWith(plugin('guest-app') + '/')), [], 'only the guest app\'s sites are left');
   const behind = ['domains/payments/utils/paymentDeadlines.js', 'domains/pricing/utils/platformPriceCheck.js', 'domains/clients/models/clientsModel.js', 'domains/calendar/utils/platformIntakePort.js', 'domains/reservations/controllers/reservationsController.js',
-    plugin('website-booking', 'publicInputValidation.js'), ...['airbnb-intake', 'booking-intake', 'gites-de-france-intake'].map((id) => plugin(id, 'intakeService.js')),
+    plugin('website-booking', 'publicInputValidation.js'), ...['abritel-intake', 'airbnb-intake', 'booking-intake', 'gites-de-france-intake'].map((id) => plugin(id, 'intakeService.js')),
     'domains/reservations/utils/midStayExtrasWindow.js', 'domains/reservations/models/reservationsModel.js', 'domains/reservations/utils/endOfStayCheckout.js', 'domains/reservations/utils/sasEditWindow.js', 'domains/reservations/utils/receptionView.js', plugin('sas', 'controller.js')];
   for (const file of behind) assert.ok(!waiting.includes(file), `${file} reads the stay clock`);
 });

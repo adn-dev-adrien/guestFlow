@@ -14,7 +14,7 @@ let active;
 test.before(async () => {
   app = await startApp();
   admin = await app.login('admin@shape.test');
-  active = await app.activatePlugins(admin, ['website-booking', 'google-vacation-rentals', 'airbnb-intake', 'gites-de-france-intake', 'booking-intake']);
+  active = await app.activatePlugins(admin, ['website-booking', 'google-vacation-rentals', 'airbnb-intake', 'gites-de-france-intake', 'booking-intake', 'abritel-intake']);
 });
 test.after(async () => { if (app) await app.stop(); });
 
@@ -26,6 +26,7 @@ const MAPS = [
   ['airbnb-intake', 'listings', '12345678'],
   ['gites-de-france-intake', 'giteNumbers', '1234'],
   ['booking-intake', 'hotelIds', '14407976'],
+  ['abritel-intake', 'listingNumbers', '2577203'],
 ];
 
 for (const [plugin, key, value] of MAPS) {
