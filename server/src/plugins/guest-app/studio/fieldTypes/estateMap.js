@@ -73,6 +73,8 @@ module.exports = {
       needPosition: 'Il manque la position sur la carte.',
       saveFirst: 'Enregistrer d’abord.',
       viewHint: 'Tourner et zoomer la carte.',
+      mapTwoFingers: 'Deux doigts pour déplacer la carte',
+      mapWheel: 'Ctrl ou ⌘ + molette pour zoomer',
       mapUnavailable: 'Carte indisponible sur cet appareil.',
       importRefused: 'Import refusé',
       online: 'En ligne',

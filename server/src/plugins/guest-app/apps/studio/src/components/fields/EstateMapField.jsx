@@ -7,7 +7,7 @@ import {
   useContext, useEffect, useRef, useState,
 } from 'react';
 import {
-  Alert, Box, Button, Menu, MenuItem, Typography,
+  Alert, Box, Button, Menu, MenuItem, Typography, useMediaQuery,
 } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import UploadFileIcon from '@mui/icons-material/UploadFile';
@@ -57,6 +57,8 @@ export default function EstateMapField({ field, value, ctx }) {
   const file = useRef(null);
   const addButton = useRef(null);
   const preview = useRef(null);
+  const editor = useRef(null);
+  const stacked = useMediaQuery((theme) => theme.breakpoints.down('lg'), { noSsr: true });
   const [lang, setLang] = usePreviewLang();
   const [model, setModel] = useState(null);
   const [frozen, setFrozen] = useState(false);
@@ -65,6 +67,9 @@ export default function EstateMapField({ field, value, ctx }) {
 
   const dirty = Boolean(edit) && (edit.id === NEW_ID || isChanged(edit.form, edit.saved));
   useDirtyGuard(dirty);
+  // Stacked, the opened card is below the list: it comes to the screen.
+  const openId = edit ? edit.id : null;
+  useEffect(() => { if (stacked && openId !== null) editor.current?.scrollIntoView?.({ block: 'start' }); }, [openId]); // eslint-disable-line react-hooks/exhaustive-deps
   const placing = Boolean(edit) && !isPlaced(edit.form);
 
   const clear = () => { setErrors(NO_ERRORS); setError(null); setNotice(null); setImportErrors([]); };
@@ -239,9 +244,10 @@ export default function EstateMapField({ field, value, ctx }) {
   const stored = edit ? edit.card : null;
   const offlineReason = !edit ? null : (
     (!edit.form.title.fr.trim() && texts.needTitle)
-    || (!(edit.form.coverMediaId || stored?.coverMediaId) && texts.needCover)
     || (!isPlaced(edit.form) && texts.needPosition)
     || (dirty && texts.saveFirst)
+    // The save takes the first photo of the content when no cover was chosen.
+    || (!(edit.form.coverMediaId || stored?.coverMediaId) && texts.needCover)
     || null
   );
 
@@ -252,7 +258,7 @@ export default function EstateMapField({ field, value, ctx }) {
         gap: 2,
         alignItems: 'start',
         gridTemplateColumns: { xs: 'minmax(0,1fr)', lg: 'minmax(200px,260px) minmax(0,1fr) minmax(320px,390px)' },
-        gridTemplateAreas: { xs: '"map" "list" "card"', lg: '"list map card"' },
+        gridTemplateAreas: { xs: '"map" "list" "card"', lg: edit || error || notice || importErrors.length ? '"list map card"' : '"list map map"' },
       }}
     >
       <Box sx={{ gridArea: 'list', display: 'grid', gridTemplateColumns: 'minmax(0,1fr)', gap: 1.5, minWidth: 0 }}>
@@ -286,7 +292,7 @@ export default function EstateMapField({ field, value, ctx }) {
         />
       </Box>
 
-      <Box sx={{ gridArea: 'card', display: 'grid', gridTemplateColumns: 'minmax(0,1fr)', gap: 2, minWidth: 0 }}>
+      <Box ref={editor} sx={{ gridArea: 'card', scrollMarginTop: 'var(--gf-page-bar-bottom, 140px)', display: 'grid', gridTemplateColumns: 'minmax(0,1fr)', gap: 2, minWidth: 0 }}>
         {error ? <ErrorAlert message={error} /> : null}
         {notice ? <Alert severity="success" onClose={() => setNotice(null)}>{notice}</Alert> : null}
         {importErrors.length ? (

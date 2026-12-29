@@ -8,7 +8,9 @@
 import {
   Suspense, lazy, useState,
 } from 'react';
-import { Box, Button, Paper, Typography } from '@mui/material';
+import {
+  Box, Button, Paper, Typography, useMediaQuery,
+} from '@mui/material';
 import { useTheme } from '@mui/material/styles';
 import LoadingState from '@guestflow/components/LoadingState';
 import EmptyState from '@guestflow/components/EmptyState';
@@ -19,6 +21,8 @@ export default function MapPane({
   mapRef, cards, center, selectedId, placing, framing, onSelect, onMove, onPlace, onKeepView, texts,
 }) {
   const theme = useTheme();
+  // Below three columns the map sits in the middle of the page: one finger scrolls the page.
+  const stacked = useMediaQuery(theme.breakpoints.down('lg'), { noSsr: true });
   const [failed, setFailed] = useState(false);
   return (
     <Box
@@ -32,6 +36,7 @@ export default function MapPane({
       {failed ? <EmptyState message={texts.mapUnavailable} /> : (
         <Suspense fallback={<LoadingState />}>
           <EstateMap
+            key={stacked ? 'stacked' : 'column'}
             ref={mapRef}
             cards={cards}
             center={center}
@@ -40,6 +45,7 @@ export default function MapPane({
             onMove={onMove}
             onMapClick={(position) => { if (placing) onPlace(position); }}
             onFail={() => setFailed(true)}
+            pageGestures={stacked ? { touch: texts.mapTwoFingers, wheel: texts.mapWheel } : null}
             draggable
             showDrafts
           />

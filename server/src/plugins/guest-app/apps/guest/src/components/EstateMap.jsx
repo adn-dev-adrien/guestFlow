@@ -5,7 +5,8 @@
  *
  * Props: `cards` (the payload of `/estate`; `published: false` marks a draft), `center` ({ lat, lng }, the establishment),
  * `selectedId`, `onSelect(card)`, `intro` (descend from the globe when the map is built), `onIntroStart()`, `onIntroEnd()`,
- * `draggable`, `onMove(id, { lat, lng })`, `onMapClick({ lat, lng })`, `showDrafts`, `onLocateError()`, `onFail()` (the map could
+ * `draggable`, `onMove(id, { lat, lng })`, `onMapClick({ lat, lng })`, `showDrafts`,
+ * `pageGestures` ({ touch, wheel }, the hints shown when one finger or a bare wheel scrolls the page instead of the map; read when the map is built), `onLocateError()`, `onFail()` (the map could
  * not be created). `ref`: `{ flyTo(card, { padding }), overview(), camera(), locate(), skipIntro() }`.
  */
 import {
@@ -161,7 +162,7 @@ const EstateMap = forwardRef(function EstateMap(props, ref) {
   };
 
   useEffect(() => {
-    const { center, intro } = latest.current;
+    const { center, intro, pageGestures } = latest.current;
     const descend = Boolean(intro) && !reducedMotion();
     let map;
     try {
@@ -169,6 +170,14 @@ const EstateMap = forwardRef(function EstateMap(props, ref) {
         container: box.current,
         style: STYLE,
         attributionControl: false,
+        ...(pageGestures ? {
+          cooperativeGestures: true,
+          locale: {
+            'CooperativeGesturesHandler.MobileHelpText': pageGestures.touch,
+            'CooperativeGesturesHandler.MacHelpText': pageGestures.wheel,
+            'CooperativeGesturesHandler.WindowsHelpText': pageGestures.wheel,
+          },
+        } : {}),
         maxPitch: 75,
         maxZoom: 20,
         center: [center.lng, descend ? 25 : center.lat],

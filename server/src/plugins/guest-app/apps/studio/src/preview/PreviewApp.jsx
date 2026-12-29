@@ -149,7 +149,7 @@ function Estate({ model }) {
   const { card } = model;
   return (
     <div className="scroll">
-      <div className="est-head"><div className="est-title"><div><h2>{card.title}</h2>{card.teaser ? <p>{card.teaser}</p> : null}</div></div></div>
+      <div className="est-head" style={{ paddingTop: 20 }}><div className="est-title"><div><h2>{card.title}</h2>{card.teaser ? <p>{card.teaser}</p> : null}</div></div></div>
       {card.cover && card.cover.url ? <img className="est-cover" src={card.cover.url} alt={card.cover.alt || ''} /> : null}
       <div className="est-body"><BlockList blocks={card.blocks} onNavigate={noop} onCopy={noop} /></div>
     </div>
