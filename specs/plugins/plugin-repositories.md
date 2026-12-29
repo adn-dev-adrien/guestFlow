@@ -82,12 +82,13 @@ Plugins page without a GuestFlow release.
     `server/src/plugins/<id>` and `client/src/plugins/<id>`, ignored by git. Every current tool, test, budget and the removal
     matrix keeps reading the same paths. For local work the command lays a copy of a sibling clone instead of the locked commit
     (rule 12b). Each laid folder carries its own `.gitignore` naming what was laid: `.git/info/exclude` is shared by every
-    worktree. The command overwrites neither a tracked folder nor local changes (edits made in a laid copy included), and lays
-    all plugins or none.
+    worktree. The command overwrites neither a tracked folder nor local changes (edits made in a laid copy included), lays
+    deleted files again, refuses a symbolic link, and lays all plugins or none. Work belongs in the clone: git overwrites ignored
+    files without a word when it switches to a branch that still tracks them.
 11. **The release ships the published packages**, taken from the registry and checked against the lock, not rebuilt: the
     same `id@version` is the same bytes in the archive and in the registry (phase 4 rule 27). From lot 1 on, this holds for any
    plugin whose current version is already published. A version that has its release tag but no entry in the index (withdrawn, or
-   the index cannot be found) stops the release: it is never rebuilt.
+   the index cannot be found) stops the release: it is never rebuilt. A locked plugin always needs its entry, with the lock's SHA-256.
 12. **A change that needs the core still needs a release.** Order: the core change first (SDK bumped), then the plugin,
     whose `sdk` range names it. The Plugins page already says « mettre à jour GuestFlow » when the range is not met
     (phase 4 rule 63). A breaking SDK change is refused while a locked plugin does not admit it.
@@ -107,8 +108,9 @@ Plugins page without a GuestFlow release.
      the plugins of 2026-12-29). See Open questions.
    - *Versions* (`scripts/check-plugin-versions.mjs`): a locked plugin needs neither fragment nor bump and may have none; its
      laid version is the lock's, its `sdk`, `guestflow` and `requires` ranges are still judged, and the pull request that moves
-     it out of git keeps its version. `scripts/apply-version-fragments.mjs` skips it and refuses a fragment naming it.
-   - *Proofs* (`verify`, the removal matrix): refused while a laid folder differs from the lock.
+     it out of git keeps its version. A lock entry that changes carries a higher version. `scripts/apply-version-fragments.mjs` skips it and refuses a fragment naming it.
+   - *Proofs* (`verify`, the removal matrix): refused while a laid folder differs from the lock, or stays after its plugin left it.
+     A plugin the matrix takes out of its copy of the tree leaves the copy's lock too.
    - *Local work* uses a **copy** of the sibling clone, not symlinks: test discovery skips a linked folder and Node resolves
      its imports from the clone.
 12c. **Before a plugin becomes a public repository**, its fixtures lose what identifies a real booking or place: the real

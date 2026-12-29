@@ -147,9 +147,29 @@ test('a failure halfway leaves every folder as it was', async (t) => {
   setLock(root, { gamma: entry('gamma', wrong) });
   assert.throws(() => fetchPlugins({ root, urlOf }), /manifest\.json says id "other"/);
 
-  fs.symlinkSync('/etc', path.join(beta.repo, 'server/out'));
-  setLock(root, { beta: entry('beta', { version: '1.0.0', commit: commit(beta.repo) }) });
-  assert.throws(() => fetchPlugins({ root, urlOf }), /symbolic link/);
+  for (const link of ['server/out', 'client']) {
+    fs.rmSync(path.join(beta.repo, link), { recursive: true, force: true });
+    fs.symlinkSync('/etc', path.join(beta.repo, link));
+    setLock(root, { beta: entry('beta', { version: '1.0.0', commit: commit(beta.repo) }) });
+    assert.throws(() => fetchPlugins({ root, urlOf }), new RegExp(`symbolic link is not accepted: ${path.basename(link)}`));
+    fs.rmSync(path.join(beta.repo, link));
+  }
+});
+
+test('deleted files are laid again, and a folder whose plugin left the lock is reported', async (t) => {
+  const { fetchPlugins, lockProblems } = await load();
+  const dir = tmp(t);
+  const alpha = pluginRepo(dir, 'alpha');
+  const { root, urlOf } = tree(dir, { alpha: entry('alpha', alpha) });
+  fetchPlugins({ root, urlOf });
+  for (const file of ['client/src/plugins/alpha', 'server/src/plugins/alpha/index.js', 'server/src/plugins/alpha/.gitignore']) {
+    fs.rmSync(path.join(root, file), { recursive: true });
+    assert.match(lockProblems(root).join(), /modifié localement/);
+    assert.deepEqual(fetchPlugins({ root, urlOf }), ['alpha']);
+    assert.deepEqual(lockProblems(root), []);
+  }
+  setLock(root, {});
+  assert.match(lockProblems(root).join(), /plugin alpha : posé mais plus dans le lock/);
 });
 
 test('--local lays a copy of a sibling clone, refreshed by running it again; a plain run restores the locked commit', async (t) => {

@@ -42,12 +42,16 @@ export async function fetchPublishedIndex({ publicKey = REGISTRY_PUBLIC_KEY, url
 /**
  * The entry a release ships for `id@version`; undefined when it was never published. A version that has its tag but no
  * entry was withdrawn, or the index is not the real one: rebuilding it would put it back in production.
+ * `locked`: the plugin's entry in plugins.lock.json; its package must be published, and be the one the lock names.
  */
-export function publishedEntry(plugins, id, version, tags) {
+export function publishedEntry(plugins, id, version, tags, locked) {
   const entry = ((plugins || {})[id] || []).find((v) => v.version === version);
   if (!entry && tags.includes(releaseTag(id, version))) {
     throw new Error(`${id} ${version} was published (tag ${releaseTag(id, version)}) but the index does not list it: withdrawn, or the index is missing. `
       + `Give the plugin a new version (a versions.d/${id}--… fragment), or restore the ${REGISTRY_BRANCH} branch.`);
+  }
+  if (locked && entry?.sha256 !== locked.sha256) {
+    throw new Error(`${id} ${version} is locked to the package ${locked.sha256}, ${entry ? `the index lists ${entry.sha256}` : 'the index does not list it'}`);
   }
   return entry;
 }

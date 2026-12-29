@@ -89,6 +89,16 @@ export function removalSet(root, id) {
   return [...set].sort();
 }
 
+const lockFile = (root) => path.join(root, 'scripts', 'plugins.lock.json');
+
+/** A removed plugin leaves the lock too, or every tool that reads it would report the plugin as not laid. */
+function dropFromLock(root, ids) {
+  if (!fs.existsSync(lockFile(root))) return;
+  const lock = JSON.parse(fs.readFileSync(lockFile(root), 'utf8'));
+  ids.forEach((id) => { delete lock.plugins[id]; });
+  fs.writeFileSync(lockFile(root), `${JSON.stringify(lock, null, 2)}\n`);
+}
+
 const camel = (id) => id.replace(/-([a-z])/g, (_, c) => c.toUpperCase());
 
 function dropLine(file, pattern) {
@@ -121,6 +131,7 @@ export function removePlugin(root, id) {
     dropLine(clientIndex, new RegExp(`^import ${camel(p)} from '\\./${p}';`));
     dropFromClientArray(clientIndex, camel(p));
   });
+  dropFromLock(root, removed);
   return removed;
 }
 
@@ -140,6 +151,7 @@ export function keepOnlyPlugins(root, keep) {
     .filter((line) => kept(line, /^import \w+ from '\.\/([a-z-]+)';/))
     .map((line) => line.replace(/^(const PLUGIN_MODULES = )\[(.*)\];$/, (_, head, list) => `${head}[${list.split(',').map((n) => n.trim()).filter((n) => names.includes(n)).join(', ')}];`));
   fs.writeFileSync(clientIndex, text.join('\n'));
+  dropFromLock(root, removed);
   return removed;
 }
 
@@ -154,6 +166,7 @@ export function restorePlugins(source, root) {
     if (fs.existsSync(path.join(clientPlugins(source), p))) copy(path.join(clientPlugins(source), p), path.join(clientPlugins(root), p));
   });
   [serverPlugins, clientPlugins].forEach((dir) => fs.copyFileSync(path.join(dir(source), 'index.js'), path.join(dir(root), 'index.js')));
+  if (fs.existsSync(lockFile(source))) fs.copyFileSync(lockFile(source), lockFile(root));
 }
 
 export function routesOf(root, id) {

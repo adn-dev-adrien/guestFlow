@@ -34,6 +34,18 @@ test('the pull request moving a plugin out of git at the same version is accepte
   assert.match(gate().stderr, /lives in its own repository/);
 });
 
+test('the release after a move accepts the version the plugin gained since the previous one', async (t) => {
+  const fx = lockFixture(t, CORE);
+  write(fx.root, `${DIR}/manifest.json`, manifest({ version: '0.9.0' }));
+  commit(fx.root);
+  git(fx.root, 'tag', 'v0.9.0');
+  git(fx.root, 'rm', '-rq', DIR);
+  await fx.lay();
+  const release = fx.run('check-plugin-versions.mjs');
+  assert.equal(release.status, 0, release.stderr);
+  assert.match(fx.run('check-plugin-versions.mjs', '--base', 'v0.9.0').stderr, /a move keeps the version/);
+});
+
 test('the lock against the laid and the tracked manifests', async () => {
   const { lockedViolations, requirementViolations, coreRangeViolations } = await load('check-plugin-versions.mjs');
   const lock = { [ID]: { version: '1.0.0' } };
@@ -44,6 +56,11 @@ test('the lock against the laid and the tracked manifests', async () => {
   assert.match(lockedViolations({ lock, manifests: { [ID]: { version: '1.1.0' } } }).join(), /laid at 1\.1\.0/);
   assert.match(lockedViolations({ lock, manifests: laid, baseManifests: { [ID]: { version: '0.9.0' } } }).join(), /a move keeps the version/);
   assert.deepEqual(lockedViolations({ lock, baseLock: lock, manifests: laid, baseManifests: { [ID]: { version: '0.9.0' } } }), []);
+  const at = (version, commit) => ({ [ID]: { version, commit } });
+  const bump = (from, to) => lockedViolations({ baseLock: from, lock: to, manifests: { [ID]: { version: to[ID].version } } }).join();
+  assert.equal(bump(at('1.9.0', 'a'), at('1.10.0', 'b')), '');
+  assert.match(bump(at('1.0.0', 'a'), at('1.0.0', 'b')), /needs a higher version/);
+  assert.match(bump(at('1.1.0', 'a'), at('1.0.0', 'b')), /needs a higher version/);
   // The ranges of a laid manifest are judged like any other.
   assert.match(coreRangeViolations(laid, { coreVersion: '1.0.0', sdkVersion: '2.0.0' }).join(), /refuses SDK/);
   assert.match(requirementViolations({ [ID]: { version: '1.0.0', requires: [{ id: 'gone', range: '^1.0.0' }] } }).join(), /not shipped/);

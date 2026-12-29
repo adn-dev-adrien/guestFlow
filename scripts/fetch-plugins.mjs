@@ -8,6 +8,7 @@
  *
  * Git ignore: each laid folder gets its own `.gitignore` naming exactly what was laid. Not `.git/info/exclude` (shared by
  * every worktree) nor `*` (left over after a switch to a branch that still tracks the folder): both would hide new files.
+ * Work belongs in the clone, not in the laid copy: git overwrites ignored files when it switches to a branch that tracks them.
  * A copy, never symlinks: test discovery skips a linked folder and Node would resolve its imports from the clone.
  */
 import fs from 'node:fs';
@@ -33,24 +34,32 @@ function fingerprint(file) {
   return stat?.isFile() ? crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex') : null;
 }
 
-/** The laid paths edited or removed since, and the files added that git does not ignore. */
+/** The laid paths edited since, and the files added that git does not ignore. A deleted file holds no work to lose: see `missing`. */
 function localChanges(root, id, marker) {
-  const edited = Object.entries(marker?.files || {}).filter(([file, print]) => fingerprint(path.join(root, file)) !== print).map(([file]) => file);
-  const added = git(root, 'ls-files', '-z', '--others', '--exclude-standard', '--', serverDir(id), clientDir(id)).split('\0').filter(Boolean);
-  return [...new Set([...edited, ...added])];
+  const edited = Object.entries(marker?.files || {})
+    .filter(([file, print]) => exists(path.join(root, file)) && fingerprint(path.join(root, file)) !== print).map(([file]) => file);
+  const added = git(root, 'ls-files', '-z', '--others', '--exclude-standard', '--', serverDir(id), clientDir(id)).split('\0')
+    .filter((file) => file && !marker?.files?.[file] && path.posix.basename(file) !== MARKER);
+  return [...edited, ...added];
 }
+
+const missing = (root, marker) => Object.keys(marker?.files || {}).filter((file) => !exists(path.join(root, file)));
 
 const isLocked = (marker, entry) => marker && !marker.local && marker.commit === entry.commit && marker.version === entry.version;
 
 /** Why the tree is not the one the lock describes (`verify` refuses it). */
 export function lockProblems(root = ROOT) {
-  return Object.entries(readLock(root)).flatMap(([id, entry]) => {
+  const lock = readLock(root);
+  const plugins = path.join(root, 'server/src/plugins');
+  const left = (fs.existsSync(plugins) ? fs.readdirSync(plugins) : []).filter((id) => !lock[id] && readMarker(root, id))
+    .map((id) => `plugin ${id} : posé mais plus dans le lock (supprimer ${serverDir(id)} et ${clientDir(id)})`);
+  return left.concat(Object.entries(lock).flatMap(([id, entry]) => {
     const marker = readMarker(root, id);
     if (marker?.local) return [`plugin ${id} : copie locale de ${marker.local} (relancer node scripts/fetch-plugins.mjs)`];
     if (!isLocked(marker, entry)) return [`plugin ${id} : absent ou différent du lock (lancer node scripts/fetch-plugins.mjs)`];
-    const changed = localChanges(root, id, marker);
+    const changed = [...localChanges(root, id, marker), ...missing(root, marker)];
     return changed.length ? [`plugin ${id} : modifié localement (${changed.slice(0, 3).join(', ')})`] : [];
-  });
+  }));
 }
 
 const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true }).filter((e) => !SKIPPED.has(e.name)).flatMap((e) => {
@@ -84,6 +93,10 @@ function prepare({ id, entry, local, out, urlOf }) {
     git(source, 'checkout', '-q', 'FETCH_HEAD');
     if (git(source, 'rev-parse', 'HEAD').trim() !== entry.commit) throw new Error(`the fetched commit is not ${entry.commit}`);
   }
+  // `walk` judges what a folder holds, not the folder itself.
+  for (const name of ['manifest.json', 'server', 'client']) {
+    if (fs.lstatSync(path.join(source, name), { throwIfNoEntry: false })?.isSymbolicLink()) throw new Error(`a symbolic link is not accepted: ${name}`);
+  }
   checkManifest(source, id, local ? null : entry.version);
 
   const files = {};
@@ -114,7 +127,7 @@ export function fetchPlugins({ root = ROOT, locals = {}, urlOf = githubUrl } = {
     const marker = readMarker(root, id);
     const changed = localChanges(root, id, marker);
     if (changed.length) throw new Error(`${id}: local changes are not overwritten: ${changed.join(', ')}`);
-    if (local || !isLocked(marker, entry)) todo.push({ id, entry, local });
+    if (local || !isLocked(marker, entry) || missing(root, marker).length) todo.push({ id, entry, local });
   }
   if (!todo.length) return [];
 

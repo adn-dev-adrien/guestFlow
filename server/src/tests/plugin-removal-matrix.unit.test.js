@@ -52,6 +52,8 @@ function treeWithIndexes() {
   fs.mkdirSync(path.join(root, 'server', 'src', 'plugins'), { recursive: true });
   fs.mkdirSync(path.join(root, 'client', 'src', 'plugins'), { recursive: true });
   fs.mkdirSync(path.join(root, 'versions.d'));
+  fs.mkdirSync(path.join(root, 'scripts'));
+  fs.writeFileSync(path.join(root, 'scripts', 'plugins.lock.json'), JSON.stringify({ plugins: Object.fromEntries(listPlugins().map((id) => [id, {}])) }));
   fs.copyFileSync(path.join(SERVER_PLUGINS, 'index.js'), path.join(root, 'server', 'src', 'plugins', 'index.js'));
   fs.copyFileSync(path.join(CLIENT_PLUGINS, 'index.js'), path.join(root, 'client', 'src', 'plugins', 'index.js'));
   listPlugins().forEach((id) => {
@@ -85,6 +87,7 @@ test('rule 13: removing any plugin leaves both module lists parseable and withou
       });
       const kept = listPlugins().filter((p) => !removed.includes(p));
       assert.deepEqual(fs.readdirSync(path.join(root, 'versions.d')).sort(), [...kept.map((p) => `${p}--fixed--x.md`), 'sdk--fixed--x.md'].sort(), `${id}: versions.d keeps only the fragments of the plugins left`);
+      assert.deepEqual(Object.keys(JSON.parse(fs.readFileSync(path.join(root, 'scripts', 'plugins.lock.json'), 'utf8')).plugins), kept, `${id}: lock`);
       assert.deepEqual([...required].sort(), kept, `${id}: server list`);
       assert.deepEqual(imported.map((m) => m[2]).sort(), kept, `${id}: client imports`);
       assert.deepEqual(listed.sort(), kept.map(camel).sort(), `${id}: client array`);

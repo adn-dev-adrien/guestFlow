@@ -87,3 +87,11 @@ test('rule 11: a version that has its tag but no entry (withdrawn, or no index) 
   assert.throws(() => publishedEntry({}, 'demo', '1.0.0', tags), /does not list it/);
   assert.throws(() => publishedEntry(null, 'demo', '1.0.0', tags), /does not list it/);
 });
+
+test('rule 11: a locked plugin ships only the published package its lock entry names', async () => {
+  const { publishedEntry } = await load('lib/pluginRegistry.mjs');
+  const entry = { version: '1.0.0', sha256: 'a' };
+  assert.equal(publishedEntry({ demo: [entry] }, 'demo', '1.0.0', [], { sha256: 'a' }), entry);
+  assert.throws(() => publishedEntry({ demo: [entry] }, 'demo', '1.0.0', [], { sha256: 'b' }), /the index lists a/);
+  assert.throws(() => publishedEntry(null, 'demo', '1.0.0', [], { sha256: 'a' }), /does not list it/);
+});

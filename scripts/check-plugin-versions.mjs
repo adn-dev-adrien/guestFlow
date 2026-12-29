@@ -379,7 +379,11 @@ export function lockedViolations({ lock, baseLock = {}, manifests, baseManifests
   for (const [id, { version }] of Object.entries(lock)) {
     if (!manifests[id]) out.push(`${id} is in plugins.lock.json but not laid: run node scripts/fetch-plugins.mjs`);
     else if (manifests[id].version !== version) out.push(`${id} is laid at ${manifests[id].version}, plugins.lock.json says ${version}`);
-    const tracked = !baseLock[id] && baseManifests[id];
+    const before = baseLock[id];
+    if (before && JSON.stringify(before) !== JSON.stringify(lock[id]) && cmp(triple(version), triple(before.version)) <= 0) {
+      out.push(`${id} moves from ${before.version} to ${version} in plugins.lock.json: another commit or package needs a higher version`);
+    }
+    const tracked = !before && baseManifests[id];
     if (tracked && tracked.version !== version) out.push(`${id} leaves git at ${tracked.version}, plugins.lock.json says ${version}: a move keeps the version`);
     if (fragmentIds.has(id)) out.push(`${id} lives in its own repository: drop its ${FRAGMENT_DIR}/ fragment`);
   }
@@ -468,7 +472,8 @@ function main() {
   const unlocked = lockedViolations({
     lock, manifests: shipped, fragmentIds,
     baseLock: JSON.parse(showOr(from, 'scripts/plugins.lock.json') || '{"plugins":{}}').plugins,
-    baseManifests: Object.fromEntries(Object.keys(lock).map((id) => [id, manifestAt(from, id)])),
+    // Against the previous release (no --base) a plugin may have moved and gained a version since.
+    baseManifests: baseArg ? Object.fromEntries(Object.keys(lock).map((id) => [id, manifestAt(from, id)])) : {},
   });
   if (unlocked.length) {
     unlocked.forEach((message) => process.stderr.write(`✗ ${message}\n`));
