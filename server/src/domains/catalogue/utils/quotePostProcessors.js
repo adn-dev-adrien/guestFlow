@@ -18,7 +18,6 @@
 
 const pricingReads = require('../models/pricingReadsModel');
 const reservationsPort = require('../ports/reservations');
-const { todayIso } = require('../../../shared/localDate');
 const { declared, anotherLive, active, dynamicInsurance } = require('./insuranceProcessorState');
 
 const OUTPUT_KEY = 'cancellationInsurancePrice';
@@ -125,8 +124,8 @@ function followingStay(engineInput) {
   let paidButFollowing = false;
   try {
     unpaid = reservationsPort.isUnpaidReservation(engineInput.db, engineInput.bookingId);
-    paidButFollowing = !unpaid && Boolean(processor && processor.followsPaidStay) && String(engineInput.startDate) > todayIso()
-      && reservationsPort.isStoredReservation(engineInput.db, engineInput.bookingId);
+    paidButFollowing = !unpaid && Boolean(processor && processor.followsPaidStay)
+      && reservationsPort.isStoredReservationBeforeArrival(engineInput.db, engineInput.bookingId, engineInput.startDate);
   } catch { return engineInput; }
   if (!unpaid && !paidButFollowing) return engineInput;
   const insuranceOpt = pricingReads.insuranceOptionOfProperty(engineInput.db, engineInput.propertyId);

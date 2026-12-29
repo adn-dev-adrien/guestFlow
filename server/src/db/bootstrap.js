@@ -255,7 +255,7 @@ function wirePorts() {
     findBabyBedsOfStay: (...args) => require('../domains/reservations/models/catalogueStayReadsModel').findBabyBedsOfStay(...args),
     findOptionLineOfStay: (...args) => require('../domains/reservations/models/catalogueStayReadsModel').findOptionLineOfStay(...args),
     isUnpaidReservation: (...args) => require('../domains/reservations/models/catalogueStayReadsModel').isUnpaidReservation(...args),
-    isStoredReservation: (...args) => require('../domains/reservations/models/catalogueStayReadsModel').isStoredReservation(...args),
+    isStoredReservationBeforeArrival: (...args) => require('../domains/reservations/models/catalogueStayReadsModel').isStoredReservationBeforeArrival(...args),
     listClientIdsOfProperty: (...args) => require('../domains/reservations/models/catalogueStayReadsModel').listClientIdsOfProperty(...args),
     listStoredResourceLines: (...args) => require('../domains/reservations/models/catalogueStayReadsModel').listStoredResourceLines(...args),
     listSessionsOfStaysUsingResource: (...args) => require('../domains/reservations/models/catalogueStayReadsModel').listSessionsOfStaysUsingResource(...args),

@@ -108,7 +108,7 @@ async function syncPolicy(deps, cfg, job, { today, funding }) {
   let syncKind = 'dates';
   try {
     // A removed line is the operator's to cancel, and a started stay keeps what was declared.
-    if (Number(job.insured) && String(reservation.startDate) > today && job.insuredAmount != null) {
+    if (Number(job.insured) && !sdk.coreModule('stayClock').dayReached(reservation.startDate, today) && job.insuredAmount != null) {
       syncKind = 'amount';
       const snapshot = buildStaySnapshot(db, reservation);
       if (snapshot.insuredAmount > 0 && amountDiffers(snapshot.insuredAmount, job.insuredAmount)) {

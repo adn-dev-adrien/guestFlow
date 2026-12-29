@@ -168,6 +168,7 @@ const PLUGIN_ROUTES = {
   ],
   'meetch': [
     'POST /api/meetch/reservations/:id/cancel',
+    'POST /api/meetch/reservations/:id/refundable-amount',
     'POST /api/meetch/reservations/:id/retry',
     'POST /api/meetch/test-connection',
     'PUT /api/meetch/product',

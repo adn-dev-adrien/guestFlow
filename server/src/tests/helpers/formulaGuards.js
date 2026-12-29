@@ -165,7 +165,7 @@ const CLIENT_GUARDS = {
       [plugin('gift-vouchers', 'CampaignEditor.jsx')]: 1,
       [plugin('hourly-resources', 'ResourceBookingMoney.jsx')]: 1,
       [plugin('meetch', 'MeetchInsuranceStatus.jsx')]: 1,
-      [plugin('meetch', 'SettingsMeetchSection.jsx')]: 2,
+      [plugin('meetch', 'SettingsMeetchSection.jsx')]: 1,
     },
   },
   // The fiche's « past new reservation » hint and the save's past-date check: UX hints with a server twin.
