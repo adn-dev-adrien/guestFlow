@@ -306,6 +306,11 @@ export default function OptionEditorPanel({
         {!form.autoOptionType && (
           <SidePanelSection id="planning" title="Planning">
             <PlanningCardSection form={form} setForm={setForm} />
+            <FormControlLabel
+              control={<Switch checked={Boolean(form.purchaseReminder)} onChange={(e) => setForm({ ...form, purchaseReminder: e.target.checked })} />}
+              label="Rappel d'achat 2 jours avant"
+            />
+            <FormHelperText sx={{ mt: 0 }}>Notification à 09:00, deux jours avant le repas, la séance ou l'arrivée.</FormHelperText>
           </SidePanelSection>
         )}
 
