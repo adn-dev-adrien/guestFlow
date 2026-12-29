@@ -76,6 +76,10 @@ export default defineConfig({
   // `esbuild: { loader: 'jsx' }` block is silently ignored, and `oxc: false` doesn't help because
   // rolldown still parses the entry itself. Renaming was the only supported route.
 
+  // A plugin linked from a sibling clone (scripts/fetch-plugins.mjs --link) keeps its imports relative to GuestFlow,
+  // under the same flag as the server.
+  resolve: { preserveSymlinks: (process.env.NODE_OPTIONS || '').includes('--preserve-symlinks') },
+
   server: {
     // Match the previous CRA dev port so the E2E config + the dev workflow stay
     // unchanged.

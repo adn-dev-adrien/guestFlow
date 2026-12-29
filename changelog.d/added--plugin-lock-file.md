@@ -1,0 +1,1 @@
+- **Plugin lock file** (`scripts/plugins.lock.json`, still empty): `npm run install:all` and CI lay the locked plugin sources in place with `scripts/fetch-plugins.mjs`, and `npm run verify` refuses a tree that differs from the lock.

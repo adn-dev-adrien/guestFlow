@@ -75,6 +75,9 @@ Plugins page without a GuestFlow release.
 10. **The sources are put back in place by one command**, run by the install step: each plugin lands in
     `server/src/plugins/<id>` and `client/src/plugins/<id>`, ignored by git. Every current tool, test, budget and the removal
     matrix keeps reading the same paths. For local work the command links a sibling clone instead of the locked commit.
+    Each laid folder carries its own `.gitignore` naming what was laid: `.git/info/exclude` is shared by every worktree.
+    The command overwrites neither a tracked folder nor local changes, and lays all plugins or none. A link is made of
+    symlinks: GuestFlow then runs with `NODE_OPTIONS=--preserve-symlinks`, read by Node and by the client's Vite config.
 11. **The release ships the published packages**, taken from the registry and checked against the lock, not rebuilt: the
     same `id@version` is the same bytes in the archive and in the registry (phase 4 rule 27). From lot 1 on, this holds for any
    plugin whose current version is already published.
@@ -124,8 +127,8 @@ Plugins page (`client/src/pages/PluginsPage.jsx`) already renders updates and re
 | File | T/C | Responsibility |
 |---|---|---|
 | `scripts/publish-plugin.mjs` (planned) | C | Checks, builds, releases and lists one plugin version, signed (lot 1) |
-| `scripts/fetch-plugins.mjs` (planned) | C | Lays the locked sources, or sibling clones, in place (lot 2) |
-| `scripts/plugins.lock.json` (planned) | C | Repository, version, commit and SHA-256 per moved plugin (lot 2) |
+| `scripts/fetch-plugins.mjs` | C | Lays the locked sources, or sibling clones, in place (lot 2) |
+| `scripts/plugins.lock.json` | C | Repository, version, commit and SHA-256 per moved plugin (lot 2) |
 | `scripts/build-plugin-packages.mjs` | T | Builds one plugin for publication; the release takes published packages |
 | `scripts/check-plugin-versions.mjs` | T | Checks the lock for a moved plugin instead of its fragment |
 | `scripts/apply-version-fragments.mjs` | T | Skips the moved plugins |

@@ -38,6 +38,9 @@ jobs:
             server/src/plugins/guest-app/apps/studio/package-lock.json
           node-version-file: .nvmrc
 
+      - name: 🧩 Lay the locked plugins
+        run: node scripts/fetch-plugins.mjs
+
       - name: 📚 Install root + client + server deps
         run: |
           "$GITHUB_WORKSPACE/scripts/ci-retry.sh" npm ci
@@ -102,6 +105,9 @@ jobs:
             server/package-lock.json
           node-version-file: .nvmrc
 
+      - name: 🧩 Lay the locked plugins
+        run: node scripts/fetch-plugins.mjs
+
       - name: 📚 Install root + client + server deps
         run: |
           "$GITHUB_WORKSPACE/scripts/ci-retry.sh" npm ci
@@ -161,6 +167,9 @@ jobs:
             client/package-lock.json
             server/package-lock.json
           node-version-file: .nvmrc
+
+      - name: 🧩 Lay the locked plugins
+        run: node scripts/fetch-plugins.mjs
 
       - name: 📚 Install root + client + server deps
         run: |
