@@ -52,7 +52,7 @@ The confirmation and the J-7 tell the guest what is theirs to enter in the stay 
 | plugin utils | `server/src/plugins/guest-app/emailContext.js` | T | New token `bedPlanDeadline` (`YYYY-MM-DD`) and flags `hasBedPlanToFill`, `hasBedPlanDone`, `hasBabyBedInApp`, from facts given by the caller |
 | plugin | `server/src/plugins/guest-app/index.js` | T | `emailEntries(reservationId)` (bed plan state and cot offer, feeding the e-mail context only for a stay with the app's own link); the `stayCodeLink` provider gains `hasBedPlan(propertyId)` for rule 6 |
 | plugin controllers | `server/src/plugins/guest-app/controllers/bedPlanController.js`, `server/src/plugins/guest-app/controllers/babyBedController.js` | T | `emailStateOf(stay)` reuses the page's own context (plan, linen, freeze, assignment); `offeredTo(stay)` reuses the home card's rule |
-| plugin SDK | `server/src/plugins/sdk/createContext.js` | T | The `stayCodeLink` provider may also answer `hasBedPlan(propertyId)` (optional member, documented: an addition to the SDK, fragment `versions.d/sdk--added--pre-arrival-app-entries.md`) |
+| plugin SDK | `server/src/plugins/sdk/createContext.js` | T | The `stayCodeLink` provider may also answer `hasBedPlan(propertyId)` (optional member, documented: an addition to the SDK, SDK 2.99.0) |
 | core utils | `server/src/domains/emails/utils/emailContextBuilder.js` | T | Passes the plugin's bed-plan state, deadline and cot flag to `buildStayContent` |
 | core utils | `server/src/domains/emails/utils/stayContentContext.js` | T | Rules 2-4: composes `bedsParagraph`, `babyParagraph`, `bedPlanParagraph` |
 | core utils | `server/src/domains/reservations/utils/stayTextCatalogue.js` | T | The five texts of rules 2-4, 6 and 8 |
