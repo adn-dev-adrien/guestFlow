@@ -35,6 +35,10 @@ Never touch a version field in a pull request: a manifest's `version`, `sdk` or 
 `server/src/plugins/sdk/coreModules.json` is recorded in `coreModuleHistory.json` under the version `"next"`.
 Core modules removed: add an `sdk--removed--<slug>.md` fragment (the release then asks for the SDK major).
 
+**One exception**: publishing a plugin without a GuestFlow release (`specs/plugins/plugin-repositories.md` rule 7b).
+`node scripts/publish-plugin.mjs prepare <plugin-id>` applies that plugin's fragments to its manifest and deletes them;
+commit exactly that, in its own pull request, then `publish` once it is on `master`.
+
 ## Level per category (the release deduces it; the strongest of a component's fragments wins)
 
 | Category | plugin | WordPress connector | SDK |

@@ -297,6 +297,8 @@ npm run release:preflight X.Y.Z
   the fixed tree, with `npm run removal:all -- --redo "<job>,<job>" --fix-from <the commit the red run judged>` (job names as the run printed them:
   `cell linen`, `sweep 2/2`, `bare`); the script refuses it when the diff holds anything but test files, and then the whole matrix runs again.
   Note that green run (jobs, duration): step 9's report names it.
+- **Published plugins** (`specs/plugins/plugin-repositories.md` rule 11): a plugin whose `id@version` is in the plugin registry
+  ships the published bytes; a red « already published with other content » means a `versions.d/` fragment is missing.
 - **Packages**: the plugins' web apps are built, then the packages, then compared with the newest PUBLISHED release below X.Y.Z
   (`node scripts/previous-release.mjs X.Y.Z`; never the newest tag — a failed release leaves a tag with no packages). A `✗` means a
   plugin's built package differs from the one published under the same version: stop, bump its version in an ordinary PR. A published
@@ -548,7 +550,7 @@ checkout, without switching that checkout's branch.
 For a fix that cannot wait for a whole release (a guest blocked at payment, the production unusable): **the same skill, a shorter proof**
 (loop dec3 release-7, owner decision). It is for an urgent fix only; everything else goes through steps 0-10.
 
-1. **Start from the last published release**, not from `master`: `LAST=$(gh release list --exclude-drafts --exclude-pre-releases --limit 1 --json tagName -q '.[0].tagName')`,
+1. **Start from the last published release**, not from `master`: `LAST=$(node scripts/previous-release.mjs)` (never the newest release of `gh release list`: it may be a `plugin-*` one),
    then `git fetch --tags origin && git worktree add -b release/vX.Y.Z ../worktrees/gf-hotfix-X-Y-Z "$LAST"` with `vX.Y.Z` = `LAST` with its
    patch digit raised by one (never a minor: a hotfix is a `fixed--` lot, step 1's table).
 2. **The fix is merged on `master` first, through the ordinary cycle** (its own branch, PR, green CI, squash-merge; the open-release-PR lock does not
