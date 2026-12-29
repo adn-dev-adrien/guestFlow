@@ -64,7 +64,7 @@ test('rule 38: every plugin writing a line list through reservations.update star
     assert.match(pluginSources(id), /ctx\.core\.reservations\.updateBody\b/, `${id} rewrites a line list without updateBody`);
     assert.ok(semver.gte(semver.minVersion(readSourceManifest(id).sdk), '2.21.0'), `${id} sdk ${readSourceManifest(id).sdk}`);
   });
-  assert.deepEqual(listWriters.sort(), ['airbnb-intake', 'gites-de-france-intake'].filter((id) => PLUGIN_IDS.includes(id)));
+  assert.deepEqual(listWriters.sort(), ['abritel-intake', 'airbnb-intake', 'gites-de-france-intake'].filter((id) => PLUGIN_IDS.includes(id)));
 });
 
 // Review of PR #942 (optional follow-up, closed 2026-11-03): the exclusion is the core's own, not the

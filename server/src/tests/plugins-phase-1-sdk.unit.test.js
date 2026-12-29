@@ -81,7 +81,7 @@ const PHASE_2_IDS = ['sas', 'website-booking', 'accounting-export', 'linen'];
 const PHASE_3_IDS = ['online-payment', 'neat', 'hourly-resources'];
 // specs/platforms/gites-de-france-mail-intake.md — the first plugin added after the twelve; then
 // specs/platforms/booking-extranet-intake.md, specs/platforms/airbnb-mail-intake.md, specs/site/google-vacation-rentals-feed.md.
-const LATER_IDS = ['gites-de-france-intake', 'booking-intake', 'airbnb-intake', 'google-vacation-rentals'];
+const LATER_IDS = ['gites-de-france-intake', 'booking-intake', 'airbnb-intake', 'google-vacation-rentals', 'abritel-intake'];
 
 test('rule 1-2: the plugin modules are listed once, each with an id and a register function', () => {
   assert.deepEqual(MODULES.map((m) => m.id).sort(), listPlugins());

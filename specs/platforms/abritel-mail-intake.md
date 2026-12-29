@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Approved |
+| **Status** | Implemented |
 | **Branch** | `feature/abritel-mail-intake` |
 | **Plugin id** | `abritel-intake` |
 | **Created** | 2026-12-29 |
@@ -65,11 +65,13 @@ An Abritel booking fills its own fiche, e-mail address included, with nothing fo
    name. Otherwise « first last ».
 5. **Phone**: spaces removed; a French number typed with its leading zero (`+330…`) loses that zero.
 6. **E-mail**: the `Reply-To` address, only when the mail is authenticated and the address is on `messages.homeaway.com`. The SDK
-   mail reader hands over `replyTo` (new field, additive). A real address already typed on the client is never replaced.
+   mail reader hands over `replyTo` (new field, additive; `mailIntake` already gives the whole mail to the plugin; a
+   Reply-To equal to From, which an IMAP server makes up when the mail has none, is null). A real address already typed on the client is never replaced.
 7. **Match**: the property tied to the listing number in its sheet (tab Plateformes), same dates, platform Abritel, not cancelled. No
    fiche yet → the mail waits and is tried again on each pass; the home page says so after a day.
 8. **Untouched iCal fiche + authenticated sender → filled automatically**: client, party, beds, booking number, dated message, payment
-   block. Fiche already edited → proposed in the banner. Stay started → refused, by hand.
+   block. Fiche already edited, or its guest already has an e-mail or a phone → proposed in the banner (applying then
+   keeps the client record of a guest who has an e-mail). Stay started → refused, by hand.
 9. **Payment block**: gross = « Montant de la réservation »; options = « Frais de nettoyage » (0 today); tourist tax = the remitted
    line (informational); payout = « Paiement estimé »; commission = the core's `platformCommission`. The parts must add up to the
    reservation amount, and the commission must equal the printed « Commission de base » to the cent; otherwise nothing is written
@@ -90,17 +92,17 @@ An Abritel booking fills its own fiche, e-mail address included, with nothing fo
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| plugin | `server/src/plugins/abritel-intake/index.js` (planned) | C | Settings, listing identifier, mount on the SDK base |
-| plugin | `server/src/plugins/abritel-intake/mailParser.js` (planned) | C | Pure parser (rules 2-5) |
-| plugin | `server/src/plugins/abritel-intake/paymentBlock.js` (planned) | C | Pure payment block (rules 9-10) |
-| plugin | `server/src/plugins/abritel-intake/intakeService.js` (planned) | C | Match and apply (rules 6-8) |
-| plugin | `server/src/plugins/abritel-intake/intakesModel.js` (planned) | C | `abritel_intakes` through `intakesTable` |
-| plugin | `server/src/plugins/abritel-intake/attention.js` (planned) | C | Home line |
-| plugin | `server/src/plugins/abritel-intake/manifest.json` (planned) | C | Manifest |
+| plugin | `server/src/plugins/abritel-intake/index.js` | C | Settings, listing identifier, mount on the SDK base |
+| plugin | `server/src/plugins/abritel-intake/mailParser.js` | C | Pure parser (rules 2-5) |
+| plugin | `server/src/plugins/abritel-intake/paymentBlock.js` | C | Pure payment block (rules 9-10) |
+| plugin | `server/src/plugins/abritel-intake/intakeService.js` | C | Match and apply (rules 6-8) |
+| plugin | `server/src/plugins/abritel-intake/intakesModel.js` | C | `abritel_intakes` through `intakesTable` |
+| plugin | `server/src/plugins/abritel-intake/attention.js` | C | Home line |
+| plugin | `server/src/plugins/abritel-intake/manifest.json` | C | Manifest |
 | SDK | `server/src/plugins/sdk/mailboxReader.js` | T | Hands over `replyTo` |
-| SDK | `server/src/plugins/sdk/mailIntake.js` | T | Passes `replyTo` to `classify` |
 | catalogue | `server/src/domains/settings/utils/pluginCatalogue.js` | T | Declares the plugin |
 | registry | `server/src/plugins/index.js` | T | Registers the plugin |
+| support log | `server/src/domains/settings/utils/supportLogLabels.js` | T | Names the plugin's routes |
 
 `docs/architecture/model.mjs` is updated with the new files.
 
@@ -108,13 +110,14 @@ An Abritel booking fills its own fiche, e-mail address included, with nothing fo
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| plugin | `client/src/plugins/abritel-intake/index.js` (planned) | C | Contributions |
-| plugin | `client/src/plugins/abritel-intake/IntakeBanner.jsx` (planned) | C | Banner wording |
-| plugin | `client/src/plugins/abritel-intake/IntakeAlert.jsx` (planned) | C | Home line wording |
-| plugin | `client/src/plugins/abritel-intake/PropertyIdentifierField.jsx` (planned) | C | Listing number in the property sheet |
-| plugin | `client/src/plugins/abritel-intake/SettingsSection.jsx` (planned) | C | Shared `MailIntakeSettings` |
+| plugin | `client/src/plugins/abritel-intake/index.js` | C | Contributions |
+| plugin | `client/src/plugins/abritel-intake/IntakeBanner.jsx` | C | Banner wording |
+| plugin | `client/src/plugins/abritel-intake/IntakeAlert.jsx` | C | Home line wording |
+| plugin | `client/src/plugins/abritel-intake/PropertyIdentifierField.jsx` | C | Listing number in the property sheet |
+| plugin | `client/src/plugins/abritel-intake/SettingsSection.jsx` | C | Shared `MailIntakeSettings` |
 | registry | `client/src/plugins/index.js` | T | Registers the plugin |
-| constants | `client/src/constants/plugins.js` | T | Label |
+| constants | `client/src/constants/plugins.js` | T | Plugin id |
+| services | `client/src/services/pluginsApi.js` | T | The plugin's API calls |
 
 **Component reuse:** consumed `MailIntakeSettings`, `PropertyIdentifierInput` and the SDK intake banner. No new generic component.
 

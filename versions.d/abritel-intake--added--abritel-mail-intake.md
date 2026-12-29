@@ -1,0 +1,1 @@
+- Une fiche Abritel déjà modifiée reçoit une proposition « Appliquer / Ignorer » en haut de la fiche.

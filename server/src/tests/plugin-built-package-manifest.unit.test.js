@@ -27,7 +27,7 @@ test('rule 52: no server file of a plugin requires a manifest.json', () => {
   assert.deepEqual(offenders, []);
 });
 
-for (const id of ['gites-de-france-intake', 'airbnb-intake']) {
+for (const id of ['gites-de-france-intake', 'airbnb-intake', 'abritel-intake']) {
   test(`plugins-phase-1-sdk.md rule 31 and phase-4 rule 52: ${id}, loaded from its built package, answers the fiche block`, { skip: skipWithout([id]) }, async () => {
     // The server half of the package only: the client half needs vite, which the server CI job does not install.
     const { buildServer } = await import(pathToFileURL(path.join(ROOT, 'scripts', 'build-plugin-packages.mjs')).href);

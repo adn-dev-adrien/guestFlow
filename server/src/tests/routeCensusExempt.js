@@ -65,6 +65,8 @@ const EXEMPT = {
     'POST /api/settings/logo-dark',
     'POST /api/translations/import',
   ],
+    'POST /api/abritel-intake/run',
+    'POST /api/abritel-intake/test-mailbox',
   'Runs a job or asks an outside service; never dialled from a baseline.': [
     'POST /api/airbnb-intake/run',
     'POST /api/airbnb-intake/test-mailbox',
@@ -274,6 +276,7 @@ const EXEMPT = {
     'PUT /api/plugins/promo-codes/:id',
   ],
   'Judged by plugin-property-identifiers (specs/plugins/plugins-list-detail.md rule 16: an unknown property is 404, a value the plugin refuses is 400 with its own message, an empty entry removes the identifier).': [
+    'PUT /api/abritel-intake/properties/:propertyId/identifier',
     'PUT /api/airbnb-intake/properties/:propertyId/identifier',
     'PUT /api/booking-intake/properties/:propertyId/identifier',
     'PUT /api/gdf-intake/properties/:propertyId/identifier',
@@ -284,6 +287,8 @@ const EXEMPT = {
   ],
   'Reads a body or delegates; not in the table yet, no defect known, no fix this round (2026-11-05).': [
     'PATCH /api/devis/:id/status',
+    'POST /api/abritel-intake/:intakeId/apply',
+    'POST /api/abritel-intake/:intakeId/dismiss',
     'POST /api/plugins/promo-codes/:id/uses/:useId/release',
     'POST /api/accounting/platform-accounts/refresh',
     'POST /api/airbnb-intake/:intakeId/apply',

@@ -78,6 +78,7 @@ const SECTIONS = {
   neat: 'Assurance',
   'tariff-recipes': 'Tarifs',
   'gdf-intake': 'Gîtes de France',
+  'abritel-intake': 'Abritel',
   onboarding: 'Démarrage',
   subscription: 'Abonnement',
   'support-access': 'Accès du support',
