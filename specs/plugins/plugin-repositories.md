@@ -74,10 +74,10 @@ Plugins page without a GuestFlow release.
 9. **A lock file** (`scripts/plugins.lock.json`) lists, per moved plugin, its repository, version, commit and package SHA-256.
 10. **The sources are put back in place by one command**, run by the install step: each plugin lands in
     `server/src/plugins/<id>` and `client/src/plugins/<id>`, ignored by git. Every current tool, test, budget and the removal
-    matrix keeps reading the same paths. For local work the command lays a copy of a sibling clone instead of the locked commit (rule 12b).
-    Each laid folder carries its own `.gitignore` naming what was laid: `.git/info/exclude` is shared by every worktree.
-    The command overwrites neither a tracked folder nor local changes, and lays all plugins or none. A link is made of
-    symlinks: GuestFlow then runs with `NODE_OPTIONS=--preserve-symlinks`, read by Node and by the client's Vite config.
+    matrix keeps reading the same paths. For local work the command lays a copy of a sibling clone instead of the locked commit
+    (rule 12b). Each laid folder carries its own `.gitignore` naming what was laid: `.git/info/exclude` is shared by every
+    worktree. The command overwrites neither a tracked folder nor local changes (edits made in a laid copy included), and lays
+    all plugins or none.
 11. **The release ships the published packages**, taken from the registry and checked against the lock, not rebuilt: the
     same `id@version` is the same bytes in the archive and in the registry (phase 4 rule 27). From lot 1 on, this holds for any
    plugin whose current version is already published.
@@ -85,15 +85,22 @@ Plugins page without a GuestFlow release.
     whose `sdk` range names it. The Plugins page already says « mettre à jour GuestFlow » when the range is not met
     (phase 4 rule 63). A breaking SDK change is refused while a locked plugin does not admit it.
 12b. **No tool loses a moved plugin in silence** (study of 2026-12-29, before the first move). The laid folders are ignored by git,
-   so whatever lists files through git stops seeing them:
+   so whatever lists files through git stops seeing them; `scripts/lib/pluginLockFiles.mjs` gives the laid files and the lock entries
+   that differ from the base:
    - *The release archive* copies `git ls-files server` (`release.sh`): it would ship no manifest for a moved plugin and
-     production would drop it with a mere log line. The archive takes the locked folders too, and its build **fails** when a
-     plugin of the catalogue has no manifest in it.
-   - *Selections made from changed files* (`scripts/prepush.mjs`, the isolated pass, the E2E areas of `scripts/verify.mjs`): a
-     changed lock entry counts as a change of that plugin.
-   - *Checks over tracked files* (`scripts/architecture/extract.mjs`, `scripts/check-spec-coverage.mjs`, the test-date,
-     machine-path and schema-probe checks): they read the locked folders too, `ci lite` lays them first, and
-     `scripts/check-plugin-versions.mjs` keeps checking the `sdk` and `requires` ranges.
+     production would drop it with a mere log line. The archive takes the laid server files too (tests included, like the
+     tracked ones), and its build **fails** when a plugin of the catalogue has no manifest in it.
+   - *Selections made from changed files* (`scripts/prepush.mjs`, the isolated pass, the E2E areas of `scripts/verify.mjs`,
+     the burn-in): a changed lock entry counts as a change of that plugin's files.
+   - *Checks over tracked files* (`scripts/architecture/extract.mjs`, `scripts/check-spec-coverage.mjs`,
+     `scripts/check-machine-paths.mjs`, `scripts/rewrite-spec-paths.mjs`, which reports a laid file and does not write it):
+     they read the laid files too, and `ci lite` lays them first.
+   - *Gates on added lines* (`scripts/check-test-dates.mjs`, `scripts/check-schema-probes.mjs`) do not read them: a lock entry
+     carries no earlier content to compare with, so every line would count as added (3 430 date literals and 25 probes in
+     the plugins of 2026-12-29). See Open questions.
+   - *Versions* (`scripts/check-plugin-versions.mjs`): a locked plugin needs neither fragment nor bump and may have none; its
+     laid version is the lock's, its `sdk`, `guestflow` and `requires` ranges are still judged, and the pull request that moves
+     it out of git keeps its version. `scripts/apply-version-fragments.mjs` skips it and refuses a fragment naming it.
    - *Proofs* (`verify`, the removal matrix): refused while a laid folder differs from the lock.
    - *Local work* uses a **copy** of the sibling clone, not symlinks: test discovery skips a linked folder and Node resolves
      its imports from the clone.
@@ -152,7 +159,11 @@ Plugins page (`client/src/pages/PluginsPage.jsx`) already renders updates and re
 | `scripts/build-plugin-packages.mjs` | T | Builds one plugin for publication; `--published` ships the published packages |
 | `scripts/check-plugin-versions.mjs` | T | Accepts the `prepare` pull request (lot 1); checks the lock for a moved plugin (lot 2) |
 | `scripts/apply-version-fragments.mjs` | T | Counts from the version published on its own (lot 1); skips the moved plugins (lot 2) |
-| `scripts/verify.mjs` | T | Refuses a tree whose plugins are linked to unpublished work |
+| `scripts/verify.mjs`, `scripts/plugin-removal.mjs` | T | Refuse a tree that differs from the lock (local copy included) |
+| `scripts/lib/pluginLockFiles.mjs` | C | The laid files and the changed lock entries, for the tools that list files through git (rule 12b) |
+| `scripts/check-release-catalogue.mjs` | C | Fails the release archive when a catalogue plugin has no manifest in it (rule 12b) |
+| `scripts/prepush.mjs`, `scripts/test-runner/burn-in.mjs`, `scripts/architecture/extract.mjs`, `scripts/check-spec-coverage.mjs`, `scripts/check-machine-paths.mjs`, `scripts/rewrite-spec-paths.mjs` | T | See the laid files (rule 12b) |
+| `.github/workflows/ci-lite.yml` | T | Lays the locked plugins before its gates (lot 2) |
 | `.github/workflows/release.yml`, `release.sh`, `scripts/release-preflight.mjs` | T | Packages from the registry (lot 1), checked against the lock (lot 2) |
 
 ### 4.4 API contract
@@ -179,8 +190,11 @@ lines, « Mettre à jour », then « Revenir à la version précédente ».
   `plugin-release-tags.unit.test.js`: 33 tests).
 - [ ] Lot 1, manual: make the registry key, set `REGISTRY_PUBLIC_KEY`, publish, then on a copy of production a real
   update from the online registry and a rollback.
-- [ ] Lot 2: unit tests of the lock (missing commit, wrong SHA-256, linked clone refused by `verify`); package bytes equal
+- [ ] Lot 2: unit tests of the lock (missing commit, wrong SHA-256, local copy refused by `verify`); package bytes equal
   in the archive and in the registry; full suites and removal matrix green with the four pilots outside git.
+- [x] Lot 2 tooling: `server/src/tests/fetch-plugins.unit.test.js`, `plugin-lock-files.unit.test.js`,
+  `plugin-lock-release-archive.unit.test.js`, `plugin-lock-selections.unit.test.js`,
+  `plugin-lock-tracked-checks.unit.test.js`, `plugin-lock-versions.unit.test.js`.
 - [ ] Lot 2, manual: one pilot update in production by the operator, desktop and 390 px.
 - [ ] Lot 3: the lot 2 checks for each group moved.
 
@@ -192,7 +206,8 @@ lines, « Mettre à jour », then « Revenir à la version précédente ».
 
 ## 9. Open questions
 
-None.
+- Rule 12b: who runs the test-date and schema-probe gates on a moved plugin's new lines? Proposed: the plugin's publication
+  check (`publish-plugin.mjs check`), which has the previous version to compare with. To settle before lot 2.
 
 ### Resolved
 

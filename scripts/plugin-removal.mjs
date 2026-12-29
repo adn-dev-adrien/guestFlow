@@ -37,6 +37,7 @@ import path from 'node:path';
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { nodeMatches } from './verify.mjs';
+import { lockProblems } from './fetch-plugins.mjs';
 import { changedFiles } from './prepush.mjs';
 import { fixtureClosure, selectTests, serverTestFiles, testCommand } from './plugin-removal-selection.mjs';
 import { declaredPlugins, nextGroups, otherDayZone, touchedServerTests } from './plugin-isolated-pass.mjs';
@@ -531,6 +532,12 @@ async function all() {
   const dirty = uncommittedCode(root);
   if (dirty.length) {
     console.error(`removal:all refusé : le code a des changements non committés, que les copies emporteraient sans que la release les contienne :\n  ${dirty.slice(0, 10).join('\n  ')}`);
+    return 1;
+  }
+  // plugin-repositories rule 12b: the laid folders are ignored by git, so a stale or local one does not show above.
+  const unlocked = lockProblems(root);
+  if (unlocked.length) {
+    console.error(`removal:all refusé :\n  ${unlocked.join('\n  ')}`);
     return 1;
   }
   const concurrency = Math.max(1, Number(flag('--jobs', '3')) || 3);

@@ -49,6 +49,7 @@ import {
   FRAGMENT_DIR, SDK, WORDPRESS, parseFragment, fragmentHint, connectorFields, declaresSdkRemoval,
   bumpVersion, levelOf, strongest,
 } from './lib/versionFragments.mjs';
+import { lockOf } from './lib/pluginLockFiles.mjs';
 
 const require = createRequire(import.meta.url);
 
@@ -366,6 +367,23 @@ export function preparedPlugins({ changes, deleted, baseManifests, headManifests
 }
 
 /**
+ * plugin-repositories rule 12b — a locked plugin needs neither fragment nor bump: its laid version is the lock's, and the pull
+ * request that moves it out of git keeps the version it had. → ['message', …]
+ * `lock` / `baseLock`: id → entry; `manifests`: the laid ones; `baseManifests`: the tracked ones at the base (null: none).
+ */
+export function lockedViolations({ lock, baseLock = {}, manifests, baseManifests = {}, fragmentIds = new Set() }) {
+  const out = [];
+  for (const [id, { version }] of Object.entries(lock)) {
+    if (!manifests[id]) out.push(`${id} is in plugins.lock.json but not laid: run node scripts/fetch-plugins.mjs`);
+    else if (manifests[id].version !== version) out.push(`${id} is laid at ${manifests[id].version}, plugins.lock.json says ${version}`);
+    const tracked = !baseLock[id] && baseManifests[id];
+    if (tracked && tracked.version !== version) out.push(`${id} leaves git at ${tracked.version}, plugins.lock.json says ${version}: a move keeps the version`);
+    if (fragmentIds.has(id)) out.push(`${id} lives in its own repository: drop its ${FRAGMENT_DIR}/ fragment`);
+  }
+  return out;
+}
+
+/**
  * Rules 8-10, 12 — the gate of a pull request. → ['message', …], each saying the file to create.
  * `addedFragments`: the parsed fragments the branch adds; `moved`: the result of `movedFields` (empty in the release PR).
  */
@@ -420,7 +438,8 @@ function main() {
   }
   const baseArg = at('--base');
   const base = baseArg || previousTag();
-  const pluginIds = Object.keys(shipped);
+  const lock = lockOf(ROOT);
+  const pluginIds = [...new Set([...Object.keys(shipped), ...Object.keys(lock)])];
   const fragments = readFragments(pluginIds);
   const malformed = fragments.flatMap((f) => f.errors);
   if (malformed.length) {
@@ -428,7 +447,11 @@ function main() {
     process.stderr.write(`\nFix the fragment(s) above (${FRAGMENT_DIR}/README.md, rule 12).\n`);
     return 1;
   }
+  const fragmentIds = new Set(fragments.map((f) => f.component));
   if (!base) {
+    const unlocked = lockedViolations({ lock, manifests: shipped, fragmentIds });
+    unlocked.forEach((message) => process.stderr.write(`✗ ${message}\n`));
+    if (unlocked.length) return 1;
     process.stdout.write('No previous release tag: every plugin is new.\n');
     return 0;
   }
@@ -439,11 +462,19 @@ function main() {
   const files = git(['diff', '--name-only', from, '--', SERVER_PLUGINS, CLIENT_PLUGINS, ...(Object.keys(coreClient).length ? [CORE_CLIENT] : [])])
     .split('\n').filter(Boolean);
   const changed = pluginsOf(files, { coreClient });
-  const ids = [...changed].filter((id) => fs.existsSync(manifestPath(id)));
+  const unlocked = lockedViolations({
+    lock, manifests: shipped, fragmentIds,
+    baseLock: JSON.parse(showOr(from, 'scripts/plugins.lock.json') || '{"plugins":{}}').plugins,
+    baseManifests: Object.fromEntries(Object.keys(lock).map((id) => [id, manifestAt(from, id)])),
+  });
+  if (unlocked.length) {
+    unlocked.forEach((message) => process.stderr.write(`✗ ${message}\n`));
+    return 1;
+  }
+  const ids = [...changed].filter((id) => !lock[id] && fs.existsSync(manifestPath(id)));
   const baseVersions = Object.fromEntries(ids.map((id) => [id, (manifestAt(from, id) || {}).version || null]));
   const headManifests = Object.fromEntries(ids.map((id) => [id, JSON.parse(fs.readFileSync(manifestPath(id), 'utf8'))]));
   const headVersions = Object.fromEntries(ids.map((id) => [id, headManifests[id].version]));
-  const fragmentIds = new Set(fragments.map((f) => f.component));
   const violations = baseArg ? [] : findViolations({ changed: new Set(ids), baseVersions, headVersions, fragmentIds });
   const undocumented = baseArg ? [] : missingChangelog({ changed: new Set(ids), baseVersions, headManifests });
   let hostBefore = null;
@@ -498,7 +529,7 @@ function main() {
       connectorChanged: connectorFiles.length > 0,
       addedFragments: fragments.filter((f) => added.has(`${FRAGMENT_DIR}/${f.file}`)),
       moved: movedFields({
-        baseManifests: Object.fromEntries(pluginIds.map((id) => [id, prepared.has(id) ? null : baseManifests[id]])),
+        baseManifests: Object.fromEntries(pluginIds.map((id) => [id, prepared.has(id) || lock[id] ? null : baseManifests[id]])),
         headManifests: shipped, sdkBefore, sdkAfter,
         connectorBefore: connectorFields({ php: showOr(from, `${CONNECTOR_DIR}/guestflow-booking.php`), readme: showOr(from, `${CONNECTOR_DIR}/readme.txt`) }),
         connectorAfter: connectorFields({ php: readOr(`${CONNECTOR_DIR}/guestflow-booking.php`) || '', readme: readOr(`${CONNECTOR_DIR}/readme.txt`) || '' }),

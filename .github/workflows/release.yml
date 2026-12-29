@@ -127,6 +127,9 @@ jobs:
           set -euo pipefail
           node scripts/build-changelog.mjs --check-digest "${{ steps.resolve.outputs.version }}"
 
+      - name: 🧩 Lay the locked plugins
+        run: node scripts/fetch-plugins.mjs
+
       - name: 🔌 A plugin that changed carries a new version
         # specs/plugins/plugins-phase-4-registry.md P26, rule 23 — an instance compares plugin versions to offer
         # an update; a changed plugin that kept its number would never be offered, or would install
@@ -153,6 +156,9 @@ jobs:
             server/src/plugins/guest-app/apps/guest/package-lock.json
             server/src/plugins/guest-app/apps/studio/package-lock.json
           node-version-file: .nvmrc
+
+      - name: 🧩 Lay the locked plugins
+        run: node scripts/fetch-plugins.mjs
 
       - name: ⚛️ Build the React client
         run: cd client && "$GITHUB_WORKSPACE/scripts/ci-retry.sh" npm ci && npm run build

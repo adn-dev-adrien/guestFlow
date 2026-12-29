@@ -12,7 +12,9 @@ const { skipWithoutAnyPlugin } = require('../plugins/sdk/testing');
 const ROOT = path.join(__dirname, '..', '..', '..');
 const PLUGINS = path.join(ROOT, 'server', 'src', 'plugins');
 const manifestOf = (id) => JSON.parse(fs.readFileSync(path.join(PLUGINS, id, 'manifest.json'), 'utf8'));
-const ids = () => fs.readdirSync(PLUGINS).filter((d) => fs.existsSync(path.join(PLUGINS, d, 'manifest.json')));
+// plugin-repositories rule 12b — a locked plugin's changelog is written and checked in its own repository.
+const LOCKED = JSON.parse(fs.readFileSync(path.join(ROOT, 'scripts', 'plugins.lock.json'), 'utf8')).plugins;
+const ids = () => fs.readdirSync(PLUGINS).filter((d) => !LOCKED[d] && fs.existsSync(path.join(PLUGINS, d, 'manifest.json')));
 // The SDK line of an entry — « Demande le SDK 2.56.0 de GuestFlow. », and the older « Compatible avec … (SDK 2.31). » — repeats from entry to entry by design.
 const SDK_LINE = /^(?:Demande le SDK|Compatible avec)\b[^.]*(?:\.\d+)*[^.]*\.$/;
 const PREFIX = 90;

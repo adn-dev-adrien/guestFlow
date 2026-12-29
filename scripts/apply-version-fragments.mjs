@@ -21,6 +21,7 @@ import { fileURLToPath } from 'node:url';
 import {
   ROOT, SERVER_PLUGINS, SDK_VERSION_FILE, git, previousTag, manifestAt, sdkVersionOf, readFragments,
 } from './check-plugin-versions.mjs';
+import { lockOf } from './lib/pluginLockFiles.mjs';
 import {
   FRAGMENT_DIR, SDK, WORDPRESS, decideVersion, levelOf, bumpVersion, coreLevel, groupFragments,
   applyToManifest, applyToConnector, renameNext, connectorFields, compareVersions,
@@ -99,9 +100,14 @@ function gather(tag) {
   const pluginsDir = path.join(ROOT, SERVER_PLUGINS);
   const ids = fs.readdirSync(pluginsDir, { withFileTypes: true })
     .filter((d) => d.isDirectory() && fs.existsSync(path.join(pluginsDir, d.name, 'manifest.json'))).map((d) => d.name);
-  const fragments = readFragments(ids);
+  // A locked plugin is versioned in its own repository (plugin-repositories rule 12b): never bumped, and no fragment here.
+  const lock = lockOf(ROOT);
+  const fragments = readFragments([...ids, ...Object.keys(lock)]).map((f) => (lock[f.component]
+    ? { ...f, ok: false, errors: [`${FRAGMENT_DIR}/${f.file}: ${f.component} lives in its own repository (scripts/plugins.lock.json): no fragment here`] }
+    : f));
   const publishedTags = git(['tag', '-l', 'plugin-*']).split('\n');
-  const plugins = Object.fromEntries(ids.map((id) => [id, {
+  const own = ids.filter((id) => !lock[id]);
+  const plugins = Object.fromEntries(own.map((id) => [id, {
     previous: lastPublished((manifestAt(tag, id) || {}).version || null, id, publishedTags),
     current: JSON.parse(read(`${SERVER_PLUGINS}/${id}/manifest.json`)).version,
   }]));
@@ -113,7 +119,7 @@ function gather(tag) {
   const core = JSON.parse(showOr(tag, 'package.json') || read('package.json')).version;
   const coreCategories = fs.existsSync(path.join(ROOT, CHANGELOG_D))
     ? fs.readdirSync(path.join(ROOT, CHANGELOG_D)).map((f) => (/^(added|changed|fixed|removed|migration)--/.exec(f) || [])[1]).filter(Boolean) : [];
-  return { ids, fragments, plugins, sdk, wordpress, core, coreCategories };
+  return { ids: own, fragments, plugins, sdk, wordpress, core, coreCategories };
 }
 
 /** → the repo-relative paths it wrote (the release PR stages them) and the fragments it deleted. */

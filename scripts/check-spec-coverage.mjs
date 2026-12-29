@@ -22,6 +22,7 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { RULE_ID, SPEC_MENTION, parseCitations } from './spec-rule-citations.mjs';
+import { changedLockIds, laidFiles } from './lib/pluginLockFiles.mjs';
 
 export { parseCitations };
 
@@ -365,7 +366,7 @@ function trackedStalePaths() {
   let out = '';
   try { out = git(['grep', '-I', '-l', '-E', 'specs/[a-z0-9/-]+\\.(md|html)']); } catch { return []; }
   const stale = [];
-  for (const file of out.split('\n').filter((f) => f && !HISTORY.test(f) && !FIXTURES.test(f))) {
+  for (const file of [...out.split('\n'), ...laidFiles(ROOT)].filter((f) => f && !HISTORY.test(f) && !FIXTURES.test(f))) {
     for (const p of staleSpecPaths(fs.readFileSync(path.join(ROOT, file), 'utf8'), real)) stale.push({ file, path: p });
   }
   return stale;
@@ -671,7 +672,8 @@ function gate(base) {
   const citedAfter = new Set(readCitations(knownSpecNames()).map((c) => `${c.spec}:${c.rule}`));
   const verdict = gateVerdict({ addedRules, modifiedRules, citedAfter });
   const mb = git(['merge-base', base, 'HEAD']).trim();
-  const changedFiles = new Set(git(['diff', '--name-only', `${mb}..HEAD`]).split('\n').filter(Boolean));
+  const changedFiles = new Set([...git(['diff', '--name-only', `${mb}..HEAD`]).split('\n').filter(Boolean),
+    ...laidFiles(ROOT, changedLockIds(base, { root: ROOT }))]);
   const citedAtBase = (file) => {
     let before = '';
     try { before = git(['show', `${mb}:${file}`]); } catch { return new Set(); }

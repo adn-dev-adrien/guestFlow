@@ -29,6 +29,7 @@ Production runs **published releases**, never a branch. The full model lives in
   same tree, and the skill reads the last weekly `unit-tests.yml` and `e2e.yml` runs before it tags (`specs/tech/ci-lite-local-proof.md` rules 22-23).
   Since 2026-08-22 the skill merges that PR itself once the CI is green, so a release runs end to
   end from a single request; never end a release turn asking to be told the PR was merged.
+- **A plugin of `scripts/plugins.lock.json` is ignored by git**: `release.sh` adds its laid files and fails when a catalogue plugin has no manifest.
 - **A plugin can be published without a release** (`specs/plugins/plugin-repositories.md`): `publish-plugin.mjs`
   releases `plugin-<id>-v<version>` (never « latest ») and lists it in the signed index of the `plugin-registry` branch.
   A GuestFlow release then **ships the published bytes** of that `id@version` (`build-plugin-packages.mjs --published`),
