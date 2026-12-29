@@ -20,6 +20,10 @@ const MODULES = Object.freeze([
   {
     key: 'booklet', on: true, label: { fr: 'Livret', en: 'Guide' }, icon: 'booklet', hint: 'Les pages publiées du livret de ce bain (écran Livret).', unmet: 'Sans tuile tant qu’aucune page du livret n’est publiée (écran Livret).',
   },
+  // specs/guest-app/guest-app-estate-map.md rule 2.
+  {
+    key: 'estate', on: true, label: { fr: 'Le domaine', en: 'The estate' }, icon: 'estate', hint: 'La carte du domaine et ses fiches (Réglages › Le domaine).', unmet: 'Sans tuile tant qu’aucune fiche n’est en ligne (Réglages › Le domaine).',
+  },
   {
     key: 'orders', on: true, label: { fr: 'Mes commandes', en: 'My orders' }, icon: 'orders', hint: 'Un onglet « Ma note ». Pas de tuile.', unmet: null,
   },
@@ -30,11 +34,11 @@ const MODULES = Object.freeze([
 
 const MODULE_KEYS = Object.freeze(MODULES.map((m) => m.key));
 
-// Rule 7 — before the window: no gate; once ended: only what is still worth reading (the thank-you screen and the booklet).
+// Rule 7 — before the window: no gate; once ended: only what is still worth reading (the thank-you screen, the booklet and the estate).
 const MODES_OF = Object.freeze({
-  before: ['session', 'shop', 'booklet', 'orders', 'contacts'],
+  before: ['session', 'shop', 'booklet', 'estate', 'orders', 'contacts'],
   session: MODULE_KEYS,
-  ended: ['session', 'booklet'],
+  ended: ['session', 'booklet', 'estate'],
 });
 
 const PREREQUISITES = Object.freeze({
@@ -42,6 +46,7 @@ const PREREQUISITES = Object.freeze({
   shop: (facts) => Number(facts.soldItems) > 0,
   booklet: (facts) => Number(facts.bookletPages) > 0,
   contacts: (facts) => Number(facts.contactCount) > 0,
+  estate: (facts) => Number(facts.onlineEstateCards) > 0,
   comeToEstate: (facts) => Boolean(facts.destination),
 });
 

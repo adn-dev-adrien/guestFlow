@@ -26,6 +26,10 @@ const MODULES = Object.freeze([
   {
     key: 'places', on: true, label: { fr: 'Pratique', en: 'Essentials' }, icon: 'places', hint: 'La carte des commerces, services et points de déchets autour du domaine, saisie dans Réglages › Pratique. Visible dès qu’un lieu est publié.', unmet: 'Sans tuile tant qu’aucun lieu n’est publié (Réglages › Pratique).',
   },
+  // specs/guest-app/guest-app-estate-map.md rule 1 — the satellite map of the estate and its cards.
+  {
+    key: 'estate', on: true, label: { fr: 'Le domaine', en: 'The estate' }, icon: 'estate', hint: 'La carte du domaine et ses fiches (Réglages › Le domaine). Visible dès qu’une fiche est en ligne.', unmet: 'Sans tuile tant qu’aucune fiche n’est en ligne (Réglages › Le domaine).',
+  },
   // specs/guest-app/guest-app-establishment-contacts-and-directions.md rule 11 — the home's « Venir au domaine » card has its own switch, whatever « Pratique » does; no tile.
   {
     key: 'comeToEstate', on: true, label: { fr: 'Venir au domaine', en: 'Getting to the estate' }, icon: 'directions', hint: 'Une carte sur l’accueil, de deux jours avant l’arrivée jusqu’à l’arrivée. Pas de tuile.', unmet: 'Sans carte tant que le nom et la position manquent (Paramètres › Établissement).',
@@ -78,6 +82,7 @@ const PREREQUISITES = Object.freeze({
   bath: (facts) => Number(facts.soldHourlyResources) > 0,
   soliomap: (facts) => Boolean(facts.soliomapUrl),
   places: (facts) => Number(facts.publishedPlaces) > 0,
+  estate: (facts) => Number(facts.onlineEstateCards) > 0,
   contacts: (facts) => Number(facts.contactCount) > 0,
   comeToEstate: (facts) => Boolean(facts.destination),
   home: (facts) => Boolean(facts.homeReady),

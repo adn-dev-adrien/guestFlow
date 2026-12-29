@@ -33,6 +33,7 @@ const createMediaModel = require('./models/mediaModel');
 const createStockModel = require('./models/stockModel');
 const createHomeBlocksModel = require('./models/homeBlocksModel');
 const createPlacesModel = require('./models/placesModel');
+const createEstateCardsModel = require('./models/estateCardsModel');
 const createNotePaymentsModel = require('./models/notePaymentsModel');
 const createEvChargesModel = require('./models/evChargesModel');
 const { alertPush } = require('./stock');
@@ -74,6 +75,7 @@ const { buildStudioController } = require('./controllers/studioController');
 const { buildStudioSettingsController } = require('./controllers/studioSettingsController');
 const { buildHomeController } = require('./controllers/homeController');
 const { buildPlacesController } = require('./controllers/placesController');
+const { buildEstateCardsController } = require('./controllers/estateCardsController');
 const { buildStudioSubjectsController } = require('./controllers/studioSubjectsController');
 const { createStudioEngine } = require('./studio/engine');
 const { createEstablishmentSubject } = require('./studio/establishmentSubject');
@@ -206,6 +208,8 @@ function buildGuestApi({
   const stock = once(() => createStockModel(db()));
   const homeBlocks = once(() => createHomeBlocksModel(db()));
   const placesModel = once(() => createPlacesModel(db()));
+  const estateCards = once(() => createEstateCardsModel(db()));
+  const onlineEstateCards = () => estateCards().countPublished();
   const notePayments = once(() => createNotePaymentsModel(db()));
   const evCharges = once(() => createEvChargesModel(db()));
   const fulfilment = () => settings.fulfilmentOf((key) => settingsStore().get(key));
@@ -332,7 +336,7 @@ function buildGuestApi({
   const bath = buildBathSessionController({
     sessions, sessionLinks, bathSpaces, orders, items, serviceHours, guestSession, access: bookingAccess, payments, push, guestHost, maxOrderTotal, settingsStore, now, appName,
     mediaPath: (mediaId) => lodgings().mediaPath(mediaId), translator, db, ...(suggestions ? { suggestions } : {}),
-    demoOrders, demoCommands, demoBlock, destination: destinationNow, arrivalSignalOf: arrivalSignal.viewOf,
+    onlineEstateCards, demoOrders, demoCommands, demoBlock, destination: destinationNow, arrivalSignalOf: arrivalSignal.viewOf,
   });
   const shop = buildShopController({
     items, stayLines, orders, serviceHours, stock, scheduler, translator, now, fulfilment, orderCollection: collectionOf, demoPricing,
@@ -412,6 +416,7 @@ function buildGuestApi({
     pending,
     shareUrl: (stayId) => { const host = guestHost(); return host ? stayLinkUrl(host, stayLinks().ensure(stayId, now()).token) : null; },
     publishedPlaces: places.publishedCount,
+    onlineEstateCards,
     ...(readGateUrl ? { readGateUrl } : {}),
     ...(readGateStart ? { readGateStart } : {}),
   });
@@ -462,6 +467,10 @@ function buildGuestApi({
     booklet, media, soldKeysOf: shop.soldKeysOf, shownKeys: (lodging, mode, guest) => (lodging.kind === 'bath' ? [] : controller.shownKeys(lodging, mode, guest)),
     publishedPlacesIn: (category) => placesModel().countPublishedIn(category),
   });
+  const estate = buildEstateCardsController({
+    cards: estateCards, media, resolver, uploadsDir, now, transaction: (run) => db().transaction(run)(),
+    estatePosition: () => establishmentFacts.destinationOf(db()).position,
+  });
   const lodgingsController = buildLodgingsController({
     lodgings, booklet, appName, guestHost, now,
   });
@@ -488,7 +497,7 @@ function buildGuestApi({
       lodgings, bathSpaces, subjectValues, booklet, media, items, homeBlocks, serviceHours,
     },
     controllers: {
-      studio: studioController, studioSettings: studioSettingsController, items: itemsController, home, places, lodgings: lodgingsController,
+      studio: studioController, studioSettings: studioSettingsController, items: itemsController, home, places, lodgings: lodgingsController, estate,
     },
     // The inputs of a module's prerequisite (rule 20): the very facts `/me` and « Mon bain » judge, here on the draft's values.
     factsOf: (kind, id, values) => (kind === 'session'
@@ -506,7 +515,7 @@ function buildGuestApi({
     publicRouter: buildPublicRouter({
       controller, shop, orders: orderBook, arrivalTime, booklet: buildBookletController({ resolver, guestSession, lodgings }), guestSession, limiters, appName,
       manifestModules: () => lodgings().listEnabled().flatMap((l) => stayModules.readModules(l.modules).filter((m) => m.on).map((m) => m.key)),
-      home, places, note, bath, arrivalSignal, babyBed, bedPlan: bedPlanRoutes, party, stayCode, evCharge,
+      home, places, note, bath, arrivalSignal, babyBed, bedPlan: bedPlanRoutes, party, stayCode, evCharge, estate,
     }),
     adminRouter: buildAdminRouter({
       lodgings: lodgingsController,
@@ -517,7 +526,7 @@ function buildGuestApi({
       bathAdmin,
       stayLinks: links,
       orders: { ...ordersAdmin, amend: arrivalOrders.amend, cancel: arrivalOrders.cancel },
-      home, places, arrivalTime, arrivalSignal, bedPlan: bedPlanRoutes, evCharge,
+      home, places, arrivalTime, arrivalSignal, bedPlan: bedPlanRoutes, evCharge, estate,
       subjects: buildStudioSubjectsController({ engine: studioEngine }),
     }),
     // specs/guest-app/guest-app-home-automation.md rule 4 — what the house is asked to send.
@@ -786,8 +795,13 @@ function register(ctx) {
       // Rule 59 — the booklet work the erase drops, and the photos it deletes from the disk.
       const pages = count('guest_booklet_pages');
       if (pages) lines.push({ label: pages > 1 ? `${pages} pages de livret` : '1 page de livret', count: pages });
-      const photos = count('guest_media');
+      const cards = count('guest_estate_cards');
+      if (cards) lines.push({ label: cards > 1 ? `${cards} fiches du domaine` : '1 fiche du domaine', count: cards });
+      const mediaCount = (kind) => db.prepare('SELECT COUNT(*) AS n FROM guest_media WHERE kind = ?').get(kind).n;
+      const photos = mediaCount('image');
       if (photos) lines.push({ label: photos > 1 ? `${photos} photos` : '1 photo', count: photos });
+      const videos = mediaCount('video');
+      if (videos) lines.push({ label: videos > 1 ? `${videos} vidéos` : '1 vidéo', count: videos });
       const orders = count('guest_orders');
       if (orders) lines.push({ label: orders > 1 ? `${orders} commandes clients` : '1 commande client', count: orders });
       const sessions = count('guest_sessions');

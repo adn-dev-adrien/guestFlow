@@ -9,12 +9,13 @@
 
 const { CATEGORY_KEYS } = require('./placeCategories');
 
-const BLOCK_TYPES = Object.freeze(['text', 'image', 'gallery', 'callout', 'steps', 'wifi', 'contact', 'place', 'faq', 'button', 'hours']);
+const BLOCK_TYPES = Object.freeze(['text', 'image', 'gallery', 'callout', 'steps', 'wifi', 'contact', 'place', 'faq', 'button', 'hours', 'portraits', 'timeline', 'beforeAfter', 'video']);
 const ITEM_KINDS = Object.freeze(['option', 'breakfast', 'resource']);
 const CALLOUT_TONES = Object.freeze(['info', 'warning']);
 
 const MAX = Object.freeze({
   short: 120, text: 2000, rich: 20000, list: 30, faq: 50, hours: 14, address: 300, phone: 30, email: 120, href: 2000,
+  portraits: 60, timeline: 40, stepPhotos: 12,
 });
 
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -287,6 +288,53 @@ const SHAPES = Object.freeze({
       }),
     });
   },
+  // specs/guest-app/guest-app-estate-map.md rule 14 — the four blocks of the estate's cards, open to the booklet too (rule 15).
+  portraits: (d) => {
+    onlyKeys(d, ['items'], 'Les portraits');
+    return {
+      items: list(d.items, 'Les portraits', MAX.portraits, (item) => {
+        onlyKeys(item, ['mediaId', 'name', 'line', 'text'], 'Un portrait');
+        return compact({
+          mediaId: mediaId(item.mediaId, 'La photo'),
+          name: plain(item.name, 'Le nom', { max: 80 }),
+          line: bilingual(item.line, 'La ligne du portrait', { optional: true, max: MAX.short }),
+          text: bilingual(item.text, 'Le texte du portrait', { optional: true }),
+        });
+      }),
+    };
+  },
+  timeline: (d) => {
+    onlyKeys(d, ['steps'], 'La chronologie');
+    return {
+      steps: list(d.steps, 'La chronologie', MAX.timeline, (step) => {
+        onlyKeys(step, ['date', 'title', 'text', 'mediaIds'], 'Une étape');
+        const ids = step.mediaIds === undefined ? [] : step.mediaIds;
+        if (!Array.isArray(ids) || ids.length > MAX.stepPhotos) fail(`Une étape compte au plus ${MAX.stepPhotos} photos.`);
+        return compact({
+          date: bilingual(step.date, 'La date de l’étape', { max: 60 }),
+          title: bilingual(step.title, 'Le titre de l’étape', { max: MAX.short }),
+          text: bilingual(step.text, 'Le texte de l’étape', { optional: true }),
+          mediaIds: ids.map((id) => mediaId(id, 'Une photo de l’étape')),
+        });
+      }),
+    };
+  },
+  beforeAfter: (d) => {
+    onlyKeys(d, ['beforeId', 'afterId', 'caption'], 'L’avant / après');
+    return compact({
+      beforeId: mediaId(d.beforeId, 'La photo « avant »'),
+      afterId: mediaId(d.afterId, 'La photo « après »'),
+      caption: bilingual(d.caption, 'La légende', { optional: true, max: MAX.short * 2 }),
+    });
+  },
+  video: (d) => {
+    onlyKeys(d, ['mediaId', 'posterId', 'caption'], 'La vidéo');
+    return compact({
+      mediaId: mediaId(d.mediaId, 'La vidéo'),
+      posterId: mediaId(d.posterId ?? undefined, 'L’affiche de la vidéo', { optional: true }),
+      caption: bilingual(d.caption, 'La légende', { optional: true, max: MAX.short * 2 }),
+    });
+  },
 });
 
 /** → `{ data }` (the stored shape) or `{ error }`. */
@@ -300,7 +348,7 @@ function validateBlockData(type, data) {
   }
 }
 
-/** A bilingual field outside a block (a page title): → `{ value }` or `{ error }`. */
+/** A bilingual field outside a block (a page or card title): → `{ value }` or `{ error }`. */
 function validateText(value, what, options) {
   try {
     return { value: bilingual(value, what, options) };
@@ -315,9 +363,16 @@ function mediaIdsOf(type, data) {
   if (type === 'image') return [data.mediaId];
   if (type === 'gallery') return data.items.map((item) => item.mediaId);
   if (type === 'steps') return data.steps.map((step) => step.mediaId).filter(Boolean);
+  if (type === 'portraits') return data.items.map((item) => item.mediaId);
+  if (type === 'timeline') return data.steps.flatMap((step) => step.mediaIds);
+  if (type === 'beforeAfter') return [data.beforeId, data.afterId];
+  if (type === 'video') return data.posterId ? [data.posterId] : [];
   return [];
 }
 
+/** The videos a stored block points at: a video's slot never takes a photo, nor the reverse. */
+const videoIdsOf = (type, data) => (type === 'video' ? [data.mediaId] : []);
+
 module.exports = {
-  BLOCK_TYPES, SLUG, mediaIdsOf, plainText, sanitizeRichText, validateBlockData, validateText,
+  BLOCK_TYPES, SLUG, mediaIdsOf, plainText, sanitizeRichText, validateBlockData, validateText, videoIdsOf,
 };

@@ -63,7 +63,14 @@ function buildBookletResolver({ booklet, media, soldKeysOf, shownKeys, published
     }, { draft });
   }
 
-  return { resolve };
+  /** Whether this reader can follow a button of the estate's cards (rule 18): a page of its own booklet, else what `availability` says. */
+  async function followable({ lodging, mode, lang }) {
+    const slugs = new Set((await resolve({ lodging, mode, lang })).pages.map((page) => page.slug));
+    const available = availability(lodging, mode);
+    return (target) => (target.kind === 'page' ? slugs.has(target.slug) : available(target));
+  }
+
+  return { followable, resolve };
 }
 
 function buildBookletController({ resolver, guestSession, lodgings }) {

@@ -43,7 +43,8 @@ function guestCsp({ frameOrigin = null, imageOrigin = null } = {}) {
     // specs/guest-app/guest-app-feedback-4-14.md rule 14 — the suggestion card's photo comes from Soliomap's own address.
     `img-src 'self' data: blob: https://tile.openstreetmap.org${imageOrigin ? ` ${imageOrigin}` : ''}`,
     "font-src 'self'",
-    "connect-src 'self'",
+    // specs/guest-app/guest-app-estate-map.md rule 3 — the estate map's orthophotos (IGN) and elevation tiles, fetched by the map.
+    "connect-src 'self' https://data.geopf.fr https://s3.amazonaws.com",
     "manifest-src 'self'",
     "worker-src 'self'",
     `frame-src ${frameOrigin || "'none'"}`,
