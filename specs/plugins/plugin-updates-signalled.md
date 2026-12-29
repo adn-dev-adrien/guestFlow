@@ -92,13 +92,15 @@ it is announced.
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
 | components | `client/src/components/AppVersionBadge.jsx` | T | The pill counts everything and opens the panel |
-| components | `UpdatesPanel` | C | The lines and their actions, on `SidePanel` |
-| components | `PluginUpdatesAlert` | C | The home card, on `AttentionCard` |
+| components | `client/src/components/UpdatesPanel.jsx` | C | The lines and their actions, on `SidePanel` |
+| components | `client/src/components/UpdateActions.jsx` | C | « Nouveautés » unfolding in place beside the button, shared by the panel, the tiles and the plugin page |
+| components | `client/src/components/PluginUpdatesAlert.jsx`, `client/src/components/PluginUpdatesCount.jsx` | C | The home card, on `AttentionCard`; the number on the « Plugins » entry |
+| components | `client/src/components/SidePanel.jsx`, `client/src/App.jsx`, `client/src/pages/settings/SettingsHomePage.jsx` | T | A `footer` of its own for the panel; the number on the « Plugins » entry |
 | components | `client/src/components/attentionSubjects.js` | T | Registers the card |
 | components | `client/src/components/PluginList.jsx` | T | Tiles with version and button |
 | components | `client/src/components/PluginDetail.jsx` | T | « Mettre à jour » and « Nouveautés » in place of the chip |
-| components | `client/src/components/PluginUpdateDialog.jsx` | T | Notes of one version |
-| hooks | `usePluginUpdate` | C | Update, restart wait and refusal, taken out of the page so the panel shares it |
+| hooks | `client/src/hooks/usePluginUpdate.jsx` | C | Update, restart wait and draft question, taken out of the page so the panel shares it |
+| hooks | `client/src/hooks/useUpdates.js`, `client/src/hooks/useUpdatedToast.js` | C | The payload of §4.3; the toast after the restart, checked against the version the server runs |
 | pages | `client/src/pages/PluginsPage.jsx` | T | Tiles at every width, one plugin per page |
 
 ### 4.3 API contract
@@ -130,6 +132,11 @@ The published connector version is `readState().latestPlugin`, which answers the
 (`specs/site/wordpress-connector-repository.md` rule 3).
 
 Existing `POST /api/plugins/:id/update` and « update all » are unchanged.
+
+Client notes (2026-12-30): the notes of an update unfold in place everywhere, as in the mock-up, so the former update dialog
+is gone. An unsaved draft is detected as the browser detects it (the page's `beforeunload` warning). `update.installable`
+of `GET /api/plugins` decides whether « Mettre à jour » is drawn; « Tout mettre à jour » shows when the status counts two
+updates or more.
 
 ## 5. Data model
 

@@ -9,7 +9,8 @@ vi.mock('../../services/settingsApi', () => ({ __esModule: true, settingsApi: { 
 vi.mock('../../hooks/useAuth', () => ({ __esModule: true, useAuth: () => ({ user: { roles: ['admin'] } }) }));
 
 import { settingsApi } from '../../services/settingsApi';
-import PluginUpdatesAlert, { PluginUpdatesCount } from '../PluginUpdatesAlert';
+import PluginUpdatesAlert from '../PluginUpdatesAlert';
+import PluginUpdatesCount from '../PluginUpdatesCount';
 import { CORE_ATTENTION_SUBJECTS } from '../attentionSubjects';
 import { OPEN_UPDATES_EVENT } from '../../constants/appEvents';
 

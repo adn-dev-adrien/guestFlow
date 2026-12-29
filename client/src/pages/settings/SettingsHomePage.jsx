@@ -21,7 +21,7 @@ import EmptyState from '../../components/EmptyState';
 import { useAuth } from '../../hooks/useAuth';
 import { canSeeRoute } from '../../constants/roles';
 import { visibleSettingsGroups, PLUGINS_PATH } from '../../constants/settingsMenu';
-import { PluginUpdatesCount } from '../../components/PluginUpdatesAlert';
+import PluginUpdatesCount from '../../components/PluginUpdatesCount';
 import { settingsKeywordsOf } from '../../constants/settingsKeywords';
 import { useSlot } from '../../plugins/sdk/useSlot';
 import { matchSettingsRow } from '../../utils/settingsSearch';

@@ -46,6 +46,7 @@ module.exports = async () => {
   const publish = (body) => ctx.post(`${REGISTRY}/__control/publish`, { data: body });
   await publish({ id: 'linen', version: next('linen'), lines: ['Le stock des serviettes se lit sur la bonne semaine.'] });
   await publish({ id: 'weather-alerts', version: next('weather-alerts'), lines: ['L’alerte orange est rappelée la veille de l’arrivée.'] });
+  await publish({ id: 'google-calendar', version: next('google-calendar'), lines: ['L’agenda se synchronise après chaque réservation.'] });
   await publish({ id: 'school-holidays', version: next('school-holidays'), badHash: true });
 
   fs.mkdirSync(path.join(ROOT, 'e2e', '.auth'), { recursive: true });
