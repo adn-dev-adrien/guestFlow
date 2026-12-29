@@ -10,11 +10,13 @@
 const { CATEGORIES } = require('../../places');
 const { invokeOk } = require('../util');
 const { listFor } = require('./shopItems');
+const { uploadVideoOp } = require('./media');
 
 const BLOCK_TYPES = Object.freeze([
   { type: 'text', label: 'Texte' }, { type: 'image', label: 'Image' }, { type: 'gallery', label: 'Galerie' }, { type: 'callout', label: 'Encadré' },
   { type: 'steps', label: 'Étapes' }, { type: 'wifi', label: 'Wifi' }, { type: 'contact', label: 'Contact' }, { type: 'place', label: 'Lieu' },
   { type: 'faq', label: 'Questions' }, { type: 'button', label: 'Bouton' }, { type: 'hours', label: 'Horaires' },
+  { type: 'portraits', label: 'Portraits' }, { type: 'timeline', label: 'Chronologie' }, { type: 'beforeAfter', label: 'Avant / après' }, { type: 'video', label: 'Vidéo' },
 ]);
 
 const PAGE_ICONS = Object.freeze([
@@ -158,6 +160,7 @@ module.exports = {
   },
   validate: () => ({ skip: true }),
   ops: {
+    uploadVideo: uploadVideoOp,
     reorder: changing((def, frame, body) => invokeOk(studio(frame).writeBooklet, { params: targetParams(frame), body: { pages: body && body.pages } })),
     publish: changing(async (def, frame) => ({ versions: (await invokeOk(studio(frame).publish, { params: targetParams(frame), user: frame.user })).versions })),
     search: (def, frame, body) => invokeOk(studio(frame).search, { params: targetParams(frame), query: { q: body && body.q, lang: body && body.lang } }),

@@ -59,6 +59,7 @@ const PLUGIN_ROUTES = {
     'DELETE /api/guest-app/studio/pages/:id',
     'DELETE /api/guest-app/studio/pages/:id/bath-placements/:resourceId',
     'DELETE /api/guest-app/studio/pages/:id/placements/:propertyId',
+    'POST /api/guest-app/estate-cards/import',
     'POST /api/guest-app/lodgings/:propertyId/home/preview',
     'POST /api/guest-app/lodgings/:propertyId/regenerate-qr',
     'POST /api/guest-app/orders/:id/amend',

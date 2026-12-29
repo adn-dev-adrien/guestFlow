@@ -8,7 +8,7 @@ let tmp = 0;
 const newKey = () => `new-${++tmp}`;
 
 /** Rich text read back through the notation, so an untouched page is not « modified » by the round trip. */
-function normalised(block) {
+export function normalised(block) {
   if (block.type !== 'text') return block.data;
   const html = block.data.html || {};
   return { html: { fr: toHtml(toNotation(html.fr)), en: toHtml(toNotation(html.en)) } };

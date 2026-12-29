@@ -77,6 +77,29 @@ function blockView(block, context) {
       return canFollow(d.target) ? { type: 'button', label: pick(d.label, lang), target: d.target } : null;
     case 'hours':
       return compact({ type: 'hours', title: pick(d.title, lang), rows: d.rows.map((row) => ({ label: pick(row.label, lang), value: pick(row.value, lang) })) });
+    case 'portraits': {
+      const items = d.items.map((item) => compact({
+        image: image(item.mediaId), name: item.name, line: pick(item.line, lang), text: pick(item.text, lang),
+      })).filter((item) => item.image);
+      return items.length ? { type: 'portraits', items } : null;
+    }
+    case 'timeline':
+      return {
+        type: 'timeline',
+        steps: d.steps.map((step) => ({
+          ...compact({ date: pick(step.date, lang), title: pick(step.title, lang), text: pick(step.text, lang) }),
+          images: step.mediaIds.map(image).filter(Boolean),
+        })),
+      };
+    case 'beforeAfter': {
+      const before = image(d.beforeId);
+      const after = image(d.afterId);
+      return before && after ? compact({ type: 'beforeAfter', before, after, caption: pick(d.caption, lang) }) : null;
+    }
+    case 'video': {
+      const shown = mediaOf.video(d.mediaId, lang);
+      return shown ? compact({ type: 'video', url: shown.url, poster: image(d.posterId) || shown.poster, caption: pick(d.caption, lang) }) : null;
+    }
     default:
       return null;
   }
@@ -132,7 +155,7 @@ function fold(text) {
 
 const foldQuery = (q) => String(q).normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/\s+/g, ' ').trim();
 
-const TEXT_KEYS = new Set(['html', 'text', 'title', 'caption', 'label', 'question', 'answer', 'name', 'address', 'role', 'value', 'note']);
+const TEXT_KEYS = new Set(['html', 'text', 'title', 'caption', 'label', 'question', 'answer', 'name', 'address', 'role', 'value', 'note', 'line', 'date']);
 
 /** What a guest reads on a resolved page, in order: its title, then each text of its blocks. */
 function textsOf(page) {
@@ -190,4 +213,4 @@ function searchPages(pages, q) {
   return { results };
 }
 
-module.exports = { resolvePages, searchPages, untranslatedCount, contactView };
+module.exports = { blockView, pick, resolvePages, searchPages, untranslatedCount, contactView };

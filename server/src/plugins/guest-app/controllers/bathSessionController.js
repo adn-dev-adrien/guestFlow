@@ -75,7 +75,7 @@ function buildBathSessionController({
   sessions, sessionLinks, bathSpaces, orders, items, serviceHours, guestSession, access, payments, push, guestHost, maxOrderTotal, settingsStore, now,
   appName = () => null, readGateUrl = gate.keyUrlOf, mediaPath = () => null, translator = null, db,
   demoOrders = () => null, demoCommands = () => null, demoBlock = () => ({}), destination: destinationOf = () => null, arrivalSignalOf = () => null,
-  suggestions = (resourceId) => sdk.coreModule('suggestedArticles').resolve({ context: { kind: 'resource', id: resourceId }, customerContext: 'external' }),
+  suggestions = (resourceId) => sdk.coreModule('suggestedArticles').resolve({ context: { kind: 'resource', id: resourceId }, customerContext: 'external' }), onlineEstateCards = () => 0,
 }) {
   const unknownCode = (res) => fail(res, refusal(404, 'CODE_NOT_FOUND', 'unknownCode'));
   const offer = () => access();
@@ -125,6 +125,7 @@ function buildBathSessionController({
     soldItems: itemsOf(space, at, 'fr').length,
     bookletPages: bathSpaces().publishedPages(space.resourceId),
     contactCount: space.contacts.length,
+    onlineEstateCards: onlineEstateCards(),
     destination: Boolean(destinationOf()),
   });
 
