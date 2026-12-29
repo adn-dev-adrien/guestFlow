@@ -223,8 +223,8 @@ lines, « Mettre à jour », then « Revenir à la version précédente ».
   (`server/src/tests/plugin-registry-named-address.unit.test.js`, `plugin-publish.unit.test.js`,
   `plugin-publish-check.unit.test.js`, `plugin-published-packages.unit.test.js`, `plugin-prepare.unit.test.js`,
   `plugin-release-tags.unit.test.js`: 33 tests).
-- [ ] Lot 1, manual: make the registry key, set `REGISTRY_PUBLIC_KEY`, publish, then on a copy of production a real
-  update from the online registry and a rollback.
+- [x] Lot 1, manual (2026-12-30): `airbnb-intake` 1.8.1 published for real; a production-mode instance shipping 1.8.0 (fresh database,
+  API calls) saw it in the online registry, updated, restarted, then went back to 1.8.0. The same on screen: lot 2, manual.
 - [ ] Lot 2: unit tests of the lock (missing commit, wrong SHA-256, local copy refused by `verify`); package bytes equal
   in the archive and in the registry; full suites and removal matrix green with the four pilots outside git.
 - [x] Publishing from a plugin's repository (rules 5b, 9, 11): `server/src/tests/plugin-publish-from-repo.unit.test.js`, `plugin-lock-without-sha.unit.test.js`
