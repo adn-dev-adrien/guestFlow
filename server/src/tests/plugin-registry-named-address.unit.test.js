@@ -10,6 +10,7 @@ const NAMED = 'https://github.com/adn-dev-adrien/guestFlow/releases/download/plu
 const STORAGE = 'https://release-assets.githubusercontent.com/x/linen?sig=1';
 const manifest = { id: 'linen', name: 'Linge', version: '1.0.1', description: 'd', icon: 'i', group: 'sales-channels', surfaces: ['s'], requires: [], guestflow: '>=3.0.0', sdk: '^2.0.0' };
 const entry = (extra = {}) => ({ version: '1.0.1', sha256: 'a'.repeat(64), size: 3, manifest, ...extra });
+// date-literal-ok: the clock is injected, nothing compares it with today
 const index = (e) => JSON.stringify({ generatedAt: '2026-12-29T00:00:00Z', plugins: { linen: [e] } });
 
 const redirect = (location, status = 302) => new Response(null, { status, headers: location ? { location } : {} });
@@ -54,6 +55,7 @@ test('rule 1b: the instance downloads from the address the entry names', async (
     url: 'https://r.example/v1',
     publicKey: publicKey.export({ format: 'der', type: 'spki' }).toString('base64'),
     log: { warn() {}, error() {} },
+    // date-literal-ok: the clock is injected, nothing compares it with today
     now: () => new Date('2026-12-29T01:00:00Z'),
     fetchImpl: async (url) => new Response(url.endsWith('.sig') ? signIndex(text, privateKey) : text),
   });

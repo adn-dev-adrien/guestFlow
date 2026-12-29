@@ -47,6 +47,7 @@ async function scratch() {
     root,
     publicKey,
     releaseTag: () => null,
+    // date-literal-ok: the clock is injected, nothing compares it with today
     now: () => new Date('2026-12-29T10:00:00Z'),
     log: () => {},
     run: (cmd, args, options = {}) => {

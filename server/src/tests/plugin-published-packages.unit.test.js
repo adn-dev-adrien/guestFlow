@@ -62,6 +62,7 @@ test('rule 11: no key or no index is no registry; an index that cannot be read o
   const { fetchPublishedIndex, REGISTRY_PUBLIC_KEY } = await load('lib/pluginRegistry.mjs');
   const { publicKey, privateKey } = crypto.generateKeyPairSync('ed25519');
   const key = publicKey.export({ format: 'der', type: 'spki' }).toString('base64');
+  // date-literal-ok: the clock is injected, nothing compares it with today
   const text = JSON.stringify({ generatedAt: '2026-12-29T00:00:00Z', plugins: { demo: [] } });
   const serve = (files) => async (url) => {
     const name = url.split('/').at(-1);
