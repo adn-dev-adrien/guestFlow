@@ -2,15 +2,13 @@
  * SettingsMeetchSection — the Meetch card of the plugin page
  * (specs/plugins/meetch-cancellation-insurance.md §6.1).
  *
- * Fetches its own state from GET /api/meetch/settings; every figure it shows (Meetch's measured rate, the total
- * percentage, the worked example) comes from the server. The single computation done here is the live preview of
- * `rate + margin` while the operator types, replaced by the server's figures on save.
+ * Fetches its own state from GET /api/meetch/settings; every figure it shows (Meetch's measured rate, the worked
+ * example and its commission) comes from the server.
  *
  * No Save button: the page's action bar is the only place that writes (settings-one-save). The card publishes
  * `onDirtyChange` and exposes `save()`, `isDirty()` and `reset()` through its ref.
  *
- * Blocks, top to bottom: connection (+ test), formula (products of the test), price billed to the guest,
- * documents.
+ * Blocks, top to bottom: connection (+ test), formula (products of the test), price and commission, documents.
  */
 import React, {
   forwardRef, useCallback, useEffect, useImperativeHandle, useState,
@@ -22,10 +20,7 @@ import {
 import TaskAltIcon from '@mui/icons-material/TaskAlt';
 import { api, ErrorAlert, MaskedTextField, StatusBadge } from '../sdk';
 
-// Rule 36 of specs/payments/cancellation-insurance.md — the VAT rate of the resale margin; the premium sent to Meetch is exempt, so only the margin carries it.
-const MARGIN_VAT_RATES = ['20', '10', '5.5', '0'];
-const vatRateText = (value) => (value === null || value === undefined ? '20' : String(value));
-const marginText = (value) => (value === null || value === undefined ? '' : String(value));
+const percentDraft = (value) => (value === null || value === undefined ? '' : String(value));
 const formatPercent = (n) => `${String(Math.round(n * 100) / 100).replace('.', ',')} %`;
 const formatEuro = (n) => `${n.toFixed(2).replace('.', ',')} €`;
 
@@ -42,8 +37,7 @@ function SettingsMeetchSection({ onDirtyChange }, ref) {
   const [environment, setEnvironment] = useState('preprod');
   const [keyDraft, setKeyDraft] = useState(undefined);
   const [baseDraft, setBaseDraft] = useState('');
-  const [marginDraft, setMarginDraft] = useState('');
-  const [vatRateDraft, setVatRateDraft] = useState('20');
+  const [commissionDraft, setCommissionDraft] = useState('');
   const [documentsDraft, setDocumentsDraft] = useState('');
   const [productDraft, setProductDraft] = useState('');
   const [products, setProducts] = useState(null);
@@ -57,8 +51,7 @@ function SettingsMeetchSection({ onDirtyChange }, ref) {
     setEnvironment(data.environment);
     setKeyDraft(undefined);
     setBaseDraft(data.productionApiBase || '');
-    setMarginDraft(marginText(data.marginPoints));
-    setVatRateDraft(vatRateText(data.marginVatRate));
+    setCommissionDraft(percentDraft(data.commissionPercent));
     setDocumentsDraft(data.documentsUrl || '');
     setProductDraft(data.productId || '');
     setFieldErrors({});
@@ -75,8 +68,7 @@ function SettingsMeetchSection({ onDirtyChange }, ref) {
     environment !== settings.environment
     || keyDraft !== undefined
     || baseDraft !== (settings.productionApiBase || '')
-    || marginDraft !== marginText(settings.marginPoints)
-    || vatRateDraft !== vatRateText(settings.marginVatRate)
+    || commissionDraft !== percentDraft(settings.commissionPercent)
     || documentsDraft !== (settings.documentsUrl || '')
   );
   const productDirty = Boolean(settings) && productDraft !== (settings.productId || '');
@@ -111,8 +103,7 @@ function SettingsMeetchSection({ onDirtyChange }, ref) {
         environment,
         productionApiBase: baseDraft,
         documentsUrl: documentsDraft,
-        marginPoints: marginDraft === '' ? null : marginDraft,
-        marginVatRate: vatRateDraft,
+        commissionPercent: commissionDraft === '' ? null : commissionDraft,
       };
       if (keyDraft !== undefined) payload.apiKey = keyDraft;
       try {
@@ -142,16 +133,8 @@ function SettingsMeetchSection({ onDirtyChange }, ref) {
   }));
 
   const badge = settings ? statusBadgeFor(settings) : null;
-  const marginNumber = marginDraft === '' ? null : Number(marginDraft.replace(',', '.'));
   const rate = settings ? settings.meetchRatePercent : null;
-  // Preview while typing: the server's figure replaces it once saved.
-  const previewTotal = rate !== null && rate !== undefined && marginNumber !== null && Number.isFinite(marginNumber)
-    ? Math.round((rate + marginNumber) * 100) / 100 : null;
-  const marginIsServer = settings && marginDraft === marginText(settings.marginPoints);
-  const total = marginIsServer ? settings.totalPercent : previewTotal;
-  const example = marginIsServer ? settings.example : (previewTotal === null ? null : {
-    accommodation: 1000, premium: rate * 10, margin: marginNumber * 10, billed: (rate + marginNumber) * 10,
-  });
+  const example = settings ? settings.example : null;
   const shownProducts = products || (settings && settings.productId
     ? [{ id: settings.productId, title: settings.productLabel || settings.productId, insurer: '', policyNumber: '' }] : []);
 
@@ -162,7 +145,7 @@ function SettingsMeetchSection({ onDirtyChange }, ref) {
           <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, justifyContent: 'space-between', alignItems: { xs: 'flex-start', sm: 'center' }, gap: 1 }}>
             <Box>
               <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-                Souscrit automatiquement la police Meetch Premium au premier paiement reçu d’une réservation assurée.
+                Souscrit automatiquement la police Meetch d’une réservation assurée, une fois son paiement reçu et rapproché avec la banque.
               </Typography>
             </Box>
             {badge && <StatusBadge status={badge.status} label={badge.label} />}
@@ -221,38 +204,23 @@ function SettingsMeetchSection({ onDirtyChange }, ref) {
                 </>
               )}
 
-              <Typography variant="subtitle2" component="h3">Prix facturé au client</Typography>
+              <Typography variant="subtitle2" component="h3">Prix et commission</Typography>
               <TextField
-                fullWidth size="small" label="Marge de revente (points)" value={marginDraft}
-                onChange={(e) => setMarginDraft(e.target.value)}
-                error={Boolean(fieldErrors.marginPoints)}
-                slotProps={{ input: { endAdornment: <InputAdornment position="end">pts</InputAdornment> }, htmlInput: { inputMode: 'decimal' } }}
-                helperText={fieldErrors.marginPoints || 'Points ajoutés au taux Meetch, de 0 à 20. Vide : tarif manuel des Options.'}
+                fullWidth size="small" label="Commission Meetch (% de la prime HT)" value={commissionDraft}
+                onChange={(e) => setCommissionDraft(e.target.value)}
+                error={Boolean(fieldErrors.commissionPercent)}
+                slotProps={{ input: { endAdornment: <InputAdornment position="end">%</InputAdornment> }, htmlInput: { inputMode: 'decimal' } }}
+                helperText={fieldErrors.commissionPercent || 'Pour information : le client paie la prime Meetch, sans marge.'}
               />
-              <TextField
-                select fullWidth size="small" label="TVA de la marge" value={vatRateDraft}
-                onChange={(e) => setVatRateDraft(e.target.value)}
-                error={Boolean(fieldErrors.marginVatRate)}
-                helperText={fieldErrors.marginVatRate || 'La prime reversée à Meetch est exonérée de TVA : seule la marge en porte.'}
-              >
-                {[...new Set([...MARGIN_VAT_RATES, vatRateDraft])].map((rate) => (
-                  <MenuItem key={rate} value={rate} sx={{ minHeight: 44 }}>{`${rate.replace('.', ',')} %`}</MenuItem>
-                ))}
-              </TextField>
               <Box aria-live="polite" sx={{ p: 1.5, borderRadius: 1, bgcolor: 'action.hover' }}>
-                {total === null || total === undefined ? (
-                  <Typography variant="body2">
-                    {rate === null || rate === undefined ? 'Taux Meetch inconnu : choisir la formule après un test de connexion.' : 'Saisir une marge pour voir le pourcentage facturé.'}
-                  </Typography>
+                {rate === null || rate === undefined ? (
+                  <Typography variant="body2">Taux Meetch inconnu : choisir la formule après un test de connexion.</Typography>
                 ) : (
                   <>
-                    <Typography variant="body2">
-                      {`Meetch ${formatPercent(rate)} + marge ${formatPercent(marginNumber ?? settings.marginPoints).replace(' %', '')} = `}
-                      <strong>{`${formatPercent(total)} de l’hébergement`}</strong>
-                    </Typography>
+                    <Typography variant="body2"><strong>{`${formatPercent(rate)} du séjour`}</strong> payés par le client</Typography>
                     {example && (
                       <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5 }}>
-                        {`Hébergement de 1 000 € : ${formatEuro(example.billed)} facturés, ${formatEuro(example.premium)} reversés à Meetch, ${formatEuro(example.margin)} de marge.`}
+                        {`Pour 1 000 € assurés : ${formatEuro(example.billed)} payés par le client${example.commission === null ? '' : `, environ ${formatEuro(example.commission)} de commission`}.`}
                       </Typography>
                     )}
                   </>

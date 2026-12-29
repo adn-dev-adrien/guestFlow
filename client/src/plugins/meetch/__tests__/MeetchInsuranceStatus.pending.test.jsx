@@ -14,7 +14,7 @@ vi.mock('../../../services/pluginsApi', () => ({ pluginsApi: { retryMeetchSubscr
 
 const INSURANCE = { id: 42, title: 'Assurance annulation', price: 3, priceType: 'per_night', isCancellationInsurance: 1 };
 const BARE = {
-  reference: null, premiumAmount: null, billedAmount: null, marginAmount: null, totalPercent: null,
+  reference: null, premiumAmount: null, billedAmount: null, totalPercent: null,
   insuredAmount: null, currentInsuredAmount: null, lastError: null,
 };
 
@@ -30,9 +30,9 @@ function renderExtras(meetch) {
 }
 
 test('a direct stay with no job yet: « en attente » and the server\'s caption, no action', async () => {
-  renderExtras({ ...BARE, status: 'pending', warning: null, caption: 'Souscription au premier paiement reçu.' });
+  renderExtras({ ...BARE, status: 'pending', warning: null, caption: 'Souscription après paiement et rapprochement.' });
   expect(await screen.findByText('Meetch : en attente')).toBeInTheDocument();
-  expect(screen.getByText('Souscription au premier paiement reçu.')).toBeInTheDocument();
+  expect(screen.getByText('Souscription après paiement et rapprochement.')).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: /Réessayer|Annuler chez/ })).not.toBeInTheDocument();
 });
 

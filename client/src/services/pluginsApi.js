@@ -119,5 +119,6 @@ export const pluginsApi = {
   testMeetchConnection: (payload) => request('/meetch/test-connection', { method: 'POST', body: payload || {} }),
   selectMeetchProduct: (productId) => request('/meetch/product', { method: 'PUT', body: { productId } }),
   retryMeetchSubscription: (reservationId) => request(`/meetch/reservations/${reservationId}/retry`, { method: 'POST' }),
+  sendMeetchRefundableAmount: (reservationId) => request(`/meetch/reservations/${reservationId}/refundable-amount`, { method: 'POST' }),
   cancelMeetchSubscription: (reservationId) => request(`/meetch/reservations/${reservationId}/cancel`, { method: 'POST' }),
 };
