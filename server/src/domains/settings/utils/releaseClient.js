@@ -18,7 +18,9 @@ const GITHUB_API_ORIGIN = 'https://api.github.com';
 // One page of releases rather than `/releases/latest`: the offer has to cover the versions the
 // operator skipped (specs/hosting/self-update-and-releases.md rules 12b, 20d), and that is the same single
 // HTTP call — one page instead of one object.
-const RELEASES_PER_PAGE = 30;
+// 100, GitHub's largest page: the repository also releases plugin packages (`plugin-<id>-v…`, never a GuestFlow
+// version), which must not push the last GuestFlow release off the page (specs/plugins/plugin-repositories.md rule 7b).
+const RELEASES_PER_PAGE = 100;
 const RELEASES_URL = `${GITHUB_API_ORIGIN}/repos/${GITHUB_REPO}/releases?per_page=${RELEASES_PER_PAGE}`;
 
 // Hosts an update artefact may legitimately come from: the API itself, the release page host, and

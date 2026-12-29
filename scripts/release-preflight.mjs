@@ -39,7 +39,7 @@ function packages(version) {
       sh('npm', ['run', 'build'], appDir);
     }
   }
-  sh('node', ['scripts/build-plugin-packages.mjs']);
+  sh('node', ['scripts/build-plugin-packages.mjs', '--published']);
   const prev = previousRelease(version, publishedReleases());
   const prevDir = path.join(ROOT, 'prev-dist');
   fs.rmSync(prevDir, { recursive: true, force: true });

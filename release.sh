@@ -85,7 +85,7 @@ cp package.json "$RELEASE_DIR/"
 # their SHA256SUMS, itself covered by the release's own checksum. Built here when absent.
 if [ ! -f plugins-dist/SHA256SUMS ] || [ "$REBUILD_CLIENT" = "true" ]; then
   echo "Building plugin packages..."
-  node scripts/build-plugin-packages.mjs --out plugins-dist
+  node scripts/build-plugin-packages.mjs --out plugins-dist --published
 fi
 cp -R plugins-dist "$RELEASE_DIR/plugins-dist"
 

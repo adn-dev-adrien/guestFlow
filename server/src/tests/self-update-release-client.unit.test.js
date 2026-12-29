@@ -114,7 +114,7 @@ test('fetchReleaseFeed swallows every failure mode and returns null', async () =
 
 test('fetchReleaseFeed returns the normalised target on success', async () => {
   const fetchImpl = async (url) => {
-    assert.equal(url, 'https://api.github.com/repos/adn-dev-adrien/guestFlow/releases?per_page=30');
+    assert.equal(url, 'https://api.github.com/repos/adn-dev-adrien/guestFlow/releases?per_page=100');
     return { ok: true, json: async () => [releasePayload()] };
   };
   const feed = await fetchReleaseFeed({ fetchImpl });
