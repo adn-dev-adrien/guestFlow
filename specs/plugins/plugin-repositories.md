@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Approved |
+| **Status** | In progress — PR A (lot 1, the registry) |
 | **Branch** | `feature/plugin-repositories` |
 | **Created** | 2026-12-29 |
 | **Author** | Adrien |
@@ -60,24 +60,29 @@ Plugins page without a GuestFlow release.
 5. **One public repository per plugin**, `guestflow-plugin-<id>`: `manifest.json`, `server/`, `client/`, their tests, its web apps
    if any, a changelog, and the proprietary `LICENSE`. It starts from one import commit naming the commit it was taken from;
    the earlier history stays in this repository.
+   > **Pending** — PR B (lot 2).
 6. **It is tested inside GuestFlow.** There is no separate SDK package: the plugin's check lays its working tree over a
    checkout of GuestFlow, then runs the plugin's suites and the core tests that name it. It runs against the
    **released version production runs** and against `master`; both must pass to publish.
 7. **Checked on the Mac, no GitHub Actions** in the plugin repositories, like `verify`
    (`specs/tech/ci-lite-local-proof.md`): 23 more workflows would exceed the monthly ceiling.
+   > **Pending** — PR B (lot 2).
 7b. **What lot 1 publishes comes from `master`**: a plugin still in this repository is published from a merged commit. Its pending
    `versions.d/` fragments are applied in a pull request that holds nothing but the manifests `prepare` writes and the fragments it deletes, the one exception to
    `release-versions-from-fragments.md`; the package is a release `plugin-<id>-v<version>` of this repository, a tag no
    workflow listens to.
 8. **The version is set at publication** in the plugin's own manifest, from its change categories, with the French lines
    the update dialog shows. `versions.d/` keeps only the SDK, the WordPress connector and the plugins not yet moved.
+   > **Pending** — PR B (lot 2).
 
 ### 3.C GuestFlow consumes the plugins
 
 9. **A lock file** (`scripts/plugins.lock.json`) lists, per moved plugin, its repository, version, commit and package SHA-256.
+   > **Pending** — PR B (lot 2).
 10. **The sources are put back in place by one command**, run by the install step: each plugin lands in
     `server/src/plugins/<id>` and `client/src/plugins/<id>`, ignored by git. Every current tool, test, budget and the removal
     matrix keeps reading the same paths. For local work the command links a sibling clone instead of the locked commit.
+   > **Pending** — PR B (lot 2).
 11. **The release ships the published packages**, taken from the registry and checked against the lock, not rebuilt: the
     same `id@version` is the same bytes in the archive and in the registry (phase 4 rule 27). From lot 1 on, this holds for any
    plugin whose current version is already published. A version that has its release tag but no entry in the index (withdrawn, or
@@ -85,16 +90,21 @@ Plugins page without a GuestFlow release.
 12. **A change that needs the core still needs a release.** Order: the core change first (SDK bumped), then the plugin,
     whose `sdk` range names it. The Plugins page already says « mettre à jour GuestFlow » when the range is not met
     (phase 4 rule 63). A breaking SDK change is refused while a locked plugin does not admit it.
+   > **Pending** — PR B (lot 2).
 13. **A new plugin still needs one release**, because the core lists the plugin ids it knows (phase 4 rule 10).
+   **Sans test** — the limit of phase 4 rule 10, which has its own test.
 
 ### 3.D Order of work
 
 14. **Lot 1, registry:** rules 1–4, 6 (check against the released version and `master`), 7b and 11, publishing from this repository. Every plugin can then be updated without a release,
     before any split. The instance needs the release that carries rule 1b.
+   **Sans test** — an order of work.
 15. **Lot 2, pilot:** rules 5–12 for `abritel-intake`, `airbnb-intake`, `gites-de-france-intake` and `booking-intake`.
     Lot 3 starts only after one real update of a pilot plugin in production.
+   > **Pending** — PR B (lot 2).
 16. **Lot 3, the others**, smallest first, those another plugin requires after their dependants (`sas`,
     `website-booking`), and `guest-app` last (three applications, 47,000 server-side lines).
+   > **Pending** — PR C (lot 3).
 
 **Edge cases:**
 - Registry unreachable → the instance offers the versions of its archive (phase 4).

@@ -1,4 +1,4 @@
-// specs/plugins/plugin-repositories.md rules 2-4, 7b — `scripts/publish-plugin.mjs publish` and `withdraw`: what is refused,
+// specs/plugins/plugin-repositories.md rules 1-4, 7b — `scripts/publish-plugin.mjs publish` and `withdraw`: what is refused,
 // and the signed index an instance reads. A throwaway key, a local bare repository as `origin`, no GitHub.
 const test = require('node:test');
 const assert = require('node:assert/strict');
