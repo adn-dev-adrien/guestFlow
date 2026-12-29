@@ -20,8 +20,6 @@ import HomePage from './pages/HomePage';
 import BookletScreen from './pages/BookletPages';
 import ShopPage from './pages/ShopPage';
 import CartPage from './pages/CartPage';
-import BedPlanPage from './pages/BedPlanPage';
-import PartyPage from './pages/PartyPage';
 import BathPlanPage from './pages/BathPlanPage';
 import { OrderPage } from './pages/OrdersPages';
 import NotePage from './pages/NotePage';
@@ -29,13 +27,14 @@ import LookupPage from './pages/LookupPage';
 import SoliomapPage from './pages/SoliomapPage';
 import HomeAutomationPage from './pages/HomeAutomationPage';
 import EvChargingPage from './pages/EvChargingPage';
-import HeatingRoomPage from './pages/HeatingRoomPage';
 import EntryPage from './pages/EntryPage';
 import SessionOrdersPage from './pages/SessionOrdersPage';
 import { FailedScreen, UnavailableScreen, UnknownCodeScreen } from './pages/GateScreens';
 
 import ChunkBoundary from './components/ChunkBoundary';
-import { estatePageChunk, placesPageChunk } from './chunks';
+import {
+  bedPlanPageChunk, estatePageChunk, heatingRoomPageChunk, partyPageChunk, placesPageChunk,
+} from './chunks';
 
 /** Rule 11bis — a screen of a module the lodging does not show is not reachable: home instead. */
 function Guard({ module, children }) {
@@ -43,19 +42,10 @@ function Guard({ module, children }) {
   return has(module) ? children : <Navigate to="/" replace />;
 }
 
-function PlacesRoute() {
+function LazyRoute({ chunk, title, back = '/' }) {
   const t = useT();
   return (
-    <ChunkBoundary chunk={placesPageChunk} title={t('places.title')} back="/">
-      {(Page) => <Suspense fallback={null}><Page /></Suspense>}
-    </ChunkBoundary>
-  );
-}
-
-function EstateRoute() {
-  const t = useT();
-  return (
-    <ChunkBoundary chunk={estatePageChunk} title={t('estate.title')} back="/">
+    <ChunkBoundary chunk={chunk} title={t(title)} back={back}>
       {(Page) => <Suspense fallback={null}><Page /></Suspense>}
     </ChunkBoundary>
   );
@@ -86,7 +76,7 @@ function Screens() {
         <Route path="/commandes" element={<Guard module="orders"><SessionOrdersPage /></Guard>} />
         <Route path="/commandes/:id" element={<OrderPage />} />
         <Route path="/commande/:id" element={<OrderPage />} />
-        <Route path="/domaine" element={<Guard module="estate"><EstateRoute /></Guard>} />
+        <Route path="/domaine" element={<Guard module="estate"><LazyRoute chunk={estatePageChunk} title="estate.title" /></Guard>} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     );
@@ -101,17 +91,17 @@ function Screens() {
       <Route path="/boutique/bain/:id" element={<Guard module="shop"><BathPlanPage /></Guard>} />
       <Route path="/bain/programmer/:id" element={<Guard module="shop"><BathPlanPage /></Guard>} />
       <Route path="/panier" element={<Guard module="shop"><CartPage /></Guard>} />
-      <Route path="/couchages" element={<BedPlanPage />} />
-      <Route path="/voyageurs" element={<PartyPage />} />
+      <Route path="/couchages" element={<LazyRoute chunk={bedPlanPageChunk} title="beds.title" />} />
+      <Route path="/voyageurs" element={<LazyRoute chunk={partyPageChunk} title="party.title" />} />
       <Route path="/commandes" element={<Guard module="orders"><NotePage /></Guard>} />
       <Route path="/commandes/:id" element={<OrderPage />} />
       <Route path="/commande/:id" element={<OrderPage />} />
       <Route path="/activites" element={<Guard module="soliomap"><SoliomapPage /></Guard>} />
-      <Route path="/pratique" element={<Guard module="places"><PlacesRoute /></Guard>} />
-      <Route path="/domaine" element={<Guard module="estate"><EstateRoute /></Guard>} />
+      <Route path="/pratique" element={<Guard module="places"><LazyRoute chunk={placesPageChunk} title="places.title" /></Guard>} />
+      <Route path="/domaine" element={<Guard module="estate"><LazyRoute chunk={estatePageChunk} title="estate.title" /></Guard>} />
       <Route path="/recharge" element={<Guard module="evCharging"><EvChargingPage /></Guard>} />
       <Route path="/domotique" element={<Guard module="home"><HomeAutomationPage /></Guard>} />
-      <Route path="/domotique/:roomId" element={<Guard module="home"><HeatingRoomPage /></Guard>} />
+      <Route path="/domotique/:roomId" element={<Guard module="home"><LazyRoute chunk={heatingRoomPageChunk} title="heating.title" back="/domotique" /></Guard>} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );
