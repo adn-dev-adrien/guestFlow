@@ -61,7 +61,7 @@ test('the lock against the laid and the tracked manifests', async () => {
   assert.equal(bump(at('1.9.0', 'a'), at('1.10.0', 'b')), '');
   assert.match(bump(at('1.0.0', 'a'), at('1.0.0', 'b')), /needs a higher version/);
   assert.match(bump(at('1.1.0', 'a'), at('1.0.0', 'b')), /needs a higher version/);
-  // The ranges of a laid manifest are judged like any other.
+  // specs/plugins/plugin-repositories.md rule 12 — a breaking SDK is refused while a locked plugin does not admit it.
   assert.match(coreRangeViolations(laid, { coreVersion: '1.0.0', sdkVersion: '2.0.0' }).join(), /refuses SDK/);
   assert.match(requirementViolations({ [ID]: { version: '1.0.0', requires: [{ id: 'gone', range: '^1.0.0' }] } }).join(), /not shipped/);
 });
