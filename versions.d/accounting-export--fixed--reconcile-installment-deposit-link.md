@@ -1,0 +1,1 @@
+- L'acompte d'un devis réglé en plusieurs fois par lien de paiement compte dans « Lien de paiement ».

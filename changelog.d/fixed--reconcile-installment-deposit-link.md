@@ -1,0 +1,1 @@
+- Bank reconciliation: the « Paiements en ligne » credit of a devis paid in several installments by its « Payer l'acompte » link is matched and confirmed by itself onto installment 1; the accounting exports carry its payment id and the synthesis counts it as « Lien de paiement ».

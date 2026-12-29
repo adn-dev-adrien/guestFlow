@@ -1,0 +1,1 @@
+- Le paiement en ligne de l'acompte d'un devis réglé en plusieurs fois est rapproché automatiquement de l'échéance 1.
