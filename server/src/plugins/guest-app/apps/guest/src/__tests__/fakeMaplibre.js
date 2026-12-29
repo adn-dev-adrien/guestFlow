@@ -31,6 +31,8 @@ export class Map {
   getBearing() { return 12; }
 
   getPitch() { return 34; }
+
+  unproject([x, y]) { return { lng: x, lat: y }; }
 }
 
 export class Marker {

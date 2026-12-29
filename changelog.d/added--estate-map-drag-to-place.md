@@ -1,0 +1,1 @@
+- Studio « Le domaine »: a card « À placer » can be dragged from the list and dropped on the map (mouse or finger); the page scrolls near its edges to reach the map on a phone.

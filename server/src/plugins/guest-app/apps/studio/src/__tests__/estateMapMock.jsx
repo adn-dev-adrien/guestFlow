@@ -1,8 +1,8 @@
 import { forwardRef, useImperativeHandle } from 'react';
-import { camera, flyTo } from './estateFixtures';
+import { camera, flyTo, pointAt } from './estateFixtures';
 
 const EstateMap = forwardRef(function EstateMap({ cards, onSelect, onMove, onMapClick }, ref) {
-  useImperativeHandle(ref, () => ({ flyTo, overview: () => {}, camera }), []);
+  useImperativeHandle(ref, () => ({ flyTo, overview: () => {}, camera, pointAt }), []);
   return (
     <div>
       <button type="button" onClick={() => onMapClick({ lat: 45.161, lng: 4.629 })}>map</button>

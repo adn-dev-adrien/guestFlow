@@ -36,6 +36,18 @@ describe('EstateMap — for the Studio', () => {
   });
 });
 
+describe('EstateMap — the point under a viewport position', () => {
+  it('unprojects from the map’s own corner, null outside it', () => {
+    const ref = createRef();
+    render(<EstateMap ref={ref} cards={[]} center={ESTATE.center} />);
+    const box = screen.getByRole('region');
+    box.getBoundingClientRect = () => ({ left: 100, top: 200, right: 500, bottom: 600 });
+    expect(ref.current.pointAt(150, 230)).toEqual({ lng: 50, lat: 30 });
+    expect(ref.current.pointAt(99, 230)).toBeNull();
+    expect(ref.current.pointAt(150, 601)).toBeNull();
+  });
+});
+
 describe('overviewCamera — every point framed (rule 5)', () => {
   const eastWest = [{ lat: 45.16, lng: 4.62 }, { lat: 45.16, lng: 4.64 }];
 

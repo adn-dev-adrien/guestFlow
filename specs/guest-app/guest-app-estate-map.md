@@ -78,7 +78,10 @@ Rules marked (Qn) come from the answers recorded in §9.
 
 18. Screen « Le domaine » under Établissement: the list, the map, the open card. The list puts « À placer » (no position) first.
 19. « Ajouter » offers four starting models which only pre-fill blocks: Animaux (text, portraits, callout), Histoire d'un lieu
-    (text, timeline, before / after), À découvrir (text, gallery), Page blanche. Then one touch on the map places the card.
+    (text, timeline, before / after), À découvrir (text, gallery), Page blanche. Then one touch on the map places the card. A card
+    « À placer » can also be dragged by its handle and dropped on the map: the card under the pointer lands there, written at once, or
+    kept in the draft when it is the open card. A drop elsewhere or Escape writes nothing. Near the top or bottom of the screen the page
+    scrolls, to reach the map from the list on a phone.
 20. A point is moved by dragging it. The view has a sensible default (zoom 18.4, tilt 56°); « Régler la vue » lets the operator turn and
     zoom the map, then « Garder cette vue ».
 21. Dropping several photos on `portraits` creates one entry per photo; on `gallery` or a timeline step, adds them all.
@@ -211,8 +214,10 @@ with « Ajouter ».
 - Server: a card kept for the arrival at 23:59 the eve and 00:00 the day (Paris, summer and winter time), its payload without teaser nor blocks, bath, visitor and demo; shapes and limits of the four blocks; online refused without title, cover or position; order; module prerequisite; CSP;
   import all-or-nothing, draft, missing position, oversized or hostile archive; export then import gives the same card; codec refusal.
 - Guest: locked point, its message, skipped by next / previous; list without WebGL, reduced motion, sheet heights and close, next / previous, before / after by keyboard.
-- Studio: model pre-fill, several photos → several portraits, « À placer », view kept.
-- E2E: one journey, card created and placed in the Studio, then read by a guest (tiles stubbed).
+- Studio: model pre-fill, several photos → several portraits, « À placer », view kept, a card dragged onto the map (drop outside,
+  Escape, open draft kept, page scroll).
+- E2E: one journey, card created and placed in the Studio, then read by a guest (tiles stubbed); one card « À placer » dragged onto
+  the map.
 - By hand: a recent iPhone and an older Android (fluidity, battery, 4G weight), Safari desktop.
 
 ## 8. Out of scope
