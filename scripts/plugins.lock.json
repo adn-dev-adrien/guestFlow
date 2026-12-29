@@ -13,7 +13,8 @@
     "airbnb-intake": {
       "repo": "adn-dev-adrien/guestflow-plugin-airbnb-intake",
       "version": "1.8.1",
-      "commit": "d7b4e2f7d8f46dbe5fc107eea7b215e8bc1ef694"
+      "commit": "d7b4e2f7d8f46dbe5fc107eea7b215e8bc1ef694",
+      "sha256": "899994faa155f8ba0d84f0e05c9abc78effb0b913c7c2d63e9596daa0548185e"
     },
     "booking-intake": {
       "repo": "adn-dev-adrien/guestflow-plugin-booking-intake",
