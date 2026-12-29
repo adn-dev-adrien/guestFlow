@@ -675,10 +675,12 @@ function createContext(id, {
     },
     // SDK 2.29.0 (rule 28) — ({ from, to }) → { entries, unattached, clearing }: the entries of a provider's own
     // journal for the accounting export, the bank credits it could not attach, and its clearing account's balance.
-    journalEntries(provider) {
+    // `kinds`: the entry kinds the core may ask for alone (specs/accounting/finance-insurance-commission.md rule 6).
+    journalEntries(provider, { kinds = [] } = {}) {
       if (typeof provider !== 'function') throw new Error(`${prefix} journalEntries needs a function`);
       if (record.journalEntries) throw new Error(`${prefix} journalEntries is already declared`);
       record.journalEntries = provider;
+      record.journalKinds = kinds;
     },
     // A commit hook for one of the plugin's arrival SAS steps (rule 6).
     sasCommit(hook) {

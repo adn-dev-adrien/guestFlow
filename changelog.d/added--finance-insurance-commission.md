@@ -1,0 +1,1 @@
+- Suivi financier : tuile « Assurance » avec les commissions reversées par l'assureur sur la période et le détail par police. Le chiffre d'affaires ne change pas.

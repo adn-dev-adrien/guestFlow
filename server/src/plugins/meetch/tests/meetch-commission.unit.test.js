@@ -59,6 +59,8 @@ test('one movement at the subscription, dated that day, and no second one at the
   assert.equal(found[0].date, '2027-06-01'); // date-literal-ok: the injected clock.
   // 300 € insured → 16,50 € of premium, 1,36 € of tax.
   assert.equal(found[0].amountCents, 454);
+  // specs/accounting/finance-insurance-commission.md rule 4 — the Suivi financier names the premium and the policy's state.
+  assert.deepEqual([found[0].premiumCents, found[0].cancelled], [1650, false]);
 });
 
 test('pre-production books nothing', async () => {
@@ -116,6 +118,7 @@ test('new dates book nothing; a premium that drops, then a policy cancelled at M
   await controller.cancel({ params: { id } }, { json: () => {}, status: () => ({ json: (body) => assert.fail(JSON.stringify(body)) }) });
   const found = movements();
   assert.deepEqual(found.map((m) => [m.date.slice(8), m.amountCents]), [['01', 454], ['10', -151], ['12', -303]]);
+  assert.ok(found.every((m) => m.cancelled && m.premiumCents === 1100));
 });
 
 test('a cancelled stay keeps the commission; a deleted one keeps its entry, named by the policy', async () => {
