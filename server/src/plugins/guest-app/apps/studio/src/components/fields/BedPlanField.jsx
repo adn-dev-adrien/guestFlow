@@ -30,7 +30,8 @@ export default function BedPlanField({
   const { props } = field;
   const { labels, limits } = props;
   const floors = (value && value.floors) || [];
-  const emit = (next) => onChange(next.length ? { floors: next } : null);
+  // A single floor left without a room is no plan (rule 42).
+  const emit = (next) => onChange(next.length > 1 || next[0]?.rooms.length ? { floors: next } : null);
   const setFloor = (fi, patch) => emit(floors.map((f, i) => (i === fi ? { ...f, ...patch } : f)));
   const setRoom = (fi, ri, patch) => setFloor(fi, { rooms: floors[fi].rooms.map((r, i) => (i === ri ? { ...r, ...patch } : r)) });
   const setBed = (fi, ri, bi, patch) => setRoom(fi, ri, { beds: floors[fi].rooms[ri].beds.map((b, i) => (i === bi ? { ...b, ...patch } : b)) });
@@ -39,7 +40,7 @@ export default function BedPlanField({
   const floorFrame = { border: 1, borderColor: 'divider', borderRadius: 2, p: { xs: 1.5, sm: 2 } };
 
   const body = (
-    <Box sx={{ display: 'grid', gap: 2 }}>
+    <Box sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 2 }}>
       {!floors.length && props.emptyNote ? <Typography variant="body2" sx={{ color: 'text.secondary' }}>{props.emptyNote}</Typography> : null}
       {err('') || errors[field.key] ? <Typography variant="body2" color="error">{errors[field.key]}</Typography> : null}
       {!floors.length ? (
@@ -49,7 +50,7 @@ export default function BedPlanField({
       ) : null}
       {floors.map((floor, fi) => (
         // eslint-disable-next-line react/no-array-index-key
-        <Box key={fi} {...(single ? {} : { role: 'group', 'aria-label': floor.name || `${labels.floorName} ${fi + 1}` })} sx={{ display: 'grid', gap: 1.5, ...(single ? {} : floorFrame) }}>
+        <Box key={fi} {...(single ? {} : { role: 'group', 'aria-label': floor.name || `${labels.floorName} ${fi + 1}` })} sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 1.5, ...(single ? {} : floorFrame) }}>
           {single ? null : (
             <Box sx={{ display: 'flex', gap: 1.5, alignItems: 'flex-start' }}>
               <TextField
@@ -66,7 +67,7 @@ export default function BedPlanField({
           )}
           {floor.rooms.map((room, ri) => (
             // eslint-disable-next-line react/no-array-index-key
-            <Box key={ri} role="group" aria-label={room.name || `${labels.roomName} ${ri + 1}`} sx={{ bgcolor: 'background.default', borderRadius: 2, p: { xs: 1.5, sm: 2 }, display: 'grid', gap: 1.5 }}>
+            <Box key={ri} role="group" aria-label={room.name || `${labels.roomName} ${ri + 1}`} sx={{ bgcolor: 'background.default', borderRadius: 2, p: { xs: 1.5, sm: 2 }, display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 1.5 }}>
               <Box sx={{ display: 'flex', gap: 1.5, alignItems: 'flex-start' }}>
                 <TextField
                   label={labels.roomName}
@@ -77,7 +78,7 @@ export default function BedPlanField({
                   slotProps={{ htmlInput: { maxLength: limits.name } }}
                   fullWidth
                 />
-                <Remove label={labels.removeRoom} onClick={() => (single && floor.rooms.length === 1 ? emit([]) : setFloor(fi, { rooms: floor.rooms.filter((_, i) => i !== ri) }))} />
+                <Remove label={labels.removeRoom} onClick={() => setFloor(fi, { rooms: floor.rooms.filter((_, i) => i !== ri) })} />
               </Box>
               <TextField
                 label={labels.roomNote}

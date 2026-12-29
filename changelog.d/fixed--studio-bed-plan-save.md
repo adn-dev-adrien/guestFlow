@@ -1,1 +1,2 @@
 - plugin:guest-app The bed plan can be saved: « Enregistrer » stayed greyed out after a change on the Studio's « Couchages » screen.
+- plugin:guest-app The « À placer » badge of the guest's « Couchages » page is readable at night, and the Studio's « Couchages » screen no longer overflows on a phone.

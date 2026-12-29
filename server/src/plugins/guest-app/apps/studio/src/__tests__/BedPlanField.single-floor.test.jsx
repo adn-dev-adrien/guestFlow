@@ -11,12 +11,13 @@ const FIELD = {
   props: {
     types: [{ value: 'double', label: 'Lit double', places: 2 }],
     limits: { floors: 6, rooms: 12, beds: 10, cots: 3, name: 60, note: 120 },
+    emptyNote: 'Aucun plan',
     labels: { addRoom: 'Ajouter une chambre', addFloor: 'Ajouter un étage', removeFloor: 'Retirer l’étage', floorName: 'Nom de l’étage' },
   },
 };
 
-function Host() {
-  const [value, setValue] = useState(null);
+function Host({ initial = null }) {
+  const [value, setValue] = useState(initial);
   return <BedPlanField field={FIELD} value={value} onChange={setValue} section={{ key: 'couchages' }} />;
 }
 
@@ -30,4 +31,11 @@ it('offers a room first, then a floor, and asks both names only from two floors'
   expect(screen.getAllByLabelText('Nom de l’étage')).toHaveLength(2);
   await userEvent.click(screen.getAllByRole('button', { name: 'Retirer l’étage' })[1]);
   expect(screen.queryByLabelText('Nom de l’étage')).toBeNull();
+});
+
+it('a single floor left without a room is no plan', async () => {
+  const room = { name: 'Verte', cots: 0, beds: [] };
+  renderStudio(<Host initial={{ floors: [{ name: 'Grenier', rooms: [] }, { name: 'RDC', rooms: [room] }] }} />);
+  await userEvent.click(screen.getAllByRole('button', { name: 'Retirer l’étage' })[1]);
+  expect(screen.getByText('Aucun plan')).toBeInTheDocument();
 });

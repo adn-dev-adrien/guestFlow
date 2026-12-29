@@ -124,7 +124,9 @@ function BedPlan({ model }) {
   const [seen, setSeen] = useState({ key, floors, start: 0 });
   if (seen.key !== key) {
     const changed = floors.findIndex((f, i) => JSON.stringify(f) !== JSON.stringify(seen.floors[i]));
-    setSeen({ key, floors, start: changed >= 0 ? changed : Math.max(0, floors.length - 1) });
+    // A floor just added wins: naming the second one also names the first (rule 42).
+    const added = floors.length > seen.floors.length;
+    setSeen({ key, floors, start: changed >= 0 && !added ? changed : Math.max(0, floors.length - 1) });
   }
   if (!model.data) return <div className="scroll"><p className="pv-empty">{model.emptyLabel}</p></div>;
   return (

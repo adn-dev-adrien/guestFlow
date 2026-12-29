@@ -15,7 +15,7 @@ const model = (floors) => ({
   emptyLabel: 'Sans couchage déclaré, le voyageur ne voit pas cette page.',
   data: floors && {
     floors, travellers: floors.length * 2, babies: 0, babyBeds: 0, cotsToPlace: 0, cotsSurplusSentence: null, assignment: null, planChanged: false,
-    suggestion: { beds: {}, cots: {} }, doubleHoldsOne: false, frozen: false, frozenSentence: null, deadline: null, hint: '',
+    suggestion: { beds: Object.fromEntries(floors.map((f) => [f.rooms[0].beds[0].id, 2])), cots: {} }, doubleHoldsOne: false, frozen: false, frozenSentence: null, deadline: null, hint: '',
   },
 });
 const send = (m, lang = 'fr') => act(() => {
@@ -45,4 +45,20 @@ it('draws the model, sends nothing on « Valider », shows the floor that change
   send(model(null));
   expect(screen.getByText('Sans couchage déclaré, le voyageur ne voit pas cette page.')).toBeInTheDocument();
   vi.unstubAllGlobals();
+});
+
+it('« Proposer une répartition » fills the beds from the model, « Plus de voyageurs » does nothing', async () => {
+  render(<PreviewApp />);
+  send(model([floor(0, '', 'Verte')]));
+  await userEvent.click(screen.getByRole('button', { name: /^Plus de voyageurs/ }));
+  expect(screen.getByRole('button', { name: 'Lit double, Verte : libre' })).toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: /^Proposer une répartition/ }));
+  expect(await screen.findByRole('button', { name: 'Lit double, Verte : 2 personnes' })).toBeInTheDocument();
+});
+
+it('opens on the floor just added even when the first one was named by the same change', () => {
+  render(<PreviewApp />);
+  send(model([floor(0, '', 'Verte')]));
+  send(model([floor(0, 'RDC', 'Verte'), floor(1, 'Grenier', 'Dortoir')]));
+  expect(screen.getByRole('button', { name: 'Lit double, Dortoir : libre' })).toBeInTheDocument();
 });

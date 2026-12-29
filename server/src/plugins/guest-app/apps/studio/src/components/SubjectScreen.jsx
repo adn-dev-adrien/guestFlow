@@ -225,7 +225,8 @@ function ScreenBody({
   );
 
   // ---------------------------------------------------------------- what is drawn
-  const shown = screen.preview === 'smartHome' ? { ...previewErrors, ...errors } : errors;
+  // A room or floor just added has no name yet: its preview is refused, so the missing names are shown at once (guest-app-party-and-beds rule 39).
+  const shown = ['smartHome', 'bedPlan'].includes(screen.preview) ? { ...previewErrors, ...errors } : errors;
   const drawn = (path) => fields.some((f) => isVisible(f, draft) && (path === f.key || path.startsWith(`${f.key}.`)));
   const unplaced = Object.entries(errors).filter(([path]) => !drawn(path));
   const refusal = error && (Object.keys(errors).length && !unplaced.length ? REFUSED_SUMMARY : error);
