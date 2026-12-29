@@ -2,8 +2,8 @@
 
 | Field | Value |
 |---|---|
-| **Status** | In progress — PR B (lot 2, the lock file; no plugin moved yet) |
-| **Branch** | `feature/plugin-repositories` |
+| **Status** | In progress — on the integration branch: lot 1 (registry) and the lock file of lot 2; no plugin moved yet |
+| **Branch** | `inte/plugin-repositories` |
 | **Created** | 2026-12-29 |
 | **Author** | Adrien |
 | **Related PR** | |
@@ -125,11 +125,16 @@ Plugins page without a GuestFlow release.
     before any split. The instance needs the release that carries rule 1b.
    **Sans test** — an order of work.
 15. **Lot 2, pilot:** rules 5–12 for `abritel-intake`, `airbnb-intake`, `gites-de-france-intake` and `booking-intake`.
-    Lot 3 starts only after one real update of a pilot plugin in production.
+    Lot 3 starts only after one real update of a pilot plugin, from the online registry, on a copy of production.
    > **Pending** — PR C (the four pilots move).
 16. **Lot 3, the others**, smallest first, those another plugin requires after their dependants (`sas`,
     `website-booking`), and `guest-app` last (three applications, 47,000 server-side lines).
    > **Pending** — PR D (lot 3).
+17. **One merge into `master`** (owner, 2026-12-29): the lots gather on `inte/plugin-repositories`, without a pull request of their
+    own, and reach `master` together through a single one. `master` stays free for other work, plugins included, and is merged
+    into the branch regularly. So that a plugin changed on `master` meanwhile is not lost, the plugins leave git last: just
+    before that pull request, each repository is taken from the up-to-date tree.
+   **Sans test** — an order of work.
 
 **Edge cases:**
 - Registry unreachable → the instance offers the versions of its archive (phase 4).
@@ -209,7 +214,8 @@ lines, « Mettre à jour », then « Revenir à la version précédente ».
 - [x] Lot 2 tooling: `server/src/tests/fetch-plugins.unit.test.js`, `plugin-lock-files.unit.test.js`,
   `plugin-lock-release-archive.unit.test.js`, `plugin-lock-selections.unit.test.js`,
   `plugin-lock-tracked-checks.unit.test.js`, `plugin-lock-versions.unit.test.js`.
-- [ ] Lot 2, manual: one pilot update in production by the operator, desktop and 390 px.
+- [ ] Lot 2, manual: one pilot update on a copy of production, desktop and 390 px; after the release, the first one in
+  production by the operator.
 - [ ] Lot 3: the lot 2 checks for each group moved.
 
 ## 8. Out of scope
@@ -227,6 +233,7 @@ lines, « Mettre à jour », then « Revenir à la version précédente ».
 
 - 2026-12-29 — scope: registry **and** one repository per plugin, for all of them (owner's choice over « registry only » and
   « registry + the four intake plugins »).
-- 2026-12-29 — the three lots, lot 3 after one real update in production.
+- 2026-12-29 — the three lots, lot 3 after one real update in production; the same day, all lots merged at once from an
+  integration branch (rule 17), so that update is made on a copy of production, and in production after the release.
 - 2026-12-29 — visibility: as on Sowel, all public.
 - 2026-12-29 — Claude publishes when the checks are green; installing stays the operator's click.
