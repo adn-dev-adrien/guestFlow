@@ -203,7 +203,7 @@ Mock-up and decisions: `docs/specs/2026-12-23-payment-failure-fallback.html`.
 - [x] `server/src/plugins/hourly-resources/tests/sessionRequest.unit.test.js` (3 tests) — rules 13, 14 (buyer mail once), refused unless lapsed
 
 ### Client unit tests
-- [x] `client/src/__tests__/wordpress-payment-failure-fallback.test.js` (5 tests) — rules 1-6, 15 (connector: kept form, restore, failure actions, resume button)
+- [x] `client/src/__tests__/wordpress-connector/wordpress-payment-failure-fallback.test.js` (5 tests) — rules 1-6, 15 (connector: kept form, restore, failure actions, resume button)
 - [x] `client/src/plugins/gift-vouchers/__tests__/PaymentRequestsSection.test.jsx` (5 tests) — rules 11, 12
 
 ### E2E

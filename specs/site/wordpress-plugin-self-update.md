@@ -39,18 +39,19 @@ host.
    [guestflow-booking.php](../../integrations/wordpress/guestflow-booking/guestflow-booking.php), which
    must always equal the `Version:` header. It follows its **own** semver line, independent from
    GuestFlow's — the site does not have to update because the app did.
-2. The release workflow publishes `guestflow-booking-<pluginVersion>.zip` as a release asset, whose
-   archive root is the directory `guestflow-booking/` (WordPress installs by folder name).
-3. The plugin's version is only bumped when its files actually changed since the previous release;
-   the `/guestflow-release` skill checks this and asks before bumping.
+2. A release of the connector's own repository publishes `guestflow-booking-<pluginVersion>.zip` as an asset, whose
+   archive root is the directory `guestflow-booking/` (WordPress installs by folder name). The GuestFlow release
+   workflow ships it one last time, as the bridge version (`wordpress-connector-repository.md` rules 2, 4).
+3. The plugin's version is deduced from the change fragments of its repository (`publish-plugin.mjs prepare wordpress`),
+   never set by hand.
 4. GuestFlow exposes a **public update manifest** describing the latest published plugin version,
    derived from the GitHub release assets and cached server-side for 1 h.
 5. The plugin polls that manifest through WordPress's own update machinery
    (`pre_set_site_transient_update_plugins`), caching the answer in a transient for 12 h, and
    presents the details through `plugins_api` so the "Voir les détails" modal shows the changelog.
 6. The download URL served by the manifest is always the GitHub release asset over HTTPS:
-   `https://github.com/adn-dev-adrien/guestFlow/releases/download/vX.Y.Z/guestflow-booking-A.B.C.zip`
-   (the asset's `browser_download_url`). The plugin refuses any other host, any other repository and
+   `https://github.com/adn-dev-adrien/guestflow-wordpress/releases/download/vA.B.C/guestflow-booking-A.B.C.zip`,
+   or the same asset of a `guestFlow` release (`wordpress-connector-repository.md` rule 4). The plugin refuses any other host, any other repository and
    any other path (amended 2026-10-23, plugin 1.16.1: a bare host check accepted any GitHub
    repository, and the `*.githubusercontent.com` storage hosts name no repository at all).
 7. When GuestFlow is unreachable or the manifest is malformed, the plugin reports no update and
