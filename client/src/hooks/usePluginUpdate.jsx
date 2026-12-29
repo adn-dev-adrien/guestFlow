@@ -95,8 +95,9 @@ export default function usePluginUpdate({ onReload = reloadPage, pollMs = RESTAR
     return (await follow(call, { timed: true, targets, discard })) ? 'restarting' : 'done';
   };
 
-  const overlay = (
-    <Backdrop open={Boolean(restarting)} sx={(t) => ({ zIndex: t.zIndex.modal + 1, color: '#fff', flexDirection: 'column', gap: 2 })}>
+  // Drawn only while it is needed: the panel and the page both hold one.
+  const overlay = restarting && (
+    <Backdrop open sx={(t) => ({ zIndex: t.zIndex.modal + 1, color: '#fff', flexDirection: 'column', gap: 2 })}>
       {restartLate ? (
         <>
           <Typography variant="sectionHeader" component="p">Le redémarrage est plus long que prévu.</Typography>

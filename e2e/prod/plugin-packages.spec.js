@@ -18,8 +18,9 @@ function trackErrors(page) {
 
 // specs/plugins/plugin-updates-signalled.md rules 8, 9: an installed plugin is a tile and its own page (a region
 // named after it); a plugin to add is a card of « Ajouter un plugin ».
-const line = (page, name) => page.getByRole('navigation', { name: 'Plugins installés' }).getByRole('link', { name: new RegExp(`^${name}`) });
-const tile = (page, name) => page.getByRole('listitem').filter({ has: line(page, name) });
+const list = (page) => page.getByRole('navigation', { name: 'Plugins installés' });
+const line = (page, name) => list(page).getByRole('link', { name: new RegExp(`^${name}`) });
+const tile = (page, name) => list(page).getByRole('listitem').filter({ has: page.getByRole('link', { name: new RegExp(`^${name}`) }) });
 const detail = (page, name) => page.getByRole('region', { name, exact: true });
 const card = (page, name) => page.locator('.MuiCard-root').filter({ has: page.getByRole('heading', { name: new RegExp(`^${name}`) }) });
 
