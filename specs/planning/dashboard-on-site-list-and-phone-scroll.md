@@ -101,10 +101,12 @@ The page bar is unchanged.
 
 ## 7. Test plan
 
-- Server: stays equal the count's people; order; name fallbacks; composed stay in one entry; leaving today out; nothing for reception.
+- Server: stays equal the count's people; order; name fallbacks; composed stay in one entry; leaving today out; nothing for reception;
+  a real privatization listed once as « Domaine entier » (`server/src/plugins/domain-privatization/tests/domain-privatization-on-site-stay.unit.test.js`).
 - Client: `DaySummaryStrip.on-site.test.jsx` — 0, 1 and several stays, fold, row click, no `stays`; the phone height reaches the
-  scroller on the home only (`client/src/pages/__tests__/Dashboard.phone-calendar.test.jsx`).
-- Browser at 390 px with touch: page at its bottom, a swipe above the box brings the strip back; a swipe in the box still scrolls
+  scroller on the home only (`client/src/pages/__tests__/Dashboard.phone-calendar.test.jsx`); from the home, the only stay opens with the way back
+  (`client/src/pages/__tests__/Dashboard.on-site-stay.test.jsx`).
+- Browser, done 2026-12-29 (Chromium, simulated touch) at 390 px: page at its bottom, a swipe above the box brings the strip back; a swipe in the box still scrolls
   the months. 900 and 1280 px: calendar unchanged. To confirm on the operator's own phone after install.
 
 ## 8. Out of scope
