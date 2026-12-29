@@ -32,7 +32,7 @@ describe('Le domaine — the map and the sheet', () => {
     expect(card()).toBeNull();
   });
 
-  it('a touch flies to the card, raises the sheet, next skips the locked card, Escape closes and gives the focus back', async () => {
+  it('rules 7, 8: a touch flies to the card, raises the sheet, next skips the locked card, Escape closes and gives the focus back', async () => {
     const user = userEvent.setup();
     stubApi(estateRoutes());
     renderApp('/domaine');
@@ -53,7 +53,7 @@ describe('Le domaine — the map and the sheet', () => {
     expect(screen.getByRole('button', { name: 'Les abeilles' })).toHaveFocus();
   });
 
-  it('a locked card moves nothing and only says to wait', async () => {
+  it('rule 12b: a locked card moves nothing and only says to wait', async () => {
     const user = userEvent.setup();
     stubApi(estateRoutes());
     renderApp('/domaine');
@@ -101,7 +101,7 @@ describe('Le domaine — the map and the sheet', () => {
     expect(map().flyTo).not.toHaveBeenCalled();
   });
 
-  it('reduced motion: no descent, no flight', async () => {
+  it('rule 11: reduced motion: no descent, no flight', async () => {
     device.set('estateSeen', null);
     vi.stubGlobal('matchMedia', (query) => ({ matches: query.includes('reduced-motion'), addEventListener: () => {}, removeEventListener: () => {} }));
     const user = userEvent.setup();

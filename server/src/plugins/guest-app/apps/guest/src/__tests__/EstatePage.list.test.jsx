@@ -10,7 +10,7 @@ import { estateRoutes } from './estateFixtures';
 beforeEach(() => { vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(() => null); });
 
 describe('Le domaine — the list', () => {
-  it('lists every card, the locked one saying so, and opens one in the sheet', async () => {
+  it('rule 12: lists every card, the locked one saying so, and opens one in the sheet', async () => {
     const user = userEvent.setup();
     stubApi(estateRoutes());
     renderApp('/domaine');

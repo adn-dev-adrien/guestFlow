@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Approved |
+| **Status** | Implemented (2026-12-29) |
 | **Branch** | `feature/guest-app-estate-map` |
 | **Created** | 2026-12-29 |
 | **Author** | Adrien |
@@ -94,6 +94,7 @@ Rules marked (Qn) come from the answers recorded in §9.
 26. The Studio takes the poster from the video's first second, once the file is stored; it can be replaced by a photo.
 27. The off-device backup hard-links the uploads unchanged since the previous backup (`rsync --link-dest`): a video is stored once, not once
     per backup. Production's proxy (Caddy) sets no body limit; checked 2026-12-29.
+    > **Sans test** — a shell script run by hand against production; the hard links were checked with macOS's rsync on local folders.
 
 ### 3.E Cards prepared by Claude (Q7)
 
@@ -105,6 +106,7 @@ Rules marked (Qn) come from the answers recorded in §9.
 31. A card exports to the same recipe, so Claude can start from an existing one.
 32. A project skill `estate-map-card` holds the method: ask for the facts, never invent a name, date or story; list what is missing;
     sort, convert and lighten photos and videos; write French and English; import; report.
+    > **Sans test** — a working method for Claude, no code.
 
 **Edge cases:**
 - Two points at the same place → both stay reachable by « next » and by the list.

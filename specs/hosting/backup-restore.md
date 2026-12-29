@@ -54,6 +54,7 @@ command, and bring a crashed/replaced Raspberry Pi back to that exact state with
    (`rsync --link-dest`), not copied again: a video is stored once, not once per backup
    (`specs/guest-app/guest-app-estate-map.md` rule 27). Without a previous backup, everything is
    copied (added 2026-12-29).
+   > **Sans test** — a shell script run by hand against production; the hard links were checked with macOS's rsync on local folders.
 5. The backup directory is created `0700` and `.env.local` / `server.key` are `0600`: a backup is a
    pile of production secrets in clear, and is treated as such.
 6. Backups are timestamped (`guestflow-YYYYMMDD-HHMMSS`) and never overwrite each other; a `latest`

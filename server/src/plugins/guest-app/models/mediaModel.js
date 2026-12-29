@@ -1,5 +1,5 @@
 /**
- * `guest_media` — the photos of the booklet, the lodgings and the shop (specs/guest-app.md §5). A row's `path`
+ * `guest_media` — the photos of the booklet, the lodgings and the shop (specs/guest-app/guest-app.md §5). A row's `path`
  * is the largest WebP under the uploads root (`guest-app/<name>.webp`), served at `/uploads/<path>`; the 800
  * and 400 px copies sit beside it (`<name>-800.webp`, `<name>-400.webp`).
  *

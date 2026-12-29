@@ -1,5 +1,5 @@
 /**
- * A photo uploaded from the studio (specs/guest-app.md §5, rule 48): read by sharp — the declared type is a
+ * A photo uploaded from the studio (specs/guest-app/guest-app.md §5, rule 48): read by sharp — the declared type is a
  * hint, the decoded format decides — turned the right way up, and written as three WebP widths (1600, 800,
  * 400 px, never enlarged) under `<uploads>/guest-app/`. The mobile width is the one the offline booklet caches
  * (rule 21).

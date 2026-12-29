@@ -27,7 +27,7 @@ it('« Garder cette vue » and a drag of the open card change the draft that is 
   await userEvent.click(screen.getByRole('button', { name: 'drag Les brebis' }));
   await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
   await waitFor(() => expect(op).toHaveBeenCalledWith('estateMap', 'update', {
-    id: 1, card: expect.objectContaining({ lat: 45.2, lng: 4.7, view: { zoom: 21, bearing: -38.12, pitch: 58 } }),
+    id: 1, card: expect.objectContaining({ lat: 45.2, lng: 4.7, view: { zoom: 21, bearing: -38.123, pitch: 58 } }),
   }));
 });
 

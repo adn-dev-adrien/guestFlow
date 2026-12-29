@@ -60,7 +60,7 @@ export function refusalsOf(errors, keys) {
   return { fields, blocks };
 }
 
-const clamp = (value, min, max) => Math.round(Math.min(max, Math.max(min, value)) * 100) / 100;
+const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 
 /** The map's camera as a card's view, inside the ranges the server accepts. */
 export const viewOfCamera = ({ zoom, bearing, pitch }) => ({ zoom: clamp(zoom, 12, 21), bearing: clamp(bearing, -180, 360), pitch: clamp(pitch, 0, 75) });
