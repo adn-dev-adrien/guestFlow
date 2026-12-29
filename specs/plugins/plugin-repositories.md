@@ -48,7 +48,10 @@ Plugins page without a GuestFlow release.
 2. **Its own key.** The index is signed with an Ed25519 key made for it, kept on the owner's Mac beside the release key,
    never in a repository nor in GitHub. The production instance receives the URL and the public key once, in its
    environment, by the operator or with their explicit agreement.
-3. **A published version never changes.** Publishing refuses an existing `id@version`, and never replaces a release asset. A bad version is withdrawn from
+3. **A published version never changes.** Publishing refuses an existing `id@version`, and never replaces a release asset. It builds the tip of
+   `origin/master` with the locked dependencies, refuses files git ignores, an index above the size an instance reads (an entry
+   keeps the changelog of ten versions, the package all of it), and an index branch that lost the last commit pushed from the
+   owner's Mac. While the SDK has unreleased changes, it asks for an explicit review: a range cannot tell them apart. A bad version is withdrawn from
    the index; the instance that runs it can go back to the previous one (phase 4 rule 16).
 4. **Publishing is not installing.** Claude publishes once the checks of rule 6 are green (owner, 2026-12-29). The operator clicks « Mettre à jour »; nothing updates by itself (phase 4 P25).
 
@@ -63,7 +66,7 @@ Plugins page without a GuestFlow release.
 7. **Checked on the Mac, no GitHub Actions** in the plugin repositories, like `verify`
    (`specs/tech/ci-lite-local-proof.md`): 23 more workflows would exceed the monthly ceiling.
 7b. **What lot 1 publishes comes from `master`**: a plugin still in this repository is published from a merged commit. Its pending
-   `versions.d/` fragments are applied in a pull request that moves that plugin's manifest alone, the one exception to
+   `versions.d/` fragments are applied in a pull request that holds nothing but the manifests `prepare` writes and the fragments it deletes, the one exception to
    `release-versions-from-fragments.md`; the package is a release `plugin-<id>-v<version>` of this repository, a tag no
    workflow listens to.
 8. **The version is set at publication** in the plugin's own manifest, from its change categories, with the French lines
@@ -77,7 +80,8 @@ Plugins page without a GuestFlow release.
     matrix keeps reading the same paths. For local work the command links a sibling clone instead of the locked commit.
 11. **The release ships the published packages**, taken from the registry and checked against the lock, not rebuilt: the
     same `id@version` is the same bytes in the archive and in the registry (phase 4 rule 27). From lot 1 on, this holds for any
-   plugin whose current version is already published.
+   plugin whose current version is already published. A version that has its release tag but no entry in the index (withdrawn, or
+   the index cannot be found) stops the release: it is never rebuilt.
 12. **A change that needs the core still needs a release.** Order: the core change first (SDK bumped), then the plugin,
     whose `sdk` range names it. The Plugins page already says « mettre à jour GuestFlow » when the range is not met
     (phase 4 rule 63). A breaking SDK change is refused while a locked plugin does not admit it.

@@ -8,6 +8,7 @@
  *   node scripts/publish-plugin.mjs check <id>                            builds it and tests it in the released GuestFlow
  *                                                                         and in this tree; writes nothing on GitHub
  *   node scripts/publish-plugin.mjs publish <id> --key <file> [--dry-run] release `plugin-<id>-v<version>`, signed index
+ *                                           [--sdk-reviewed]              needed while the SDK has unreleased changes
  *   node scripts/publish-plugin.mjs withdraw <id> <version> --key <file>  removes the entry; the asset stays
  */
 import crypto from 'node:crypto';
@@ -18,7 +19,7 @@ import { execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import {
-  decideVersion, levelOf, applyToManifest,
+  decideVersion, levelOf, applyToManifest, compareVersions, SDK,
 } from './apply-version-fragments.mjs';
 import {
   readFragments, coreRangeViolations, sdkVersionOf, SERVER_PLUGINS, SDK_VERSION_FILE,
@@ -175,6 +176,8 @@ export async function check(id, outDir, deps = defaults()) {
     sh('npm', ['run', 'build'], { cwd: app, inherit: true });
     if (!fs.existsSync(path.join(root, dist, 'index.html'))) throw new Error(`${id}: the ${name} web app did not build`);
   }
+  // What the lockfile says, not whatever this checkout last installed.
+  if (fs.existsSync(path.join(root, 'client', 'package-lock.json'))) sh('npm', ['ci'], { cwd: path.join(root, 'client'), inherit: true });
   const built = await deps.build(id, outDir);
   const manifest = JSON.parse(fs.readFileSync(path.join(outDir, id, 'manifest.json'), 'utf8'));
 
@@ -206,35 +209,66 @@ function loadKey(keyFile, { publicKey }) {
   return { privateKey, publicKey: own };
 }
 
+// The last index commit this Mac pushed, beside the key: the branch must still contain it, or signing it again would give a
+// fresh date to a rolled-back index.
+const lastHeadFile = (keyFile) => `${keyFile}.last-index`;
+
 /** The branch as pushed: { parent, plugins }; parent null before its first publication. */
-function remoteRegistry(key, { root, run: sh }) {
+function remoteRegistry(key, keyFile, { root, run: sh }) {
   const ref = `refs/heads/${REGISTRY_BRANCH}`;
-  if (!sh('git', ['ls-remote', 'origin', ref], { cwd: root }).trim()) return { parent: null, plugins: {} };
+  const last = fs.existsSync(lastHeadFile(keyFile)) ? fs.readFileSync(lastHeadFile(keyFile), 'utf8').trim() : null;
+  if (!sh('git', ['ls-remote', 'origin', ref], { cwd: root }).trim()) {
+    if (last) throw new Error(`the ${REGISTRY_BRANCH} branch is gone, it held ${last}: push that commit back first`);
+    return { parent: null, plugins: {} };
+  }
   sh('git', ['fetch', 'origin', ref], { cwd: root });
   const parent = sh('git', ['rev-parse', 'FETCH_HEAD'], { cwd: root }).trim();
+  if (last) {
+    try { sh('git', ['merge-base', '--is-ancestor', last, parent], { cwd: root }); } catch {
+      throw new Error(`the ${REGISTRY_BRANCH} branch no longer contains ${last}, the last index pushed from here: it was rolled back`);
+    }
+  }
   const show = (file) => sh('git', ['show', `${parent}:${file}`], { cwd: root });
   return { parent, plugins: readIndex(show('index.json'), show('index.json.sig'), key.publicKey) };
 }
 
 /** The signed pair of files of `plugins`, read back the way an instance reads it. */
 function signedIndex(plugins, key, { now }) {
-  const { signIndex } = require('../server/src/plugins/registryClient.js');
+  const { signIndex, MAX_INDEX_BYTES } = require('../server/src/plugins/registryClient.js');
   const index = `${JSON.stringify({ generatedAt: now().toISOString(), plugins }, null, 2)}\n`;
+  if (Buffer.byteLength(index) > MAX_INDEX_BYTES) throw new Error(`the index would exceed the ${MAX_INDEX_BYTES} bytes an instance reads: withdraw old versions first`);
   return { index, sig: `${signIndex(index, key.privateKey)}\n` };
 }
 
 // One commit holding both files, built without touching any checkout; the push is never forced.
-function pushIndex({ index, sig }, parent, message, { root, run: sh }) {
+function pushIndex({ index, sig }, { parent, keyFile, message }, { root, run: sh }) {
   const git = (args, input) => sh('git', args, { cwd: root, input }).trim();
   const tree = git(['mktree'], [['index.json', index], ['index.json.sig', sig]]
     .map(([name, content]) => `100644 blob ${git(['hash-object', '-w', '--stdin'], content)}\t${name}\n`).join(''));
   const commit = git(['commit-tree', tree, ...(parent ? ['-p', parent] : []), '-m', message]);
-  git(['push', 'origin', `${commit}:refs/heads/${REGISTRY_BRANCH}`]);
+  const ref = `refs/heads/${REGISTRY_BRANCH}`;
+  try { git(['push', 'origin', `${commit}:${ref}`]); } catch (err) {
+    // The push may have landed and only its answer been lost: the branch says.
+    let remote = null;
+    try { remote = git(['ls-remote', 'origin', ref]).split(/\s/)[0]; } catch {
+      throw new Error(`${err.message}\nGitHub cannot be read: check whether ${REGISTRY_BRANCH} is at ${commit} before doing anything else.`, { cause: 'unknown' });
+    }
+    if (remote !== commit) throw err;
+  }
+  fs.writeFileSync(lastHeadFile(keyFile), `${commit}\n`);
 }
+
+/** An entry's manifest: the changelog of its last versions only, which the update dialog reads; the package keeps it all. */
+const INDEX_CHANGELOG_VERSIONS = 10;
+const indexManifest = (manifest) => ({
+  ...manifest,
+  changelog: Object.fromEntries(Object.entries(manifest.changelog || {})
+    .sort(([a], [b]) => compareVersions(b, a)).slice(0, INDEX_CHANGELOG_VERSIONS)),
+});
 
 // ── publish / withdraw ───────────────────────────────────────────────────────
 
-export async function publish(id, { keyFile, dryRun = false }, deps = defaults()) {
+export async function publish(id, { keyFile, dryRun = false, sdkReviewed = false }, deps = defaults()) {
   const { root, run: sh, log, fetchImpl } = deps;
   const { download, sha256 } = require('../server/src/plugins/packageStore.js');
   const { parseIndex } = require('../server/src/plugins/registryClient.js');
@@ -244,9 +278,13 @@ export async function publish(id, { keyFile, dryRun = false }, deps = defaults()
   if (git(['status', '--porcelain'])) throw new Error('the working tree is not clean: publish a committed, merged state');
   git(['fetch', 'origin', 'master']);
   const head = git(['rev-parse', 'HEAD']);
-  try { git(['merge-base', '--is-ancestor', head, 'origin/master']); } catch { throw new Error('HEAD is not contained in origin/master: merge it first'); }
+  if (head !== git(['rev-parse', 'origin/master'])) throw new Error('HEAD is not origin/master: publish from its up-to-date tip');
+  // The build packs the folder as it is on disk: a file git ignores would go out with it.
+  const stray = git(['ls-files', '--others', '--ignored', '--exclude-standard', '--', `${SERVER_PLUGINS}/${id}`, `client/src/plugins/${id}`])
+    .split('\n').filter((f) => f && !/(^|\/)(node_modules|dist)\//.test(f));
+  if (stray.length) throw new Error(`files ignored by git would be packed: ${stray.join(', ')}`);
   const key = loadKey(keyFile, deps);
-  const registry = remoteRegistry(key, deps);
+  const registry = remoteRegistry(key, keyFile, deps);
   const versions = registry.plugins[id] || [];
   if (versions.some((v) => v.version === version)) throw new Error(`${id} ${version} is already in the index: a published version never changes`);
   const tag = releaseTag(id, version);
@@ -261,6 +299,12 @@ export async function publish(id, { keyFile, dryRun = false }, deps = defaults()
     let shipped = null;
     try { shipped = JSON.parse(git(['show', `${released}:${SERVER_PLUGINS}/${id}/manifest.json`])).version; } catch { shipped = null; }
     if (shipped === version) throw new Error(`${id} ${version} already ships with GuestFlow ${released}: a new version is needed (\`prepare ${id}\`)`);
+    if (shipped && compareVersions(version, shipped) < 0) throw new Error(`${id} ${version} is older than the ${shipped} GuestFlow ${released} ships`);
+  }
+  // SDK_VERSION moves at a release only, so a range cannot tell that the plugin calls something the released SDK lacks.
+  const sdkPending = readFragments([id], root).filter((f) => f.component === SDK).map((f) => f.file);
+  if (sdkPending.length && !sdkReviewed) {
+    throw new Error(`the SDK has unreleased changes (${sdkPending.join(', ')}): read them, and publish with --sdk-reviewed only if ${id} uses none of them`);
   }
 
   const out = fs.mkdtempSync(path.join(os.tmpdir(), 'gf-publish-'));
@@ -272,7 +316,7 @@ export async function publish(id, { keyFile, dryRun = false }, deps = defaults()
       version,
       sha256: sha256(bytes),
       size: bytes.length,
-      manifest: built.manifest,
+      manifest: indexManifest(built.manifest),
       publishedAt: deps.now().toISOString(),
       url: `https://github.com/${REPOSITORY}/releases/download/${tag}/${built.file}`,
     };
@@ -290,8 +334,9 @@ export async function publish(id, { keyFile, dryRun = false }, deps = defaults()
     try {
       const back = sha256(await download(entry.url, { fetchImpl }));
       if (back !== entry.sha256) throw new Error(`the released asset reads back as ${back}, not ${entry.sha256}`);
-      pushIndex(signed, registry.parent, `publish: ${id} ${version}`, deps);
+      pushIndex(signed, { parent: registry.parent, keyFile, message: `publish: ${id} ${version}` }, deps);
     } catch (err) {
+      if (err.cause === 'unknown') throw err;
       throw new Error(`${err.message}\n${tag} is released but NOT listed: \`gh release delete ${tag} --cleanup-tag\`, then publish again.`);
     }
     log(`✓ ${id} ${version} published. Installing stays the operator's click.`);
@@ -303,13 +348,13 @@ export async function publish(id, { keyFile, dryRun = false }, deps = defaults()
 
 export function withdraw(id, version, { keyFile }, deps = defaults()) {
   const key = loadKey(keyFile, deps);
-  const registry = remoteRegistry(key, deps);
+  const registry = remoteRegistry(key, keyFile, deps);
   const versions = registry.plugins[id] || [];
   if (!versions.some((v) => v.version === version)) throw new Error(`${id} ${version} is not in the index`);
   const rest = versions.filter((v) => v.version !== version);
   const plugins = { ...registry.plugins, [id]: rest };
   if (!rest.length) delete plugins[id];
-  pushIndex(signedIndex(plugins, key, deps), registry.parent, `withdraw: ${id} ${version}`, deps);
+  pushIndex(signedIndex(plugins, key, deps), { parent: registry.parent, keyFile, message: `withdraw: ${id} ${version}` }, deps);
   deps.log(`✓ ${id} ${version} withdrawn from the index; its release asset stays.`);
 }
 
@@ -324,10 +369,12 @@ async function main(argv) {
   else if (command === 'check' && first) {
     const out = fs.mkdtempSync(path.join(os.tmpdir(), 'gf-check-'));
     try { await check(first, out); } finally { fs.rmSync(out, { recursive: true, force: true }); }
-  } else if (command === 'publish' && first) await publish(first, { keyFile, dryRun: argv.includes('--dry-run') });
+  } else if (command === 'publish' && first) await publish(first, {
+    keyFile, dryRun: argv.includes('--dry-run'), sdkReviewed: argv.includes('--sdk-reviewed'),
+  });
   else if (command === 'withdraw' && first && second) withdraw(first, second, { keyFile });
   else {
-    process.stderr.write('usage: publish-plugin.mjs keygen <file> | prepare <id> | check <id> | publish <id> --key <file> [--dry-run] | withdraw <id> <version> --key <file>\n');
+    process.stderr.write('usage: publish-plugin.mjs keygen <file> | prepare <id> | check <id> | publish <id> --key <file> [--dry-run] [--sdk-reviewed] | withdraw <id> <version> --key <file>\n');
     process.exit(2);
   }
 }

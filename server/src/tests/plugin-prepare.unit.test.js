@@ -76,10 +76,17 @@ test('the gate still refuses a version moved with anything else, or by hand', as
 test('the gate’s exception needs the level the deleted fragments ask for', async () => {
   const { preparedPlugins } = await load('check-plugin-versions.mjs');
   const changes = [{ status: 'M', path: 'server/src/plugins/demo/manifest.json' }, { status: 'D', path: 'versions.d/demo--fixed--a.md' }];
-  const deleted = [{ file: 'demo--fixed--a.md', ok: true, component: 'demo', category: 'fixed' }];
-  const at = (version) => [...preparedPlugins({ changes, deleted, baseManifests: { demo: { version: '1.0.0' } }, headManifests: { demo: { version } } })];
+  const { applyToManifest } = await load('apply-version-fragments.mjs');
+  const deleted = [{ file: 'demo--fixed--a.md', ok: true, component: 'demo', category: 'fixed', lines: ['Corrigé.'] }];
+  const base = manifest('demo');
+  const at = (version, extra) => [...preparedPlugins({
+    changes, deleted, sdkVersion: '2.5.0', baseManifests: { demo: base },
+    headManifests: { demo: { ...applyToManifest(base, { version, sdkVersion: '2.5.0', lines: ['Corrigé.'] }), ...extra } },
+  })];
   assert.deepEqual(at('1.0.1'), ['demo']);
   assert.deepEqual(at('1.1.0'), []);
+  assert.deepEqual(at('1.0.1', { guestflow: '>=1.0.0' }), []);
+  assert.deepEqual(at('1.0.1', { changelog: { '1.0.1': ['Autre chose.'] } }), []);
 });
 
 test('the release counts from a version published on its own since the last release', async () => {

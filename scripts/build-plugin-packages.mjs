@@ -26,10 +26,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import { execFileSync } from 'node:child_process';
 import { builtinModules, createRequire } from 'node:module';
 import zlib from 'node:zlib';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { fetchPublishedIndex } from './lib/pluginRegistry.mjs';
+import { fetchPublishedIndex, publishedEntry } from './lib/pluginRegistry.mjs';
 import { readFragments } from './check-plugin-versions.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -541,9 +542,10 @@ async function main() {
   const published = args.includes('--published') ? await fetchPublishedIndex() : null;
   // A plugin with a pending fragment gets its new version at the release: nothing published stands for its sources yet.
   const pending = new Set(readFragments(PLUGIN_IDS).filter((f) => f.ok).map((f) => f.component));
+  const tags = args.includes('--published') ? execFileSync('git', ['tag', '--list', 'plugin-*'], { cwd: ROOT, encoding: 'utf8' }).split('\n') : [];
   for (const id of only) {
     let one = await buildPackage(id, outDir, usage); // eslint-disable-line no-await-in-loop
-    const entry = published && !pending.has(id) ? (published[id] || []).find((v) => v.version === one.version) : undefined;
+    const entry = args.includes('--published') && !pending.has(id) ? publishedEntry(published, id, one.version, tags) : undefined;
     one = await shipPublished(one, outDir, entry); // eslint-disable-line no-await-in-loop
     built.push(one);
     process.stdout.write(`✓ ${built[built.length - 1].file}\n`);
