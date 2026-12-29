@@ -21,6 +21,13 @@ const { runArrivalDeparturePush } = require('./domains/emails/utils/arrivalDepar
 const { runBreakfastPush } = require('./domains/emails/utils/breakfastPushRunner');
 const breakfastModel = require('./domains/catalogue/models/breakfastModel');
 
+// Purchase reminder two days before a board or a meal (specs/options/option-purchase-reminder.md).
+const { runPurchaseReminderPush } = require('./domains/emails/utils/purchaseReminderPushRunner');
+const purchaseReminderLines = require('./domains/reservations/models/purchaseReminderLinesModel').buildModel(db);
+const purchaseReminderLog = require('./domains/emails/models/purchaseReminderLogModel').buildModel(db);
+const optionsModel = require('./domains/catalogue/models/optionsModel');
+const pluginHost = require('./domains/settings/ports/pluginHost');
+
 // Self-update version check (specs/hosting/self-update-and-releases.md §3.B rule 12).
 const systemController = require('./domains/settings/controllers/systemController');
 const notificationService = require('./domains/emails/utils/notificationService');
@@ -129,6 +136,22 @@ async function runBreakfastPushPass(reason = 'tick') {
   }
 }
 
+let purchaseReminderPushInProgress = false;
+async function runPurchaseReminderPushPass() {
+  if (purchaseReminderPushInProgress) return;
+  purchaseReminderPushInProgress = true;
+  try {
+    const { sent } = await runPurchaseReminderPush({
+      linesModel: purchaseReminderLines, optionsModel, logModel: purchaseReminderLog, optionPurchases: pluginHost.optionPurchases, pushService,
+    });
+    if (sent > 0) console.log(`[push] ${sent} purchase reminder(s) sent`);
+  } catch (err) {
+    console.error('[push] purchase reminder pass error:', err && err.message ? err.message : err);
+  } finally {
+    purchaseReminderPushInProgress = false;
+  }
+}
+
 // specs/payments/payment-link-lifecycle.md rules 43, 64 — the guest whose request lost its dates is told once the provider
 // read the withdrawn link unpaid after its deactivation (the lifecycle's last look). Its own guard; never throws.
 let datesTakenNoticeInProgress = false;
@@ -184,6 +207,9 @@ function startScheduledTasks() {
   const BREAKFAST_PUSH_TICK = 60 * 1000;
   setInterval(() => runBreakfastPushPass('tick').catch((err) => console.error('[push] unhandled:', err)), BREAKFAST_PUSH_TICK);
   setTimeout(() => runBreakfastPushPass('boot').catch((err) => console.error('[push] unhandled:', err)), 105 * 1000);
+
+  // Purchase reminders: per-minute tick; no silent first pass, the log prevents repeats.
+  setInterval(() => { runPurchaseReminderPushPass(); }, 60 * 1000);
 
   // Dates-taken notices: per-minute tick, first pass 115 s after boot.
   const DATES_TAKEN_NOTICE_TICK = 60 * 1000;

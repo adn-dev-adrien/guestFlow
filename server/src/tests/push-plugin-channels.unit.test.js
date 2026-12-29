@@ -39,13 +39,13 @@ test('preferences: the plugin toggle is listed with its label while the plugin i
   live = new Set(['insurer']);
   const on = res();
   pushController.getPreferences({ user: { id: 1 } }, on);
-  assert.deepEqual(on.body.available, ['newReservation', 'arrivals', 'departures', 'breakfast', 'insurer']);
+  assert.deepEqual(on.body.available, ['newReservation', 'arrivals', 'departures', 'breakfast', 'purchaseReminder', 'insurer']);
   assert.deepEqual(on.body.channels.at(-1), { key: 'insurer', label: 'Souscriptions de l’assureur' });
   assert.equal(on.body.insurer, true, 'default ON');
   live = new Set();
   const off = res();
   pushController.getPreferences({ user: { id: 1 } }, off);
-  assert.deepEqual(off.body.available, ['newReservation', 'arrivals', 'departures', 'breakfast']);
+  assert.deepEqual(off.body.available, ['newReservation', 'arrivals', 'departures', 'breakfast', 'purchaseReminder']);
   assert.equal(off.body.insurer, undefined);
   assert.equal(JSON.stringify(off.body).includes('Neat'), false, 'the core names no plugin');
 });

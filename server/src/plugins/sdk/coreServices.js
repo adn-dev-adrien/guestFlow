@@ -254,6 +254,20 @@ function dayEvents({ from, to, reception = false }) {
     });
 }
 
+// specs/options/option-purchase-reminder.md — the option lines every live plugin's sessions hold between two days, each tagged with its plugin as `source`.
+function optionPurchases({ from, to }) {
+  return registry().all()
+    .filter((r) => r.optionPurchases && registry().isLive(r.id))
+    .flatMap((r) => {
+      try {
+        return r.optionPurchases({ from, to }).map((line) => ({ ...line, source: r.id }));
+      } catch (err) {
+        console.error(`[plugin:${r.id}] option purchases failed:`, err && err.message); // eslint-disable-line no-console
+        return [];
+      }
+    });
+}
+
 // SDK 2.28.0 (specs/guest-app/guest-app-home-automation.md §4.1) — the live connector's home data, or null: without it the guest
 // app shows no « Domotique » page.
 function homeData() {
@@ -384,6 +398,7 @@ module.exports = Object.freeze({
   accountingJournal,
   resourceHolds,
   dayEvents,
+  optionPurchases,
   homeData,
   homeSelection,
   studioSubjects,
@@ -416,5 +431,5 @@ module.exports = Object.freeze({
     ledgerInvoiceDays: (reservationId) => require('../../domains/payments/utils/pluginLedgerTranches').ledgerInvoiceDays(reservationId),
   }),
 });
-require('../../domains/settings/ports/pluginHost').wire({ dayEvents });
+require('../../domains/settings/ports/pluginHost').wire({ dayEvents, optionPurchases });
 require('../../domains/calendar/ports/absenceImpact').wire({ impactOf: absenceImpact, wording: absenceWording });
