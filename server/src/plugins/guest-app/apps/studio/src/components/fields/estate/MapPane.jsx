@@ -3,11 +3,9 @@
  * opens, with the hint of what a touch does.
  *
  * Props: `mapRef`, `cards` (guest shape), `center`, `selectedId`, `placing` (a touch places the card, pins let it through),
- * `framing` (« Régler la vue »), `dropOver` (a card dragged from the list is over the map), `onSelect(card)`, `onMove(id, position)`, `onPlace(position)`, `onKeepView()`, `texts`.
+ * `framing` (« Régler la vue »), `dropOver` (a card dragged from the list is over the map), `failed`, `onFail()` (no map on this device), `onSelect(card)`, `onMove(id, position)`, `onPlace(position)`, `onKeepView()`, `texts`.
  */
-import {
-  Suspense, lazy, useState,
-} from 'react';
+import { Suspense, lazy } from 'react';
 import {
   Box, Button, Paper, Typography, useMediaQuery,
 } from '@mui/material';
@@ -18,12 +16,11 @@ import EmptyState from '@guestflow/components/EmptyState';
 const EstateMap = lazy(() => import('@guest/components/EstateMap'));
 
 export default function MapPane({
-  mapRef, cards, center, selectedId, placing, framing, dropOver, onSelect, onMove, onPlace, onKeepView, texts,
+  mapRef, cards, center, selectedId, placing, framing, dropOver, failed, onFail, onSelect, onMove, onPlace, onKeepView, texts,
 }) {
   const theme = useTheme();
   // Below three columns the map sits in the middle of the page: one finger scrolls the page.
   const stacked = useMediaQuery(theme.breakpoints.down('lg'), { noSsr: true });
-  const [failed, setFailed] = useState(false);
   return (
     <Box
       sx={{
@@ -45,7 +42,7 @@ export default function MapPane({
             onSelect={onSelect}
             onMove={onMove}
             onMapClick={(position) => { if (placing) onPlace(position); }}
-            onFail={() => setFailed(true)}
+            onFail={onFail}
             pageGestures={stacked ? { touch: texts.mapTwoFingers, wheel: texts.mapWheel } : null}
             draggable
             showDrafts

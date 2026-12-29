@@ -59,6 +59,7 @@ export default function EstateMapField({ field, value, ctx }) {
   const map = useRef(null);
   const mapBox = useRef(null);
   const [dropOver, setDropOver] = useState(false);
+  const [mapFailed, setMapFailed] = useState(false);
   const file = useRef(null);
   const addButton = useRef(null);
   const preview = useRef(null);
@@ -75,6 +76,8 @@ export default function EstateMapField({ field, value, ctx }) {
   // Stacked, the opened card is below the list: it comes to the screen.
   const openId = edit ? edit.id : null;
   useEffect(() => { if (stacked && openId !== null) editor.current?.scrollIntoView?.({ block: 'start' }); }, [openId]); // eslint-disable-line react-hooks/exhaustive-deps
+  // So does a refusal, drawn there too: a card dropped too far away would come back without a word.
+  useEffect(() => { if (stacked && error) editor.current?.scrollIntoView?.({ block: 'start' }); }, [error]); // eslint-disable-line react-hooks/exhaustive-deps
   const placing = Boolean(edit) && !isPlaced(edit.form);
 
   const clear = () => { setErrors(NO_ERRORS); setError(null); setNotice(null); setImportErrors([]); };
@@ -299,7 +302,7 @@ export default function EstateMapField({ field, value, ctx }) {
             onSelect={select}
             onOrder={(ids) => run('order', { ids })}
             busy={busy}
-            pointAt={pointAt}
+            pointAt={mapFailed ? null : pointAt}
             onDropOver={setDropOver}
             onPlace={move}
             texts={texts}
@@ -317,6 +320,8 @@ export default function EstateMapField({ field, value, ctx }) {
           placing={placing}
           framing={framing}
           dropOver={dropOver}
+          failed={mapFailed}
+          onFail={() => setMapFailed(true)}
           onSelect={select}
           onMove={move}
           onPlace={(position) => change(position)}

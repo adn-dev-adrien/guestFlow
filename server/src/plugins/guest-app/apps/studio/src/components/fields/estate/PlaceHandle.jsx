@@ -48,21 +48,23 @@ export default function PlaceHandle({
     d.frame = requestAnimationFrame(scroll);
   };
 
+  const isMine = (event) => !drag.current || drag.current.pointerId === event.pointerId;
   const start = (event) => {
-    if (disabled || event.button > 0) return;
+    // A second finger on the handle leaves the first one's drag alone; Ctrl + click is the context menu, whose release may never come.
+    if (disabled || event.button > 0 || event.ctrlKey || !isMine(event)) return;
     event.preventDefault();
     event.currentTarget.setPointerCapture?.(event.pointerId);
     stop();
     const onKey = (e) => { if (e.key === 'Escape') stop(); };
     window.addEventListener('keydown', onKey);
     drag.current = {
-      startX: event.clientX, startY: event.clientY, x: event.clientX, y: event.clientY, moved: false, onKey,
+      pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, x: event.clientX, y: event.clientY, moved: false, onKey,
     };
     drag.current.frame = requestAnimationFrame(scroll);
   };
   const move = (event) => {
     const d = drag.current;
-    if (!d) return;
+    if (!d || !isMine(event)) return;
     d.x = event.clientX;
     d.y = event.clientY;
     d.moved = d.moved || Math.hypot(d.x - d.startX, d.y - d.startY) > SLOP_PX;
@@ -70,11 +72,12 @@ export default function PlaceHandle({
   };
   const end = (event) => {
     const d = drag.current;
-    if (!d) return;
+    if (!d || !isMine(event)) return;
     const position = d.moved ? latest.current.pointAt(event.clientX, event.clientY) : null;
     stop();
     if (position) onDrop(position);
   };
+  const lost = (event) => { if (isMine(event)) stop(); };
 
   return (
     <>
@@ -84,7 +87,8 @@ export default function PlaceHandle({
         onPointerDown={start}
         onPointerMove={move}
         onPointerUp={end}
-        onPointerCancel={stop}
+        onPointerCancel={lost}
+        onLostPointerCapture={lost}
         title={label}
       />
       {ghost ? (

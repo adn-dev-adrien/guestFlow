@@ -3,7 +3,7 @@
  * operator changes by dragging or with « Monter » / « Descendre » on the open card. A card « À placer » is dragged onto the map.
  *
  * Props: `cards` (stored), `selectedId`, `onSelect(card)`, `onOrder(ids)`, `busy`, `pointAt(x, y)` (the map point under a
- * viewport position, null outside the map), `onDropOver(over)`, `onPlace(id, position)`, `texts`.
+ * viewport position, null outside the map; not given when the map cannot load: nothing to drag to), `onDropOver(over)`, `onPlace(id, position)`, `texts`.
  */
 import { useContext } from 'react';
 import { Box, ButtonBase, Typography } from '@mui/material';
@@ -41,7 +41,7 @@ function UnplacedRow({ card, selected, onSelect, busy, pointAt, onDropOver, onPl
       <PlaceHandle
         label={texts.dragHandle.replace('{title}', card.title.fr || texts.untitled)}
         photo={photo}
-        disabled={busy}
+        disabled={busy || !pointAt}
         pointAt={pointAt}
         onDropOver={onDropOver}
         onDrop={(position) => onPlace(card.id, position)}
@@ -61,7 +61,7 @@ export default function CardList({
       {unplaced.length ? (
         <Box role="group" aria-label={texts.unplaced}>
           <Typography component="h2" variant="panelLabel" sx={{ display: 'block' }}>{texts.unplaced}</Typography>
-          <Typography variant="caption" sx={{ display: 'block', color: 'text.secondary', mb: 0.5 }}>{texts.dragHint}</Typography>
+          {pointAt ? <Typography variant="caption" sx={{ display: 'block', color: 'text.secondary', mb: 0.5 }}>{texts.dragHint}</Typography> : null}
           {unplaced.map((card) => (
             <UnplacedRow key={card.id} card={card} selected={card.id === selectedId} onSelect={onSelect} busy={busy} pointAt={pointAt} onDropOver={onDropOver} onPlace={onPlace} texts={texts} />
           ))}

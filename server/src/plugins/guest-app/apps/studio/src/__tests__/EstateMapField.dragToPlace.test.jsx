@@ -88,3 +88,62 @@ it('near the edge of the screen the page scrolls, until the drag ends', async ()
   expect(scrollBy).not.toHaveBeenCalled();
   scrollBy.mockRestore();
 });
+
+it('released on the page bar that covers the map, the card is not placed', async () => {
+  const op = await opened();
+  document.elementFromPoint = () => document.body;
+  try {
+    drag(600);
+    release(600);
+    expect(moves(op)).toEqual([]);
+    document.elementFromPoint = () => screen.getByRole('button', { name: 'map' });
+    drag(600);
+    await act(async () => { release(600); });
+    expect(moves(op)).toHaveLength(1);
+  } finally {
+    delete document.elementFromPoint;
+  }
+});
+
+it('a dropped card removed meanwhile keeps the open card’s draft', async () => {
+  const op = await opened();
+  op.mockImplementation(async (key, name) => {
+    if (name === 'move') throw Object.assign(new Error('Fiche introuvable.'), { code: 'CARD_NOT_FOUND' });
+    return { card: {} };
+  });
+  await userEvent.click(screen.getByRole('button', { name: /Les brebis.*Brouillon/ }));
+  await userEvent.type(screen.getAllByLabelText(/^Français/)[0], ' du haut');
+  drag(600);
+  await act(async () => { release(600); });
+  expect(screen.getByText('Fiche introuvable.')).toBeInTheDocument();
+  expect(screen.getAllByLabelText(/^Français/)[0]).toHaveValue('Les brebis du haut');
+});
+
+it('another finger does not end the drag, a lost pointer does', async () => {
+  // MouseEvent, the stand-in of `PointerEvent` here, carries no pointerId.
+  const fire = (type, pointerId, x) => {
+    const event = new MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: 200 });
+    Object.defineProperty(event, 'pointerId', { value: pointerId });
+    return act(async () => { handle().dispatchEvent(event); });
+  };
+  const op = await opened();
+  await fire('pointerdown', 1, 20);
+  await fire('pointermove', 1, 600);
+  await fire('pointerdown', 2, 20);
+  await fire('pointerup', 2, 20);
+  await fire('pointerup', 1, 600);
+  expect(moves(op)).toHaveLength(1);
+  await fire('pointerdown', 1, 20);
+  await fire('pointermove', 1, 600);
+  await fire('lostpointercapture', 1, 600);
+  expect(screen.queryByTestId('place-ghost')).toBeNull();
+});
+
+it('without a map there is nothing to drag to', async () => {
+  const op = await opened();
+  await userEvent.click(screen.getByRole('button', { name: 'fail' }));
+  expect(screen.queryByText('Glisser sur la carte')).toBeNull();
+  drag(600);
+  release(600);
+  expect(moves(op)).toEqual([]);
+});
