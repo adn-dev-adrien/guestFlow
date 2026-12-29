@@ -4,9 +4,9 @@ import { lazy } from 'react';
 export default {
   id: 'abritel-intake',
   contributes: {
-    'reservation.banners': [{ key: 'abritel-intake', order: 10, Component: lazy(() => import('./IntakeBanner')) }],
-    'dashboard.alerts': [{ key: 'abritel-intake', order: 20, Component: lazy(() => import('./IntakeAlert')) }],
-    'property.platforms': [{ key: 'abritel-intake', order: 40, Component: lazy(() => import('./PropertyIdentifierField')) }],
-    'settings.integrations': [{ key: 'abritel-intake', order: 40, tabLabel: 'Abritel', keywords: ['Abritel', 'Vrbo'], Component: lazy(() => import('./SettingsSection')) }],
+    'reservation.banners': [{ key: 'abritel-intake', order: 35, Component: lazy(() => import('./IntakeBanner')) }],
+    'dashboard.alerts': [{ key: 'abritel-intake', order: 35, Component: lazy(() => import('./IntakeAlert')) }],
+    'property.platforms': [{ key: 'abritel-intake', order: 45, Component: lazy(() => import('./PropertyIdentifierField')) }],
+    'settings.integrations': [{ key: 'abritel-intake', order: 65, tabLabel: 'Abritel', keywords: ['Abritel', 'Vrbo'], Component: lazy(() => import('./SettingsSection')) }],
   },
 };

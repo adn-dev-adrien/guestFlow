@@ -6,6 +6,8 @@
  * « Paiement du voyageur », which Abritel prints after the message.
  */
 
+const { toCentsStrict } = require('../sdk').coreModule('money');
+
 // Every line is cut here, so no pattern below ever runs on a long string: the parse stays linear.
 const MAX_LINE = 300;
 const MAX_STAY_NIGHTS = 60;
@@ -26,11 +28,11 @@ function field(lines, label) {
   return rest || lines[at + 1] || '';
 }
 
-const cents = (raw) => {
+const amountOf = (raw) => {
   const match = AMOUNT.exec(raw);
-  return match ? Math.round(Number(match[1].replace(/[−–]/, '-').replace(/ /g, '').replace(',', '.')) * 100) : null;
+  return match ? Number(match[1].replace(/[−–]/, '-').replace(/ /g, '').replace(',', '.')) : null;
 };
-const money = (lines, label) => { const c = cents(field(lines, label)); return c == null ? null : c / 100; };
+const money = (lines, label) => amountOf(field(lines, label));
 
 // The priced lines above « Montant de la réservation »: « label amount », or the amount alone under its label.
 function pricedLines(lines) {
@@ -39,7 +41,7 @@ function pricedLines(lines) {
   for (const line of lines) {
     const match = AMOUNT.exec(line);
     if (!match) { label = line; continue; } // eslint-disable-line no-continue
-    out.push({ label: line.slice(0, match.index).trim() || label, amount: cents(line) / 100 });
+    out.push({ label: line.slice(0, match.index).trim() || label, amount: amountOf(line) });
     label = '';
   }
   return out;
@@ -136,7 +138,7 @@ function parseAbritelMail(text) {
       message,
       items,
       total,
-      cleaningFee: items.filter((i) => /nettoyage/i.test(i.label)).reduce((sum, i) => sum + Math.round(i.amount * 100), 0) / 100,
+      cleaningFee: items.filter((i) => /nettoyage/i.test(i.label)).reduce((sum, i) => sum + toCentsStrict(i.amount), 0) / 100,
       touristTax: money(pay, 'Taxes de séjour que nous reversons') || 0,
       commission,
       transactionFee: money(pay, 'Frais de transaction') || 0,

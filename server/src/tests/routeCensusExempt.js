@@ -65,9 +65,9 @@ const EXEMPT = {
     'POST /api/settings/logo-dark',
     'POST /api/translations/import',
   ],
+  'Runs a job or asks an outside service; never dialled from a baseline.': [
     'POST /api/abritel-intake/run',
     'POST /api/abritel-intake/test-mailbox',
-  'Runs a job or asks an outside service; never dialled from a baseline.': [
     'POST /api/airbnb-intake/run',
     'POST /api/airbnb-intake/test-mailbox',
     'POST /api/email-texts/translate',
