@@ -27,7 +27,7 @@ export function previousRelease(version, releases) {
 }
 
 export function publishedReleases() {
-  return JSON.parse(execFileSync('gh', ['release', 'list', '--limit', '200', '--json', 'tagName,isDraft,isPrerelease'], { encoding: 'utf8' }));
+  return JSON.parse(execFileSync('gh', ['release', 'list', '--limit', '1000', '--json', 'tagName,isDraft,isPrerelease'], { encoding: 'utf8' }));
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

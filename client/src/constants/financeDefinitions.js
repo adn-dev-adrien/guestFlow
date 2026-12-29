@@ -14,6 +14,7 @@ export const TILE_DEFINITIONS = {
   late: `${STAYS_SOURCE} : acomptes, soldes et versements plateforme passés leur échéance, tous exercices.`,
   stays: `${STAYS_SOURCE} : séjours rattachés à la période.`,
   properties: `${STAYS_SOURCE} : revenu, occupation et RevPAR de chaque logement.`,
+  insurance: "Commissions reversées par l'assureur, comptées le jour de la souscription. Déjà comprises dans les primes du chiffre d'affaires, jamais ajoutées.",
   channels: `${STAYS_SOURCE} : commissions des plateformes sur les séjours de la période.`,
 };
 

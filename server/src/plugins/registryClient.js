@@ -15,7 +15,7 @@
 const crypto = require('crypto');
 const fs = require('fs');
 const { validateManifest, normalizeManifest } = require('../shared/pluginManifest');
-const { isAllowedRegistryUrl, readLimited } = require('./packageStore');
+const { isAllowedRegistryUrl, isNamedPackageAddress, readLimited } = require('./packageStore');
 
 const POLL_MS = 6 * 60 * 60 * 1000;
 const MAX_INDEX_BYTES = 2 * 1024 * 1024;
@@ -45,7 +45,8 @@ function verifyIndex(bytes, signature, keyObject) {
 
 /**
  * The entries of a verified index that every instance can use: a valid manifest naming the same
- * id and version, a SHA-256 and a size. → { id: [{ version, sha256, size, manifest, publishedAt }] }
+ * id and version, a SHA-256, a size and, when it names one, an allowed package address
+ * (specs/plugins/plugin-repositories.md rule 1b). → { id: [{ version, sha256, size, manifest, publishedAt, url? }] }
  */
 function parseIndex(text) {
   const doc = JSON.parse(text);
@@ -55,10 +56,12 @@ function parseIndex(text) {
     if (!Array.isArray(versions)) continue;
     const ok = versions.filter((v) => v && v.manifest && validateManifest(v.manifest).length === 0
       && v.manifest.id === id && v.manifest.version === v.version
-      && /^[a-f0-9]{64}$/.test(String(v.sha256)) && Number.isInteger(v.size) && v.size > 0);
+      && /^[a-f0-9]{64}$/.test(String(v.sha256)) && Number.isInteger(v.size) && v.size > 0
+      && (v.url === undefined || isNamedPackageAddress(v.url)));
     if (ok.length) {
       out[id] = ok.map((v) => ({
         version: v.version, sha256: v.sha256, size: v.size, manifest: normalizeManifest(v.manifest), publishedAt: v.publishedAt || null,
+        ...(v.url ? { url: v.url } : {}),
       }));
     }
   }
@@ -161,13 +164,17 @@ function createRegistryClient({ url, publicKey, fetchImpl = fetch, now = () => n
     return { configured, state, lastOkAt };
   }
 
+  /** The verified versions of `id` (empty while the last read failed: rule 9 edge case). */
+  const versions = (id) => (state === 'ok' ? plugins[id] || [] : []);
+
   return {
     configured,
     refresh,
     status,
-    /** The verified versions of `id` (empty while the last read failed: rule 9 edge case). */
-    versions: (id) => (state === 'ok' ? plugins[id] || [] : []),
-    packageUrl: (id, version) => `${base}/packages/${encodeURIComponent(id)}-${encodeURIComponent(version)}.tgz`,
+    versions,
+    /** The address the entry names, else the registry's own `packages/` folder. */
+    packageUrl: (id, version) => (versions(id).find((v) => v.version === version) || {}).url
+      || `${base}/packages/${encodeURIComponent(id)}-${encodeURIComponent(version)}.tgz`,
     /** At boot, then every 6 hours. */
     start({ intervalMs = POLL_MS, setIntervalFn = setInterval } = {}) {
       if (!configured || timer) return;

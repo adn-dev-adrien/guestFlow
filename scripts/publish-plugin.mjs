@@ -1,0 +1,340 @@
+#!/usr/bin/env node
+/**
+ * Publishes one plugin version to the registry, from this repository (specs/plugins/plugin-repositories.md rules 1-4, 6, 7b).
+ *
+ *   node scripts/publish-plugin.mjs keygen <key-file>                     the registry's key; prints the public half
+ *   node scripts/publish-plugin.mjs prepare <id>                          applies the plugin's fragments to its manifest
+ *                                                                         (commit that alone, in its own pull request)
+ *   node scripts/publish-plugin.mjs check <id>                            builds it and tests it in the released GuestFlow
+ *                                                                         and in this tree; writes nothing on GitHub
+ *   node scripts/publish-plugin.mjs publish <id> --key <file> [--dry-run] release `plugin-<id>-v<version>`, signed index
+ *   node scripts/publish-plugin.mjs withdraw <id> <version> --key <file>  removes the entry; the asset stays
+ */
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+import {
+  decideVersion, levelOf, applyToManifest,
+} from './apply-version-fragments.mjs';
+import {
+  readFragments, coreRangeViolations, sdkVersionOf, SERVER_PLUGINS, SDK_VERSION_FILE,
+} from './check-plugin-versions.mjs';
+import { buildPackage, pluginWebApps, missingHostExports } from './build-plugin-packages.mjs';
+import { previousRelease, publishedReleases } from './previous-release.mjs';
+import { generateKeyFile, publicKeyOf } from './lib/ed25519Key.mjs';
+import {
+  REPOSITORY, REGISTRY_BRANCH, REGISTRY_PUBLIC_KEY, releaseTag, readIndex,
+} from './lib/pluginRegistry.mjs';
+
+const require = createRequire(import.meta.url);
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const HOST_JSON = 'client/src/plugins/hostModules.json';
+
+// The environment as the command was given it: building the client sets NODE_ENV=production in this process, under which
+// `npm ci` skips the test runners and React has no `act`.
+const ENV = { ...process.env };
+
+const run = (cmd, args, { cwd = ROOT, input, inherit = false } = {}) => execFileSync(cmd, args, {
+  cwd, input, env: ENV, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024,
+  stdio: inherit ? 'inherit' : ['pipe', 'pipe', 'pipe'],
+});
+
+/** Every outside effect of the commands, replaced by the unit suite. */
+export const defaults = () => ({
+  root: ROOT,
+  run,
+  fetchImpl: fetch,
+  publicKey: REGISTRY_PUBLIC_KEY,
+  releaseTag: () => previousRelease(null, publishedReleases()),
+  build: buildPackage,
+  hostExports: undefined,
+  now: () => new Date(),
+  log: (line) => process.stdout.write(`${line}\n`),
+});
+
+const manifestFile = (root, id) => path.join(root, SERVER_PLUGINS, id || '', 'manifest.json');
+
+function manifestOf(root, id) {
+  if (!/^[a-z][a-z0-9-]*$/.test(id || '') || !fs.existsSync(manifestFile(root, id))) throw new Error(`unknown plugin: ${id}`);
+  return JSON.parse(fs.readFileSync(manifestFile(root, id), 'utf8'));
+}
+
+const fragmentsOf = (root, id) => {
+  const found = readFragments([id], root).filter((f) => f.file.startsWith(`${id}--`));
+  const errors = found.flatMap((f) => f.errors);
+  if (errors.length) throw new Error(errors.join('\n'));
+  return found;
+};
+
+// ── prepare ──────────────────────────────────────────────────────────────────
+
+export function prepare(id, deps = defaults()) {
+  const { root, log } = deps;
+  const manifest = manifestOf(root, id);
+  const fragments = fragmentsOf(root, id);
+  if (!fragments.length) throw new Error(`${id}: no versions.d/ fragment, nothing to prepare`);
+  // Outside a release, a manifest's version moves only to be published: it is the one the fragments count from.
+  const { next } = decideVersion({
+    kind: 'plugin', previous: manifest.version, current: manifest.version, levels: fragments.map((f) => levelOf('plugin', f.category)),
+  });
+  const sdkVersion = sdkVersionOf(fs.readFileSync(path.join(root, SDK_VERSION_FILE), 'utf8'));
+  const updated = applyToManifest(manifest, { version: next, sdkVersion, lines: fragments.flatMap((f) => f.lines) });
+  fs.writeFileSync(manifestFile(root, id), `${JSON.stringify(updated, null, 2)}\n`);
+  fragments.forEach((f) => fs.unlinkSync(path.join(root, 'versions.d', f.file)));
+  log(`${id}: ${manifest.version} -> ${next} (${fragments.length} fragment(s) applied). Commit it alone, in its own pull request.`);
+  return next;
+}
+
+// ── check ────────────────────────────────────────────────────────────────────
+
+/** Why the released GuestFlow would refuse the built package. `manifest`: the built one (with `hostImports`). → [message] */
+export function releaseProblems(manifest, { coreVersion, sdkVersion, hostExports }) {
+  const usage = Object.fromEntries(Object.entries(manifest.hostImports || {}).map(([spec, names]) => [spec, new Set(names)]));
+  return [
+    ...coreRangeViolations({ [manifest.id]: manifest }, { coreVersion, sdkVersion }),
+    ...missingHostExports(usage, hostExports).map((name) => `${manifest.id} needs the host module ${name}, which GuestFlow ${coreVersion} does not expose`),
+  ];
+}
+
+const testFiles = (dir) => (fs.existsSync(dir) ? fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
+  const full = path.join(dir, e.name);
+  if (e.isDirectory()) return e.name === 'node_modules' || e.name === 'apps' ? [] : testFiles(full);
+  return /\.test\.(m?jsx?|tsx?)$/.test(e.name) ? [full] : [];
+}) : []);
+
+/** The plugin's own tests and the core tests that name it (rule 6), relative to `server/` and `client/`. */
+function suiteFiles(tree, id, sh) {
+  let named = [];
+  try {
+    named = sh('git', ['grep', '-lE', `plugins/${id}/|['"]${id}['"]`, '--', 'server/src/tests', 'client/src'], { cwd: tree })
+      .split('\n').filter((f) => /\.test\.(m?jsx?|tsx?)$/.test(f) && !f.includes('src/plugins/'));
+  } catch { named = []; /* git grep exits 1 when nothing matches */ }
+  return Object.fromEntries(['server', 'client'].map((side) => [side, [
+    ...testFiles(path.join(tree, side, 'src', 'plugins', id)).map((f) => path.relative(path.join(tree, side), f)),
+    ...named.filter((f) => f.startsWith(`${side}/`)).map((f) => f.slice(side.length + 1)),
+  ]]));
+}
+
+function runSuites(tree, id, label, { run: sh, log }) {
+  const { server, client } = suiteFiles(tree, id, sh);
+  if (!server.length && !client.length) throw new Error(`${id}: no test to run in ${label}`);
+  log(`Testing ${id} in ${label}: ${server.length} server file(s), ${client.length} client file(s)`);
+  try {
+    if (server.length) sh('node', ['--test', '--require', './src/tests/setup/isolateDefaultDb.js', ...server], { cwd: path.join(tree, 'server'), inherit: true });
+    if (client.length) sh('npx', ['vitest', 'run', ...client], { cwd: path.join(tree, 'client'), inherit: true });
+  } catch (err) {
+    throw new Error(`${id}: its tests fail in ${label}`);
+  }
+}
+
+/** A worktree of `ref` with the current plugin folders laid over it, given to `use`, then removed. */
+function withOverlay(ref, id, { root, run: sh }, use) {
+  const holder = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'gf-plugin-')));
+  const tree = path.join(holder, 'tree');
+  const links = [];
+  try {
+    sh('git', ['worktree', 'add', '--detach', tree, ref], { cwd: root });
+    for (const side of ['server', 'client']) {
+      const rel = path.join(side, 'src', 'plugins', id);
+      fs.rmSync(path.join(tree, rel), { recursive: true, force: true });
+      if (fs.existsSync(path.join(root, rel))) {
+        fs.cpSync(path.join(root, rel), path.join(tree, rel), { recursive: true, filter: (src) => path.basename(src) !== 'node_modules' });
+      }
+    }
+    for (const dir of ['.', 'server', 'client']) {
+      const lock = path.join(dir, 'package-lock.json');
+      if (!fs.existsSync(path.join(tree, lock))) continue;
+      const modules = path.join(root, dir, 'node_modules');
+      const same = fs.existsSync(modules) && fs.existsSync(path.join(root, lock))
+        && fs.readFileSync(path.join(root, lock), 'utf8') === fs.readFileSync(path.join(tree, lock), 'utf8');
+      if (same) {
+        links.push(path.join(tree, dir, 'node_modules'));
+        fs.symlinkSync(modules, links[links.length - 1]);
+      } else sh('npm', ['ci'], { cwd: path.join(tree, dir), inherit: true });
+    }
+    use(tree);
+  } finally {
+    // The links go first: nothing that removes the worktree may reach the real node_modules through them.
+    links.forEach((link) => fs.rmSync(link, { force: true }));
+    try { sh('git', ['worktree', 'remove', '--force', tree], { cwd: root }); } catch { /* never added */ }
+    fs.rmSync(holder, { recursive: true, force: true });
+  }
+}
+
+/** Builds the package into `outDir` and judges it (rule 6). → the `build` result and the built manifest. */
+export async function check(id, outDir, deps = defaults()) {
+  const { root, run: sh, log } = deps;
+  manifestOf(root, id);
+  for (const [name, dist] of Object.entries(pluginWebApps(id, { root }))) {
+    const app = path.dirname(path.join(root, dist));
+    sh('npm', ['ci'], { cwd: app, inherit: true });
+    sh('npm', ['run', 'build'], { cwd: app, inherit: true });
+    if (!fs.existsSync(path.join(root, dist, 'index.html'))) throw new Error(`${id}: the ${name} web app did not build`);
+  }
+  const built = await deps.build(id, outDir);
+  const manifest = JSON.parse(fs.readFileSync(path.join(outDir, id, 'manifest.json'), 'utf8'));
+
+  const tag = deps.releaseTag();
+  if (!tag) throw new Error('no published GuestFlow release to check against');
+  try { sh('git', ['rev-parse', '--verify', `refs/tags/${tag}`], { cwd: root }); } catch { sh('git', ['fetch', 'origin', 'tag', tag], { cwd: root }); }
+  const show = (file) => sh('git', ['show', `${tag}:${file}`], { cwd: root });
+  const problems = releaseProblems(manifest, {
+    coreVersion: tag.slice(1), sdkVersion: sdkVersionOf(show(SDK_VERSION_FILE)), hostExports: JSON.parse(show(HOST_JSON)),
+  });
+  // This tree's app too (`hostExports` undefined: the committed list).
+  missingHostExports(Object.fromEntries(Object.entries(manifest.hostImports || {}).map(([s, n]) => [s, new Set(n)])), deps.hostExports)
+    .forEach((name) => problems.push(`${id} needs the host module ${name}, which this tree does not expose`));
+  if (problems.length) throw new Error(problems.join('\n'));
+
+  withOverlay(tag, id, deps, (tree) => runSuites(tree, id, `GuestFlow ${tag}`, deps));
+  runSuites(root, id, 'this tree', deps);
+  log(`✓ ${id} ${built.version}: builds, and passes in GuestFlow ${tag} and in this tree`);
+  return { ...built, manifest, releasedIn: tag };
+}
+
+// ── The registry branch ──────────────────────────────────────────────────────
+
+function loadKey(keyFile, { publicKey }) {
+  if (!keyFile) throw new Error('--key <private-key-file> is required');
+  const privateKey = crypto.createPrivateKey(fs.readFileSync(keyFile));
+  const own = publicKeyOf(privateKey);
+  if (publicKey && own !== publicKey) throw new Error('this key is not the registry key (its public half differs from REGISTRY_PUBLIC_KEY)');
+  return { privateKey, publicKey: own };
+}
+
+/** The branch as pushed: { parent, plugins }; parent null before its first publication. */
+function remoteRegistry(key, { root, run: sh }) {
+  const ref = `refs/heads/${REGISTRY_BRANCH}`;
+  if (!sh('git', ['ls-remote', 'origin', ref], { cwd: root }).trim()) return { parent: null, plugins: {} };
+  sh('git', ['fetch', 'origin', ref], { cwd: root });
+  const parent = sh('git', ['rev-parse', 'FETCH_HEAD'], { cwd: root }).trim();
+  const show = (file) => sh('git', ['show', `${parent}:${file}`], { cwd: root });
+  return { parent, plugins: readIndex(show('index.json'), show('index.json.sig'), key.publicKey) };
+}
+
+/** The signed pair of files of `plugins`, read back the way an instance reads it. */
+function signedIndex(plugins, key, { now }) {
+  const { signIndex } = require('../server/src/plugins/registryClient.js');
+  const index = `${JSON.stringify({ generatedAt: now().toISOString(), plugins }, null, 2)}\n`;
+  return { index, sig: `${signIndex(index, key.privateKey)}\n` };
+}
+
+// One commit holding both files, built without touching any checkout; the push is never forced.
+function pushIndex({ index, sig }, parent, message, { root, run: sh }) {
+  const git = (args, input) => sh('git', args, { cwd: root, input }).trim();
+  const tree = git(['mktree'], [['index.json', index], ['index.json.sig', sig]]
+    .map(([name, content]) => `100644 blob ${git(['hash-object', '-w', '--stdin'], content)}\t${name}\n`).join(''));
+  const commit = git(['commit-tree', tree, ...(parent ? ['-p', parent] : []), '-m', message]);
+  git(['push', 'origin', `${commit}:refs/heads/${REGISTRY_BRANCH}`]);
+}
+
+// ── publish / withdraw ───────────────────────────────────────────────────────
+
+export async function publish(id, { keyFile, dryRun = false }, deps = defaults()) {
+  const { root, run: sh, log, fetchImpl } = deps;
+  const { download, sha256 } = require('../server/src/plugins/packageStore.js');
+  const { parseIndex } = require('../server/src/plugins/registryClient.js');
+  const { version } = manifestOf(root, id);
+  const git = (args) => sh('git', args, { cwd: root }).trim();
+
+  if (git(['status', '--porcelain'])) throw new Error('the working tree is not clean: publish a committed, merged state');
+  git(['fetch', 'origin', 'master']);
+  const head = git(['rev-parse', 'HEAD']);
+  try { git(['merge-base', '--is-ancestor', head, 'origin/master']); } catch { throw new Error('HEAD is not contained in origin/master: merge it first'); }
+  const key = loadKey(keyFile, deps);
+  const registry = remoteRegistry(key, deps);
+  const versions = registry.plugins[id] || [];
+  if (versions.some((v) => v.version === version)) throw new Error(`${id} ${version} is already in the index: a published version never changes`);
+  const tag = releaseTag(id, version);
+  const exists = () => {
+    if (git(['ls-remote', '--tags', 'origin', `refs/tags/${tag}`])) return true;
+    try { sh('gh', ['release', 'view', tag, '--repo', REPOSITORY], { cwd: root }); return true; } catch { return false; }
+  };
+  if (exists()) throw new Error(`the release or tag ${tag} already exists: a published version never changes`);
+  if (fragmentsOf(root, id).length) throw new Error(`${id} has pending versions.d/ fragments: run \`prepare ${id}\` and merge it first`);
+  const released = deps.releaseTag();
+  if (released) {
+    let shipped = null;
+    try { shipped = JSON.parse(git(['show', `${released}:${SERVER_PLUGINS}/${id}/manifest.json`])).version; } catch { shipped = null; }
+    if (shipped === version) throw new Error(`${id} ${version} already ships with GuestFlow ${released}: a new version is needed (\`prepare ${id}\`)`);
+  }
+
+  const out = fs.mkdtempSync(path.join(os.tmpdir(), 'gf-publish-'));
+  try {
+    const built = await (deps.check || check)(id, out, deps);
+    const file = path.join(out, built.file);
+    const bytes = fs.readFileSync(file);
+    const entry = {
+      version,
+      sha256: sha256(bytes),
+      size: bytes.length,
+      manifest: built.manifest,
+      publishedAt: deps.now().toISOString(),
+      url: `https://github.com/${REPOSITORY}/releases/download/${tag}/${built.file}`,
+    };
+    const signed = signedIndex({ ...registry.plugins, [id]: [...versions, entry] }, key, deps);
+    if (!(parseIndex(signed.index)[id] || []).some((v) => v.version === version && v.url === entry.url)) {
+      throw new Error(`an instance would drop the entry of ${id} ${version}: nothing published`);
+    }
+    if (dryRun) {
+      log(`Dry run: ${tag} (${entry.size} bytes, sha256 ${entry.sha256}) not released, the index not pushed.`);
+      return entry;
+    }
+    sh('gh', ['release', 'create', tag, file, '--repo', REPOSITORY, '--latest=false', '--target', head,
+      '--title', `${built.manifest.name || id} ${version}`, '--notes', ((built.manifest.changelog || {})[version] || []).map((l) => `- ${l}`).join('\n')],
+    { cwd: root });
+    try {
+      const back = sha256(await download(entry.url, { fetchImpl }));
+      if (back !== entry.sha256) throw new Error(`the released asset reads back as ${back}, not ${entry.sha256}`);
+      pushIndex(signed, registry.parent, `publish: ${id} ${version}`, deps);
+    } catch (err) {
+      throw new Error(`${err.message}\n${tag} is released but NOT listed: \`gh release delete ${tag} --cleanup-tag\`, then publish again.`);
+    }
+    log(`✓ ${id} ${version} published. Installing stays the operator's click.`);
+    return entry;
+  } finally {
+    fs.rmSync(out, { recursive: true, force: true });
+  }
+}
+
+export function withdraw(id, version, { keyFile }, deps = defaults()) {
+  const key = loadKey(keyFile, deps);
+  const registry = remoteRegistry(key, deps);
+  const versions = registry.plugins[id] || [];
+  if (!versions.some((v) => v.version === version)) throw new Error(`${id} ${version} is not in the index`);
+  const rest = versions.filter((v) => v.version !== version);
+  const plugins = { ...registry.plugins, [id]: rest };
+  if (!rest.length) delete plugins[id];
+  pushIndex(signedIndex(plugins, key, deps), registry.parent, `withdraw: ${id} ${version}`, deps);
+  deps.log(`✓ ${id} ${version} withdrawn from the index; its release asset stays.`);
+}
+
+// ── CLI ──────────────────────────────────────────────────────────────────────
+
+async function main(argv) {
+  const [command, first, second] = argv;
+  const at = argv.indexOf('--key');
+  const keyFile = at === -1 ? null : argv[at + 1];
+  if (command === 'keygen' && first) process.stdout.write(`${generateKeyFile(first)}\n`);
+  else if (command === 'prepare' && first) prepare(first);
+  else if (command === 'check' && first) {
+    const out = fs.mkdtempSync(path.join(os.tmpdir(), 'gf-check-'));
+    try { await check(first, out); } finally { fs.rmSync(out, { recursive: true, force: true }); }
+  } else if (command === 'publish' && first) await publish(first, { keyFile, dryRun: argv.includes('--dry-run') });
+  else if (command === 'withdraw' && first && second) withdraw(first, second, { keyFile });
+  else {
+    process.stderr.write('usage: publish-plugin.mjs keygen <file> | prepare <id> | check <id> | publish <id> --key <file> [--dry-run] | withdraw <id> <version> --key <file>\n');
+    process.exit(2);
+  }
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  main(process.argv.slice(2)).catch((err) => {
+    process.stderr.write(`✗ ${err.message}\n`);
+    process.exit(1);
+  });
+}

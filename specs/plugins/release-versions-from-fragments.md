@@ -67,6 +67,8 @@ fragment; the release decides **which version** it carries, once per release, wi
    > **2026-12-17 (review):** a plugin's `sdk` range is not frozen: a PR may raise its floor to the current SDK, to
    > call an entry point already shipped (the floor tests ask for it); rule 62 of `check-plugin-versions` still
    > refuses a range the SDK does not satisfy. The release then sets `^<new SDK>` anyway (rule 15).
+   > **2026-12-29:** one exception, the pull request `publish-plugin.mjs prepare` makes (`plugin-repositories.md` rule 7b): nothing
+   > but plugin manifests and the deletion of their fragments, each version moved by the level those fragments ask for.
 6. A core module or name added to `coreModules.json` is recorded in `coreModuleHistory.json` under the key
    `"next"` (the SDK number does not exist yet). The floor test treats `"next"` as the SDK under development.
 7. The English `plugin:<id>` bullet of `changelog.d/` (the core's CHANGELOG) is unchanged.
@@ -96,6 +98,8 @@ fragment; the release decides **which version** it carries, once per release, wi
 14. **New version = previous tag's version + that level.** If the manifest already carries a higher version (a
     plugin bumped by a pull request merged before this spec — the 4.31 transition), the higher one is kept, with no
     second bump.
+    > **2026-12-29:** « previous tag's version » is the higher of it and the last version the plugin published on its own
+    > (tags `plugin-<id>-v…`, `plugin-repositories.md` rule 7b).
 15. The SDK moves first; then **every plugin the release bumps declares `sdk: "^<new SDK>"`** and gets, under its
     new version, its fragments' French lines followed by « Demande le SDK <new SDK> de GuestFlow. ». Plugins are
     always shipped with the core they are built against, so a floor at the release's SDK refuses nothing that

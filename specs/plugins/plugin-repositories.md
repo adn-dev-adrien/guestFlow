@@ -128,9 +128,12 @@ Plugins page without a GuestFlow release.
 |---|---|---|---|
 | plugin host | `server/src/plugins/registryClient.js` | T | Reads the optional `url` of an entry (rule 1b) |
 | plugin host | `server/src/plugins/packageStore.js` | T | Follows GitHub's one redirect for a named address (rule 1b) |
+| settings | `server/src/domains/settings/utils/releaseClient.js` | T | A page of 100 releases: plugin releases do not push GuestFlow's off it (rule 7b, lot 1) |
 | plugins | `server/src/plugins/airbnb-intake/` and the other plugin folders | T | Leave git, laid back in place by the lock |
 
-No route, controller, model or middleware changes.
+No route, controller, model or middleware changes. An instance reads the registry with
+`GUESTFLOW_REGISTRY_URL=https://raw.githubusercontent.com/adn-dev-adrien/guestFlow/plugin-registry` and
+`GUESTFLOW_REGISTRY_PUBLIC_KEY`.
 
 ### 4.2 Client side (`client/src/`)
 
@@ -141,14 +144,16 @@ Plugins page (`client/src/pages/PluginsPage.jsx`) already renders updates and re
 
 | File | T/C | Responsibility |
 |---|---|---|
-| `scripts/publish-plugin.mjs` (planned) | C | Checks, builds, releases and lists one plugin version, signed (lot 1) |
+| `scripts/publish-plugin.mjs` | C | `keygen`, `prepare`, `check`, `publish`, `withdraw`: one plugin version, signed (lot 1) |
+| `scripts/lib/pluginRegistry.mjs` | C | Where the registry is, its public key, how the tooling reads it |
+| `scripts/lib/ed25519Key.mjs` | C | Key generation shared with `scripts/sign-release.mjs` |
 | `scripts/fetch-plugins.mjs` | C | Lays the locked sources, or sibling clones, in place (lot 2) |
 | `scripts/plugins.lock.json` | C | Repository, version, commit and SHA-256 per moved plugin (lot 2) |
-| `scripts/build-plugin-packages.mjs` | T | Builds one plugin for publication; the release takes published packages |
-| `scripts/check-plugin-versions.mjs` | T | Checks the lock for a moved plugin instead of its fragment |
-| `scripts/apply-version-fragments.mjs` | T | Skips the moved plugins |
+| `scripts/build-plugin-packages.mjs` | T | Builds one plugin for publication; `--published` ships the published packages |
+| `scripts/check-plugin-versions.mjs` | T | Accepts the `prepare` pull request (lot 1); checks the lock for a moved plugin (lot 2) |
+| `scripts/apply-version-fragments.mjs` | T | Counts from the version published on its own (lot 1); skips the moved plugins (lot 2) |
 | `scripts/verify.mjs` | T | Refuses a tree whose plugins are linked to unpublished work |
-| `.github/workflows/release.yml` | T | Packages from the registry, checked against the lock |
+| `.github/workflows/release.yml`, `release.sh`, `scripts/release-preflight.mjs` | T | Packages from the registry (lot 1), checked against the lock (lot 2) |
 
 ### 4.4 API contract
 
@@ -166,8 +171,14 @@ lines, « Mettre à jour », then « Revenir à la version précédente ».
 
 ## 7. Test plan
 
-- [ ] Lot 1: unit tests of the named address (foreign host, second redirect, http refused; an entry without `url` as before) and of publication (existing version refused, bad key refused, index readable by
-  `registryClient.js`); on a copy of production, a real update from the online registry, then a rollback.
+- [x] Lot 1: unit tests of the named address (foreign host, second redirect, http refused; an entry without `url` as
+  before), of publication (existing version refused, bad key refused, index readable by `registryClient.js`), of the check,
+  of the published packages, of `prepare` and of plugin release tags
+  (`server/src/tests/plugin-registry-named-address.unit.test.js`, `plugin-publish.unit.test.js`,
+  `plugin-publish-check.unit.test.js`, `plugin-published-packages.unit.test.js`, `plugin-prepare.unit.test.js`,
+  `plugin-release-tags.unit.test.js`: 33 tests).
+- [ ] Lot 1, manual: make the registry key, set `REGISTRY_PUBLIC_KEY`, publish, then on a copy of production a real
+  update from the online registry and a rollback.
 - [ ] Lot 2: unit tests of the lock (missing commit, wrong SHA-256, linked clone refused by `verify`); package bytes equal
   in the archive and in the registry; full suites and removal matrix green with the four pilots outside git.
 - [ ] Lot 2, manual: one pilot update in production by the operator, desktop and 390 px.

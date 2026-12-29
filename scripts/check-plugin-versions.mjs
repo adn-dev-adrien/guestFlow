@@ -47,6 +47,7 @@ import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 import {
   FRAGMENT_DIR, SDK, WORDPRESS, parseFragment, fragmentHint, connectorFields, declaresSdkRemoval,
+  bumpVersion, levelOf, strongest,
 } from './lib/versionFragments.mjs';
 
 const require = createRequire(import.meta.url);
@@ -344,6 +345,27 @@ export function movedFields({ baseManifests, headManifests, sdkBefore, sdkAfter,
 }
 
 /**
+ * The one pull request that moves a version outside a release (specs/plugins/plugin-repositories.md rule 7b,
+ * `publish-plugin.mjs prepare`): nothing but plugin manifests and the deletion of their fragments, each version moved by
+ * the level those fragments ask for. `changes`: [{ status, path }] of the whole branch; `deleted`: the parsed deleted
+ * fragments. → Set of the plugin ids it prepares.
+ */
+export function preparedPlugins({ changes, deleted, baseManifests, headManifests }) {
+  const manifest = /^server\/src\/plugins\/([^/]+)\/manifest\.json$/;
+  const ids = changes.map((c) => (c.status === 'M' && (manifest.exec(c.path) || [])[1]) || null).filter(Boolean)
+    .filter((id) => {
+      const levels = deleted.filter((f) => f.ok && f.component === id).map((f) => levelOf('plugin', f.category));
+      return levels.length && baseManifests[id] && headManifests[id]
+        && headManifests[id].version === bumpVersion(baseManifests[id].version, strongest(levels));
+    });
+  const allowed = new Set([
+    ...ids.map((id) => `M server/src/plugins/${id}/manifest.json`),
+    ...deleted.filter((f) => ids.includes(f.component)).map((f) => `D ${FRAGMENT_DIR}/${f.file}`),
+  ]);
+  return new Set(changes.every((c) => allowed.has(`${c.status} ${c.path}`)) ? ids : []);
+}
+
+/**
  * Rules 8-10, 12 — the gate of a pull request. → ['message', …], each saying the file to create.
  * `addedFragments`: the parsed fragments the branch adds; `moved`: the result of `movedFields` (empty in the release PR).
  */
@@ -461,13 +483,22 @@ function main() {
     const sdkFiles = everywhere(git(['diff', '--name-only', from, '--', 'server/src/plugins/sdk', 'client/src/plugins/sdk', HOST_JSON]))
       .filter((f) => countsForPackage(f) && f !== SDK_VERSION_FILE);
     const connectorFiles = everywhere(git(['diff', '--name-only', from, '--', CONNECTOR_DIR]));
+    const baseManifests = Object.fromEntries(pluginIds.map((id) => [id, manifestAt(from, id)]));
+    const changes = [
+      ...everywhere(git(['diff', '--name-status', '--no-renames', from])).map((l) => ({ status: l[0], path: l.split('\t')[1] })),
+      ...everywhere(git(['ls-files', '--others', '--exclude-standard'])).map((file) => ({ status: 'A', path: file })),
+    ];
+    const deleted = changes.filter((c) => c.status === 'D' && c.path.startsWith(`${FRAGMENT_DIR}/`)).map(({ path: file }) => ({
+      file: path.posix.basename(file), ...parseFragment({ file, content: showOr(from, file), pluginIds }),
+    }));
+    const prepared = preparedPlugins({ changes, deleted, baseManifests, headManifests: shipped });
     problems.push(...gateProblems({
-      changedPlugins: ids.filter((id) => baseVersions[id]),
+      changedPlugins: ids.filter((id) => baseVersions[id] && !prepared.has(id)),
       sdkChanged: sdkFiles.length > 0,
       connectorChanged: connectorFiles.length > 0,
       addedFragments: fragments.filter((f) => added.has(`${FRAGMENT_DIR}/${f.file}`)),
       moved: movedFields({
-        baseManifests: Object.fromEntries(pluginIds.map((id) => [id, manifestAt(from, id)])),
+        baseManifests: Object.fromEntries(pluginIds.map((id) => [id, prepared.has(id) ? null : baseManifests[id]])),
         headManifests: shipped, sdkBefore, sdkAfter,
         connectorBefore: connectorFields({ php: showOr(from, `${CONNECTOR_DIR}/guestflow-booking.php`), readme: showOr(from, `${CONNECTOR_DIR}/readme.txt`) }),
         connectorAfter: connectorFields({ php: readOr(`${CONNECTOR_DIR}/guestflow-booking.php`) || '', readme: readOr(`${CONNECTOR_DIR}/readme.txt`) || '' }),

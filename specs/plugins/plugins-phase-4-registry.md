@@ -132,6 +132,7 @@ below are the recommended ones; each is reversible in a later spec.
     (`registry` | `bundled`), `manifest` and `pinned_sha256`. A failed download or a hash mismatch
     leaves the running version untouched.
    > **2026-10-08 (implementation):** A `bundled` version is not unpacked at install: the release already carries it unpacked in `plugins-dist/<id>/`, covered by the release's own SHA-256 when the core was installed. Its row records the archive's hash from `plugins-dist/SHA256SUMS` as `pinned_sha256`. A registry download is limited to 50 MB and follows no redirect.
+   > **2026-12-29:** « follows no redirect » holds except for an address the index entry names itself: one redirect, to a `githubusercontent.com` host (`plugin-repositories.md` rule 1b).
 12. A version is compatible when the running core satisfies `guestflow`, the SDK satisfies `sdk`, and
     every `requires` entry names an installed plugin whose version satisfies its range. Installing a
     plugin whose requirement is missing proposes to install the requirement first, in the same
@@ -196,6 +197,7 @@ below are the recommended ones; each is reversible in a later spec.
    > **2026-10-08 (implementation):** `release.sh` builds the packages when `plugins-dist/` is missing and copies the directory into the archive; the release workflow builds them after the client and attaches every `<id>-<version>.tgz` to the GitHub release (they are listed in the release's `SHA256SUMS` like every asset). `scripts/check-plugin-versions.mjs --bump` is the release skill's step that patch-bumps every changed plugin; tests-only changes do not count.
    > **2026-12-17:** Superseded by `specs/plugins/release-versions-from-fragments.md` (2026-12-17) in part: `--bump` is gone; a changed plugin carries a `versions.d/` fragment (or a version bumped before the fragments) instead of a version moved by its pull request, and the release writes the version.
    > **2026-10-17 (review of PR #692):** The release PR no longer bumps plugins (rule 28); the `verify` job's check now passes or stops the release. The package job also compares each package's content hash with the package published under the same version in the previous release (rule 27).
+   > **2026-12-29:** A plugin whose `id@version` is in the published registry is not rebuilt into the archive: the release ships the published bytes, and stops when the rebuilt content differs (`plugin-repositories.md` rule 11).
 24. Plugin changelog lines live in `changelog.d/` like the core's, with a `plugin:<id>` prefix on the
     bullet; the release fold writes them into the core section and into the manifest's `changelog`
     entry for that version.

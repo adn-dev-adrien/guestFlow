@@ -172,7 +172,7 @@ jobs:
         # with the server's own validator, hence its dependencies (semver).
         run: |
           (cd server && "$GITHUB_WORKSPACE/scripts/ci-retry.sh" npm ci --omit=dev --ignore-scripts)
-          node scripts/build-plugin-packages.mjs --out plugins-dist
+          node scripts/build-plugin-packages.mjs --out plugins-dist --published
 
       - name: 🔌 A published plugin version keeps its content
         # specs/plugins/plugins-phase-4-registry.md rule 27 — the packages of the previous release, compared by

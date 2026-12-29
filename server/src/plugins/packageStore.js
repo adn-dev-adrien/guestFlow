@@ -130,12 +130,39 @@ async function readLimited(res, maxBytes) {
   return Buffer.concat(parts);
 }
 
+/**
+ * A package address an index entry may name itself (specs/plugins/plugin-repositories.md rule 1b): an asset of a release
+ * of one of the owner's repositories, written exactly as the URL parser reads it (no `..`, port, query or credentials).
+ */
+const NAMED_ADDRESS = /^https:\/\/github\.com\/adn-dev-adrien\/[\w.-]+\/releases\/download\/[\w.-]+\/[\w.-]+\.tgz$/;
+function isNamedPackageAddress(url) {
+  return typeof url === 'string' && NAMED_ADDRESS.test(url) && new URL(url).href === url;
+}
+
+// GitHub answers an asset with one redirect to its storage hosts; nothing else is followed (rule 1b).
+function assetRedirect(location, from) {
+  let to;
+  try { to = new URL(location || '', from); } catch { to = null; }
+  const host = to ? to.hostname : '';
+  if (!to || !location || to.protocol !== 'https:' || to.username || to.password || to.port
+    || !(host === 'githubusercontent.com' || host.endsWith('.githubusercontent.com'))) {
+    throw new PackageError('DOWNLOAD_FAILED', 'forbidden redirect');
+  }
+  return to.href;
+}
+
 async function download(url, { fetchImpl = fetch, maxBytes = MAX_PACKAGE_BYTES, timeoutMs = 60_000 } = {}) {
   if (!isAllowedRegistryUrl(url)) throw new PackageError('DOWNLOAD_FAILED', 'forbidden url');
+  const named = isNamedPackageAddress(url);
   let res;
   try {
-    res = await fetchImpl(url, { redirect: 'error', signal: AbortSignal.timeout(timeoutMs) });
+    const signal = AbortSignal.timeout(timeoutMs);
+    res = await fetchImpl(url, { redirect: named ? 'manual' : 'error', signal });
+    if (named && [301, 302, 303, 307, 308].includes(res.status)) {
+      res = await fetchImpl(assetRedirect(res.headers.get('location'), url), { redirect: 'error', signal });
+    }
   } catch (err) {
+    if (err instanceof PackageError) throw err;
     throw new PackageError('DOWNLOAD_FAILED', err.message);
   }
   if (!res.ok) throw new PackageError('DOWNLOAD_FAILED', `HTTP ${res.status}`);
@@ -341,6 +368,8 @@ module.exports = {
   assertPackageLayout,
   extractPackage,
   isAllowedRegistryUrl,
+  isNamedPackageAddress,
+  download,
   readLimited,
   resolveDistDir,
   resolveMode,

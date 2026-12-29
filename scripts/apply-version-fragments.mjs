@@ -23,7 +23,7 @@ import {
 } from './check-plugin-versions.mjs';
 import {
   FRAGMENT_DIR, SDK, WORDPRESS, decideVersion, levelOf, bumpVersion, coreLevel, groupFragments,
-  applyToManifest, applyToConnector, renameNext, connectorFields,
+  applyToManifest, applyToConnector, renameNext, connectorFields, compareVersions,
 } from './lib/versionFragments.mjs';
 
 export * from './lib/versionFragments.mjs';
@@ -85,13 +85,24 @@ export function formatPlan(plan, tag) {
   return lines.join('\n');
 }
 
+/**
+ * The version a plugin's next one counts from: the previous release's, or a higher one published on its own since
+ * (specs/plugins/plugin-repositories.md rule 7b — its tag `plugin-<id>-v<version>`, never reused).
+ */
+export function lastPublished(released, id, tags) {
+  const prefix = `plugin-${id}-v`;
+  return tags.filter((t) => t.startsWith(prefix) && /^\d+\.\d+\.\d+$/.test(t.slice(prefix.length))).map((t) => t.slice(prefix.length))
+    .reduce((best, v) => (!best || compareVersions(v, best) > 0 ? v : best), released);
+}
+
 function gather(tag) {
   const pluginsDir = path.join(ROOT, SERVER_PLUGINS);
   const ids = fs.readdirSync(pluginsDir, { withFileTypes: true })
     .filter((d) => d.isDirectory() && fs.existsSync(path.join(pluginsDir, d.name, 'manifest.json'))).map((d) => d.name);
   const fragments = readFragments(ids);
+  const publishedTags = git(['tag', '-l', 'plugin-*']).split('\n');
   const plugins = Object.fromEntries(ids.map((id) => [id, {
-    previous: (manifestAt(tag, id) || {}).version || null,
+    previous: lastPublished((manifestAt(tag, id) || {}).version || null, id, publishedTags),
     current: JSON.parse(read(`${SERVER_PLUGINS}/${id}/manifest.json`)).version,
   }]));
   const sdk = { previous: sdkVersionOf(showOr(tag, SDK_VERSION_FILE)), current: sdkVersionOf(read(SDK_VERSION_FILE)) };
