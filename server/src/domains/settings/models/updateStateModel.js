@@ -20,6 +20,7 @@
 
 const fs = require('fs');
 const path = require('path');
+const { compareVersions } = require('../../../shared/semver');
 const { resolvePaths } = require('../../../db/deploymentPaths');
 const { isTerminal } = require('../constants/updatePhases');
 
@@ -115,6 +116,8 @@ const EMPTY_STATE = {
   // The WordPress plugin asset published alongside that release — the plugin polls for it through
   // the public API (specs/site/wordpress-plugin-self-update.md).
   latestPlugin: null,
+  // The one the signed registry index lists (specs/site/wordpress-connector-repository.md rule 3); `readState` answers the newer.
+  indexPlugin: null,
   lastCheckAt: null,
   dismissedVersion: null,
   // The last failed / rolled-back run, kept until acknowledged or until a later run ends `done` (rule 30c).
@@ -138,10 +141,17 @@ function writeJsonAtomic(file, value) {
   fs.renameSync(tmp, file);
 }
 
+/** The newer of the last release's connector and the index's; at the same version the index's, which carries its notes. */
+function newestPlugin({ latestPlugin, latestPublishedAt, indexPlugin }) {
+  if (indexPlugin && (!latestPlugin || compareVersions(indexPlugin.version, latestPlugin.version) >= 0)) return indexPlugin;
+  return latestPlugin && latestPublishedAt ? { ...latestPlugin, publishedAt: latestPublishedAt } : latestPlugin;
+}
+
 function createUpdateStateModel(paths = resolvePaths()) {
   // ---- last known release + operator decisions -------------------------------------------------
 
-  function readState() {
+  /** The state as the file holds it: what a write merges into, so the choice `readState` makes is never stored. */
+  function storedState() {
     const raw = readJson(paths.stateFile, null);
     if (!raw || typeof raw !== 'object') return { ...EMPTY_STATE };
     return {
@@ -152,8 +162,13 @@ function createUpdateStateModel(paths = resolvePaths()) {
     };
   }
 
+  function readState() {
+    const state = storedState();
+    return { ...state, latestPlugin: newestPlugin(state) };
+  }
+
   function writeState(patch) {
-    const next = { ...readState(), ...patch };
+    const next = { ...storedState(), ...patch };
     writeJsonAtomic(paths.stateFile, next);
     return next;
   }
@@ -173,6 +188,12 @@ function createUpdateStateModel(paths = resolvePaths()) {
       releases: feed && Array.isArray(feed.releases) ? feed.releases.slice(0, RELEASES_MAX) : [],
       releasesTruncated: Boolean(feed && feed.truncated),
     });
+  }
+
+  /** `connector`: what the index just read lists, or null. Never called when it cannot be read: the last one stays. */
+  function recordIndexConnector(connector) {
+    const { version, url, publishedAt, notes } = connector || {};
+    return writeState({ indexPlugin: connector ? { version, url, publishedAt, notes } : null });
   }
 
   function dismissVersion(version) {
@@ -389,6 +410,7 @@ function createUpdateStateModel(paths = resolvePaths()) {
     readState,
     writeState,
     recordCheck,
+    recordIndexConnector,
     dismissVersion,
     recordHistory,
     readStatus,

@@ -16,7 +16,7 @@ const { resolvePaths } = require('../db/deploymentPaths');
 const pair = crypto.generateKeyPairSync('ed25519');
 const publicKey = pair.publicKey.export({ format: 'der', type: 'spki' }).toString('base64');
 const SUMS = 'abc  guestflow-1.0.0.tar.gz\n';
-const sigAsset = { name: 'SHA256SUMS.sig', url: 'https://github.com/x/SHA256SUMS.sig' };
+const sigAsset = { name: 'SHA256SUMS.sig', url: 'https://github.com/adn-dev-adrien/guestFlow/releases/download/v1.0.0/SHA256SUMS.sig' };
 
 test('no public key configured: nothing is checked (rule 41)', async () => {
   assert.equal(await assertSumsSigned({ sums: SUMS, signature: null, publicKey: null, fetchSignature: () => assert.fail('no fetch') }), false);

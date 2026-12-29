@@ -83,19 +83,19 @@ test('normaliseRelease refuses anything it cannot fully trust', () => {
   // Archive whose version does not match the tag.
   assert.equal(normaliseRelease(releasePayload({
     assets: [
-      { name: 'guestflow-9.9.9.tar.gz', browser_download_url: 'https://github.com/x/guestflow-9.9.9.tar.gz' },
-      { name: 'SHA256SUMS', browser_download_url: 'https://github.com/x/SHA256SUMS' },
+      { name: 'guestflow-9.9.9.tar.gz', browser_download_url: 'https://github.com/adn-dev-adrien/guestFlow/releases/download/v1.0.0/guestflow-9.9.9.tar.gz' },
+      { name: 'SHA256SUMS', browser_download_url: 'https://github.com/adn-dev-adrien/guestFlow/releases/download/v1.0.0/SHA256SUMS' },
     ],
   })), null);
   // No checksums asset → nothing to verify against → unusable.
   assert.equal(normaliseRelease(releasePayload({
-    assets: [{ name: 'guestflow-1.1.0.tar.gz', browser_download_url: 'https://github.com/x/guestflow-1.1.0.tar.gz' }],
+    assets: [{ name: 'guestflow-1.1.0.tar.gz', browser_download_url: 'https://github.com/adn-dev-adrien/guestFlow/releases/download/v1.0.0/guestflow-1.1.0.tar.gz' }],
   })), null);
   // Asset hosted off-allowlist.
   assert.equal(normaliseRelease(releasePayload({
     assets: [
       { name: 'guestflow-1.1.0.tar.gz', browser_download_url: 'https://evil.example/guestflow-1.1.0.tar.gz' },
-      { name: 'SHA256SUMS', browser_download_url: 'https://github.com/x/SHA256SUMS' },
+      { name: 'SHA256SUMS', browser_download_url: 'https://github.com/adn-dev-adrien/guestFlow/releases/download/v1.0.0/SHA256SUMS' },
     ],
   })), null);
   assert.equal(normaliseRelease(null), null);
