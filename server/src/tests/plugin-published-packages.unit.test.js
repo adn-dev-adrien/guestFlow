@@ -59,7 +59,7 @@ test('rule 11: sources changed without a new version, an asset that differs, or 
 });
 
 test('rule 11: no key or no index is no registry; an index that cannot be read or verified throws', async () => {
-  const { fetchPublishedIndex, REGISTRY_PUBLIC_KEY } = await load('lib/pluginRegistry.mjs');
+  const { fetchPublishedIndex } = await load('lib/pluginRegistry.mjs');
   const { publicKey, privateKey } = crypto.generateKeyPairSync('ed25519');
   const key = publicKey.export({ format: 'der', type: 'spki' }).toString('base64');
   // date-literal-ok: the clock is injected, nothing compares it with today
@@ -69,7 +69,7 @@ test('rule 11: no key or no index is no registry; an index that cannot be read o
     return name in files ? new Response(files[name]) : new Response('', { status: 404 });
   };
   const read = (files, publicKeyB64 = key) => fetchPublishedIndex({ publicKey: publicKeyB64, fetchImpl: serve(files) });
-  if (!REGISTRY_PUBLIC_KEY) assert.equal(await fetchPublishedIndex({ fetchImpl: () => assert.fail('nothing to fetch') }), null);
+  assert.equal(await fetchPublishedIndex({ publicKey: null, fetchImpl: () => assert.fail('nothing to fetch') }), null);
   assert.equal(await read({}), null);
   assert.deepEqual(await read({ 'index.json': text, 'index.json.sig': signIndex(text, privateKey) }), { demo: [] });
   await assert.rejects(read({ 'index.json': text }), /cannot be read/);

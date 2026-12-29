@@ -9,8 +9,8 @@ const require = createRequire(import.meta.url);
 export const REPOSITORY = 'adn-dev-adrien/guestFlow';
 export const REGISTRY_BRANCH = 'plugin-registry';
 export const REGISTRY_URL = `https://raw.githubusercontent.com/${REPOSITORY}/${REGISTRY_BRANCH}`;
-// The public half of the registry's key (base64 DER SPKI). null = no registry yet: set it once, when the key is made.
-export const REGISTRY_PUBLIC_KEY = null;
+// The public half of the registry's key (base64 DER SPKI); the private one stays on the owner's Mac.
+export const REGISTRY_PUBLIC_KEY = 'MCowBQYDK2VwAyEAt9kw3NzBA73zvlRd6BwSAvtCT5iNyVVgj8Ga8cn/uNw=';
 
 export const releaseTag = (id, version) => `plugin-${id}-v${version}`;
 

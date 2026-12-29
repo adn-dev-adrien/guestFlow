@@ -25,7 +25,8 @@ function scratch() {
   write('package.json', '{"version":"3.0.0"}');
   write('server/src/plugins/sdk/version.js', "const SDK_VERSION = '2.5.0';\n");
   write('client/src/plugins/hostModules.json', '{}');
-  for (const id of ['demo', 'other']) write(`server/src/plugins/${id}/manifest.json`, JSON.stringify(manifest(id)));
+  write('server/src/plugins/demo/manifest.json', JSON.stringify(manifest('demo')));
+  write('server/src/plugins/other/manifest.json', JSON.stringify(manifest('other')));
   write('versions.d/demo--fixed--a.md', '- Corrigé.\n');
   write('versions.d/demo--added--b.md', '- Ajouté.\n');
   write('versions.d/other--fixed--c.md', '- Autre.\n');
