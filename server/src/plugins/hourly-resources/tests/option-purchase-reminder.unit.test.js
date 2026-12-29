@@ -52,6 +52,7 @@ test('a no-show, a cancelled line, a cancelled sale and a line « non pris » ar
   assert.deepEqual(coreServices.optionPurchases({ from: '2027-01-01', to: '2027-01-03' }), []); // date-literal-ok: an empty window
 });
 
+// specs/plugins/plugins-phase-1-sdk.md rule 72 — only the live plugins' sources are read.
 test('plugin off: no session is announced', () => {
   assert.ok(purchases().length > 0);
   registry.configure({ isActive: () => false, allows: () => true });
