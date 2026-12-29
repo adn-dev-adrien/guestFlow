@@ -45,7 +45,7 @@ Rules marked (Qn) come from the answers recorded in §9.
    raises the sheet to half height. Every flight is interruptible by a gesture or another touch.
 8. The sheet follows the finger: up to read everything, down to close; closing returns to the overview. « ‹ previous » and
    « next › » stay visible and fly from card to card, in the order set in the Studio.
-9. A photo opens full screen, swiped sideways through its block. A portrait opens full screen with its name and text.
+9. A photo opens full screen, swiped sideways through its block, or turned with the arrow keys and, for a mouse, two buttons. The booklet's photos do the same. A portrait opens full screen with its name and text.
 10. « Où suis-je » shows the device's position on the map; no request carries it (Q6).
 11. `prefers-reduced-motion`: no descent, no flight; the map jumps.
 12. Without WebGL or without network, the page shows the cards as a list; a card opens in the same sheet. Cards read once stay
@@ -83,14 +83,14 @@ Rules marked (Qn) come from the answers recorded in §9.
 21. Dropping several photos on `portraits` creates one entry per photo; on `gallery` or a timeline step, adds them all.
 22. The browser reduces each photo to 2 400 px before sending it; an iPhone HEIC is converted when the browser can read it
     (Safari), else the refusal names the accepted formats. No cover chosen: the first photo of the card becomes it.
-23. « Enregistrer » is the bar's; saving an online card changes it for the guests at once. The phone preview shows the draft.
+23. A new card is a draft of the screen until « Enregistrer »; blocks left empty are not saved. « Enregistrer » is the bar's; saving an online card changes it for the guests at once. The phone preview shows the draft.
 24. Removing a card asks for confirmation. Its photos stay in the library.
 
 ### 3.D Videos (Q3)
 
 25. An MP4 or MOV file in H.264, 100 MB at most, written straight to disk, served with byte ranges. Another codec (iPhone HEVC) is
     refused with the way out: export in H.264, or let Claude convert it.
-26. The Studio takes the poster from the video's first second; it can be replaced by a photo.
+26. The Studio takes the poster from the video's first second, once the file is stored; it can be replaced by a photo.
 27. The off-device backup hard-links the uploads unchanged since the previous backup (`rsync --link-dest`): a video is stored once, not once
     per backup. Production's proxy (Caddy) sets no body limit; checked 2026-12-29.
 
@@ -150,8 +150,14 @@ Everything lives in the `guest-app` plugin. `docs/architecture/model.mjs` maps t
 | guest | `server/src/plugins/guest-app/apps/guest/src/components/EstateSheet.jsx` | C | Two-height sheet over a live map (the modal `BottomSheet` hides what is behind and has one height) |
 | guest | `server/src/plugins/guest-app/apps/guest/src/components/BlockRenderer.jsx` | T | The four new blocks |
 | guest | `server/src/plugins/guest-app/apps/guest/src/chunks.js`, `server/src/plugins/guest-app/apps/guest/public/sw.js` | T | Lazy chunk, offline read of the cards |
+| guest | `server/src/plugins/guest-app/apps/guest/src/components/PhotoViewer.jsx` | C | Full-screen photos (rule 9) |
+| guest | `server/src/plugins/guest-app/apps/guest/src/estateMap.css` | C | The map's own rules, shared with the Studio |
+| guest | `server/src/plugins/guest-app/apps/guest/src/pages/onDemandPages.js` | C | Bed plan, party and bedroom heating fetched when opened: the first load stays under its budget |
 | guest | `server/src/plugins/guest-app/apps/guest/package.json` | T | `maplibre-gl` 6 (BSD-3) |
-| studio | `server/src/plugins/guest-app/apps/studio/src/components/fields/EstateMapField.jsx` (planned) | C | List, map, card editor |
+| studio | `server/src/plugins/guest-app/apps/studio/src/components/fields/EstateMapField.jsx`, `server/src/plugins/guest-app/apps/studio/src/components/fields/estate/` | C | List, map, card editor |
+| studio | `server/src/plugins/guest-app/apps/studio/src/utils/estateCard.js`, `server/src/plugins/guest-app/apps/studio/src/utils/media.js`, `server/src/plugins/guest-app/apps/studio/src/hooks/useUploads.js` | C | Draft of a card, photo reduction and video poster, uploads one by one |
+| studio | `server/src/plugins/guest-app/apps/studio/src/components/PhotoDrop.jsx`, `server/src/plugins/guest-app/apps/studio/src/components/UploadStatus.jsx` | C | Drop zone, progress and refusals |
+| studio | `server/src/plugins/guest-app/apps/studio/src/preview/PreviewApp.jsx` | T | The card as its sheet shows it |
 | studio | `server/src/plugins/guest-app/apps/studio/src/components/BlockEditor.jsx` | T | The four new editors |
 | studio | `server/src/plugins/guest-app/apps/studio/src/components/MediaDialog.jsx` | T | Several files at once, reduction, videos |
 
@@ -194,7 +200,7 @@ idempotent; no existing row changes. The table joins the list erased with the pl
 
 Interactive mock-up (real imagery, relief and photos; sample texts): a 13 MB page kept out of git, published as a private artifact for the decision.
 Guest: phone first; from 900 px the sheet becomes a 420 px side panel. Studio: three columns from 1 200 px; below, map, list, then
-editor stacked, two fingers to move the map. Colours and type are the guest app's and « Maison »'s. Empty state in the Studio: « Aucune fiche »
+editor stacked, two fingers to move the map (Ctrl or ⌘ with the wheel), the opened card brought to the screen. With no card open the map takes the third column. Colours and type are the guest app's and « Maison »'s. Empty state in the Studio: « Aucune fiche »
 with « Ajouter ».
 
 ## 7. Test plan

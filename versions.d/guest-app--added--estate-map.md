@@ -1,0 +1,4 @@
+- Le domaine : une carte satellite en relief dans l'appli séjour, avec des fiches à toucher (animaux, lieux, histoire des travaux) en textes, photos, portraits, avant / après et vidéos.
+- Studio, Réglages › Le domaine : fiches créées, placées et rangées sur la carte, visibles tout de suite ou à partir du jour d'arrivée ; import et export d'une fiche en .zip.
+- Livret : quatre nouveaux blocs, Portraits, Chronologie, Avant / après et Vidéo ; les photos s'ouvrent en plein écran.
+- Photothèque : plusieurs photos envoyées à la fois, allégées avant l'envoi, et vidéos MP4 ou MOV (H.264).
