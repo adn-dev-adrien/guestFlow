@@ -150,6 +150,24 @@ Plugins page without a GuestFlow release.
     meanwhile stops the merge (modify/delete), or leaves a tracked folder the laying command refuses, and is carried to the
     plugin's repository, its fragment included, by `scripts/carry-plugin-changes.mjs`. A branch opened before the merge does the same.
 
+### 3.E The WordPress connector
+
+Asked by the owner on 2026-12-29: the connector leaves this repository too, and is released on its own. **Draft, to approve with
+`plugin-updates-signalled.md`.**
+
+18. **Its own public repository**, `guestflow-wordpress`, GPLv2 or later like the connector itself: the plugin folder, its tests and
+    the pages of `integrations/wordpress/INSTALL.md`. Its `scripts/plugins.lock.json` entry works like a plugin's (rules 9, 10, 12b): the laying command
+    puts it back in `integrations/wordpress/`, so its tests keep running against GuestFlow's public API.
+19. **Published like a plugin**, by the same command: version deduced from its own `versions.d/`, checks against the released GuestFlow
+    and against the working tree, then a release `v<version>` holding `guestflow-booking-<version>.zip`, `SHA256SUMS` and
+    `SHA256SUMS.sig`. The signature is made with the **release key** the connector already trusts, so no key changes on the site.
+20. **GuestFlow says which version is the newest.** The signed index lists it under `connectors.wordpress`, apart from the plugins; the
+    public `plugin-update` answer names the newer of the index's and the last GuestFlow release's.
+21. **One bridge version.** An installed connector accepts an archive of the `guestFlow` repository only. The next GuestFlow release
+    therefore ships, one last time, a connector that also accepts the new repository. Once the site runs it, every later
+    version comes from the connector's own repository, and the release workflow stops packaging it.
+22. **Installing stays a click in WordPress**, like today.
+
 **Edge cases:**
 - Registry unreachable → the instance offers the versions of its archive (phase 4).
 - Index read between two pushes (new index, old signature) → ignored, read again at the next check.
