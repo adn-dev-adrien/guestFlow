@@ -24,15 +24,14 @@ test('rule 13: the matrix is the folders — the catalogue and the client know t
   const unknown = ids.filter((id) => !CATALOG_ORDER.includes(id));
   assert.deepEqual(unknown, [], 'a plugin folder missing from CATALOG_ORDER (constants/plugins.js)');
   assert.deepEqual(listClientPlugins(ROOT), ids, 'a plugin with a folder on one side only');
-  // The reverse, judged on git's index so a removal cell (folder deleted, index intact) still passes: a catalogue id whose plugin
-  // left the repository would make `skipWithoutWholeCatalogue()` skip its tests for good in the normal suite.
-  let tracked = null;
-  try { tracked = require('child_process').execFileSync('git', ['ls-files', 'server/src/plugins'], { cwd: ROOT, encoding: 'utf8' }); } catch { tracked = null; }
-  if (tracked !== null) {
-    // Tracked, on disk (a new plugin not yet `git add`-ed is not an orphan), or locked (plugin-repositories rule 12b: ignored by git).
-    const locked = JSON.parse(fs.readFileSync(path.join(ROOT, 'scripts', 'plugins.lock.json'), 'utf8')).plugins;
-    const orphans = CATALOG_ORDER.filter((id) => !locked[id] && !tracked.includes(`server/src/plugins/${id}/manifest.json`) && !fs.existsSync(path.join(SERVER_PLUGINS, id, 'manifest.json')));
-    assert.deepEqual(orphans, [], 'an id of CATALOG_ORDER (constants/plugins.js) whose plugin is no longer in the repository');
+  // The reverse, judged on the committed lock so a removal cell (folder and lock entry deleted, commit intact) still passes: a
+  // catalogue id whose plugin is gone would make `skipWithoutWholeCatalogue()` skip its tests for good in the normal suite.
+  let locked = null;
+  try { locked = JSON.parse(require('child_process').execFileSync('git', ['show', 'HEAD:scripts/plugins.lock.json'], { cwd: ROOT, encoding: 'utf8' })).plugins; } catch { locked = null; }
+  if (locked !== null) {
+    // On disk: a new plugin not locked yet is not an orphan (specs/plugins/plugin-repositories.md rule 12b).
+    const orphans = CATALOG_ORDER.filter((id) => !locked[id] && !fs.existsSync(path.join(SERVER_PLUGINS, id, 'manifest.json')));
+    assert.deepEqual(orphans, [], 'an id of CATALOG_ORDER (constants/plugins.js) whose plugin is neither locked nor in the tree');
   }
 });
 

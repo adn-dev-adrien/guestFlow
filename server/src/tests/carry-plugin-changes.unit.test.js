@@ -22,7 +22,7 @@ test('files, manifest and fragments of a locked plugin are carried; a dirty clon
   write(root, `${DIR}/a.js`, '2\n');
   write(root, `${DIR}/manifest.json`, '{"id":"zz-fake","surfaces":[]}\n');
   fs.rmSync(path.join(root, DIR, 'gone.js'));
-  write(root, `client/src/plugins/${ID}/index.js`, 'new\n');
+  write(root, 'client/src/plugins/zz-fake/index.js', 'new\n');
   write(root, `versions.d/${ID}--fixed--x.md`, '- Corrigé.\n');
   write(root, 'versions.d/sdk--added--y.md', '- y\n');
   commit(root);

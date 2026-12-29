@@ -245,6 +245,16 @@ It writes `SDK_VERSION`, the `version`, `sdk` range and `changelog` of every plu
 `readme.txt` entry, renames `"next"` in `coreModuleHistory.json`, and deletes the applied fragments. Say the connector's
 version in the report; the connector is bumped only when it has a fragment.
 
+**When the SDK moved**, a plugin that calls one of its new entry points must ask for it (specs/plugins/plugin-repositories.md rule 12):
+
+```bash
+(cd server && node --require ./src/tests/setup/isolateDefaultDb.js --test src/tests/plugins-sdk-core-module-floor.unit.test.js)
+```
+
+For each plugin it names, in its clone (`../plugins/<id>`): a `versions.d/<id>--fixed--sdk-floor.md` holding « - Compatible avec cette version de
+GuestFlow. », `node scripts/publish-plugin.mjs prepare <id> --repo <clone>`, commit, push; then its new version and commit in
+`scripts/plugins.lock.json`, `node scripts/fetch-plugins.mjs`, and the test again. The lock joins the release PR.
+
 > **CHECK**: `node -p "require('./package.json').version"` and both others print X.Y.Z, `node -p "require('./package-lock.json').version"` (root, `server/`, `client/`) prints it too, `node scripts/check-plugin-versions.mjs --core-version X.Y.Z` still passes, and `versions.d/` holds only `README.md`.
 
 ---
@@ -357,7 +367,7 @@ this step is it.
 **What the authorisation covers**, and nothing beyond:
 
 - the `release: vX.Y.Z` PR **this run** opened, on its `release/vX.Y.Z` branch,
-- containing nothing but the three version bumps (with their lockfile root versions), the changelog fold, the rebuilt `docs/architecture/index.html` snapshot and what `apply-version-fragments.mjs --apply` writes (the manifests of the plugins it bumps, `sdk/version.js`, `coreModuleHistory.json`, the connector's `guestflow-booking.php` and `readme.txt`, and the deleted `versions.d/` fragments),
+- containing nothing but the three version bumps (with their lockfile root versions), the changelog fold, the rebuilt `docs/architecture/index.html` snapshot and what `apply-version-fragments.mjs --apply` writes (the manifests of the plugins it bumps, `sdk/version.js`, `coreModuleHistory.json`, the connector's `guestflow-booking.php` and `readme.txt`, `scripts/plugins.lock.json` for the SDK floors, and the deleted `versions.d/` fragments),
 - merged with `--squash`,
 - **only once every check reports `pass`**.
 

@@ -100,7 +100,9 @@ Plugins page without a GuestFlow release.
    SDK not released yet), the release builds it from the locked commit; an index that lists that version all the same stops the release.
 12. **A change that needs the core still needs a release.** Order: the core change first (SDK bumped), then the plugin,
     whose `sdk` range names it. The Plugins page already says « mettre à jour GuestFlow » when the range is not met
-    (phase 4 rule 63). A breaking SDK change is refused while a locked plugin does not admit it.
+    (phase 4 rule 63). A locked plugin may call an SDK entry point not released yet: the two then ship in the same GuestFlow release, which
+    raises the plugin's `sdk` floor in its repository once the SDK has its number (`plugins-sdk-core-module-floor.unit.test.js` stops it
+    until then), and the plugin cannot be published on its own before. A breaking SDK change is refused while a locked plugin does not admit it.
 12b. **No tool loses a moved plugin in silence** (study of 2026-12-29, before the first move). The laid folders are ignored by git,
    so whatever lists files through git stops seeing them; `scripts/lib/pluginLockFiles.mjs` gives the laid files and the lock entries
    that differ from the base:
