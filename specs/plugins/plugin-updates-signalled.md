@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Draft |
+| **Status** | Approved |
 | **Branch** | `inte/plugin-repositories` |
 | **Created** | 2026-12-29 |
 | **Author** | Adrien |
@@ -103,10 +103,31 @@ it is announced.
 
 ### 4.3 API contract
 
+Both routes are for the administrator, like every `/api/system/*` route.
+
 | Method | Endpoint | Response |
 |---|---|---|
-| GET | `/api/system/updates` | `{ count, items: [{ kind: 'core'\|'plugin'\|'connector', id, name, from, to, notes, url? }], canUpdateAll }` |
-| POST | `/api/system/updates/dismiss` | Body `{ versions: { <plugin id>: <version> } }` |
+| GET | `/api/system/updates` | The payload below |
+| POST | `/api/system/updates/dismiss` | Body `{ versions: { <plugin id>: <version> } }` → the same payload |
+
+```
+{
+  count: 3,                       // rule 1; 0 while a GuestFlow update runs
+  title: '3 mises à jour',        // words of the pill and of its label
+  pluginCount: 2,                 // rule 6
+  canUpdateAll: true,             // two plugins or more
+  items: [                        // rule 2 order
+    { kind: 'core',      id: 'guestflow',     name: 'GuestFlow',          from: '4.42.0', to: '4.43.0', notes: [], url: null, hint: null },
+    { kind: 'plugin',    id: 'airbnb-intake', name: 'Saisie Airbnb',      from: '1.8.0',  to: '1.8.1',  notes: [{ version, lines }], url: null, hint: null },
+    { kind: 'connector', id: 'wordpress',     name: 'Connecteur du site', from: '1.44.0', to: '1.45.0', notes: [{ version, lines }], url: 'https://…/wp-admin/plugins.php', hint: null },
+  ],
+}
+```
+
+`notes` has the shape of a plugin's `update.changelog`; GuestFlow's stay in its own dialog, so its list is empty. `url` is null and `hint`
+says rule 14's words when no site address is known. The home subject `plugin-updates` carries `versions` (`{ <plugin id>: <version> }`), the body of « Plus tard ».
+The published connector version is `readState().latestPlugin`, which answers the newest of its sources
+(`specs/site/wordpress-connector-repository.md` rule 3).
 
 Existing `POST /api/plugins/:id/update` and « update all » are unchanged.
 
@@ -139,7 +160,5 @@ outlined, in the panel only the last action is filled.
 
 ## 9. Open questions
 
-1. Tiles at every width, or tiles in the left column beside the plugin's page (rule 9)?
-2. « Mettre à jour » acts at once, or shows the notes first (rule 10)?
-3. One pill for everything, or one for GuestFlow and one for the plugins (rule 1)?
-4. The site connector in the panel, or only in WordPress (rules 13–14)?
+None. Resolved on 2026-12-29 by the owner, all as recommended: tiles at every width (rule 9); « Mettre à jour » acts at once
+(rule 10); one pill for everything (rule 1); the site connector is in the panel (rules 13–14).

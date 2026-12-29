@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Draft |
+| **Status** | Approved |
 | **Branch** | `inte/plugin-repositories` |
 | **Created** | 2026-12-29 |
 | **Author** | Adrien |
@@ -47,8 +47,9 @@ A connector change reaches WordPress › Extensions without a GuestFlow release.
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
 | plugin host | `server/src/plugins/registryClient.js` | T | Reads `connectors.wordpress` of the signed index |
-| settings | `server/src/domains/settings/models/updateStateModel.js` | T | Keeps the newest published connector |
-| plugin | `server/src/plugins/website-booking/controllers/pluginUpdateController.js` | T | Answers it; accepts the two repositories |
+| settings | `server/src/domains/settings/models/updateStateModel.js` | T | Keeps the index's connector beside the last release's; `latestPlugin` read back is the newest of the two |
+| settings | `server/src/domains/settings/utils/releaseClient.js` | T | `isAllowedDownloadUrl` accepts an archive of the two repositories |
+| plugin | `server/src/plugins/website-booking/controllers/pluginUpdateController.js` | T | Shows the connector's own notes when the published version carries them |
 
 ### 4.2 Client side (`client/src/`)
 
