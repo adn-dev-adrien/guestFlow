@@ -695,10 +695,11 @@ is pushed every order.
     unavailable » screen (§7, French or English), whichever page asked: never the code under « Réessayer ». `/gate`
     answering `PLUGIN_INACTIVE` for `gate-access` leaves the app open (rule 14). The studio reads the same answer as
     « Module inactif. ».
-64. **The booklet import never echoes the password** (audit R37-EXT-2). `specs/guest-app-livret/import.mjs` reads the
+64. **The booklet import never echoes the password** (audit R37-EXT-2). `tools/livret/import.mjs` (repository `guestflow-plugin-guest-app`) reads the
     password at a prompt that writes nothing back (`prompt.mjs` `askSecret`: the question only, the typed keys never
     reach the terminal, Ctrl-C still stops the script), so it stays out of the scrollback, a screen share or a
     recording; `GUESTFLOW_PASSWORD` still replaces the prompt. The 2FA code keeps a plain prompt.
+    **Sans test** here — the script and its test live in the plugin's repository, outside what GuestFlow lays (2026-12-30).
 
 > **Rules 65-106 — « Mon séjour »** (ported from the branch `feature/guest-app-from-j7` into PR C, 2026-11-12). The J-7 code is
 > rebuilt on the line API of `pricing-components.md`: rules 66, 67, 85, 90-93, 95-101 are reworded as references, **68 and 94 are dropped**
@@ -759,7 +760,7 @@ is pushed every order.
     > **Delivered by PR C** (pass 4, C26-C29, C31-C32): server `guest-app` 1.3.0 on `extraSale` / `saleDetail`; tests listed in §7 (`guest-order-*`, `guest-app-arrival-orders`, `guest-app-orders-from-j7`, …).
 70. **The J-7 e-mail gives the link and says what the guests can already do.** **Amended 2026-11-10 (Adrien, third
     message):** no word about paying or settling, no app name, no tour of the features: two short sentences and the link.
-    The operator script `specs/guest-app-livret/import.mjs`, which already adds the J-2 paragraph (slice I), also adds a
+    The operator script `tools/livret/import.mjs` (repository `guestflow-plugin-guest-app`), which already adds the J-2 paragraph (slice I), also adds a
     paragraph to the stored J-7 template (`arrival_reminder_7d`), French in `body`, English in `bodyEn`:
     - FR: `{{#if hasStayAppBath}}Vous pouvez déjà commander ce que vous aimeriez trouver à votre arrivée, et programmer
       votre séance de bain nordique : {{stayAppUrl}}` + blank line + `{{/if}}{{#if hasStayAppShopOnly}}Vous pouvez déjà

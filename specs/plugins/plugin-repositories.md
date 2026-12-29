@@ -142,7 +142,8 @@ Plugins page without a GuestFlow release.
     all lots done without waiting for it, 2026-12-29).
    **Sans test** — an order of work.
 16. **Lot 3, the others**, smallest first, those another plugin requires after their dependants (`sas`,
-    `website-booking`), and `guest-app` last (three applications, 47,000 server-side lines).
+    `website-booking`), and `guest-app` last (three applications, 47,000 server-side lines): the guest app, the studio and the
+    booklet import tool (`tools/livret/` there, neither laid nor shipped).
    **Sans test** — an order of work.
 17. **One merge into `master`** (owner, 2026-12-29): the lots gather on `inte/plugin-repositories`, without a pull request of their
     own, and reach `master` together through a single one. `master` stays free for other work, plugins included, and is merged
