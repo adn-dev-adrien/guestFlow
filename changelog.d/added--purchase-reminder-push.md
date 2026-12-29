@@ -1,0 +1,1 @@
+- **Purchase reminder** (spec `option-purchase-reminder.md`, 2026-12-29): a push « À acheter pour … » at 09:00 two days before an option to be bought is due (a meal, the arrival of a stay holding a board, a bath session), one per booking and day. Switch « Rappel d'achat 2 jours avant » on each manual option; channel « Achats à prévoir » in the notification settings.

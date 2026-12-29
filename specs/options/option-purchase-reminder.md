@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Approved |
+| **Status** | Implemented |
 | **Branch** | `feature/purchase-reminder-push` |
 | **Created** | 2026-12-29 |
 | **Author** | Adrien |
@@ -73,18 +73,20 @@ The core owns the rule (day, hour, text, once). The plugin only says which optio
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
 | schema | `server/src/schema.sql` | T | `options.purchaseReminder`, table `purchase_reminder_log` |
-| migrations | `server/src/migrations/purchaseReminderMigration.js` (planned) | C | Adds the column and, in that step only, turns it on (rule 2) |
-| db | `server/src/db/bootstrap.js` | T | Lists the migration |
+| migrations | `server/src/migrations/purchaseReminderMigration.js` | C | Adds the column and, in that step only, turns it on (rule 2) |
+| migrations | `server/src/migrations/steps/sinceInstalledRelease.js` | T | Runs the migration |
 | models | `server/src/domains/catalogue/models/optionsModel.js` | T | Reads and writes the switch |
 | models | `server/src/domains/catalogue/models/readViews.js` | T | Column in `read_options` |
-| models | `server/src/domains/reservations/models/purchaseReminderLinesModel.js` (planned) | C | The stays' flagged lines with their day (rules 3, 4, 6) |
-| models | `server/src/domains/emails/models/purchaseReminderLogModel.js` (planned) | C | Owner of `purchase_reminder_log` |
-| utils | `server/src/domains/emails/utils/purchaseReminderPushRunner.js` (planned) | C | Due articles, grouping, text; sends through `server/src/domains/emails/utils/scheduledPushPass.js` |
+| models | `server/src/domains/reservations/models/planningOptionCardsModel.js` | T | Exports the parsing of a line's moments |
+| models | `server/src/domains/emails/models/pushSubscriptionsModel.js` | T | The channel's per-user preference |
+| models | `server/src/domains/reservations/models/purchaseReminderLinesModel.js` | C | The stays' flagged lines with their day (rules 3, 4, 6) |
+| models | `server/src/domains/emails/models/purchaseReminderLogModel.js` | C | Owner of `purchase_reminder_log` |
+| utils | `server/src/domains/emails/utils/purchaseReminderPushRunner.js` | C | Due articles, grouping, text; sends through `server/src/domains/emails/utils/scheduledPushPass.js` |
 | utils | `server/src/domains/emails/utils/pushChannels.js` | T | The core channel (rule 13) |
 | ports | `server/src/domains/settings/ports/pluginHost.js` | T | `optionPurchases(window)` |
 | scheduled | `server/src/scheduledTasks.js` | T | Per-minute pass, its own in-progress guard |
-| plugin SDK | `server/src/plugins/sdk/createContext.js`, `server/src/plugins/sdk/registry.js`, `server/src/plugins/sdk/coreServices.js` | T | `ctx.optionPurchases(({ from, to }) => [{ key, optionId, title, quantity, date, client, place, url }])`; a source that throws is logged and skipped |
-| plugin | `server/src/plugins/hourly-resources/optionPurchases.js` (planned) | C | The option lines of the outside sessions of the window |
+| plugin SDK | `server/src/plugins/sdk/createContext.js`, `server/src/plugins/sdk/registry.js`, `server/src/plugins/sdk/coreServices.js` | T | `ctx.optionPurchases(({ from, to }) => [{ key, optionId, quantity, date, client, place, url }])`; the core names the article and keeps the flagged ones; a source that throws is logged and skipped |
+| plugin | `server/src/plugins/hourly-resources/optionPurchases.js` | C | The option lines of the outside sessions of the window |
 | plugin | `server/src/plugins/hourly-resources/index.js` | T | Declares the source |
 
 `docs/architecture/model.mjs` maps the new files. Fragments: `changelog.d/`, `versions.d/` for `sdk` and `hourly-resources`.
@@ -108,6 +110,7 @@ settings card renders the served channel list as is.
 ## 5. Data model
 
 - `options.purchaseReminder INTEGER NOT NULL DEFAULT 0`.
+- `user_push_prefs.purchaseReminder INTEGER NOT NULL DEFAULT 1` (rule 13).
 - `purchase_reminder_log (source, sourceId, optionId, date, sentAt, UNIQUE (source, sourceId, optionId, date))`,
   `source` = `stay` or the plugin's id. Rows older than 60 days are pruned.
 
