@@ -64,6 +64,11 @@ test('rule 1: GuestFlow alone, then nothing at all', (t) => {
   assert.equal(buildUpdates(sources(m, { views: () => [] })).count, 0);
 });
 
+test('rules 3, 6: one plugin is counted for the settings entry, and is not offered as « tous »', (t) => {
+  const one = buildUpdates(sources(model(t), { views: () => VIEWS.slice(0, 1) }));
+  assert.deepEqual([one.pluginCount, one.canUpdateAll], [1, false]);
+});
+
 test('rule 1: nothing is counted while a GuestFlow update runs', (t) => {
   const m = model(t);
   publish(m, NEWER, null);
