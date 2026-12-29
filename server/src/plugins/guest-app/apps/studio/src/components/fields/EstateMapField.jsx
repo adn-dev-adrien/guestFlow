@@ -30,7 +30,10 @@ import {
 const PREVIEW_DELAY_MS = 300;
 const NO_ERRORS = Object.freeze({ fields: {}, blocks: {} });
 
-/** A stored card opened: its draft and what the draft is compared with. */
+/**
+ * A stored card opened: its draft and what the draft is compared with. `session` names this opening: what an editor sends later (an
+ * upload that ends) reaches this draft only, kept through its saves, never the card opened since.
+ */
 const openOf = (card) => {
   const form = formOf(card);
   return { id: card.id, card, form, saved: form };
@@ -73,8 +76,10 @@ export default function EstateMapField({ field, value, ctx }) {
   const placing = Boolean(edit) && !isPlaced(edit.form);
 
   const clear = () => { setErrors(NO_ERRORS); setError(null); setNotice(null); setImportErrors([]); };
+  const sessions = useRef(0);
   const replace = (next) => {
-    setEdit(next);
+    sessions.current += 1;
+    setEdit(next && { ...next, session: sessions.current });
     setGeneration((g) => g + 1);
   };
   const show = (next) => {
@@ -85,9 +90,9 @@ export default function EstateMapField({ field, value, ctx }) {
     replace(next);
   };
   /** `patch` is an object, or a function of the current draft for what arrives after an upload. */
-  const change = (patch) => {
+  const change = (patch, session = edit && edit.session) => {
     setErrors(NO_ERRORS);
-    setEdit((e) => e && { ...e, form: { ...e.form, ...(typeof patch === 'function' ? patch(e.form) : patch) } });
+    setEdit((e) => (!e || e.session !== session ? e : { ...e, form: { ...e.form, ...(typeof patch === 'function' ? patch(e.form) : patch) } }));
   };
   const select = (card) => {
     if (!card || card.id === NEW_ID || (edit && card.id === edit.id)) return;
@@ -124,14 +129,23 @@ export default function EstateMapField({ field, value, ctx }) {
   };
 
   const save = async () => {
-    const { card, keys } = inputOf(edit.form);
+    const { session, form: sent } = edit;
+    const { card, keys } = inputOf(sent);
     const creating = edit.id === NEW_ID;
     setBusy(true);
     clear();
     try {
       const result = await ctx.op(field.key, creating ? 'create' : 'update', creating ? { card } : { id: edit.id, card });
       setData(result.value);
-      replace(openOf(result.card));
+      // The draft stays: what was typed or uploaded meanwhile is still to save.
+      const { coverMediaId } = result.card;
+      setEdit((e) => (!e || e.session !== session ? e : {
+        ...e,
+        id: result.card.id,
+        card: result.card,
+        form: e.form.coverMediaId === sent.coverMediaId ? { ...e.form, coverMediaId } : e.form,
+        saved: { ...sent, coverMediaId },
+      }));
       setNotice(texts.saved);
     } catch (err) {
       if (err.errors) setErrors(refusalsOf(err.errors, keys));
@@ -152,7 +166,7 @@ export default function EstateMapField({ field, value, ctx }) {
   };
   const publish = async (published) => {
     const result = await run('publish', { id: edit.id, published });
-    if (result) setEdit((e) => e && { ...e, card: result.card });
+    if (result) setEdit((e) => (e && e.id === result.card.id ? { ...e, card: result.card } : e));
   };
   const remove = async () => {
     setRemoving(false);

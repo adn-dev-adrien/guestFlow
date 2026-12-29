@@ -92,6 +92,16 @@ function uploadFolder(uploadsDir) {
   return folder;
 }
 
+/** Removes the uploads a stopped server left half received. */
+function removeStaleUploads(uploadsDir, before) {
+  const folder = path.join(uploadsDir, FOLDER);
+  if (!fs.existsSync(folder)) return;
+  fs.readdirSync(folder).filter((name) => /^tmp-[0-9a-f]+\.upload$/.test(name)).forEach((name) => {
+    const file = path.join(folder, name);
+    if (fs.statSync(file, { throwIfNoEntry: false })?.mtimeMs < before) fs.rmSync(file, { force: true });
+  });
+}
+
 /** Removes a stored media's files (an import that fails after writing some). */
 function removeFiles(uploadsDir, name) {
   const files = name.endsWith('.webp') ? Object.values(variantPaths(name)) : [name];
@@ -138,5 +148,5 @@ function eraseAll(uploadsDir) {
 }
 
 module.exports = {
-  ACCEPTED_TYPES, MAX_UPLOAD_BYTES, MAX_VIDEO_BYTES, MediaError, VIDEO_REFUSAL, VIDEO_TYPES, eraseAll, removeFiles, storeImage, storeVideo, uploadFolder,
+  ACCEPTED_TYPES, MAX_UPLOAD_BYTES, MAX_VIDEO_BYTES, MediaError, VIDEO_REFUSAL, VIDEO_TYPES, eraseAll, removeFiles, removeStaleUploads, storeImage, storeVideo, uploadFolder,
 };

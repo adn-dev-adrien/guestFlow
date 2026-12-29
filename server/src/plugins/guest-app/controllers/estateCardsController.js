@@ -27,7 +27,7 @@ const publicHttp = sdk.coreModule('publicHttp');
 const isObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 
 function buildEstateCardsController({
-  cards, media, resolver, uploadsDir, transaction, estatePosition = () => '', now,
+  cards, media, resolver, shownKeysOf, uploadsDir, transaction, estatePosition = () => '', now,
 }) {
   const estate = () => estateOf(estatePosition());
   const recipe = createEstateCardRecipe({
@@ -38,10 +38,11 @@ function buildEstateCardsController({
   const publishedCount = () => cards().countPublished();
 
   async function guestRead(req, res) {
-    const {
-      guest,
-    } = req;
+    const { guest } = req;
     const lang = languageOf(req, guest.stay);
+    const follow = await resolver.followable({ lodging: guest.lodging, mode: guest.mode, lang });
+    // A page opens only where the booklet does.
+    const booklet = shownKeysOf(req).includes('booklet');
     // Rule 12a — a bath session opens its cards on the session's day, a stay on the arrival day; a visitor reads on the spot.
     const arrivalDate = guest.kind === 'session' ? guest.booking.date : (guest.stay && guest.stay.startDate) || null;
     return publicHttp.ok(res, guestPayload(cards().published(), {
@@ -50,7 +51,7 @@ function buildEstateCardsController({
       now: now(),
       lang,
       mediaOf: media().viewer(),
-      canFollow: await resolver.followable({ lodging: guest.lodging, mode: guest.mode, lang }),
+      canFollow: (target) => (target.kind !== 'page' || booklet) && follow(target),
     }));
   }
 
@@ -197,12 +198,12 @@ function buildEstateCardsController({
     }
   }
 
-  function exportRecipe(req, res) {
+  async function exportRecipe(req, res, next) {
     const current = found(req, res);
     if (!current) return undefined;
     const { filename, files } = recipe.exportCard(current);
     res.set({ 'Content-Type': 'application/zip', 'Content-Disposition': `attachment; filename="${filename}"`, 'Cache-Control': 'no-store' });
-    return writeZip(files, res);
+    return writeZip(files, res).catch((error) => (res.headersSent ? res.destroy(error) : next(error)));
   }
 
   return {

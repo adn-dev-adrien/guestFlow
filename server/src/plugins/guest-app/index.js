@@ -468,7 +468,7 @@ function buildGuestApi({
     publishedPlacesIn: (category) => placesModel().countPublishedIn(category),
   });
   const estate = buildEstateCardsController({
-    cards: estateCards, media, resolver, uploadsDir, now, transaction: (run) => db().transaction(run)(),
+    cards: estateCards, media, resolver, shownKeysOf: controller.shownKeysOf, uploadsDir, now, transaction: (run) => db().transaction(run)(),
     estatePosition: () => establishmentFacts.destinationOf(db()).position,
   });
   const lodgingsController = buildLodgingsController({
@@ -776,6 +776,13 @@ function register(ctx) {
     intervalMs: STOCK_SWEEP_MS,
     bootDelayMs: 45 * 1000,
     run: async () => { api.sweepStock(); },
+  });
+
+  ctx.jobs.every({
+    name: 'stale-uploads',
+    intervalMs: DAY_MS,
+    bootDelayMs: 210 * 1000,
+    run: async () => { mediaFiles.removeStaleUploads(coreUploadsDir(), Date.now() - DAY_MS); },
   });
 
   ctx.jobs.every({

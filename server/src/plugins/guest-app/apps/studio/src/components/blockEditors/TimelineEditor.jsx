@@ -33,8 +33,22 @@ function StepPhotos({ ids, onRemove }) {
 export default function TimelineEditor({ data, onChange }) {
   const latest = useRef(data);
   latest.current = data;
-  const addPhotos = (index) => (medias) => onChange({
-    steps: latest.current.steps.map((step, i) => (i === index
+  // Each step's own name, kept while steps are added or removed: photos that finish uploading find their step again.
+  const next = useRef(0);
+  const names = useRef([]);
+  while (names.current.length < (data.steps || []).length) names.current.push(next.current++);
+  const setSteps = (steps) => {
+    const before = latest.current.steps || [];
+    const named = names.current;
+    names.current = steps.map((step, i) => {
+      const at = before.indexOf(step);
+      if (at !== -1) return named[at];
+      return steps.length === before.length ? named[i] : next.current++;
+    });
+    onChange({ steps });
+  };
+  const addPhotos = (name) => (medias) => onChange({
+    steps: latest.current.steps.map((step, i) => (names.current[i] === name
       ? { ...step, mediaIds: [...(step.mediaIds || []), ...medias.map((m) => m.id)].slice(0, MAX_PHOTOS) }
       : step)),
   });
@@ -42,7 +56,7 @@ export default function TimelineEditor({ data, onChange }) {
     <RepeatedRows
       rows={data.steps || []}
       max={MAX_STEPS}
-      onChange={(steps) => onChange({ steps })}
+      onChange={setSteps}
       newRow={() => ({ date: { fr: '', en: '' }, title: { fr: '', en: '' }, mediaIds: [] })}
       addLabel="Ajouter une étape"
       rowLabel={(i) => `l’étape ${i + 1}`}
@@ -52,7 +66,7 @@ export default function TimelineEditor({ data, onChange }) {
           <BilingualField label="Titre" value={row.title} required maxLength={120} onChange={(title) => update({ title })} />
           <BilingualField label="Texte (facultatif)" value={row.text} multiline maxLength={2000} onChange={(text) => update({ text })} />
           <StepPhotos ids={row.mediaIds || []} onRemove={(at) => update({ mediaIds: row.mediaIds.filter((_, i) => i !== at) })} />
-          <PhotoDrop label="Ajouter des photos" disabled={(row.mediaIds || []).length >= MAX_PHOTOS} onAdd={addPhotos(index)} />
+          <PhotoDrop label="Ajouter des photos" disabled={(row.mediaIds || []).length >= MAX_PHOTOS} onAdd={addPhotos(names.current[index])} />
         </Box>
       )}
     />

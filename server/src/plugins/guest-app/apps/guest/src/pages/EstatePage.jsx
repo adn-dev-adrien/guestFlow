@@ -30,6 +30,7 @@ import { useT } from '../i18n';
 const SEEN = 'estateSeen';
 const RAISE_MS = 900;
 const WAIT_MS = 6000;
+const RETRY_MS = 30000;
 // setTimeout holds a delay in 32 bits.
 const MAX_DELAY = 2 ** 31 - 1;
 const SIDE_WIDTH = 420;
@@ -68,9 +69,11 @@ export default function EstatePage() {
 
   // Rule 12c — read again at the next opening instant and when the app comes back to the front.
   useEffect(() => {
-    const ahead = cards.filter((c) => c.locked).map((c) => Date.parse(c.opensAt)).filter((at) => at > Date.now());
-    if (!ahead.length) return undefined;
-    const timer = setTimeout(reload, Math.min(Math.min(...ahead) - Date.now() + 250, MAX_DELAY));
+    const opening = cards.filter((c) => c.locked).map((c) => Date.parse(c.opensAt));
+    if (!opening.length) return undefined;
+    // Still locked past its instant: this device's clock is ahead of the server's.
+    const wait = Math.min(...opening) - Date.now();
+    const timer = setTimeout(reload, Math.min(wait > 0 ? wait + 250 : RETRY_MS, MAX_DELAY));
     return () => clearTimeout(timer);
   }, [data]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
@@ -79,6 +82,8 @@ export default function EstatePage() {
     return () => document.removeEventListener('visibilitychange', back);
   }, [reload]);
 
+  // The map can leave in the middle of its descent (network lost).
+  useEffect(() => { if (!mapShown) setDiving(false); }, [mapShown]);
   useEffect(() => () => clearTimeout(raise.current), []);
   useEffect(() => {
     if (!waiting) return undefined;

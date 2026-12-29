@@ -17,3 +17,16 @@ it('adds the dropped photos to their step, and a step can be added', async () =>
   await userEvent.click(screen.getByRole('button', { name: 'Ajouter une étape' }));
   expect(onData.mock.lastCall[0].steps).toHaveLength(2);
 });
+
+it('photos that finish uploading find their step after another one was removed', async () => {
+  let arrive;
+  const upload = () => new Promise((resolve) => { arrive = () => resolve({ id: 7 }); });
+  const onData = vi.fn();
+  const second = { ...step, title: { fr: 'Le toit' } };
+  renderEditor(TimelineEditor, { steps: [step, second, { ...step }] }, { upload }, onData);
+  fireEvent.drop(screen.getAllByRole('button', { name: 'Ajouter des photos' })[1].parentElement, { dataTransfer: { files: [photo('a.jpg')] } });
+  await waitFor(() => expect(arrive).toBeDefined());
+  await userEvent.click(screen.getByRole('button', { name: 'Retirer l’étape 1' }));
+  arrive();
+  await waitFor(() => expect(onData).toHaveBeenLastCalledWith({ steps: [{ ...second, mediaIds: [7] }, step] }));
+});

@@ -72,6 +72,7 @@ REMOTE_DIR="$(ssh "$SSH_HOST" "echo $REMOTE_DIR")"
 
 # The previous backup's uploads, read before this one exists: unchanged files are hard-linked to them, so a video is stored once.
 LINK_DEST=()
+mkdir -p "$DEST_ROOT"
 PREVIOUS="$(find "$DEST_ROOT" -maxdepth 1 -type d -name 'guestflow-*' 2>/dev/null | sort | tail -n 1)"
 if [ -n "$PREVIOUS" ] && [ -d "$PREVIOUS/uploads" ]; then
   LINK_DEST=(--link-dest="$(cd "$PREVIOUS/uploads" && pwd)")

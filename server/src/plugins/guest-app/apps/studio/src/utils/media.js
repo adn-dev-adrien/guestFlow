@@ -4,6 +4,9 @@ export const MAX_SIDE = 2400;
 export const MAX_VIDEO_BYTES = 100 * 1024 * 1024;
 const MAX_PHOTO_BYTES = 10 * 1024 * 1024;
 const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+// An iPhone or iPad converts its HEIC photos itself, but only for a page that does not ask for HEIC.
+const ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+export const PHOTO_ACCEPT = [...PHOTO_TYPES, ...(ios ? [] : ['image/heic', 'image/heif'])].join(',');
 export const PHOTO_FORMATS = 'Formats acceptés : JPG, PNG ou WEBP. Une photo HEIC se convertit depuis Safari.';
 export const VIDEO_TOO_HEAVY = 'Vidéo trop volumineuse (100 Mo au plus).';
 
@@ -29,9 +32,13 @@ export async function preparePhoto(file) {
     if (accepted) return file;
     throw new Error(PHOTO_FORMATS);
   }
-  const scale = Math.min(1, MAX_SIDE / Math.max(bitmap.width, bitmap.height));
-  if (accepted && scale === 1 && file.size <= MAX_PHOTO_BYTES) return file;
-  return jpegOf(bitmap, Math.round(bitmap.width * scale), Math.round(bitmap.height * scale), `${file.name.replace(/\.\w+$/, '')}.jpg`);
+  try {
+    const scale = Math.min(1, MAX_SIDE / Math.max(bitmap.width, bitmap.height));
+    if (accepted && scale === 1 && file.size <= MAX_PHOTO_BYTES) return file;
+    return await jpegOf(bitmap, Math.round(bitmap.width * scale), Math.round(bitmap.height * scale), `${file.name.replace(/\.\w+$/, '')}.jpg`);
+  } finally {
+    bitmap.close?.();
+  }
 }
 
 /**

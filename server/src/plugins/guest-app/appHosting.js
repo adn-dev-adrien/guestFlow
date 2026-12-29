@@ -44,7 +44,7 @@ function guestCsp({ frameOrigin = null, imageOrigin = null } = {}) {
     `img-src 'self' data: blob: https://tile.openstreetmap.org${imageOrigin ? ` ${imageOrigin}` : ''}`,
     "font-src 'self'",
     // specs/guest-app/guest-app-estate-map.md rule 3 — the estate map's orthophotos (IGN) and elevation tiles, fetched by the map.
-    "connect-src 'self' https://data.geopf.fr https://s3.amazonaws.com",
+    "connect-src 'self' https://data.geopf.fr https://s3.amazonaws.com/elevation-tiles-prod/",
     "manifest-src 'self'",
     "worker-src 'self'",
     `frame-src ${frameOrigin || "'none'"}`,

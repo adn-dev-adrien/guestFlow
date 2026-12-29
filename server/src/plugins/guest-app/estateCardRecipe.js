@@ -24,6 +24,8 @@ const ENTRIES = Object.freeze({
   video: { name: /^videos\/[A-Za-z0-9._-]{1,80}\.(mp4|mov)$/, max: media.MAX_VIDEO_BYTES, heavy: 'Vidéo trop volumineuse (100 Mo au plus).' },
 });
 
+const CARD_KEYS = new Set(['title', 'teaser', 'cover', 'position', 'view', 'fromArrival', 'blocks']);
+
 const isObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 
 /** A copy of a card's block data with every media value replaced by `fn(value, kind)`. Tolerates any shape: the rules judge it after. */
@@ -88,6 +90,8 @@ function createEstateCardRecipe({
     const {
       cover, position, blocks, ...rest
     } = card;
+    Object.keys(card).filter((key) => !CARD_KEYS.has(key)).forEach((key) => errors.push({ field: key.slice(0, 100), message: 'Champ inconnu.' }));
+    if (position !== undefined && position !== null && !isObject(position)) errors.push({ field: 'position', message: 'La position s’écrit { "lat": …, "lng": … }.' });
     const input = {
       ...rest,
       ...(cover === undefined || cover === null ? {} : { coverMediaId: idOf('cover')(cover, 'image') }),
@@ -99,6 +103,15 @@ function createEstateCardRecipe({
     return { input, refs, errors };
   }
 
+  /** An entry's bytes; a damaged one is refused like an unreadable file. */
+  const bytesOf = (read, file) => {
+    try {
+      return read(file);
+    } catch {
+      throw new media.MediaError('Fichier abîmé dans l’archive.');
+    }
+  };
+
   /** Writes each referenced file under the uploads, judged like a Studio upload. */
   async function stage(refs, read) {
     const staged = [];
@@ -108,17 +121,17 @@ function createEstateCardRecipe({
         if (kind === 'video') {
           const temp = path.join(media.uploadFolder(uploadsDir()), `tmp-${crypto.randomBytes(12).toString('hex')}.upload`);
           try {
-            fs.writeFileSync(temp, read(file));
+            fs.writeFileSync(temp, bytesOf(read, file));
             staged.push({ kind, ...media.storeVideo(temp, uploadsDir()) });
           } finally {
             fs.rmSync(temp, { force: true });
           }
         } else {
-          staged.push({ kind, ...await media.storeImage(Buffer.from(read(file)), uploadsDir()) }); // eslint-disable-line no-await-in-loop
+          staged.push({ kind, ...await media.storeImage(Buffer.from(bytesOf(read, file)), uploadsDir()) }); // eslint-disable-line no-await-in-loop
         }
       } catch (error) {
         if (!(error instanceof media.MediaError)) {
-          staged.forEach((s) => media.removeFiles(uploadsDir(), s.path));
+          staged.filter(Boolean).forEach((s) => media.removeFiles(uploadsDir(), s.path));
           throw error;
         }
         staged.push(null);
@@ -205,17 +218,26 @@ function createEstateCardRecipe({
 }
 
 /** The archive written to `sink` entry by entry, stored (photos and videos are already compressed). */
-function writeZip(files, sink) {
+async function writeZip(files, sink) {
   const zip = new Zip((error, chunk, final) => {
     if (error) throw error;
     sink.write(chunk);
     if (final) sink.end();
   });
-  files.forEach(({ name, read }) => {
+  for (const { name, read } of files) {
+    if (sink.destroyed) return;
     const entry = new ZipPassThrough(name);
     zip.add(entry);
     entry.push(read(), true);
-  });
+    // One file in memory at a time: the next waits until this one has left, or the reader has.
+    if (sink.writableNeedDrain) {
+      await new Promise((resolve) => { // eslint-disable-line no-await-in-loop
+        const done = () => { sink.off('drain', done); sink.off('close', done); resolve(); };
+        sink.on('drain', done);
+        sink.on('close', done);
+      });
+    }
+  }
   zip.end();
 }
 

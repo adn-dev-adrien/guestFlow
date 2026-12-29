@@ -40,6 +40,10 @@ test('rule 25: an H.264 video is kept, another codec is refused with the way out
       assert.match(refused.body.message, /H\.264/);
       assert.deepEqual(files(), []);
     }
+    const unknown = await postFile(ctx, `${STUDIO}/subjects/establishment/main/fields/nothing/ops/uploadVideo`, video(mp4()));
+    assert.equal(unknown.status, 404);
+    await new Promise((resolve) => { setTimeout(resolve, 100); });
+    assert.deepEqual(files(), [], 'a file sent to an unknown field goes with its request');
     const kept = await upload(mp4('avc3'));
     assert.equal(kept.status, 200, JSON.stringify(kept.body));
     assert.deepEqual([kept.body.media.kind, files().length], ['video', 1]);
@@ -96,6 +100,16 @@ test('rule 28: all or nothing, every refusal at its field', () => withApi(async 
   await refused(await recipeZip({ ...RECIPE, title: {}, cover: 'images/absent.jpg' }), ['cover', 'title']);
   await refused(await recipeZip(RECIPE, { 'videos/tonte.mp4': new Uint8Array(mp4('hvc1')) }), ['videos/tonte.mp4']);
   await refused(await recipeZip(RECIPE, { 'images/vanille.png': strToU8('not an image') }), ['images/vanille.png']);
+  await refused(await recipeZip({ ...RECIPE, coverMediaId: 1, position: '45,4' }), ['coverMediaId', 'position']);
+  // One photo refused, then a video whose compressed bytes are damaged.
+  const both = Buffer.from(zipSync({
+    'card.json': [strToU8(JSON.stringify({ format: 'estate-map-card', version: 1, card: RECIPE })), { level: 0 }],
+    'images/vanille.png': [strToU8('not an image'), { level: 0 }],
+    'videos/tonte.mp4': [new Uint8Array(4000).map((_, i) => (i * i) % 251), { level: 9 }],
+  }));
+  const data = both.lastIndexOf(Buffer.from([0x50, 0x4b, 0x03, 0x04])) + 30 + 'videos/tonte.mp4'.length;
+  both.fill(0xff, data, data + 40);
+  await refused(both, ['images/vanille.png', 'videos/tonte.mp4']);
   await refused(Buffer.from('not a zip'), ['archive']);
   await refused(Buffer.from(zipSync({ '../card.json': strToU8('{}') })), ['archive']);
   await refused(Buffer.from(zipSync({ 'card.json': strToU8(' '.repeat(201 * 1024)) })), ['archive']);

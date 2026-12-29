@@ -14,6 +14,7 @@ import StatusBadge from '@guestflow/components/StatusBadge';
 import BilingualField from '../BilingualField';
 import UploadStatus from '../UploadStatus';
 import { useUploads } from '../../hooks/useUploads';
+import { PHOTO_ACCEPT } from '../../utils/media';
 import { thumbOf } from '../MediaDialog';
 
 function MediaCard({ media, props, onSave }) {
@@ -78,7 +79,7 @@ export default function MediaLibraryField({ field, value, ctx }) {
 
   return (
     <>
-      <input ref={input} type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" multiple hidden onChange={(e) => upload(e.target.files)} />
+      <input ref={input} type="file" accept={PHOTO_ACCEPT} multiple hidden onChange={(e) => upload(e.target.files)} />
       <Typography variant="body2" sx={{ color: 'text.secondary' }}>{props.help}</Typography>
       <UploadStatus progress={progress} errors={errors} />
       {!library.length ? <EmptyState message={props.emptyMessage} actionLabel={props.uploadLabel} onAction={() => input.current && input.current.click()} /> : (

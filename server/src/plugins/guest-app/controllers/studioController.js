@@ -88,6 +88,8 @@ const upload = multer({
 
 /** One file through `parser`, its refusals in the operator's words. */
 const receiving = (parser, tooLarge) => (req, res, next) => {
+  // A file received on disk and not stored (refused, unknown field) goes with its request.
+  res.on('close', () => { if (req.file && req.file.path) fs.rm(req.file.path, { force: true }, () => {}); });
   parser.single('file')(req, res, (error) => {
     if (!error) return next();
     const message = error.code === 'LIMIT_FILE_SIZE' ? tooLarge : 'Un seul fichier à la fois, avec son texte alternatif.';

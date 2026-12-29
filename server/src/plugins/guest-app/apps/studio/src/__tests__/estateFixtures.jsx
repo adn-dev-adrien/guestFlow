@@ -42,16 +42,16 @@ export const FIELD = {
 
 export const valueOf = (cards) => ({ center: { lat: 45.16, lng: 4.62 }, maxKm: 5, defaultView: { zoom: 18.4, bearing: 0, pitch: 56 }, cards });
 
-function Host({ cards, ctx, media }) {
+function Host({ cards, ctx, media, upload }) {
   const [bar, setBar] = useState(null);
   const [value] = useState(() => valueOf(cards));
   const [context] = useState(() => fakeCtx({ screen: { title: 'Le domaine' }, ...ctx, setBar }));
   return (
-    <MediaContext.Provider value={{ library: media, upload: async () => ({}) }}>
+    <MediaContext.Provider value={{ library: media, upload }}>
       {bar ? <PageActionBar {...bar} /> : null}
       <EstateMapField field={FIELD} value={value} ctx={context} />
     </MediaContext.Provider>
   );
 }
 
-export const renderEstate = ({ cards = [], ctx = {}, media = [] } = {}) => renderStudio(<Host cards={cards} ctx={ctx} media={media} />);
+export const renderEstate = ({ cards = [], ctx = {}, media = [], upload = async () => ({}) } = {}) => renderStudio(<Host cards={cards} ctx={ctx} media={media} upload={upload} />);

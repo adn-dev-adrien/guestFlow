@@ -79,5 +79,5 @@ test('rules 1, 2: the module needs one online card, for a stay, a visitor and «
 });
 
 test('rule 3: the guest app and the Studio may fetch the orthophotos and the elevation tiles', () => {
-  [guestCsp(), studioCsp()].forEach((csp) => assert.match(csp, /connect-src 'self' https:\/\/data\.geopf\.fr https:\/\/s3\.amazonaws\.com;/));
+  [guestCsp(), studioCsp()].forEach((csp) => assert.match(csp, /connect-src 'self' https:\/\/data\.geopf\.fr https:\/\/s3\.amazonaws\.com\/elevation-tiles-prod\/;/));
 });

@@ -33,7 +33,8 @@ Rules marked (Qn) come from the answers recorded in §9.
 
 1. A module `estate`, tile « Le domaine » (EN « The estate »), on by default, shown once at least one card is online. One map
    and one set of cards for the whole establishment; each lodging and bath space keeps its own module switch.
-2. Shown in the stay and pre-arrival modes, in visitor mode and in « Mon bain » (Q4).
+2. Shown in the stay and pre-arrival modes, in visitor mode and in « Mon bain » (Q4), whose farewell screen opens it too. A card's button to a
+   booklet page shows only where the booklet does.
 3. Full-screen satellite view: IGN orthophotos (`data.geopf.fr`, layer `ORTHOIMAGERY.ORTHOPHOTOS`, no key, native up to zoom 19,
    the whole globe at low zooms), « © IGN » always visible. Relief from the public Terrarium elevation tiles, exaggeration
    1.25, only above zoom 13 (Q2).
@@ -97,7 +98,7 @@ Rules marked (Qn) come from the answers recorded in §9.
 ### 3.E Cards prepared by Claude (Q7)
 
 28. A card travels as a recipe: a `.zip` with `card.json` (`format: estate-map-card`, `version: 1`) and `images/`, `videos/`. Same
-    all-or-nothing import as a gift voucher campaign: every refusal is reported at its field, nothing is written unless all pass.
+    all-or-nothing import as a gift voucher campaign: every refusal is reported at its field (an unknown field or a damaged file included), nothing is written unless all pass.
 29. « Importer » in the Studio and a Claude session use the same endpoint; Claude signs in with an ordinary administrator account.
 30. An import always lands as a draft, never replaces a card and never goes online. A missing position is accepted: the card waits
     in « À placer ».

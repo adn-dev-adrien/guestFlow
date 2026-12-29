@@ -19,6 +19,7 @@ import FormDialog from '@guestflow/components/FormDialog';
 import EmptyState from '@guestflow/components/EmptyState';
 import UploadStatus from './UploadStatus';
 import { useUploads } from '../hooks/useUploads';
+import { PHOTO_ACCEPT } from '../utils/media';
 
 export const MIN_WIDTH = 1200;
 
@@ -46,8 +47,9 @@ export default function MediaDialog({ open, onClose, onPick, onPickMany, ratio, 
     if (input.current) input.current.value = '';
   };
 
+  // Open until the photos are in: closed earlier, they would land in an editor that has moved on.
   return (
-    <FormDialog open={open} onClose={onClose} title="Choisir une photo" hideSubmit cancelLabel="Fermer" maxWidth="md">
+    <FormDialog open={open} onClose={busy ? undefined : onClose} title="Choisir une photo" hideSubmit cancelLabel="Fermer" maxWidth="md">
       <Box sx={{ display: 'grid', gap: 2 }}>
         <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1.5 }}>
           <Button variant="outlined" startIcon={busy ? <CircularProgress size={16} /> : <UploadIcon />} disabled={busy} onClick={() => input.current && input.current.click()} sx={{ minHeight: 44 }}>
@@ -56,7 +58,7 @@ export default function MediaDialog({ open, onClose, onPick, onPickMany, ratio, 
           <Typography variant="body2" sx={{ color: 'text.secondary' }}>
             JPG, PNG ou WEBP, 10 Mo au plus.{ratio ? ` Format attendu : ${ratio}.` : ''} Au moins {MIN_WIDTH.toLocaleString('fr-FR')} px de large.
           </Typography>
-          <input ref={input} type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" multiple={many} hidden onChange={(e) => upload(e.target.files)} />
+          <input ref={input} type="file" accept={PHOTO_ACCEPT} multiple={many} hidden onChange={(e) => upload(e.target.files)} />
         </Box>
         <UploadStatus progress={progress} errors={errors} />
         {!photos.length ? <EmptyState message="Aucune photo pour l’instant." /> : null}
