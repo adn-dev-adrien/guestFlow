@@ -46,7 +46,7 @@ export default function BedPlanFloor({
               })}
               {Array.from({ length: cot }, (_, i) => <span key={`cot${i}`} className="bed cot" aria-hidden="true"><span className="cap">{t('beds.cap.cot')}</span></span>)}
             </div>
-            {notes.map((note) => <p key={note} className="rnote">{note}</p>)}
+            <div>{notes.map((note) => <p key={note} className="rnote">{note}</p>)}</div>
           </div>
         );
       })}
