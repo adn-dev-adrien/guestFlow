@@ -1,0 +1,128 @@
+{
+  "generatedAt": "2026-12-29T22:46:34.861Z",
+  "plugins": {
+    "airbnb-intake": [
+      {
+        "version": "1.8.1",
+        "sha256": "899994faa155f8ba0d84f0e05c9abc78effb0b913c7c2d63e9596daa0548185e",
+        "size": 30816,
+        "manifest": {
+          "id": "airbnb-intake",
+          "name": "Saisie Airbnb",
+          "version": "1.8.1",
+          "description": "Remplit les fiches Airbnb depuis le mail « Réservation confirmée ».",
+          "icon": "mail",
+          "group": "sales-channels",
+          "surfaces": [
+            "Fiche du logement › Plateformes & iCal",
+            "Le bandeau en haut de la fiche",
+            "Une alerte du tableau de bord"
+          ],
+          "requires": [],
+          "guestflow": ">=3.18.0",
+          "sdk": "^2.99.0",
+          "changelog": {
+            "1.8.1": [
+              "Dates annulées puis réservées à nouveau : seul le mail de la dernière réservation remplit la fiche.",
+              "Demande le SDK 2.99.0 de GuestFlow."
+            ],
+            "1.8.0": [
+              "Les messages programmés Airbnb d'un logement avec plan de couchages demandent aux voyageurs de répartir les lits dans l'application séjour.",
+              "Demande le SDK 2.99.0 de GuestFlow."
+            ],
+            "1.7.0": [
+              "Les messages programmés Airbnb à recopier après un changement de modèle d’e-mail apparaissent dans « À traiter » sur l’accueil.",
+              "Sur une fiche de plusieurs logements, les frais de ménage d’Airbnb n’ajoutent plus de ligne de ménage au séjour : ils restent dans le montant des options du relevé.",
+              "Le titre « Messages Airbnb » suit les autres titres de section.",
+              "La carte de saisie dit pourquoi la dernière relève n’a rien lu, au lieu d’indiquer une relève réussie.",
+              "Les textes des messages programmés s’affichent sans erreur de structure dans la page.",
+              "Demande le SDK 2.97.0 de GuestFlow."
+            ],
+            "1.6.0": [
+              "Le message de confirmation Airbnb ne montre plus le montant du séjour : le lien de l'application suffit.",
+              "Demande le SDK 2.95.0 de GuestFlow."
+            ],
+            "1.5.0": [
+              "Le téléphone, la langue des e-mails et la ville du client Airbnb sont ajoutés depuis la réservation ouverte dans le navigateur (script à installer depuis les réglages).",
+              "Le bandeau de la fiche demande seulement le téléphone, tant que le client n’en a pas.",
+              "« Messages Airbnb » : les textes de la confirmation, du J-7, du J-2 et du J+1 à coller dans les réponses rapides programmées d’Airbnb, avec leur horaire, ce qui est retiré et l’alerte « À recopier dans Airbnb » quand le modèle change.",
+              "Le code de confirmation Airbnb ouvre le séjour du voyageur dans l’application clients ; un code pas encore lu relève aussitôt les e-mails Airbnb.",
+              "La saisie n'ajoute plus de lit bébé : il est réservé par le client dans l'application séjour (les bébés restent renseignés, un lit déjà posé est conservé).",
+              "Demande le SDK 2.94.0 de GuestFlow."
+            ],
+            "1.4.0": [
+              "Un mail dont l’expéditeur n’est pas reconnu dit pourquoi : adresse et domaine de signature.",
+              "Demande le SDK 2.93.0 de GuestFlow."
+            ],
+            "1.3.0": [
+              "Le numéro de la plateforme se saisit dans la fiche du logement, onglet Plateformes. Le plugin se règle dans Paramètres › Plugins.",
+              "Lecture des mails sur le socle commun de GuestFlow, sans changement visible.",
+              "Les libellés disent « e-mail ».",
+              "Demande le SDK 2.92.0 de GuestFlow."
+            ],
+            "1.2.1": [
+              "Lit le catalogue du cœur par les vues publiées.",
+              "Lit les réservations du cœur par les vues publiées.",
+              "Lit le calendrier du cœur par les vues publiées.",
+              "Demande le SDK 2.90.0 de GuestFlow."
+            ],
+            "1.2.0": [
+              "Un changement de dates d’Airbnb s’applique de lui-même quand les nouvelles nuits sont libres ; la notification ouvre la réservation sur Airbnb quand le mail de confirmation la donne.",
+              "Demande le SDK 2.50.0 de GuestFlow."
+            ],
+            "1.1.14": [
+              "La fiche reçoit le relevé côté hôte : location, ménage, taxe de séjour selon le mode de la plateforme (SDK 2.37.0)."
+            ]
+          },
+          "hostImports": {
+            "@mui/material": [
+              "Alert",
+              "Box",
+              "Button",
+              "Card",
+              "CardContent",
+              "Stack",
+              "Typography"
+            ],
+            "@mui/material/SvgIcon": [
+              "createSvgIcon"
+            ],
+            "guestflow/sdk": [
+              "AttentionCard",
+              "ErrorAlert",
+              "IntakeBanner",
+              "LoadingState",
+              "MailIntakeSettings",
+              "PageTabs",
+              "PropertyIdentifierInput",
+              "ReservationLinkLine",
+              "StatusCard",
+              "UserscriptSettings",
+              "api",
+              "useAppDialogs",
+              "useToast"
+            ],
+            "react": [
+              "forwardRef",
+              "lazy",
+              "useCallback",
+              "useEffect",
+              "useState"
+            ],
+            "react-router": [
+              "useNavigate"
+            ],
+            "react/jsx-runtime": [
+              "Fragment",
+              "jsx",
+              "jsxs"
+            ]
+          },
+          "contentHash": "7bfb01e6ddba5cdbcbd75fe6af1f8cd2069c420667a951dbe3edeccbd7133397"
+        },
+        "publishedAt": "2026-12-29T22:46:34.861Z",
+        "url": "https://github.com/adn-dev-adrien/guestflow-plugin-airbnb-intake/releases/download/v1.8.1/airbnb-intake-1.8.1.tgz"
+      }
+    ]
+  }
+}
