@@ -71,7 +71,7 @@ Plugins page without a GuestFlow release.
 
 ### 3.C GuestFlow consumes the plugins
 
-9. **A lock file** at the root lists, per moved plugin, its repository, version, commit and package SHA-256.
+9. **A lock file** (`scripts/plugins.lock.json`) lists, per moved plugin, its repository, version, commit and package SHA-256.
 10. **The sources are put back in place by one command**, run by the install step: each plugin lands in
     `server/src/plugins/<id>` and `client/src/plugins/<id>`, ignored by git. Every current tool, test, budget and the removal
     matrix keeps reading the same paths. For local work the command links a sibling clone instead of the locked commit.
@@ -125,7 +125,7 @@ Plugins page (`client/src/pages/PluginsPage.jsx`) already renders updates and re
 |---|---|---|
 | `scripts/publish-plugin.mjs` (planned) | C | Checks, builds, releases and lists one plugin version, signed (lot 1) |
 | `scripts/fetch-plugins.mjs` (planned) | C | Lays the locked sources, or sibling clones, in place (lot 2) |
-| `plugins.lock.json` (planned) | C | Repository, version, commit and SHA-256 per moved plugin (lot 2) |
+| `scripts/plugins.lock.json` (planned) | C | Repository, version, commit and SHA-256 per moved plugin (lot 2) |
 | `scripts/build-plugin-packages.mjs` | T | Builds one plugin for publication; the release takes published packages |
 | `scripts/check-plugin-versions.mjs` | T | Checks the lock for a moved plugin instead of its fragment |
 | `scripts/apply-version-fragments.mjs` | T | Skips the moved plugins |
