@@ -12,7 +12,7 @@ const { toCentsOrZero: cents } = sdk.coreModule('money');
 const { day } = require('./dates');
 const installmentLabel = (...args) => sdk.coreModule('installmentPlan').installmentLabel(...args);
 const {
-  afterRefund, datedRefundsOf, expectedDates, addDays, trancheKey, splitIdOf, reservePercentOf, immediatePercentOf, LATE_AFTER_DAYS, saleLinkLedgerKey,
+  afterRefund, datedRefundsOf, expectedDates, addDays, trancheKey, splitIdOf, reservePercentOf, immediatePercentOf, LATE_AFTER_DAYS, saleLinkLedgerKey, paysInstallment,
 } = require('./molliePaymentSplits');
 const { settlementLedgerRow } = require('./mollieCardSources');
 const { isQontoAcquired } = require('./qontoAcquiring');
@@ -201,7 +201,7 @@ function receiptsOfReservation(row, { buildLedger, parseGroup, links, installmen
     if (!paid && !owed) return;
     if (paid && ['cash', 'internal'].includes(String(i.paidMethod))) return;
     if (paid && splitInstallments.has(String(i.id))) return;
-    const paidLink = links.find((l) => l.status === 'paid' && l.type === 'installment' && Number(l.installmentId) === Number(i.id));
+    const paidLink = links.find((l) => l.status === 'paid' && paysInstallment(l, i));
     // Rule 1 (second half) — an instalment recorded paid by card without a link went through Mollie as well.
     const split = paidLink ? splitFor(paidLink) : (paid && i.paidMethod === 'card' ? sourceSplit('tender', `installment:${i.id}`) : null);
     if (split) {

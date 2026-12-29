@@ -116,11 +116,16 @@ function linkLedgerKey(link, installmentNumberOf = () => null) {
     const number = installmentNumberOf(link.installmentId);
     return number == null ? null : `installment-${number}`;
   }
+  if (link.type === 'installment-deposit') return 'installment-1';
   if (link.type === 'deposit') return 'deposit';
   if (link.type === 'balance' || link.type === 'full') return 'balance';
   if (link.type === 'complement') return 'complement';
   return null;
 }
+
+/** Whether a link pays this installment. The « Payer l'acompte » link of a devis carries no installment id: it pays installment 1 of the plan it creates. */
+const paysInstallment = (link, { id, number }) => (link.type === 'installment' && Number(link.installmentId) === Number(id))
+  || (link.type === 'installment-deposit' && Number(number) === 1);
 
 /** Rule 34 — the receipts of a sale's payment link: one ledger key per link, beside the sale's own card tranches (`sale:<key>`). */
 function saleLinkLedgerKey(saleKey, linkId) {
@@ -424,6 +429,6 @@ function createSplitsModel(db) {
 
 module.exports = {
   PAID_LINK_FILTER, reservePercentOf, immediatePercentOf, DEFAULT_RATE_PERCENT, DEFAULT_HOLD_DAYS, IMMEDIATE_DELAY_DAYS, LATE_AFTER_DAYS, RESERVE_EARLY_DAYS, TRANCHES, SOURCE_TYPES, splitIdOf,
-  rateMessage, holdMessage, sinceMessage, readReserveSettings, computeSplit, splitFromSettlement, afterRefund, expectedDates, linkLedgerKey, saleLinkLedgerKey, trancheKey,
+  rateMessage, holdMessage, sinceMessage, readReserveSettings, computeSplit, splitFromSettlement, afterRefund, expectedDates, linkLedgerKey, paysInstallment, saleLinkLedgerKey, trancheKey,
   createSplitsModel, addDays, datedRefundsOf,
 };

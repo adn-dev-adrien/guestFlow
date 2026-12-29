@@ -19,7 +19,7 @@ const { allocateFifo, summarize, validatePairs } = require('./allocation');
 const { runAutoConfirm } = require('./autoConfirm');
 const { decorateRows } = require('./deadlineDecorator');
 const { settlementReferenceOf, isMollieCredit, normalizeReference } = require('./mollieSettlements');
-const { addDays: addDaysIso, splitIdOf, PAID_LINK_FILTER, splitFromSettlement } = require('./molliePaymentSplits');
+const { addDays: addDaysIso, splitIdOf, PAID_LINK_FILTER, splitFromSettlement, paysInstallment } = require('./molliePaymentSplits');
 const { trancheView, scheduleView, TRANCHE_LABELS, immediateShareLabel, percentLabel } = require('./mollieTranches');
 const { mollieJournal } = require('./mollieJournal');
 const { bankRowsOf, createFicheMemo } = require('./ledgerBankStates');
@@ -374,7 +374,7 @@ function createReconciliationController({ db, settings, transactions, model, wri
         }) : [],
         canUndo: lines.length > 0,
         // The provider cannot reopen a payment link it closed: « Défaire » on an installment says so first (rule 33).
-        undoWarning: lines.length > 0 && r.installmentId && core.listLinks(r.reservationId).some((l) => l.type === 'installment' && Number(l.installmentId) === Number(r.installmentId))
+        undoWarning: lines.length > 0 && r.installmentId && core.listLinks(r.reservationId).some((l) => paysInstallment(l, { id: r.installmentId, number: r.ledgerKey.split('-')[1] }))
           ? 'Le lien de paiement de cette échéance reste annulé ; en envoyer un nouveau depuis la fiche.' : null,
         // Rule 24 — a platform credit below the expected payout: the gap can be declared as a penalty.
         declarePenalty: (st.state === 'amount_gap' || st.state === 'partial') && r.channel.startsWith('platform:') && r.ledgerKey === 'balance' && r.payoutRecorded && st.gapCents < 0

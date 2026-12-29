@@ -13,7 +13,7 @@
 
 const sdk = require('../../sdk');
 const { day } = require('./dates');
-const { SOURCE_TYPES } = require('./molliePaymentSplits');
+const { SOURCE_TYPES, paysInstallment } = require('./molliePaymentSplits');
 
 /** The ledger row a split payment's settlement is printed under (null: no row of the ledger carries it). */
 function settlementLedgerRow(settlement, installments) {
@@ -136,7 +136,7 @@ function cardCandidates({ rows, linksOf, installmentsOf, settlementsOf, startDat
     const links = linksOf(row.id);
     installments.forEach((i) => {
       if (Number(i.paid) !== 1 || i.paidMethod !== 'card' || settledInstallments.has(String(i.id))) return;
-      if (links.some((l) => l.status === 'paid' && l.type === 'installment' && Number(l.installmentId) === Number(i.id))) return;
+      if (links.some((l) => l.status === 'paid' && paysInstallment(l, i))) return;
       out.push({
         sourceType: SOURCE_TYPES.tender, sourceKey: `installment:${i.id}`, reservationId: Number(row.id),
         ledgerKey: `installment-${i.number}`, grossCents: Number(i.amountCents), paidAt: day(i.paidDate),
