@@ -197,15 +197,15 @@ is subscribed at Meetch without any manual step once the stay is paid.
 30. **« TVA de la marge » and the premium split** *(2026-12-26, insurance-8; specs/payments/cancellation-insurance.md rule 36)*: the processor's answer carries Meetch's own premium (`cancellationInsurancePremium`, from `pricing/compute`, cache included) and the plugin setting `marginVatRate` (« Prix facturé au client › TVA de la marge », 20 % by default; `PUT /api/meetch/settings` refuses a rate outside 0-99,99, 2 decimals, 422 `marginVatRate`). The premium is exempt, the margin carries the rate. Tests: `server/src/plugins/meetch/tests/meetch-margin-vat-rate.unit.test.js`, `client/src/plugins/meetch/__tests__/SettingsMeetchSection.margin-vat-rate.test.jsx`.
 
 
-### 3.6 Amendment — alignment with the distribution contract (Draft, 2026-12-29, awaiting the operator's approval)
+### 3.6 Amendment — alignment with the distribution contract (Approved 2026-12-29)
 
-> **Status of this section: Draft.** Nothing below is implemented; until it is approved the rules above describe the code. Source: the
+> **Status of this section: Approved** (operator's choices of 2026-12-29 on the mock-up). Where it replaces a rule above, it wins. Source: the
 > distribution contract received on 2026-12-29 (product « Meetch 5,5 », insurer CMAM), its financial appendix, and
 > <https://docs.meetch.io/openapi.yaml> re-read the same day. The general terms / notice were **not** attached.
 
 31. **Insured amount = the whole booking** (replaces rule 8 and the base of rule 26). The contract sets the premium at 5.5 % of the
     « montant TTC du dossier de réservation »: accommodation, options and resources, net of every discount, the insurance line excluded. The
-    tourist tax and the refundable deposit are left out (question A for the tax). The guest line, `items[0].price` and the premium share this one base.
+    tourist tax (operator's choice A) and the refundable deposit are left out. The guest line, `items[0].price` and the premium share this one base.
     The `percent_of_stay` base of a static, processor-less option does not move.
 32. **Commission, not a mark-up** (replaces rules 2, 6 and 9 for the margin). The contract pays the distributor 30 % of the premium
     excluding tax. The guest pays exactly Meetch's premium: `marginPoints` and `marginVatRate` leave the settings and the card. A new setting
@@ -215,10 +215,13 @@ is subscribed at Meetch without any manual step once the stay is paid.
 33. **A changed amount is sent** (replaces rule 19, closes Q3). The contract requires modifications to be declared and the API documents
     `PUT /subscriptions/{reference}` for it. While the stay has not started, an active policy whose insured amount differs from the one sent gets a
     `PUT` with the full item (new `price`, new `insurance_amount` from a live `pricing/compute`), on the same pass and back-off as the dates.
-    What the guest's line does then is question B.
+    **The guest's line follows** (operator's choice B; amends core rule 8 for a processor that asks for it, Neat keeps its freeze): until the arrival day it is
+    repriced with its split even after a payment, the difference going to what the guest still owes; when it falls below what was paid, the
+    fiche shows the amount to refund and the operator refunds it through the ordinary refund dialog. Nothing is refunded automatically.
 34. **A cancelled stay is declared** (replaces « nothing is sent » in rule 20). The policy stays active. The amount left to refund = what the guest
     paid for the insured base less what was refunded to him, sent with `cancellation_date` to `PUT /subscriptions/{reference}/refundable-amount`,
-    and sent again when a later refund changes it (Meetch keeps the latest). Trigger: question C.
+    and proposed again when a later refund changes it (Meetch keeps the latest). **Never automatic** (operator's choice C): the fiche of the cancelled stay shows
+    the amount and « Transmettre à Meetch », sent after a click; the server recomputes the amount, it never trusts the client's.
 35. **Declared persons.** The contract asks for the insured's name and address and the number and names of the insured. The item carries the booker as
     `holder_name` / `holder_email` and the number of travellers in `additional_data.insured_count`; `quantity` stays 1 (it would multiply the price).
     A missing postal address does not block the policy: the fiche warns « Adresse du client manquante ». Other travellers' names are not collected
@@ -228,7 +231,7 @@ is subscribed at Meetch without any manual step once the stay is paid.
 37. **No « Premium » wording.** The product without supporting documents is reserved to Gites de France (operator, 2026-12-29). The card and the
     manifest name the selected product as Meetch returns it; no text promises a refund without justification.
 
-**Architecture of the amendment** (no new route)
+**Architecture of the amendment** (one new route: `POST /api/meetch/reservations/:id/refundable-amount`, no body, answers `{ meetch: block }`; 409 when the stay is not cancelled or the policy not active, 502 when Meetch refuses)
 
 | File | T/C | Responsibility |
 |---|---|---|
@@ -248,9 +251,8 @@ To check while implementing: `neat` reads the same snapshot and must keep its ac
 
 **Tests:** one file per rule 31 to 36 under `server/src/plugins/meetch/tests/`; the two client suites updated for the margin's removal; Neat's price unchanged.
 
-**Open questions for the operator:** A — tourist tax in the insured amount (recommended: no). B — the guest's line when the amount changes after
-the first payment: follows, the difference going to the balance or refunded (recommended, it is what the API documentation asks), or stays
-frozen at the operator's cost. C — the amount left to refund: confirmed on the fiche (recommended, it triggers the insurer's payment) or automatic.
+**Resolved (2026-12-29, operator):** A — tourist tax out of the insured amount. B — the guest's line follows the stay after a payment. C — the amount
+left to refund is sent after confirmation on the fiche.
 
 **Waiting for Meetch:** general terms and notice, exact scope of the « dossier TTC », commission deducted from the invoice or paid apart, names of every
 traveller or not, key, product and production address. **Out of scope until then:** booking the commission; the wording of the site's terms of sale.
