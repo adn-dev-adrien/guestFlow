@@ -25,6 +25,10 @@ import StayEventBody, { bedsLabel } from '../components/StayEventBody';
 import DaySummaryStrip from '../components/DaySummaryStrip';
 import DashboardKeyFigures from '../components/DashboardKeyFigures';
 
+// specs/planning/dashboard-on-site-list-and-phone-scroll.md rules 1-2 — on a phone the calendar leaves part of the screen
+// to the page above it, where a swipe goes back up.
+const PHONE_CALENDAR_HEIGHT = { height: 'calc((100dvh - var(--gf-page-bar-bottom, 64px)) * 0.65)', withoutDvh: '50vh' };
+
 export default function Dashboard() {
   const navigate = useNavigate();
   const { showError } = useToast();
@@ -158,7 +162,7 @@ export default function Dashboard() {
       {/* The day first (specs/planning/shell-and-home-day-first.md rules 1–3): the gate keys and the payment
           deadlines stay unfolded above it; everything else waits in « À traiter » below it. Under the page bar, the day in four
           counts (reception too) and the month's two figures (an admin read: any other role makes no request) — specs/planning/dashboard-day-strip-and-key-figures.md. */}
-      {!loadError && !loading && <DaySummaryStrip summary={daySummary} />}
+      {!loadError && !loading && <DaySummaryStrip summary={daySummary} onOpenStay={(id) => openReservation({ id })} />}
       {showAttention && <DashboardKeyFigures />}
       {showAttention && <AttentionPinned subjects={attention.pinned} />}
       {/* Plugin packages older than SDK 1.4.0 keep their own alert (rule 22). */}
@@ -206,6 +210,7 @@ export default function Dashboard() {
           {!receptionMode && (
             <CumulativeMonthCalendar
               openOnCurrentWeek
+              phoneHeight={PHONE_CALENDAR_HEIGHT}
               onReservationClick={(id) => navigate(withFrom(`/reservations/${id}`, '/'))}
               onItemClick={(path) => navigate(withFrom(path, '/'))}
               onCreateReservation={(startDate) => navigate(withFrom(`/reservations/new?startDate=${startDate}`, '/'))}

@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Approved |
+| **Status** | Implemented |
 | **Branch** | `claude/confident-archimedes-oeu7zg` |
 | **Created** | 2026-12-28 |
 | **Author** | Adrien |
@@ -69,7 +69,7 @@ No file moves between components; a created file is added to `docs/architecture/
 | models | `server/src/domains/calendar/models/planningDaysModel.js` | T | `inHouseStaysOn(date)`: the stays behind `inHouseOn`, same filter, with names and party. |
 | utils | `server/src/domains/calendar/utils/daySummary.js` | T | Shapes `stays` on the `guests` entry (rule 4). |
 | controllers | `server/src/domains/calendar/controllers/planningController.js` | T | Passes the stays with composed labels; none for reception (rule 8). |
-| tests | `server/src/tests/day-summary-on-site-stays.unit.test.js` (planned) | C | Rules 4 and 8. |
+| tests | `server/src/tests/day-summary-on-site-stays.unit.test.js` | C | Rules 4 and 8. |
 
 ### 4.2 Client side
 
@@ -77,8 +77,8 @@ No file moves between components; a created file is added to `docs/architecture/
 |---|---|---|---|
 | pages | `client/src/pages/Dashboard.jsx` | T | Passes `onOpenStay` to the strip and the phone height to the calendar. |
 | components | `client/src/components/DaySummaryStrip.jsx` | T | « Sur place » opens the fiche or the list (rules 5-9). |
-| components | `client/src/components/OnSiteStaysList.jsx` (planned) | C | The unfolded rows (rule 6). |
-| components | `client/src/components/SelectableTile.jsx` | T | Optional accessible name for a tile that navigates instead of unfolding. |
+| components | `client/src/components/OnSiteStaysList.jsx` | C | The unfolded rows (rule 6). |
+| components | `client/src/components/SelectableTile.jsx` | T | Optional `actionName`: the button's accessible name; such a tile takes the static anatomy (aligned in the row) and a keyboard focus ring. Other users unchanged. |
 | components | `client/src/components/CumulativeMonthCalendar.jsx`, `client/src/components/InfiniteMonthScroller.jsx` | T | Forward an optional phone height; default unchanged (rules 1-3). |
 
 **Component reuse:** consumed `SelectableTile`, `Panel`. Specific: `OnSiteStaysList` (a stay of the day summary, home only).
@@ -103,7 +103,7 @@ The page bar is unchanged.
 
 - Server: stays equal the count's people; order; name fallbacks; composed stay in one entry; leaving today out; nothing for reception.
 - Client: `DaySummaryStrip.on-site.test.jsx` — 0, 1 and several stays, fold, row click, no `stays`; the phone height reaches the
-  scroller on the home only.
+  scroller on the home only (`client/src/pages/__tests__/Dashboard.phone-calendar.test.jsx`).
 - Browser at 390 px with touch: page at its bottom, a swipe above the box brings the strip back; a swipe in the box still scrolls
   the months. 900 and 1280 px: calendar unchanged. To confirm on the operator's own phone after install.
 

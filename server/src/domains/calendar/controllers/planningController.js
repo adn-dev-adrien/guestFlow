@@ -43,6 +43,7 @@ function buildController({
   today = getTodayIsoDate,
   dayEventsOfPlugins = (window) => require('../../settings/ports/pluginHost').dayEvents(window),
   isSasLive = () => { try { return require('../../settings/ports/pluginHost').registry.isLive('sas'); } catch { return false; } },
+  labelStays = (rows) => stayComposers.withComposedPropertyLabel(require('../../../database'), rows, 'reservationId'),
   composed = {
     displayOf: (ids) => stayComposers.displayOf(require('../../../database'), ids),
     nameOf: (id) => (propertyLookupModel.nameRow(require('../../../database'), id) || { name: `#${id}` }).name,
@@ -109,7 +110,13 @@ function buildController({
       ];
       const arranged = arrangeDayEvents(events, current);
       // Rule 6-7 of dashboard-day-strip-and-key-figures — the strip counts the stays drawn in `events`, plus who sleeps here tonight.
-      const summary = daySummary({ events: arranged, inHouse: injectedDaysModel.inHouseOn(current), properties: injectedDaysModel.propertyCount() });
+      // Reception has no fiche to open, so it is not told who (specs/planning/dashboard-on-site-list-and-phone-scroll.md rule 8).
+      const summary = daySummary({
+        events: arranged,
+        inHouse: injectedDaysModel.inHouseOn(current),
+        properties: injectedDaysModel.propertyCount(),
+        stays: reception ? undefined : labelStays(injectedDaysModel.inHouseStaysOn(current)),
+      });
       return res.json({ today: current, events: arranged, daySummary: summary, nextArrival });
     },
 

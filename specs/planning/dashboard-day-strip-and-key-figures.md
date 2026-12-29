@@ -53,10 +53,12 @@ and « Occupation du mois » · figures at the top.
    - `inHouse` « Séjours en cours » — live stays occupying tonight (`startDate <= today < endDate`); caption
      « sur N logement(s) » (the active properties).
    - `guests` « Sur place » — the people of those stays (adults + children + teens + babies); caption « personne(s) ce soir ».
+     Amended 2026-12-28: this entry also carries `stays`, see `specs/planning/dashboard-on-site-list-and-phone-scroll.md` rule 4.
 7. The counts read stays only (`kind = 'reservation'`, not cancelled, not superseded); a plugin's events (the bath) are
    not counted. An arrival or departure counted is one drawn in « Événements à venir » for today — the two never disagree.
 8. The strip carries no amount: reception sees it. It is drawn right under the page bar, above the pinned subjects; four
    tiles in one row from `sm`, two per row on `xs`. Tiles are static (no click).
+   Amended 2026-12-28: « Sur place » opens the stays, see `specs/planning/dashboard-on-site-list-and-phone-scroll.md` rules 5-9.
 9. A tick on a tile (« Arrivé », « Parti ») updates the strip from the next load, like the list's order (existing rule 13
    of `dashboard-upcoming-events`).
 
