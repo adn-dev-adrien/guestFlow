@@ -4,7 +4,7 @@
  * drift from what guests see. Nothing here fetches and nothing here is a sample: the stay or session on the card, the tiles, the tabs, the words are the model's.
  *
  * Models (`model.kind`): `home` (hero, the card — `StayCard` or `SessionCard` by `card.kind` — and the tiles), `page` (a booklet page), `shop` (the catalogue),
- * `smartHome` (the « Domotique » page: `data` is the server's payload, drawn by the guest page's own body).
+ * `smartHome` (the « Domotique » page: `data` is the server's payload, drawn by the guest page's own body), `bedPlan` (the guest's « Couchages » editor, every save inert).
  *
  * Rule 23: the message carries the Studio build's id; a frame of another build reloads itself (once per id) before drawing.
  */
@@ -26,6 +26,7 @@ import AppBar from '@guest/components/AppBar';
 import ProductCard from '@guest/components/ProductCard';
 import { BlockList } from '@guest/components/BlockRenderer';
 import { SmartHomeBody } from '@guest/pages/HomeAutomationPage';
+import { BedPlanEditor } from '@guest/pages/BedPlanPage';
 import defaultHero from '@guest-public/img/hero-domaine.jpg';
 
 export const MESSAGE_SOURCE = 'guestflow-studio';
@@ -34,6 +35,7 @@ export const BUILD_ID = typeof __STUDIO_BUILD_ID__ === 'string' ? __STUDIO_BUILD
 const RELOADED_KEY = 'guestflow-studio-preview-reloaded';
 
 const noop = () => {};
+const noSave = async () => {};
 
 /** The frame's own page; `reload` is what rule 23 does with a message of another build. */
 export const frame = { reload: () => window.location.reload() };
@@ -115,8 +117,33 @@ function SmartHome({ model }) {
   );
 }
 
+/** The guest's own editor, restarted from free beds when the plan changes, on the floor that changed; a language or day / night change keeps the taps. */
+function BedPlan({ model }) {
+  const floors = model.data ? model.data.floors : [];
+  const key = JSON.stringify(floors);
+  const [seen, setSeen] = useState({ key, floors, start: 0 });
+  if (seen.key !== key) {
+    const changed = floors.findIndex((f, i) => JSON.stringify(f) !== JSON.stringify(seen.floors[i]));
+    setSeen({ key, floors, start: changed >= 0 ? changed : Math.max(0, floors.length - 1) });
+  }
+  if (!model.data) return <div className="scroll"><p className="pv-empty">{model.emptyLabel}</p></div>;
+  return (
+    <BedPlanEditor
+      key={key}
+      data={model.data}
+      startFloor={seen.start}
+      draftKey={null}
+      save={noSave}
+      reload={noop}
+      restart={noop}
+      onMoreTravellers={noop}
+      suggestFn={async () => model.data.suggestion}
+    />
+  );
+}
+
 const SCREENS = {
-  home: Home, page: Page, shop: Shop, smartHome: SmartHome,
+  home: Home, page: Page, shop: Shop, smartHome: SmartHome, bedPlan: BedPlan,
 };
 
 export default function PreviewApp() {

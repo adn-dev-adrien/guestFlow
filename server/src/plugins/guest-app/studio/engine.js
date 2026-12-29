@@ -321,6 +321,7 @@ function createStudioEngine(deps) {
     if (tpl.preview === 'home') model = previews.home(frame, effective, lang);
     else if (tpl.preview === 'page') model = await previews.page(frame, focus, lang);
     else if (tpl.preview === 'shop') model = await previews.shop(frame, Array.isArray(frame.draft.items) ? frame.draft.items : null, lang);
+    else if (tpl.preview === 'bedPlan') model = previews.bedPlan(frame, effective, lang);
     else model = await previews.smartHome(frame, Array.isArray(frame.draft.blocks) ? frame.draft.blocks : null, lang);
     return { model };
   }

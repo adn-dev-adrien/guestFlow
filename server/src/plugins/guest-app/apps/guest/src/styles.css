@@ -932,6 +932,7 @@ div.slot.own{cursor:default}
 .bed.double{width:70px;height:62px}
 .bed.single,.bed.extra{width:46px;height:62px}
 .bed.bunk{width:48px;height:62px;box-shadow:4px -4px 0 -1.5px var(--card),4px -4px 0 0 var(--ctl)}
+.bed.bunk3{width:48px;height:62px;margin:8px 8px 0 0;box-shadow:4px -4px 0 -1.5px var(--card),4px -4px 0 0 var(--ctl),8px -8px 0 -1.5px var(--card),8px -8px 0 0 var(--ctl)}
 .bed.extra{border-style:dashed;background:transparent}
 .bed.on{background:var(--ok-soft);border-color:var(--ok)}
 .bed:disabled{cursor:default;opacity:1}

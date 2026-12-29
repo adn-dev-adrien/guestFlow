@@ -11,7 +11,7 @@ const { addDays, parisDate } = require('./currentStay');
 
 /** Places of each bed type (rule 12): `extra` is always an extra bed, any other type may be flagged `extra`. */
 const PLACES = Object.freeze({
-  double: 2, single: 1, bunk: 2, extra: 1,
+  double: 2, single: 1, bunk: 2, bunk3: 3, extra: 1,
 });
 const TYPES = Object.freeze(Object.keys(PLACES));
 const LIMITS = Object.freeze({
@@ -43,9 +43,9 @@ function validatePlan(raw, path = 'bedPlan', makeId = newId) {
     seen.add(given);
     return given;
   };
-  const nameOf = (given, at, label) => {
+  const nameOf = (given, at, label, required = true) => {
     const name = typeof given === 'string' ? given.trim() : '';
-    if (!name) fail(at, `${label} : un nom est attendu.`);
+    if (!name && required) fail(at, `${label} : un nom est attendu.`);
     else if (name.length > LIMITS.name) fail(at, `${label} : ${LIMITS.name} caractères au plus.`);
     return name;
   };
@@ -75,11 +75,26 @@ function validatePlan(raw, path = 'bedPlan', makeId = newId) {
         id: idOf(room.id, `${rp}.id`), name: nameOf(room.name, `${rp}.name`, 'Chambre'), cots: Number.isInteger(cots) ? cots : 0, ...(note ? { note } : {}), beds,
       };
     });
-    return { id: idOf(floor.id, `${fp}.id`), name: nameOf(floor.name, `${fp}.name`, 'Étage'), rooms };
+    return { id: idOf(floor.id, `${fp}.id`), name: nameOf(floor.name, `${fp}.name`, 'Étage', raw.floors.length > 1), rooms };
   });
   if (Object.keys(errors).length) return { errors };
   return { value: floors.length ? { floors } : null };
 }
+
+/** The plan as the guest's page reads it (and the Studio's preview, rule 39). */
+const floorsView = (plan) => plan.floors.map((f) => ({
+  id: f.id,
+  name: f.name,
+  rooms: f.rooms.map((r) => ({
+    id: r.id,
+    name: r.name,
+    cots: r.cots,
+    note: r.note || null,
+    beds: r.beds.map((b) => ({
+      id: b.id, type: b.type, extra: isExtra(b), places: PLACES[b.type], note: b.note || null,
+    })),
+  })),
+}));
 
 /** Every bed of the plan, in plan order, with its room and floor. */
 const bedsOf = (plan) => (plan ? plan.floors.flatMap((f) => f.rooms.flatMap((r) => r.beds.map((b) => ({
@@ -98,13 +113,13 @@ function planHash(plan) {
 // ---------------------------------------------------------------- counts
 const sum = (record) => Object.values(record || {}).reduce((a, n) => a + n, 0);
 
-/** Rule 12 — the fiche's counters: an occupied double is one double, an occupied single or extra bed one single, a bunk one single per occupied place. */
+/** Rule 12 — the fiche's counters: an occupied double is one double, an occupied single or extra bed one single, a bunk (2 or 3 places) one single per occupied place. */
 function countersOf(plan, occ) {
   return bedsOf(plan).reduce((counters, bed) => {
     const n = occ[bed.id] || 0;
     if (!n) return counters;
     if (bed.type === 'double') return { ...counters, doubleBeds: counters.doubleBeds + 1 };
-    return { ...counters, singleBeds: counters.singleBeds + (bed.type === 'bunk' ? n : 1) };
+    return { ...counters, singleBeds: counters.singleBeds + (bed.type.startsWith('bunk') ? n : 1) };
   }, { singleBeds: 0, doubleBeds: 0 });
 }
 
@@ -121,11 +136,13 @@ const appointNeeded = (plan, occ, travellers) => travellers - sum(occ) > freeReg
 const doubleHoldsOne = (travellers) => travellers === 1;
 
 /**
- * Rules 22, 28 — the beds and cots still to fill, from what is already placed (`current`, kept as it is): regular beds first (doubles, then the bunks, then the singles), extra beds
- * last, each taking its places or what is left, never one person in a double; cots in plan order up to the cots to place. Returns the whole plan, kept part included.
+ * Rules 22, 28 — the beds and cots still to fill, from what is already placed (`current`, kept as it is): regular beds first (doubles, then the bunks — 3 places before 2 —, then the singles), extra
+ * beds last, each taking its places or what is left, never one person in a double; cots in plan order up to the cots to place. Returns the whole plan, kept part included.
  */
 function suggest(plan, travellers, babyBeds, current = {}) {
-  const rank = { double: 0, bunk: 1, single: 2, extra: 3 };
+  const rank = {
+    double: 0, bunk3: 1, bunk: 2, single: 3, extra: 4,
+  };
   const ordered = bedsOf(plan).map((b, i) => ({ ...b, i })).sort((a, b) => (Number(a.extra) - Number(b.extra)) || (rank[a.type] - rank[b.type]) || (a.i - b.i));
   const beds = { ...(current.beds || {}) };
   let left = travellers - sum(beds);
@@ -183,5 +200,5 @@ const lastOpenDay = (startDate) => addDays(String(startDate), -FREEZE_DAYS);
 const isFrozen = (startDate, now) => parisDate(now) > lastOpenDay(startDate);
 
 module.exports = {
-  FREEZE_DAYS, LIMITS, PLACES, TYPES, appointNeeded, bedsOf, checkAssignment, countersOf, cotsToPlace, doubleHoldsOne, freeRegularPlaces, hasBeds, isFrozen, lastOpenDay, planHash, roomsOf, suggest, validatePlan,
+  FREEZE_DAYS, LIMITS, PLACES, TYPES, appointNeeded, bedsOf, checkAssignment, countersOf, cotsToPlace, doubleHoldsOne, floorsView, freeRegularPlaces, hasBeds, isFrozen, lastOpenDay, planHash, roomsOf, suggest, validatePlan,
 };

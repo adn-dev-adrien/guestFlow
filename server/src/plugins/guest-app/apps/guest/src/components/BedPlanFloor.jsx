@@ -7,7 +7,7 @@
  */
 import { useT } from '../i18n';
 
-const CAP = { bunk: 'beds.cap.bunk' };
+const CAP = { bunk: 'beds.cap.bunk', bunk3: 'beds.cap.bunk' };
 
 export default function BedPlanFloor({
   floor, occ, cots, showExtra, locked = false, onTap,

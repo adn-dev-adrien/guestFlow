@@ -1,10 +1,11 @@
 /**
  * PhonePreview — the phone frame of the studio (specs/guest-app/guest-app-studio-subject-interface.md rules 18-19, 23): the guest app's real components, drawn in an
  * iframe (`preview.html`) so the guest app's styles never reach the studio. GuestFlow answers the preview *model* of the draft; this frame posts it, with the Studio
- * build's id — a frame from another build reloads itself before drawing (rule 23). Nothing is computed here.
+ * build's id — a frame from another build reloads itself before drawing (rule 23). Nothing is computed here. The bed plan alone is laid out at a real phone's width and
+ * scaled into the frame (guest-app-party-and-beds rule 39).
  *
  * Props:
- *   model    the preview model of the screen (`{ kind: 'home'|'page'|'shop'|'smartHome', … }`), or null while none has come
+ *   model    the preview model of the screen (`{ kind: 'home'|'page'|'shop'|'smartHome'|'bedPlan', … }`), or null while none has come
  *   title    string — « Aperçu · La Granja »
  *   lang / onLang  the preview's language, FR / EN
  *   frozen   a refused draft keeps the last good model: « Aperçu figé : corriger les champs signalés » (rule 19)
@@ -25,6 +26,11 @@ export const OFFLINE_LABEL = 'Aperçu hors ligne';
 export const BUILD_ID = typeof __STUDIO_BUILD_ID__ === 'string' ? __STUDIO_BUILD_ID__ : 'dev';
 // The build in the address: a preview.html cached under another build is never reused for this one.
 const FRAME_URL = `${import.meta.env.BASE_URL}preview.html?build=${BUILD_ID}`;
+// The frame's screen is 280 × 600; a real phone is 390 wide.
+const SCALE = 280 / 390;
+const REAL_PHONE = {
+  width: 390, height: `${600 / SCALE}px`, transform: `scale(${SCALE})`, transformOrigin: 'top left',
+};
 
 export default function PhonePreview({
   model, title, lang, onLang, frozen = false, offline = false,
@@ -73,13 +79,17 @@ export default function PhonePreview({
           width: 300, height: 620, p: '10px', borderRadius: '44px', bgcolor: '#1b1f1a', boxShadow: '0 18px 40px rgba(22,28,22,.22)', flexShrink: 0,
         }}
       >
-        <Box
-          component="iframe"
-          ref={frame}
-          src={FRAME_URL}
-          title={`${title} — téléphone`}
-          sx={{ width: '100%', height: '100%', border: 0, borderRadius: '34px', display: 'block', bgcolor: '#F5F0E6' }}
-        />
+        <Box sx={{ width: '100%', height: '100%', borderRadius: '34px', overflow: 'hidden', isolation: 'isolate' }}>
+          <Box
+            component="iframe"
+            ref={frame}
+            src={FRAME_URL}
+            title={`${title} — téléphone`}
+            sx={{
+              border: 0, display: 'block', bgcolor: '#F5F0E6', ...(model && model.kind === 'bedPlan' ? REAL_PHONE : { width: '100%', height: '100%', borderRadius: '34px' }),
+            }}
+          />
+        </Box>
       </Box>
       {model && model.caption ? <Typography variant="caption" sx={{ color: 'text.secondary', textAlign: 'center', maxWidth: 300 }}>{model.caption}</Typography> : null}
       {offline ? <Typography variant="caption" role="status" sx={{ color: 'text.secondary', textAlign: 'center', maxWidth: 300 }}>{OFFLINE_LABEL}</Typography> : null}
