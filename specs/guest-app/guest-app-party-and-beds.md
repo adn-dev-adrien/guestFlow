@@ -196,6 +196,8 @@ Components: consumed `BedPlanEditor`, `PhonePreview`, `StudioPage`; created none
 
 Tests (+11): server +7 — `server/src/plugins/guest-app/tests/guest-app-bed-plan-three-sleeper.unit.test.js` (4: `bunk3` counts for 1/2/3 persons and refusal of 4, suggestion, fiche line, floor name asked from two floors) and `server/src/plugins/guest-app/tests/studio-bed-plan-preview.unit.test.js` (3: the `bedPlan` model, empty plan and refused draft, drafted types against saveable types). Client +4 — guest `server/src/plugins/guest-app/apps/guest/src/__tests__/BedPlanPage.three-sleeper.test.jsx` (tap cycle 3→2→1→0); Studio `server/src/plugins/guest-app/apps/studio/src/__tests__/SubjectScreen.bed-plan-save.test.jsx` (Save enabled, plan in the payload), `server/src/plugins/guest-app/apps/studio/src/__tests__/BedPlanField.single-floor.test.jsx` (no floor name with one floor, asked with two), `server/src/plugins/guest-app/apps/studio/src/__tests__/PreviewApp.bed-plan.test.jsx` (draws the model, « Valider » sends nothing, the floor that changed is shown). Manual — Studio at 375, 900 and 1280 px, FR/EN, day/night.
 
+Rule 44 (+1): guest `server/src/plugins/guest-app/apps/guest/src/__tests__/BedPlanFloor.bed-kind.test.jsx`; centring and alignment are measured in a browser, not in jsdom.
+
 ### 4.3 API contract (guest session auth, like the other guest routes)
 
 | Method | Endpoint | Request | Response |
