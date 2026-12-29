@@ -6,7 +6,7 @@
  *
  * Props:
  *   id:                 string   the panel id (aria-controls of its tile)
- *   tile:               'collected' | 'toCollect' | 'internalCash' | 'units' | 'incoming' | 'late' | 'stays' | 'properties' | 'channels'
+ *   tile:               'collected' | 'toCollect' | 'internalCash' | 'units' | 'incoming' | 'late' | 'stays' | 'properties' | 'insurance' | 'channels'
  *   data:               the detail payload, or null while loading
  *   loading, error:     request state; `onRetry` retries
  *   windowLabel:        string   « Exercice 2026 »…
@@ -48,6 +48,7 @@ const TITLES = {
   late: ['En retard', 'Échéances dépassées des réservations en direct et versements plateforme attendus, tous exercices'],
   stays: ['Réservations', 'Rattachées à la période par leur date comptable'],
   properties: ['Logements', 'Nuits, occupation, revenu moyen par nuit vendue, RevPAR (revenu des nuits ÷ nuits ouvertes)'],
+  insurance: ['Assurance', 'Commissions reversées par l\'assureur, à leur date comptable · déjà comprises dans les primes du chiffre d\'affaires, jamais ajoutées'],
   channels: ['Canaux', 'Ce que chaque canal rapporte vraiment, commission déduite'],
 };
 
@@ -144,7 +145,7 @@ function ToCollectTable({ data, onOpenReservation, onOpenLink }) {
 
 // « Caisse interne » (a movement per line: date, séjour, nature, amount) and every table of a plugin card (date, label, nature, amount): one list, `{ rows, total }` from the server.
 function MovementsTable({ data, emptyText, totalLabel, whoLabel = 'Séjour', footnote, onOpenReservation, onOpenLink }) {
-  const open = (r) => (r.link ? onOpenLink(r.link) : onOpenReservation(r.reservationId));
+  const open = (r) => { if (r.link) onOpenLink(r.link); else if (r.reservationId) onOpenReservation(r.reservationId); };
   const who = (r) => [r.refLabel, r.clientName].filter(Boolean).join(' · ');
   const color = (r) => (r.amount < 0 ? 'error.main' : 'text.primary');
   return (
@@ -423,6 +424,8 @@ export default function FinanceDetailPanel({
         onOpenLink={onOpenLink}
       />
     );
+  } else if (tile === 'insurance') {
+    body = <MovementsTable data={data} emptyText="Aucune commission d'assurance sur la période." totalLabel="Total des commissions" onOpenReservation={onOpenReservation} onOpenLink={onOpenLink} />;
   } else if (tile === 'collected') body = <CollectedTable data={data} onOpenReservation={onOpenReservation} onOpenLink={onOpenLink} />;
   else if (tile === 'incoming') body = <IncomingPaymentsTable data={data} recent={incomingRecent} onRecentChange={onIncomingRecentChange} onOpenReservation={onOpenReservation} />;
   else if (tile === 'late') body = <LateTable data={data} onOpenReservation={onOpenReservation} onSettleOverdue={onSettleOverdue} />;

@@ -43,14 +43,16 @@ function createCommissions(database) {
     /** The movements of a window as journal entries (`ctx.journalEntries`); the stay and its guest are read live, a deleted stay keeps its entry. */
     journal({ from, to }) {
       const entries = database.prepare(`
-        SELECT m.id, m.date, m.amountCents, m.meetchReference, r.id AS reservationId, c.firstName, c.lastName
+        SELECT m.id, m.date, m.amountCents, m.meetchReference, r.id AS reservationId, c.firstName, c.lastName, s.premiumAmount, s.status
         FROM meetch_commissions m
+        LEFT JOIN meetch_subscriptions s ON s.meetchReference = m.meetchReference AND s.environment = 'production'
         LEFT JOIN read_reservations r ON r.id = m.reservationId
         LEFT JOIN read_clients c ON c.id = r.clientId
         WHERE m.date >= ? AND m.date <= ? ORDER BY m.date, m.id
       `).all(from, to).map((row) => ({
         kind: 'insuranceCommission', id: row.id, date: row.date, amountCents: row.amountCents, reference: row.meetchReference,
         reservationId: row.reservationId, client: { firstName: row.firstName || '', lastName: row.lastName || '' },
+        premiumCents: row.premiumAmount == null ? null : sdk.coreModule('money').toCents(row.premiumAmount), cancelled: row.status === 'cancelled',
       }));
       return { entries };
     },

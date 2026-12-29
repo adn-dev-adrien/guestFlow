@@ -88,13 +88,13 @@ button.tile:focus-visible{outline:2px solid var(--fir);outline-offset:2px}
 pre{white-space:pre-wrap;font:13px/1.5 ui-monospace,Menlo,monospace;margin:8px 0}
 [hidden]{display:none!important}
 </style></head><body><div class="wrap">
-<h1>Ta commission d'assurance dans le CA du logement</h1>
+<h1>Ce que l'assurance te rapporte, dans le Suivi financier</h1>
 <p class="lede">Le Suivi financier montrera ce que l'assurance te rapporte. Les montants ci-dessous sont des exemples : modifie-les et fais avancer le séjour.</p>
 <div class="facts">
-<div class="fact"><b>Constat</b>Le CA du logement compte aujourd'hui toute la prime payée par le client, alors que tu la dois à Meetch. Ta commission n'apparaît nulle part.</div>
-<div class="fact"><b>Ce qu'on propose</b>La prime sort du CA et ta commission y entre. Le total de tes commissions s'affiche aussi à part.</div>
-<div class="fact"><b>Ce qui ne change pas</b>La fiche, les devis, les factures et l'export comptable. « Encaissé » et « À encaisser » gardent la prime, car le client la paie vraiment.</div>
-<div class="fact"><b>Risque</b>Modéré : le CA est lu à beaucoup d'endroits de la page. Sans assurance vendue, chaque chiffre doit rester identique au centime, et c'est testé.</div>
+<div class="fact"><b>Constat</b>Ta commission n'apparaît que dans l'export comptable. Le Suivi financier n'en dit rien.</div>
+<div class="fact"><b>Ce qu'on propose</b>Une tuile « Assurance » : le total de tes commissions sur la période, avec le détail par police.</div>
+<div class="fact"><b>Ce qui ne change pas</b>Le CA garde tout le montant de l'assurance, comme les autres calculs. La commission en fait déjà partie : elle n'est pas ajoutée.</div>
+<div class="fact"><b>Risque</b>Faible : aucun chiffre existant ne bouge.</div>
 </div>
 <div class="main"><div class="stage" id="stage">
 <div class="bar"><span class="seg" role="group" aria-label="Largeur"><button data-w="0" aria-pressed="true">Ordinateur</button><button data-w="1" aria-pressed="false">Téléphone</button></span></div>
@@ -108,22 +108,12 @@ pre{white-space:pre-wrap;font:13px/1.5 ui-monospace,Menlo,monospace;margin:8px 0
 <div class="sub"><span>net de commissions · 24 séjours</span></div><div class="sub" id="line" style="margin-top:4px"></div></section>
 <div class="tiles" id="tiles"></div>
 <section class="card" id="panel" hidden><h2>Assurance</h2><div class="note">Ce que l'assureur te reverse pour les séjours de la période</div><ul class="rows" id="rows"></ul></section>
-</div><aside>
-<fieldset data-q="Entrée dans le CA"><legend>1. Quand entre-t-elle dans le CA ?</legend>
-<label class="opt"><input type="radio" name="a" value="sub" data-t="à la souscription chez Meetch" checked><span><span class="rec">À la souscription chez Meetch (recommandé)</span><small>Paiement reçu et rapproché. Montant exact, le même qu'en comptabilité.</small></span></label>
-<label class="opt"><input type="radio" name="a" value="sale" data-t="dès la vente, en estimation"><span>Dès la vente, en estimation<small>Tu vois plus tôt ce qui arrive, mais le montant peut encore disparaître si le client ne paie pas.</small></span></label></fieldset>
-<fieldset data-q="Total des commissions"><legend>2. Où voir le total de tes commissions ?</legend>
-<label class="opt"><input type="radio" name="b" value="tile" data-t="une tuile Assurance avec son détail" checked><span><span class="rec">Une tuile « Assurance » avec son détail (recommandé)</span><small>Un clic ouvre la liste, séjour par séjour.</small></span></label>
-<label class="opt"><input type="radio" name="b" value="line" data-t="une ligne sous le CA"><span>Une ligne sous le CA<small>Plus discret, sans le détail par séjour.</small></span></label></fieldset>
-<fieldset><legend>Remarques</legend><textarea id="notes" aria-label="Remarques" style="min-height:80px"></textarea></fieldset>
-<fieldset><legend>Tes choix</legend><pre id="summary"></pre><div class="copyrow"><button class="btn primary" id="copy">Copier</button><span id="copied" role="status"></span></div></fieldset>
-</aside></div></div>
+</div><aside><fieldset><legend>Décidé le 29/12/2026</legend><p class="note">Le CA garde tout le montant de l'assurance.<br>La commission compte à la souscription chez Meetch.<br>Son total est une tuile « Assurance » avec son détail.</p></fieldset></aside></div></div>
 <script>
 (function(){
 var $=function(i){return document.getElementById(i)},r2=function(n){return Math.round((n+1e-9)*100)/100};
 var eur=function(n){return n.toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})+' €'};
 var num=function(v){v=v.replace(/\s/g,'').replace(',','.');return /^\d+(\.\d{1,2})?$/.test(v)?Number(v):NaN};
-var pick=function(n){return document.querySelector('input[name='+n+']:checked').value};
 var prem=function(s){return r2(s*.055)},com=function(s,r){var p=prem(s);return r2((p-r2(p*9/109))*r/100)};
 var BASE=11240,OLD=[['Martin','12 au 15 mars',420],['Lefèvre','3 au 7 avril',610],['Garcia','20 au 22 avril',280]],S,open=false;
 // sold, paid, reconciled (policy subscribed), cancelled at Meetch
@@ -135,29 +125,25 @@ function render(){
  $('err').textContent=koS?'Prix entre 0,01 et 20 000 €, deux décimales au plus.':koR?'Commission entre 0 et 100 %.':'';
  $('next').textContent=STEP[S][0]||'Paiement rapproché';$('next').disabled=ko||!STEP[S][0];$('cancel').disabled=ko||S!==2;$('state').textContent=STEP[S][1];
  if(!ko){
-  var p=prem(s),full=com(s,r),sale=pick('a')==='sale',est=sale&&S<2,c=S===2||est?full:0;
+  var p=prem(s),full=com(s,r),est=false,c=S===2?full:0;
   var old=OLD.reduce(function(n,o){return n+com(o[2],r)},0),total=r2(old+c),stays=OLD.reduce(function(n,o){return n+o[2]},0),oldPrem=OLD.reduce(function(n,o){return n+prem(o[2])},0);
   var cell=function(a,b,t){t=t||'span';return '<'+t+'>'+a+'</'+t+'><'+t+'>'+b+'</'+t+'>'};
-  $('calc').innerHTML=cell('Payé par le client, assurance comprise',eur(r2(s+p)))+cell('Prime due à Meetch','− '+eur(p))+cell('Ta commission'+(est?' (estimée)':S<2?', à la souscription':''),'+ '+eur(c))+cell('CA du logement pour ce séjour',eur(r2(s+c)),'b')+cell('<small class="note">Aujourd’hui la page affiche</small>','<small class="note">'+eur(r2(s+p))+'</small>');
-  $('big').textContent=eur(r2(BASE+stays+s+total));
-  var isTile=pick('b')==='tile';
-  $('line').innerHTML=isTile?'':'<b style="color:var(--ink)">dont '+eur(total)+'</b> de commissions d’assurance';
+  $('calc').innerHTML=cell('Séjour',eur(s))+cell('Assurance payée par le client',eur(p))+cell('CA du logement pour ce séjour',eur(r2(s+p)),'b')+cell('Dont ta commission'+(S<2?', à la souscription':''),eur(c));
+  $('big').textContent=eur(r2(BASE+stays+oldPrem+s+p));
+  var isTile=true;
+  
   var t=function(l,v,x){return '<div class="tile"><span class="l">'+l+'</span><b>'+v+'</b>'+x+'</div>'},n=OLD.length+(c>0?1:0);
   var paid=r2(BASE+stays+oldPrem+(S>0?s+p:0));
-  $('tiles').innerHTML=t('Encaissé',eur(paid),'prime comprise')+t('À encaisser',eur(S>0?0:r2(s+p)),S>0?'rien à encaisser':'1 paiement attendu')+t('Séjours','24','3 à venir')+(isTile?'<button class="tile" id="tile" aria-expanded="'+open+'" aria-controls="panel"><span class="l">Assurance</span><b>'+eur(total)+'</b>'+n+' assurances · dans le CA</button>':'');
+  $('tiles').innerHTML=t('Encaissé',eur(paid),'98 % du CA')+t('À encaisser',eur(S>0?0:r2(s+p)),S>0?'rien à encaisser':'1 paiement attendu')+t('Séjours','24','3 à venir')+(isTile?'<button class="tile" id="tile" aria-expanded="'+open+'" aria-controls="panel"><span class="l">Assurance</span><b>'+eur(total)+'</b>'+n+' assurances</button>':'');
   $('panel').hidden=!(open&&isTile);
   var row=function(who,when,amount,co,st){return '<li><span>'+who+'<br><small>'+when+' · '+st+'</small></span><span class="r">'+eur(co)+'<br><small>prime '+eur(prem(amount))+'</small></span></li>'};
-  $('rows').innerHTML=row('Durand','1 au 4 juillet',s,c,S===2?'souscrite':S===3?'annulée chez Meetch':est?'estimée':'en attente de souscription')+OLD.map(function(o){return row(o[0],o[1],o[2],com(o[2],r),'souscrite')}).join('');
+  $('rows').innerHTML=row('Durand','1 au 4 juillet',s,c,S===2?'souscrite':S===3?'annulée chez Meetch':'en attente de souscription')+OLD.map(function(o){return row(o[0],o[1],o[2],com(o[2],r),'souscrite')}).join('');
  }
- var out=['Commission d\'assurance, Suivi financier : mes choix'];
- document.querySelectorAll('fieldset[data-q]').forEach(function(q){out.push('- '+q.dataset.q+' : '+q.querySelector('input:checked').dataset.t)});
- if($('notes').value.trim())out.push('- Remarques : '+$('notes').value.trim());$('summary').textContent=out.join('\n');
 }
 $('next').onclick=function(){S++;render()};$('cancel').onclick=function(){S=3;render()};$('reset').onclick=function(){fresh();$('stay').value='300';$('rate').value='30';render()};
 $('tiles').onclick=function(e){if(e.target.closest('#tile')){open=!open;render();$('tile').focus()}};
 document.querySelectorAll('input,textarea').forEach(function(i){i.addEventListener('input',render)});
 document.querySelectorAll('[data-w]').forEach(function(b){b.onclick=function(){$('stage').classList.toggle('phone',b.dataset.w==='1');document.querySelectorAll('[data-w]').forEach(function(x){x.setAttribute('aria-pressed',x===b)})}});
-$('copy').onclick=function(){var ok=function(){$('copied').textContent='Copié.'},p=navigator.clipboard?navigator.clipboard.writeText($('summary').textContent):Promise.reject();p.then(ok,function(){var r=document.createRange();r.selectNodeContents($('summary'));var s=getSelection();s.removeAllRanges();s.addRange(r);if(document.execCommand('copy'))ok();else $('copied').textContent='Texte sélectionné : copie-le.'})};
 render();
 })();
 </script></body></html>

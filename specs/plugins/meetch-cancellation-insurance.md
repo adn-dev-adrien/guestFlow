@@ -266,7 +266,7 @@ is subscribed at Meetch without any manual step once the guest's payment is rece
     - Deactivating or uninstalling the plugin takes its entries out of the export; the uninstall dialog says so. After an
       uninstall that erases the data, a policy still to come is found again at Meetch and booked again at that day's date.
     - A policy cancelled at Meetch after its stay was deleted here is not reversed: cancel the policy first.
-    - Out of scope: Meetch's invoice and its payment, booked by the accountant; the Suivi financier.
+    - Out of scope: Meetch's invoice and its payment, booked by the accountant. The Suivi financier shows the commissions (`specs/accounting/finance-insurance-commission.md`).
 
 **Architecture of the amendment** (one new route: `POST /api/meetch/reservations/:id/refundable-amount`, no body, answers `{ meetch: block }`; 409 when the stay is not cancelled or the policy not active, 502 when Meetch refuses)
 

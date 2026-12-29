@@ -8,6 +8,7 @@ const calendarPort = require('../ports/calendar');
 const db = require('../../../database');
 const financeModel = require('./financeModel');
 const pendingChequesModel = require('./pendingChequesModel');
+const insuranceCommissionsModel = require('./insuranceCommissionsModel');
 const { addDaysToIsoDate } = require('../../pricing/utils/devisHelpers');
 const { scopeSql: refundScopeSql, indemnityOfRefundSql } = require('../../pricing/utils/pricing/refunds/register');
 const fiscalYearUtil = require('../utils/fiscalYear');
@@ -57,7 +58,7 @@ function withServedExercise(fiscalYears, exercise) {
   return list.sort((a, b) => b.key - a.key);
 }
 
-const DETAIL_TILES = new Set(['collected', 'toCollect', 'late', 'stays', 'properties', 'channels', 'incoming', 'internalCash', 'units']);
+const DETAIL_TILES = new Set(['collected', 'toCollect', 'late', 'stays', 'properties', 'channels', 'incoming', 'internalCash', 'units', 'insurance']);
 // specs/accounting/finance-internal-cash-and-plugin-activity.md rule 10 — the `logement` value that names a plugin's activity card.
 const ACTIVITY_PREFIX = 'activity:';
 const CUMULATIVE_DAILY_UP_TO = 62;
@@ -650,6 +651,9 @@ function createDashboardModel(database, finance) {
           toCollect,
           internalCash: cashTile,
         };
+        // specs/accounting/finance-insurance-commission.md rules 1-2 — shown beside the revenue, never added to it.
+        const insurance = insuranceCommissionsModel.buildModel(database).read({ from: win.from, to: win.to, propertyId });
+        if (insurance) out.tiles.insurance = { amount: insurance.amount, count: insurance.count };
         out.cashProjection = cashProjectionOf(summary.reservations, { exercise, window: win, today, entries: windowEntries });
       }
       return out;
@@ -902,6 +906,10 @@ function createDashboardModel(database, finance) {
       const cards = pluginFinanceActivity.list({ from: win.from, to: win.to, today }).filter((c) => c.id === ctx.activityId);
       const rows = rowsOf(cards, tile, win).map((row) => ({ ...row, dateLabel: dateLabel(row.date) }));
       return { ok: true, data: { rows, total: round2(rows.reduce((n, row) => n + row.amount, 0)) } };
+    }
+    if (tile === 'insurance') {
+      const insurance = insuranceCommissionsModel.buildModel(database).read({ from: win.from, to: win.to, propertyId });
+      return insurance ? { ok: true, data: { rows: insurance.rows, total: insurance.amount } } : { ok: false, status: 404, error: 'Tableau inconnu.' };
     }
     // Rule 11 — « Tout le domaine » adds the plugin cards' lines to the tables of its money tiles, so each table still adds up to its tile.
     const pluginCards = propertyId ? [] : pluginFinanceActivity.list({ from: win.from, to: win.to, today });

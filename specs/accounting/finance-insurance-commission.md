@@ -1,8 +1,8 @@
-# Suivi financier — the insurance commission in the revenue, the premium out of it
+# Suivi financier — what the cancellation insurance earns
 
 | Field | Value |
 |---|---|
-| **Status** | Draft |
+| **Status** | Implemented |
 | **Branch** | `feature/finance-insurance-commission` |
 | **Created** | 2026-12-29 |
 | **Author** | Adrien |
@@ -12,40 +12,29 @@
 
 ## 1. Context
 
-The guest pays the cancellation insurance in the stay. The premium is owed to the insurer (`specs/payments/cancellation-insurance.md` rule 36: booked on a
-third-party account, no revenue) and Meetch gives back a commission (`specs/plugins/meetch-cancellation-insurance.md` rule 39: booked per policy).
-
-The Suivi financier knows neither: `totalSejour` counts the whole premium as revenue of the logement, and the commission appears nowhere. For a stay of 300 €
-insured for 16,50 €, with 4,54 € of commission, the page shows 316,50 €.
+The guest pays the cancellation insurance in the stay; the premium is owed to the insurer and Meetch gives back a commission, booked per policy
+(`specs/plugins/meetch-cancellation-insurance.md` rule 39). The commission shows in the accounting export only: the Suivi financier says nothing of it.
 
 ## 2. Goal
 
-The operator sees what the insurance sales earn, and the revenue of a logement holds that commission instead of the premium owed to the insurer.
+The operator sees, for a period and a logement, what the sales of insurance earn.
 
 ## 3. Functional rules
 
-1. **Revenue of a stay = total de séjour − premium still held for the insurer + commission** *(operator, 2026-12-29)*. 300 + 16,50 − 16,50 + 4,54 = 304,54 €.
-2. **The premium** is the split frozen on the insurance line (`reservation_options.insurancePremiumCents`), whatever plugin priced it, less the share given back
-   by a refund of that line. A margin (Neat) stays revenue. A line without a split, or paid into the caisse interne, changes nothing.
-3. **The commission** is what the plugin booked for the stay's policy: the sum of its movements, reversals included. It is attributed to the stay (its logement,
-   channel and attribution date), so a window's revenue and its commissions always cover the same stays. The accounting export keeps its own dates.
-4. **When** *(open question Q1; proposed: at the subscription)*. Until the policy is subscribed, the stay counts neither premium nor commission.
-5. **Everywhere the page says revenue**: hero, comparison with last year, goal, cumulative curve, revenue per month (both views), logements, channels, stays,
-   revenue per night, RevPAR, booking pace, and « Canaux et séjours ». One server helper gives the figure; no screen adds or subtracts.
-6. **Revenue without tax**: the commission carries no VAT, its HT equals its amount. The premium leaves the HT for the amount it had in it. In the HT band the
-   premium leaves « encaissé » in the proportion the stay was collected, and a booked commission counts as « encaissé ».
-7. **The money tiles stay real money.** « Encaissé » and « À encaisser » keep the premium: the guest pays it, and their tables list payments. The share
-   « N % du chiffre d'affaires » is read without the premium, so it never exceeds 100 % because of it.
-8. **Where the total shows** *(open question Q2; proposed: a tile)*. Tile « Assurance » : the commissions of the window, « N assurances · dans le CA ». It opens a
-   table: stay, guest, logement, premium, commission, state. It is drawn only while a live plugin gives commissions.
-9. **A cancelled stay** is not in the revenue of the page, so neither is its commission; the tile lists it and counts it, marked « séjour annulé, hors CA ».
-10. An « offert » insurance adds its commission; the premium the operator pays for the guest is a cost, not shown here.
-11. The core knows no insurer: a plugin declares its commissions through a new `ctx` entry point. Switched off, its commissions leave the page and the premium
-    stays out of the revenue.
-12. The stay's fiche, the devis, the invoices, the accounting export and the VAT screens do not change.
+1. **The revenue does not change** *(operator, 2026-12-29)*: it keeps the whole amount of the insurance the guest pays, like every other figure of the page
+   (a stay of 300 € insured for 16,50 € counts 316,50 €). The commission is a part of that premium: it is shown, never added.
+2. **Tile « Assurance »**: the sum of the commissions of the window and the number of policies that earned one. A window with none reads 0 €, « aucune assurance ».
+3. **Its date is the entry's own**: the day the policy was subscribed (payment received and reconciled), or the day a lower premium or a cancellation took a part
+   back. The tile therefore equals the commissions of the accounting export over the same days.
+4. **The table** has one line per policy: date, stay number and guest, « Prime 16,50 € » (« · police annulée », « · séjour annulé »), amount. A line that takes
+   back is negative. It opens the stay. The movements of one policy inside the window make one line, dated the latest.
+5. **A logement selected** keeps the policies of its stays. A cancelled stay counts, its policy having been bought; a deleted stay keeps its line under « Tous les
+   logements » only, named by its policy, and opens nothing.
+6. **Drawn only while a live plugin earns commissions**: it declares it with `ctx.journalEntries(provider, { kinds: ['insuranceCommission'] })`. The core names
+   no insurer and asks no other provider, the Mollie journal included. The tile is absent when a plugin's activity card is selected.
+7. Goal, comparison with last year, charts, « Encaissé », « À encaisser », channels, export: unchanged.
 
-**Edge cases:** a policy cancelled at Meetch brings the commission back to 0; a provider that throws costs a log line and gives no commission; no insured stay
-in the window → figures identical to today, to the cent.
+**Edge cases:** a provider that throws costs a log line and counts 0; a refused window answers as the other tables do.
 
 ## 4. Architecture
 
@@ -53,57 +42,51 @@ in the window → figures identical to today, to the cent.
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| finance utils | `server/src/domains/finance/utils/stayInsurance.js` (planned) | C | Pure: premium held, commission and their HT for one stay |
-| finance models | `server/src/domains/finance/models/financeReadHelpers.js` | T | `stayRevenue` beside `totalSejour`: the one figure of rule 1 |
-| finance models | `server/src/domains/finance/models/financeModel.js`, `server/src/domains/finance/models/financeOutlookModel.js` | T | Revenue, HT, channels and months read `stayRevenue` |
-| finance models | `server/src/domains/finance/models/financeDashboardModel.js` | T | Tile and detail table « Assurance »; share of « Encaissé » |
-| finance models | `server/src/domains/finance/models/bookingPaceModel.js`, `server/src/domains/finance/models/platformMonthlyModel.js`, `server/src/domains/finance/models/stayProfileModel.js` | T | Same figure for the pace and « Canaux et séjours » |
-| ports | `server/src/domains/settings/ports/pluginHost.js` | T | `stayCommissions.list()` |
-| plugin host | `server/src/plugins/hostSupport/pluginStayCommissions.js` (planned) | C | Reads the live plugins, drops a malformed answer |
-| SDK | `server/src/plugins/sdk/createContext.js`, `server/src/plugins/sdk/registry.js` | T | `ctx.stayCommissions(provider)` |
-| plugin | `server/src/plugins/meetch/commissions.js`, `server/src/plugins/meetch/index.js` | T | Gives `[{ reservationId, amountCents, premiumCents, reference, state }]` |
-
-`docs/architecture/model.mjs` gets the two new files. Fragments: SDK and `meetch` in `versions.d/`, one in `changelog.d/`.
+| models | `server/src/domains/finance/models/insuranceCommissionsModel.js` | C | The commissions of a window: amount, count, lines |
+| models | `server/src/domains/finance/models/financeDashboardModel.js` | T | The tile and its table |
+| utils | `server/src/domains/payments/utils/pluginJournalEntries.js` | T | `listKind(kind, window)`: the live providers that declare the kind, null when there is none |
+| SDK | `server/src/plugins/sdk/createContext.js`, `server/src/plugins/sdk/registry.js` | T | The `kinds` a provider declares |
+| plugin | `server/src/plugins/meetch/commissions.js`, `server/src/plugins/meetch/index.js` | T | Declares its kind; adds the premium and the policy's state to its entries |
 
 ### 4.2 Client side
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
 | pages | `client/src/pages/FinancePage.jsx` | T | The tile |
-| components | `client/src/components/FinanceDetailPanel.jsx` | T | Its table |
+| components | `client/src/components/FinanceDetailPanel.jsx` | T | Its table, through the panel's `MovementsTable` |
 
 **Components:** consumed `SelectableTile`, `ResponsiveTable`; none created.
 
 ### 4.3 API contract
 
-`GET /api/finance/dashboard` gains `tiles.insurance: { amount, count, pending }`, absent when no live plugin gives commissions.
-`GET /api/finance/dashboard/detail/insurance` answers `{ rows, total }`. Roles unchanged.
+`GET /api/finance/dashboard` gains `tiles.insurance: { amount, count }`, absent when no live plugin earns commissions.
+`GET /api/finance/dashboard/detail/insurance` answers `{ rows, total }`, 404 in the same case. Roles unchanged.
 
 ## 5. Data model
 
-No schema change, nothing rewritten. Meetch has never been live in production, so no past figure moves because of its commissions.
+No change.
 
 ## 6. UI / UX
 
-Mock-up: `docs/specs/2026-12-29-finance-insurance-commission.html`. Tile among the existing ones, two per row on a phone; its table becomes cards on `xs`.
-No page action added.
+Mock-up: `docs/specs/2026-12-29-finance-insurance-commission.html`. Two tiles per row on a phone; the table becomes cards on `xs`. No page action.
 
 ## 7. Test plan
 
-- Server: the 304,54 € case; refund, partial refund, « offert », caisse interne, margin of Neat; a stay before subscription; a policy cancelled; a cancelled
-  stay; channels, logements and months still add up to the total; HT band; no insurance → identical figures; provider that throws; plugin off.
-- Client: the tile, its absence, its table.
+- Server `server/src/tests/finance-insurance-commission.unit.test.js`: sum, window, logement, cancelled and deleted stay, movements of one policy, revenue
+  unchanged, no plugin, provider that throws, other providers not asked.
+- Server `server/src/plugins/meetch/tests/meetch-commission.unit.test.js`: premium and state of an entry.
+- Client `client/src/pages/__tests__/FinancePage.insurance-tile.test.jsx`: the tile, its table, its absence.
 - Browser: 1280, 900 and 390 px.
 
 ## 8. Out of scope
 
-Meetch's invoice and its settlement; the cost of an « offert » insurance; a yearly report by insurer.
+Meetch's invoice and its settlement; the cost of an « offert » insurance; a comparison of the commissions with last year.
 
 ## 9. Open questions
 
-- **Q1** — the commission enters the revenue at the subscription (proposed) or as soon as the insurance is sold, estimated.
-- **Q2** — the total is a tile with its table (proposed) or one line under the revenue.
+None.
 
 ### Resolved
 
-- 2026-12-29 — the logement's revenue takes the commission in and the premium out (304,54 € in the example), and the total shows apart too.
+- 2026-12-29 — the revenue keeps the whole insurance amount (first answered « premium out, commission in », then corrected by the operator).
+- 2026-12-29 — the commission counts at the subscription; the total is a tile with its table.
