@@ -47,7 +47,7 @@ function unpublishedVersions(id, changelog) {
     const tag = execFileSync('git', ['describe', '--tags', '--abbrev=0', '--match', 'v*'], { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
     const shown = (file) => { try { return JSON.parse(execFileSync('git', ['show', `${tag}:${file}`], { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })); } catch { return null; } };
     // Tracked at the tag, or named by its lock (specs/plugins/plugin-repositories.md rule 12b).
-    tagged = (shown(`server/src/plugins/${id}/manifest.json`) || shown('scripts/plugins.lock.json')?.plugins[id])?.version;
+    tagged = (shown(path.posix.join('server/src/plugins', id, 'manifest.json')) || shown('scripts/plugins.lock.json')?.plugins[id])?.version;
     if (!tagged) return Object.keys(changelog);
   } catch { return null; }
   return Object.keys(changelog).filter((v) => newer(v, tagged) > 0);
