@@ -8,7 +8,7 @@
  *   lockedResourceLines(db, bookingId)    `reservations/models/bookingLinesModel.js` (`getPricingSnapshot(bookingId).lockedResourceLines`)
  *
  * What the catalogue reads of the stays' tables (specs/tech/owner-read-views.md, rule 6), all in `reservations/models/catalogueStayReadsModel.js`:
- *   findBabyBedsOfStay(db, id) / isUnpaidReservation(db, id) / findOptionLineOfStay(db, id, optionId) / listClientIdsOfProperty(db, propertyId)
+ *   findBabyBedsOfStay(db, id) / isUnpaidReservation(db, id) / isStoredReservation(db, id) / findOptionLineOfStay(db, id, optionId) / listClientIdsOfProperty(db, propertyId)
  *   listStoredResourceLines(db, bookingId) / listSessionsOfStaysUsingResource(db, resourceId) / listStoredSessionsOfStay(db, reservationId, resourceId)
  *   listStaysUsingResource(db, resourceId) / listCotsHeldRows(db, args) / listResourceHeldRows(db, args)
  * and `prepareBreakfastReads(db)` (`reservations/models/breakfastStayReadsModel.js`): the two prepared breakfast statements.
@@ -33,6 +33,7 @@ module.exports = {
   findBabyBedsOfStay: (db, id) => wired().findBabyBedsOfStay(db, id),
   findOptionLineOfStay: (db, id, optionId) => wired().findOptionLineOfStay(db, id, optionId),
   isUnpaidReservation: (db, bookingId) => wired().isUnpaidReservation(db, bookingId),
+  isStoredReservation: (db, bookingId) => wired().isStoredReservation(db, bookingId),
   listClientIdsOfProperty: (db, propertyId) => wired().listClientIdsOfProperty(db, propertyId),
   listStoredResourceLines: (db, bookingId) => wired().listStoredResourceLines(db, bookingId),
   listSessionsOfStaysUsingResource: (db, resourceId) => wired().listSessionsOfStaysUsingResource(db, resourceId),

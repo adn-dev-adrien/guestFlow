@@ -16,6 +16,12 @@ function isUnpaidReservation(database, bookingId) {
   return Boolean(row) && row.kind === 'reservation' && !row.depositPaid && !row.balancePaid && !row.complementPaid && !(Number(row.installmentsPaidAmount) > 0);
 }
 
+// A stored reservation, as opposed to a devis (which keeps its price lock) or an unknown id.
+function isStoredReservation(database, bookingId) {
+  const row = database.prepare('SELECT kind FROM reservations WHERE id = ?').get(Number(bookingId));
+  return Boolean(row) && row.kind === 'reservation';
+}
+
 function listClientIdsOfProperty(database, propertyId) {
   return database.prepare('SELECT DISTINCT clientId FROM reservations WHERE propertyId = ?').all(propertyId);
 }
@@ -77,6 +83,7 @@ module.exports = {
   findOptionLineOfStay,
   listClientIdsOfProperty,
   isUnpaidReservation,
+  isStoredReservation,
   listStoredResourceLines,
   listSessionsOfStaysUsingResource,
   listStoredSessionsOfStay,

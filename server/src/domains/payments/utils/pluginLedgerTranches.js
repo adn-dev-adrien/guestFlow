@@ -54,20 +54,27 @@ function closingOf(ledger, rows) {
   return { label: `Tout est perçu · ${frenchEuros(awaited)} attendu en banque`, amount: null, tone: 'pending' };
 }
 
+/** `Map(ledgerKey → { state: 'awaited' | 'done' | 'gap', … })`: what the live plugins' bank reading says of the paid rows of a stay. */
+function bankStatesOf(reservationId, logger = console) {
+  const states = new Map();
+  registry.all().forEach((record) => {
+    if (!record.ledgerBankStates || !registry.isLive(record.id)) return;
+    try {
+      Object.entries((record.ledgerBankStates({ reservationId: Number(reservationId) }) || {}).rows || {}).forEach(([key, found]) => states.set(key, found));
+    } catch (err) {
+      logger.error(`[plugin:${record.id}] ledger bank states failed: ${err.message}`);
+    }
+  });
+  return states;
+}
+
 function decorateLedger(ledger, reservationId, logger = console) {
   if (!ledger || !Array.isArray(ledger.rows) || !reservationId) return ledger;
   const byKey = new Map();
   const invoices = new Map();
   const schedules = [];
-  const states = new Map();
+  const states = bankStatesOf(reservationId, logger);
   registry.all().forEach((record) => {
-    if (record.ledgerBankStates && registry.isLive(record.id)) {
-      try {
-        Object.entries((record.ledgerBankStates({ reservationId: Number(reservationId) }) || {}).rows || {}).forEach(([key, found]) => states.set(key, found));
-      } catch (err) {
-        logger.error(`[plugin:${record.id}] ledger bank states failed: ${err.message}`);
-      }
-    }
     if (record.ledgerInvoices && registry.isLive(record.id)) {
       try {
         Object.entries((record.ledgerInvoices({ reservationId: Number(reservationId) }) || {}).rows || {}).forEach(([key, invoice]) => invoices.set(key, invoice));
@@ -132,4 +139,4 @@ function bankWatchesDay(dayIso, logger = console) {
 
 const ledgerInvoiceDays = (reservationId, logger) => ledgerInvoiceNumbers(reservationId, logger, 'days');
 
-module.exports = { decorateLedger, bankWatchesDay, ledgerInvoiceNumbers, ledgerInvoiceDays };
+module.exports = { decorateLedger, bankStatesOf, bankWatchesDay, ledgerInvoiceNumbers, ledgerInvoiceDays };

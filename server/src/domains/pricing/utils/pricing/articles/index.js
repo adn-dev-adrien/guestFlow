@@ -176,7 +176,9 @@ function priceMerged(family, article, request, stay, allowance) {
   const unitBase = Number.isFinite(Number(request.unitOverride))
     ? Number(request.unitOverride)
     : (neatOverride !== null ? neatOverride : (priced ? priced.unitPrice : Number(config.price || 0)));
-  const lockedInsuranceLine = config.isCancellationInsurance ? reconstructLockedRealTotal(locked, unitBase) : null;
+  // meetch rule 33 — a paid line the processor keeps in step is priced anew; its snapshot still carries the receipts it holds.
+  const sold = locked && locked.followsProcessor && neatOverride !== null ? null : locked;
+  const lockedInsuranceLine = config.isCancellationInsurance ? reconstructLockedRealTotal(sold, unitBase) : null;
   const targetBilledUnits = request.targetBilledUnits !== undefined
     ? request.targetBilledUnits
     : (lockedInsuranceLine
@@ -184,11 +186,11 @@ function priceMerged(family, article, request, stay, allowance) {
       : (neatOverride !== null ? 1 : priced.billedUnits));
   // Only what a snapshot says was deducted is added back: a row stored without one predates the
   // free units and holds a gross total (rule 56).
-  const soldFreeUnits = soldFreeUnitsOf(allowance, config, locked);
+  const soldFreeUnits = soldFreeUnitsOf(allowance, config, sold);
   const merged = mergeLineWithLockedSnapshot({
     lockedLine: isResource
-      ? reconstructLockedRealTotal(locked, unitBase)
-      : (lockedInsuranceLine || reconstructLockedRealTotal(lockedLineGrossOfFreeUnits(locked, soldFreeUnits), unitBase)),
+      ? reconstructLockedRealTotal(sold, unitBase)
+      : (lockedInsuranceLine || reconstructLockedRealTotal(lockedLineGrossOfFreeUnits(sold, soldFreeUnits), unitBase)),
     targetBilledUnits,
     currentUnitPrice: unitBase,
   });
