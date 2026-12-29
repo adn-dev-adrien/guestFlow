@@ -60,13 +60,13 @@ Plugins page without a GuestFlow release.
 5. **One public repository per plugin**, `guestflow-plugin-<id>`: `manifest.json`, `server/`, `client/`, their tests, its web apps
    if any, a changelog, and the proprietary `LICENSE`. It starts from one import commit naming the commit it was taken from;
    the earlier history stays in this repository.
-   > **Pending** — PR C (the four pilots move).
+   **Sans test** — the content of the other repositories.
 5b. **Publishing from a plugin's repository.** `prepare`, `check` and `publish` of `scripts/publish-plugin.mjs` take `--repo <clone>` for a
    locked plugin (refused without it, and with it for a plugin still in git). `prepare` applies the clone's own
    `versions.d/<id>--<category>--<slug>.md` fragments to its manifest. `check` lays a copy of the clone in the GuestFlow tree, runs
-   rule 6, then lays the locked version back, whatever happened. It also refuses, on the lines added since the plugin's previous `v*`
-   tag (its first commit when it has none), a test date the calendar will pass and a schema probe: the gates `verify` cannot run on
-   a moved plugin. `publish` builds the clean tip of the clone's `origin/main`, in a clean GuestFlow tree at `origin/master`
+   rule 6 (its web apps' own suites and first-load budget included), then lays the locked version back, whatever happened. It also refuses, on the lines added since the plugin's previous `v*`
+   tag (its first commit when it has none; a shallow clone is refused), a test date the calendar will pass and a schema probe: the gates `verify` cannot run on
+   a moved plugin. `publish` builds the clean tip of the clone's `origin/main`, in a clean GuestFlow tree (the lock of a previous publication aside) at `origin/master`
    (`--core-ref <ref>` names another branch, for the integration branch only); the release `v<version>` is one of the plugin's repository.
    It then writes the new version, commit and SHA-256 in `scripts/plugins.lock.json`, to commit in GuestFlow.
 6. **It is tested inside GuestFlow.** There is no separate SDK package: the plugin's check lays its working tree over a
@@ -74,14 +74,13 @@ Plugins page without a GuestFlow release.
    **released version production runs** and against `master`; both must pass to publish.
 7. **Checked on the Mac, no GitHub Actions** in the plugin repositories, like `verify`
    (`specs/tech/ci-lite-local-proof.md`): 23 more workflows would exceed the monthly ceiling.
-   > **Pending** — PR C (the four pilots move).
+   **Sans test** — the absence of a workflow in the other repositories.
 7b. **What lot 1 publishes comes from `master`**: a plugin still in this repository is published from a merged commit. Its pending
    `versions.d/` fragments are applied in a pull request that holds nothing but the manifests `prepare` writes and the fragments it deletes, the one exception to
    `release-versions-from-fragments.md`; the package is a release `plugin-<id>-v<version>` of this repository, a tag no
    workflow listens to.
 8. **The version is set at publication** in the plugin's own manifest, from its change categories, with the French lines
    the update dialog shows. `versions.d/` keeps only the SDK, the WordPress connector and the plugins not yet moved.
-   > **Pending** — PR C (the four pilots move).
 
 ### 3.C GuestFlow consumes the plugins
 
@@ -126,7 +125,7 @@ Plugins page without a GuestFlow release.
      its imports from the clone.
 12c. **Before a plugin becomes a public repository**, its fixtures lose what identifies a real booking or place: the real
    Airbnb confirmation code, booking and dossier numbers, street address. Its pending `versions.d/` fragments are applied first.
-   > **Pending** — PR C (the four pilots move).
+   **Sans test** — checked by hand before the import (2026-12-29).
 13. **A new plugin still needs one release**, because the core lists the plugin ids it knows (phase 4 rule 10).
    **Sans test** — the limit of phase 4 rule 10, which has its own test.
 
@@ -136,11 +135,12 @@ Plugins page without a GuestFlow release.
     before any split. The instance needs the release that carries rule 1b.
    **Sans test** — an order of work.
 15. **Lot 2, pilot:** rules 5–12 for `abritel-intake`, `airbnb-intake`, `gites-de-france-intake` and `booking-intake`.
-    Lot 3 starts only after one real update of a pilot plugin, from the online registry, on a copy of production.
-   > **Pending** — PR C (the four pilots move).
+    One real update of a plugin from the online registry, on a copy of production, comes before the merge into `master` (the owner had
+    all lots done without waiting for it, 2026-12-29).
+   **Sans test** — an order of work.
 16. **Lot 3, the others**, smallest first, those another plugin requires after their dependants (`sas`,
     `website-booking`), and `guest-app` last (three applications, 47,000 server-side lines).
-   > **Pending** — PR D (lot 3).
+   **Sans test** — an order of work.
 17. **One merge into `master`** (owner, 2026-12-29): the lots gather on `inte/plugin-repositories`, without a pull request of their
     own, and reach `master` together through a single one. `master` stays free for other work, plugins included, and is merged
     into the branch regularly. The plugins leave git on that branch at once (owner, 2026-12-29): a plugin file changed on `master`

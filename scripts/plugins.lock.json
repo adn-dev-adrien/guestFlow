@@ -1,3 +1,119 @@
 {
-  "plugins": {}
+  "plugins": {
+    "abritel-intake": {
+      "repo": "adn-dev-adrien/guestflow-plugin-abritel-intake",
+      "version": "1.1.0",
+      "commit": "83c3fbebe79713428c991e1a2aec1a4068e76e09"
+    },
+    "accounting-export": {
+      "repo": "adn-dev-adrien/guestflow-plugin-accounting-export",
+      "version": "1.12.0",
+      "commit": "2aad88458465d9b52a4e3301462bcf355a7c12fd"
+    },
+    "airbnb-intake": {
+      "repo": "adn-dev-adrien/guestflow-plugin-airbnb-intake",
+      "version": "1.8.1",
+      "commit": "d7b4e2f7d8f46dbe5fc107eea7b215e8bc1ef694"
+    },
+    "booking-intake": {
+      "repo": "adn-dev-adrien/guestflow-plugin-booking-intake",
+      "version": "1.7.0",
+      "commit": "8dd067910ba5d596e42f641739c5b0f208e14d9e"
+    },
+    "domain-privatization": {
+      "repo": "adn-dev-adrien/guestflow-plugin-domain-privatization",
+      "version": "1.8.0",
+      "commit": "50b9dbac24e057c824076aa171b006cc201b2a6d"
+    },
+    "gate-access": {
+      "repo": "adn-dev-adrien/guestflow-plugin-gate-access",
+      "version": "1.10.0",
+      "commit": "759781134b977ee9d5d9981dcc92a8e3f2a0e8d1"
+    },
+    "gift-vouchers": {
+      "repo": "adn-dev-adrien/guestflow-plugin-gift-vouchers",
+      "version": "1.33.1",
+      "commit": "7055fedc7ab8124ea445b1f6c20120cf4bba97f1"
+    },
+    "gites-de-france-intake": {
+      "repo": "adn-dev-adrien/guestflow-plugin-gites-de-france-intake",
+      "version": "1.8.1",
+      "commit": "a864c8c77b0266f6db4bf0706bce79fe019ed36e"
+    },
+    "google-calendar": {
+      "repo": "adn-dev-adrien/guestflow-plugin-google-calendar",
+      "version": "1.4.1",
+      "commit": "1ba65091a49d04493231c1aa1dfa3e0f08c89efa"
+    },
+    "google-vacation-rentals": {
+      "repo": "adn-dev-adrien/guestflow-plugin-google-vacation-rentals",
+      "version": "1.1.0",
+      "commit": "f7167dfad7062d7701da7c20b1d645bdad7308de"
+    },
+    "guest-app": {
+      "repo": "adn-dev-adrien/guestflow-plugin-guest-app",
+      "version": "1.36.0",
+      "commit": "05ee5872f1a1b1e45518fba6bf38b7baa9d6aa19"
+    },
+    "hourly-resources": {
+      "repo": "adn-dev-adrien/guestflow-plugin-hourly-resources",
+      "version": "1.51.0",
+      "commit": "05b6bfc5a7f1149a3fdb7ee8811a3a7e2f3c873c"
+    },
+    "linen": {
+      "repo": "adn-dev-adrien/guestflow-plugin-linen",
+      "version": "1.6.0",
+      "commit": "872da8463efe88f16d5c1dad611605e8cbd06698"
+    },
+    "meetch": {
+      "repo": "adn-dev-adrien/guestflow-plugin-meetch",
+      "version": "1.2.0",
+      "commit": "6f548d0226ad62145ebcfbb8396a706c2f15a67a"
+    },
+    "neat": {
+      "repo": "adn-dev-adrien/guestflow-plugin-neat",
+      "version": "1.5.0",
+      "commit": "227aaf7eaf3638a3b7324d67b9c5561ce1aa26eb"
+    },
+    "online-payment": {
+      "repo": "adn-dev-adrien/guestflow-plugin-online-payment",
+      "version": "1.25.0",
+      "commit": "69c53fc8163b3f13db3f7123c33854ed94cd2666"
+    },
+    "promo-codes": {
+      "repo": "adn-dev-adrien/guestflow-plugin-promo-codes",
+      "version": "1.3.0",
+      "commit": "65224f90812dab3b1e35520d238fde380fe9d372"
+    },
+    "sas": {
+      "repo": "adn-dev-adrien/guestflow-plugin-sas",
+      "version": "1.21.0",
+      "commit": "d255c680de939089d1f96f8d57c187dbecc3ed67"
+    },
+    "school-holidays": {
+      "repo": "adn-dev-adrien/guestflow-plugin-school-holidays",
+      "version": "1.3.0",
+      "commit": "278ee5cfb54aa817d04963b926e3f031844039bc"
+    },
+    "stay-invoices": {
+      "repo": "adn-dev-adrien/guestflow-plugin-stay-invoices",
+      "version": "1.3.0",
+      "commit": "070af990fd4b672cc4dcb2168b8774f705961e70"
+    },
+    "tariff-recipes": {
+      "repo": "adn-dev-adrien/guestflow-plugin-tariff-recipes",
+      "version": "1.7.0",
+      "commit": "ffed68110d0dff922b1880a041cbe8fbdac740cf"
+    },
+    "weather-alerts": {
+      "repo": "adn-dev-adrien/guestflow-plugin-weather-alerts",
+      "version": "1.4.0",
+      "commit": "6a21adc15700f64606ca02cb267b690eac0f7430"
+    },
+    "website-booking": {
+      "repo": "adn-dev-adrien/guestflow-plugin-website-booking",
+      "version": "1.17.0",
+      "commit": "07b2cb500c1603d17bb1f27f4a17cab3332377cf"
+    }
+  }
 }

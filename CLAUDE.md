@@ -156,11 +156,24 @@ Full detail: [docs/agent/git-squash-merge-check.md](docs/agent/git-squash-merge-
 - Release notes are mandatory; the French `### Summary` digest (≤ 6 lines × 160 chars) is the one exception to §2.
 - **Publishing is not deploying**: never trigger an install, never SSH into production to finish a release.
 - **A pull request never sets a version of a plugin, the SDK or the WordPress connector**: it adds a fragment `versions.d/<plugin-id|sdk|wordpress>--<category>--<slug>.md` (`versions.d/README.md`), the release deduces every version from the categories (`node scripts/apply-version-fragments.mjs --plan`, step 0 of the skill) and `check-plugin-versions --base` refuses a PR that skips the fragment or moves a version (`specs/plugins/release-versions-from-fragments.md`).
+- **A plugin is not in this repository** (§5.7): its fragment goes in its own repository's `versions.d/`; here, `versions.d/` takes only the SDK and the WordPress connector.
 - **A release queue feeds the skill**: each session that merges a change appends its post-install checks (Claude's / the user's) to `release-a-venir.md` in Claude's auto-memory; the skill takes and empties it at step 0 and runs it once the user has installed the release (step 9b). The plugins to publish come from the plan, not from the queue.
 - **Never add `runs-on: self-hosted`** (security regression). The only allowed force-push is re-pointing a release **tag**.
 - **The repository is public, the code is not free**: public for now because it keeps the CI simple, under a proprietary licence (`LICENSE`: reading only, no use, copy or distribution without written permission); going private is still planned. Never add an open-source licence header to a file, except the GPL WordPress plugins under `integrations/wordpress/`.
 
 Full detail: [docs/agent/releases.md](docs/agent/releases.md).
+
+### 5.7 Plugins — one repository each
+
+`adn-dev-adrien/guestflow-plugin-<id>` (public, branch `main`), clones in `../plugins/<id>`; `scripts/plugins.lock.json` names the commit
+GuestFlow uses (`specs/plugins/plugin-repositories.md`).
+
+- **`node scripts/fetch-plugins.mjs`** lays them in `server/src/plugins/<id>` and `client/src/plugins/<id>`: run it in every new worktree and
+  after a pull that moves the lock. **Never edit a laid folder**: edit the clone, then `fetch-plugins.mjs --local <id>=<clone>` to try it.
+- **Update a plugin without a GuestFlow release**: commit in the clone with its `versions.d/<id>--<category>--<slug>.md`, then
+  `scripts/publish-plugin.mjs prepare | check | publish <id> --repo <clone>`, then commit the lock here. Claude publishes once `check` is green;
+  installing stays the user's click.
+- **A change that also touches the core or the SDK** still needs a release: core first, then the plugin.
 
 ## 6. Architecture
 
@@ -179,7 +192,7 @@ domains/<domain>/   One folder per domain (settings, clients, catalogue, pricing
                     models/ (DB access, better-sqlite3), utils/, constants/, ports/
 shared/         Cross-domain helpers with no DB and no domain knowledge (money, dates, text, CSV)
 middleware/     Auth, roles, rate limits, request guards
-plugins/        Plugin host, SDK and the plugins
+plugins/        Plugin host and SDK; each plugin lives in its own repository and is laid here, ignored by git (§5.7)
 tests/          Unit tests (node --test)
 scheduledTasks.js  Background jobs
 database.js     Opens the SQLite handle (pragmas, test isolation)

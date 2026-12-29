@@ -182,7 +182,9 @@ node scripts/build-changelog.mjs                  # preview the pending fragment
 node scripts/build-changelog.mjs --release X.Y.Z   # fold them into a dated section
 ```
 
-A pull request never edits a plugin manifest's version (specs/plugins/release-versions-from-fragments.md rule 5): it adds a
+The plugins live in their own repositories, at the version `scripts/plugins.lock.json` names (specs/plugins/plugin-repositories.md): run
+`node scripts/fetch-plugins.mjs` first; the release ships them and moves none. A pull request never edits the version of the SDK or the
+WordPress connector (specs/plugins/release-versions-from-fragments.md rule 5): it adds a
 fragment to `versions.d/`, and step 4 writes the versions. If the check above fails (a plugin changed with neither a fragment
 nor a new version, which only happens if the gate was bypassed), stop the release and add the fragment in an ordinary PR
 first. A « would refuse these bundled plugins at boot » means

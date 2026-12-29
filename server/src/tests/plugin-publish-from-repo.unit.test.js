@@ -1,4 +1,4 @@
-// specs/plugins/plugin-repositories.md rule 5b — `publish-plugin.mjs --repo <clone>`: a locked plugin is prepared, checked and
+// specs/plugins/plugin-repositories.md rules 3, 5b, 8 — `publish-plugin.mjs --repo <clone>`: a locked plugin is prepared, checked and
 // published from a clone of its own repository. Temporary git repositories with local `origin`s, a throwaway key, no GitHub.
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -113,7 +113,7 @@ test('rule 5b: --repo is required for a locked plugin, refused for one still her
   assert.throws(() => prepare(ID, s.deps, { repo: s.clone }), /is not a clone of demo/);
 });
 
-test('rule 5b: prepare applies the clone\'s fragments to its manifest and deletes them there', async (t) => {
+test('rules 5b, 8: prepare applies the clone\'s fragments to its manifest and deletes them there', async (t) => {
   const { prepare } = await load('publish-plugin.mjs');
   const s = await scratch(t);
   write(s.clone, 'versions.d/demo--fixed--x.md', '- Corrigé.\n');
@@ -142,9 +142,14 @@ test('rule 5b: check tests the clone, then lays the locked version back, also wh
   await assert.rejects(check(ID, s.out, { ...deps, build: async () => { throw new Error('no build'); } }, { repo: s.clone }), /^Error: no build$/);
   assert.equal(s.marker().commit, s.entry.commit);
 
+  // What a test or a build left in the copy does not stop the lay-back.
+  await check(ID, s.out, { ...deps, build: async (...args) => { write(s.root, `${LAID}/stray.snap`, '1'); return deps.build(...args); } }, { repo: s.clone });
+  assert.ok(!fs.existsSync(path.join(s.root, LAID, 'stray.snap')));
+
   // A lay-back that fails is added to the first error, never in its place.
   await assert.rejects(check(ID, s.out, { ...deps, build: async () => {
-    write(s.root, `${LAID}/stray.js`, '1');
+    fs.renameSync(s.clone, `${s.clone}-gone`);
+    fs.renameSync(`${s.clone}.git`, `${s.clone}-gone.git`);
     throw new Error('no build');
   } }, { repo: s.clone }), /no build\n.*could not be laid back/s);
 });
@@ -173,8 +178,13 @@ test('rule 5b: with no v* tag the gates read every line added since the first co
   const { addedLineProblems } = await load('publish-plugin.mjs');
   const s = await scratch(t);
   assert.deepEqual(addedLineProblems(ID, s.clone, s.deps), []);
-  s.change('server/new.js', PROBE);
-  assert.equal(addedLineProblems(ID, s.clone, s.deps).length, 1);
+  s.change('server/schema.js', '-- a comment\n');
+  git(s.clone, 'tag', 'v1.0.0');
+  s.change('server/schema.js', PROBE);
+  assert.equal(addedLineProblems(ID, s.clone, s.deps).length, 1, 'a removed SQL comment is no file header');
+  const shallow = path.join(s.dir, 'shallow');
+  git(s.dir, 'clone', '-q', '--depth', '1', '-b', 'main', `file://${s.clone}.git`, shallow);
+  assert.throws(() => addedLineProblems(ID, shallow, s.deps), /shallow clone/);
 });
 
 test('rule 5b: publish releases v<version> in the plugin\'s repository and writes the lock', async (t) => {
@@ -200,6 +210,26 @@ test('rule 5b: the locked version published for the first time only adds the SHA
   const judged = (baseLock) => lockedViolations({ lock: { [ID]: s.lockEntry() }, baseLock, manifests: { [ID]: manifest('1.0.0') } });
   assert.deepEqual(judged({ [ID]: s.entry }), []);
   assert.match(judged({ [ID]: { ...s.entry, sha256: 'b'.repeat(64) } }).join(), /needs a higher version/);
+});
+
+test('rule 3: a version published from GuestFlow before the move, or shipped by a release whose tag is not here, is refused', async (t) => {
+  const { publish } = await load('publish-plugin.mjs');
+  const s = await scratch(t);
+  const { deps } = faked(s);
+  git(s.root, 'push', '-q', 'origin', 'v3.0.0');
+  git(s.root, 'tag', '-d', 'v3.0.0');
+  await assert.rejects(publish(ID, { keyFile: s.keyFile, repo: s.clone }, { ...deps, releaseTag: () => 'v3.0.0' }), /already ships with GuestFlow v3\.0\.0/);
+  git(s.root, 'push', '-q', 'origin', `HEAD:refs/tags/plugin-${ID}-v1.0.0`);
+  await assert.rejects(publish(ID, { keyFile: s.keyFile, repo: s.clone }, deps), /already exists/);
+});
+
+test('rule 5b: the lock left by a publication does not stop the next one', async (t) => {
+  const { publish } = await load('publish-plugin.mjs');
+  const s = await scratch(t);
+  await publish(ID, { keyFile: s.keyFile, repo: s.clone }, faked(s).deps);
+  s.change('manifest.json', JSON.stringify(manifest('1.1.0')));
+  await publish(ID, { keyFile: s.keyFile, repo: s.clone }, faked(s).deps);
+  assert.equal(s.lockEntry().version, '1.1.0');
 });
 
 test('rule 5b: a dry run releases nothing and writes nothing', async (t) => {

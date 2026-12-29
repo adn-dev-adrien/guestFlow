@@ -207,6 +207,7 @@ function withOverlay(ref, id, { root, run: sh, urlOf }, use) {
  */
 export function addedLineProblems(id, repo, { root, run: sh, now }) {
   const git = (...args) => sh('git', args, { cwd: repo });
+  if (git('rev-parse', '--is-shallow-repository').trim() === 'true') throw new Error(`${repo} is a shallow clone, its added lines cannot be read: git fetch --unshallow`);
   let base;
   try { base = git('describe', '--tags', '--abbrev=0', '--match', 'v[0-9]*', 'HEAD').trim(); } catch {
     base = git('rev-list', '--max-parents=0', 'HEAD').trim().split('\n')[0];
@@ -242,7 +243,11 @@ async function withClone(id, repo, { root, urlOf }, use) {
     failure = err;
     throw err;
   } finally {
-    try { fetchPlugins({ root, urlOf }); } catch (err) {
+    try {
+      // A throwaway copy: whatever a test or a build wrote in it must not stop the lay-back.
+      for (const side of ['server', 'client']) fs.rmSync(path.join(root, side, 'src', 'plugins', id), { recursive: true, force: true });
+      fetchPlugins({ root, urlOf });
+    } catch (err) {
       const message = `the locked version of ${id} could not be laid back (${err.message}): run node scripts/fetch-plugins.mjs`;
       if (!failure) throw new Error(message);
       failure.message += `\n${message}`;
@@ -260,14 +265,22 @@ export async function check(id, outDir, deps = defaults(), { repo = null } = {})
   });
 }
 
+/** The release list comes from GitHub: its tag may not be here yet. */
+function haveTag(tag, { root, run: sh }) {
+  try { sh('git', ['rev-parse', '--verify', `refs/tags/${tag}`], { cwd: root }); } catch { sh('git', ['fetch', 'origin', 'tag', tag], { cwd: root }); }
+}
+
 async function checkLaid(id, outDir, deps) {
   const { root, run: sh, log } = deps;
   manifestOf(root, id);
   for (const [name, dist] of Object.entries(pluginWebApps(id, { root }))) {
     const app = path.dirname(path.join(root, dist));
     sh('npm', ['ci'], { cwd: app, inherit: true });
+    if (JSON.parse(fs.readFileSync(path.join(app, 'package.json'), 'utf8')).scripts?.test) sh('npm', ['test'], { cwd: app, inherit: true });
     sh('npm', ['run', 'build'], { cwd: app, inherit: true });
     if (!fs.existsSync(path.join(root, dist, 'index.html'))) throw new Error(`${id}: the ${name} web app did not build`);
+    // The budget `verify` holds it to (specs/guest-app/guest-app.md plan step 60).
+    if (id === 'guest-app' && name === 'guest') sh('node', ['scripts/check-bundle-budget.mjs', '--dist', dist, '--budget', '200000'], { cwd: root, inherit: true });
   }
   // What the lockfile says, not whatever this checkout last installed.
   if (fs.existsSync(path.join(root, 'client', 'package-lock.json'))) sh('npm', ['ci'], { cwd: path.join(root, 'client'), inherit: true });
@@ -276,7 +289,7 @@ async function checkLaid(id, outDir, deps) {
 
   const tag = deps.releaseTag();
   if (!tag) throw new Error('no published GuestFlow release to check against');
-  try { sh('git', ['rev-parse', '--verify', `refs/tags/${tag}`], { cwd: root }); } catch { sh('git', ['fetch', 'origin', 'tag', tag], { cwd: root }); }
+  haveTag(tag, deps);
   const show = (file) => sh('git', ['show', `${tag}:${file}`], { cwd: root });
   const problems = releaseProblems(manifest, {
     coreVersion: tag.slice(1), sdkVersion: sdkVersionOf(show(SDK_VERSION_FILE)), hostExports: JSON.parse(show(HOST_JSON)),
@@ -373,7 +386,9 @@ export async function publish(id, { keyFile, dryRun = false, sdkReviewed = false
   const git = (args, cwd = root) => sh('git', args, { cwd }).trim();
   const tip = (cwd, branch) => {
     git(['fetch', 'origin', branch], cwd);
-    if (git(['status', '--porcelain'], cwd)) throw new Error(`the working tree of ${cwd} is not clean: publish a committed, merged state`);
+    // The lock another publication has just written waits for one commit.
+    const own = cwd === root && locked ? ['--', '.', ':!scripts/plugins.lock.json'] : [];
+    if (git(['status', '--porcelain', ...own], cwd)) throw new Error(`the working tree of ${cwd} is not clean: publish a committed, merged state`);
     const head = git(['rev-parse', 'HEAD'], cwd);
     if (head !== git(['rev-parse', 'FETCH_HEAD'], cwd)) throw new Error(`HEAD is not origin/${branch}: publish from its up-to-date tip (${cwd})`);
     return head;
@@ -381,6 +396,8 @@ export async function publish(id, { keyFile, dryRun = false, sdkReviewed = false
 
   const coreHead = tip(root, (coreRef || 'master').replace(/^origin\//, ''));
   const head = locked ? tip(repo, 'main') : coreHead;
+  // GitHub made the tag of the previous version: the gates on added lines start from it.
+  if (locked) git(['fetch', '--tags', 'origin'], repo);
   if (!locked) {
     // The build packs the folder as it is on disk: a file git ignores would go out with it.
     const stray = git(['ls-files', '--others', '--ignored', '--exclude-standard', '--', `${SERVER_PLUGINS}/${id}`, `client/src/plugins/${id}`])
@@ -395,6 +412,8 @@ export async function publish(id, { keyFile, dryRun = false, sdkReviewed = false
   const tag = locked ? `v${version}` : releaseTag(id, version);
   const repository = locked ? locked.repo : REPOSITORY;
   const exists = () => {
+    // Published from GuestFlow before its move, and withdrawn since.
+    if (locked && git(['ls-remote', '--tags', 'origin', `refs/tags/${releaseTag(id, version)}`])) return true;
     if (git(['ls-remote', '--tags', 'origin', `refs/tags/${tag}`], source)) return true;
     try { sh('gh', ['release', 'view', tag, '--repo', repository], { cwd: root }); return true; } catch { return false; }
   };
@@ -404,6 +423,7 @@ export async function publish(id, { keyFile, dryRun = false, sdkReviewed = false
   }
   const released = deps.releaseTag();
   if (released) {
+    haveTag(released, deps);
     // A release made after the move names the version in its lock, not in a tracked manifest.
     const shown = (file) => { try { return JSON.parse(git(['show', `${released}:${file}`])); } catch { return null; } };
     const shipped = (shown(`${SERVER_PLUGINS}/${id}/manifest.json`) || (shown('scripts/plugins.lock.json')?.plugins || {})[id])?.version || null;

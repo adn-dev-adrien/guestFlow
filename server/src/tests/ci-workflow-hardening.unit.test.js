@@ -182,7 +182,7 @@ test('test-suite-overhaul rule 28: node-canary.yml runs weekly the server and cl
   assert.doesNotMatch(code, /self-hosted/);
 });
 
-test('test-suite-overhaul rule 28: Dependabot groups the guest app, studio and control-plane apps monthly, one group per folder; the rest keeps its rhythm', () => {
+test('test-suite-overhaul rule 28: Dependabot groups the control-plane apps monthly, one group per folder; the rest keeps its rhythm', () => {
   const text = read('.github', 'dependabot.yml').split('\n').filter((line) => !/^\s*#/.test(line)).join('\n');
   const blocks = text.split(/\n  - package-ecosystem: /).slice(1).map((block) => ({
     directory: (block.match(/directory: (\S+)/) || [])[1],
@@ -190,13 +190,15 @@ test('test-suite-overhaul rule 28: Dependabot groups the guest app, studio and c
     groups: [...block.matchAll(/^      ([\w-]+):\n        patterns/gm)].map((m) => m[1]),
     ecosystem: block.split('\n')[0],
   }));
-  const monthly = ['/server/src/plugins/guest-app/apps/guest', '/server/src/plugins/guest-app/apps/studio', '/control-plane/server', '/control-plane/client'];
+  const monthly = ['/control-plane/server', '/control-plane/client'];
   for (const dir of monthly) {
     const block = blocks.find((b) => b.directory === dir && b.ecosystem === 'npm');
     assert.ok(block, dir);
     assert.equal(block.interval, 'monthly', dir);
     assert.equal(block.groups.length, 1, `${dir}: one group per app folder`);
   }
+  // The guest app and the studio have theirs in the plugin's own repository (specs/plugins/plugin-repositories.md).
+  assert.ok(!blocks.some((b) => b.directory.includes('/plugins/')));
   for (const dir of ['/', '/server', '/client']) {
     assert.equal(blocks.find((b) => b.directory === dir && b.ecosystem === 'npm').interval, 'weekly', dir);
   }
