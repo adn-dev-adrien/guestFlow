@@ -1,1 +1,0 @@
-- `options.purchaseReminder` is added and switched on, once, for the live manual options of the category « Restauration »; `user_push_prefs.purchaseReminder` (on) and the table `purchase_reminder_log` are added.

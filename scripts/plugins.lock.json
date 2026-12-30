@@ -2,13 +2,13 @@
   "plugins": {
     "abritel-intake": {
       "repo": "adn-dev-adrien/guestflow-plugin-abritel-intake",
-      "version": "1.1.0",
-      "commit": "83c3fbebe79713428c991e1a2aec1a4068e76e09"
+      "version": "1.0.0",
+      "commit": "b86d79e164956d029248ec4e28ba2f6854763730"
     },
     "accounting-export": {
       "repo": "adn-dev-adrien/guestflow-plugin-accounting-export",
-      "version": "1.12.0",
-      "commit": "2aad88458465d9b52a4e3301462bcf355a7c12fd"
+      "version": "1.12.1",
+      "commit": "78b67a5a2b234d67db535efdcc932c70abf7847a"
     },
     "airbnb-intake": {
       "repo": "adn-dev-adrien/guestflow-plugin-airbnb-intake",
@@ -39,7 +39,7 @@
     "gites-de-france-intake": {
       "repo": "adn-dev-adrien/guestflow-plugin-gites-de-france-intake",
       "version": "1.8.1",
-      "commit": "a864c8c77b0266f6db4bf0706bce79fe019ed36e"
+      "commit": "d2388e9cfd5936b13449f4d8f7b4f2b412aec7b4"
     },
     "google-calendar": {
       "repo": "adn-dev-adrien/guestflow-plugin-google-calendar",
@@ -54,12 +54,12 @@
     "guest-app": {
       "repo": "adn-dev-adrien/guestflow-plugin-guest-app",
       "version": "1.36.0",
-      "commit": "05e25808a4c255f42aee1842abefa3516a47f71d"
+      "commit": "69217c8e1e3479008061eb6ef5482854455b7912"
     },
     "hourly-resources": {
       "repo": "adn-dev-adrien/guestflow-plugin-hourly-resources",
-      "version": "1.52.0",
-      "commit": "aee642420ccaf8a50311ac2b5099b822901f9463"
+      "version": "1.51.0",
+      "commit": "f7eb5cab4d25f0c2456c3c82856244dada70e2ba"
     },
     "linen": {
       "repo": "adn-dev-adrien/guestflow-plugin-linen",
@@ -69,7 +69,7 @@
     "meetch": {
       "repo": "adn-dev-adrien/guestflow-plugin-meetch",
       "version": "1.2.0",
-      "commit": "6f548d0226ad62145ebcfbb8396a706c2f15a67a"
+      "commit": "90117079ba7f883b22ccffc47bf8f5628244f225"
     },
     "neat": {
       "repo": "adn-dev-adrien/guestflow-plugin-neat",
@@ -79,7 +79,7 @@
     "online-payment": {
       "repo": "adn-dev-adrien/guestflow-plugin-online-payment",
       "version": "1.25.0",
-      "commit": "69c53fc8163b3f13db3f7123c33854ed94cd2666"
+      "commit": "66066cf5b064de5e4836fd497fabd0c9685cc503"
     },
     "promo-codes": {
       "repo": "adn-dev-adrien/guestflow-plugin-promo-codes",

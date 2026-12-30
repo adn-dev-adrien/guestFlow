@@ -799,7 +799,7 @@
       }
     },
     {
-      "version": "next",
+      "version": "2.100.0",
       "modules": [
         "moneyInHand",
         "refundRegister"

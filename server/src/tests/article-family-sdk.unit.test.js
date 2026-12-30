@@ -28,7 +28,8 @@ test.beforeEach(() => {
 test.afterEach(() => pluginRegistry.reset());
 
 test('rule 5 — the SDK is a minor above the entry point it adds', () => {
-  assert.match(SDK_VERSION, /^2\.(2[7-9]|[3-9]\d)\./);
+  const [major, minor] = SDK_VERSION.split('.').map(Number);
+  assert.ok(major === 2 && minor >= 27, `articleFamily shipped in 2.27.0; the SDK is ${SDK_VERSION}`);
 });
 
 test('rule 47 — a plugin family is recorded, priced while the plugin is live, unavailable once it is not', () => {
