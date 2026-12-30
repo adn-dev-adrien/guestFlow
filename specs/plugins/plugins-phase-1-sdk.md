@@ -247,6 +247,7 @@ Optional: a plugin that declares nothing reads « Actif ».
     | `offers.menu` | the « Offres » group of the side menu: `{ key, path, label, order }`, ranked by `order`; the group is shown iff one entry passes `canSeeRoute` (SDK 2.79.0, specs/plugins/offers-menu.md) | gift-vouchers, promo-codes |
     | `sas.arrival.steps` | SAS dialog, just before the recap | weather-alerts |
     | `sas.portal` | the SAS « Portail » step, when the SAS data says the plugin holds a key (rule 17). A contribution with `leadsStep: { title }` takes the whole step and its title while its plugin's SAS data says `available`, the others handed to it as `gateStep` (specs/guest-app/guest-app.md rule 9bis, 2026-11-06) | gate-access, guest-app (`leadsStep`) |
+    | `sas.card` | under « CB » in the stay SAS, for each amount to collect, while the plugin's SAS data carries `card`; its `'pending'` status holds the commit (specs/sas/sas-card-opens-tap-to-pay.md rule 10, 2026-12-30) | online-payment |
     | `calendar.dayMarkers` | month view, week view, property pricing calendar, their legends | school-holidays |
     | `closures.tabs` | a section of « Fermetures & absences », after « Fermetures » and « Absences » (`specs/pricing/closures-absences-split.md`) | school-holidays |
     | `property.tariff` | pricing seasons page | tariff-recipes (the recipe card) |

@@ -1,1 +1,0 @@
-- Sas séjour, sur iPhone : « CB » affiche le montant à encaisser et le compte Qonto, avec un bouton « Ouvrir Tap to Pay », puis demande « Paiement accepté ? » au retour (plugins « Paiement en ligne » et « Arrivée et départ guidés » à mettre à jour).

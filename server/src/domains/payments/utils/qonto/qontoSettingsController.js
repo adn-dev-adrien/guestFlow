@@ -103,8 +103,6 @@ function createQontoSettingsController({ settings, env = process.env, scopes = D
       const tokens = await client.exchangeCode({ code: String(code), redirectUri: resolveRedirectUri() });
       if (!tokens.refreshToken) return back('error');
       const expiresAt = tokens.expiresIn ? new Date(now() + tokens.expiresIn * 1000).toISOString() : null;
-      // Emptied first: the store then forgets the previous organization, which a mere token refresh keeps (specs/sas/sas-card-opens-tap-to-pay.md rule 3).
-      settings.storeQontoTokens({ accessToken: '', refreshToken: '', expiresAt: '' });
       settings.storeQontoTokens({ accessToken: tokens.accessToken, refreshToken: tokens.refreshToken, expiresAt });
       await forgetWebhookSubscription({ settings });
 
