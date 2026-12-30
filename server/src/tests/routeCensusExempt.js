@@ -106,6 +106,7 @@ const EXEMPT = {
     'POST /api/system/update/acknowledge',
     'POST /api/system/update/dismiss',
     'POST /api/system/update/start',
+    'POST /api/system/updates/dismiss',
     'POST /api/system/version/check',
     'POST /api/tariff-recipes/runs/:runId/dismiss',
     'PUT /api/google-calendar/calendar',

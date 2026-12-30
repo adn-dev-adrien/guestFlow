@@ -3,7 +3,7 @@
     "abritel-intake": {
       "repo": "adn-dev-adrien/guestflow-plugin-abritel-intake",
       "version": "1.0.0",
-      "commit": "b86d79e164956d029248ec4e28ba2f6854763730"
+      "commit": "dceb74ad546f44fa71f736bf7e027ce5671c8765"
     },
     "accounting-export": {
       "repo": "adn-dev-adrien/guestflow-plugin-accounting-export",
@@ -54,12 +54,12 @@
     "guest-app": {
       "repo": "adn-dev-adrien/guestflow-plugin-guest-app",
       "version": "1.36.0",
-      "commit": "69217c8e1e3479008061eb6ef5482854455b7912"
+      "commit": "19cadf96103f013904d774a11b6e7a7d855ff3f6"
     },
     "hourly-resources": {
       "repo": "adn-dev-adrien/guestflow-plugin-hourly-resources",
       "version": "1.51.0",
-      "commit": "f7eb5cab4d25f0c2456c3c82856244dada70e2ba"
+      "commit": "6e6a04d6f044f362fac871c53fd6ec4a65ac79d8"
     },
     "linen": {
       "repo": "adn-dev-adrien/guestflow-plugin-linen",
@@ -121,7 +121,7 @@
     "wordpress": {
       "repo": "adn-dev-adrien/guestflow-wordpress",
       "version": "1.45.0",
-      "commit": "07ba8bdcb2e3725ae75db4c6e0dc274853d473a1"
+      "commit": "ed6f9c7b4a2c9ba183703d6fbd4526233fdad580"
     }
   }
 }

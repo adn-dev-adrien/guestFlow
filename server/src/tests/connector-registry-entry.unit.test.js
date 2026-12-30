@@ -56,7 +56,8 @@ test('rule 3: the plugin host keeps what the index lists beside the last release
   const { publicKey, privateKey } = crypto.generateKeyPairSync('ed25519');
   const updateState = require('../domains/settings/models/updateStateModel');
   const kept = t.mock.method(updateState, 'recordIndexConnector', () => {});
-  t.mock.method(globalThis, 'fetch', async (target) => new Response(String(target).endsWith('.sig') ? signIndex(index(entry), privateKey) : index(entry)));
+  const served = index(entry); // dated once: the signature is of these very bytes
+  t.mock.method(globalThis, 'fetch', async (target) => new Response(String(target).endsWith('.sig') ? signIndex(served, privateKey) : served));
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gf-connector-host-'));
   t.after(() => fs.rmSync(dataDir, { recursive: true, force: true }));
   const host = require('../plugins/host').init({ dataDir, env: {

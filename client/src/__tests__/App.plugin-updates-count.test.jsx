@@ -16,7 +16,7 @@ const apiDomains = await vi.hoisted(async () => (await import('./apiDomainMocks'
   const answers = {
     getSystemVersion: { current: '3.10.0', latest: '3.10.0', updateAvailable: false, updateInProgress: false },
     getAttention: { pinned: [], items: [], total: 0 },
-    getToday: { today: '2026-10-19' },
+    getToday: { today: new Date().toISOString().slice(0, 10) },
     getUpdates: { count: 3, title: '3 mises à jour', pluginCount: 2, canUpdateAll: true, items: [] },
     getSettingsSummary: { lines: {} },
     getPlatformColors: { customColors: {} },
