@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-30T11:35:52.562Z",
+  "generatedAt": "2026-12-30T15:29:44.872Z",
   "plugins": {
     "airbnb-intake": [
       {
@@ -331,6 +331,255 @@
         },
         "publishedAt": "2026-12-30T11:35:52.560Z",
         "url": "https://github.com/adn-dev-adrien/guestflow-plugin-guest-app/releases/download/v1.37.0/guest-app-1.37.0.tgz"
+      }
+    ],
+    "hourly-resources": [
+      {
+        "version": "1.52.0",
+        "sha256": "818374a2a3b89af420121e927f4de43be8e8dd320f5a9447f2aa9a4e51768481",
+        "size": 283295,
+        "manifest": {
+          "id": "hourly-resources",
+          "name": "Ressources à l’heure",
+          "version": "1.52.0",
+          "description": "Louer un équipement par créneau : bain nordique, sauna.",
+          "icon": "hot-tub",
+          "group": "stay",
+          "surfaces": [
+            "Le calendrier de tous les logements",
+            "Calendrier › Ressources",
+            "Le sas d’arrivée d’un client sans séjour",
+            "Le sélecteur de séances de la fiche",
+            "L’allumage et les séances du planning",
+            "La page « Bain nordique » du sas d’arrivée",
+            "Le type de prix « à l’heure »",
+            "L’API publique de réservation d’une séance : les activités proposées, les créneaux, le prix, la confirmation et le suivi du paiement",
+            "La notification push « Bons cadeaux et séances en ligne »",
+            "Les notifications push « Allumage des ressources » et « Début des séances »"
+          ],
+          "requires": [],
+          "guestflow": ">=3.18.0",
+          "sdk": "^2.101.0",
+          "changelog": {
+            "1.52.0": [
+              "Le montant et l'état du paiement des séances hors séjour s'affichent dans « Nouvelles réservations » du tableau de bord.",
+              "Demande le SDK 2.101.0 de GuestFlow."
+            ],
+            "1.51.0": [
+              "Appli « Mon bain » : le module Le domaine se règle pour chaque espace.",
+              "Les options des séances réservées hors séjour entrent dans le rappel d'achat envoyé deux jours avant.",
+              "Demande le SDK 2.100.0 de GuestFlow."
+            ],
+            "1.50.0": [
+              "Une séance payée par bon cadeau affiche « Bon cadeau · montant » dans l'en-tête de sa fiche et sur sa ligne « Nouvelles réservations ».",
+              "La fiche d'une séance montre une ligne par paiement, dont la couleur dit l'état (attendu en banque, rapproché).",
+              "Planning: the « Ouvrir la fiche » button is outlined with an icon, like the other card actions (`planning-two-views.md` §6).",
+              "Demande le SDK 2.98.0 de GuestFlow."
+            ],
+            "1.49.0": [
+              "The session offer names the people the price covers and the price of each extra person (`includedPeople`, `extraPersonCents`).",
+              "Les lignes « Séances » de la page Fermetures & absences (fermeture, absence, fenêtre d’une absence) viennent désormais du plugin ; l’écran se lit comme avant.",
+              "La fiche d’une séance reprend l’allègement de la fiche séjour : prix sous « Ajuster le prix », « Ventes de la séance » sur une ligne avec « Détail », résumé sans « Déjà payé » ni paiements, séance verrouillée en texte.",
+              "Le bouton de création et la flèche de retour des pages de réglages suivent désormais le gabarit commun.",
+              "Titre du bain, montants et info-bulles alignés sur le reste de l'application.",
+              "La fiche d’une nouvelle séance annonce les peignoirs compris dès l’ouverture, et le nombre de personnes se lit à toutes les largeurs.",
+              "Sur téléphone, les heures de début et de fin de la séance se touchent du doigt : quatre heures à la fois, chacune assez large.",
+              "Le message d’absence nomme chaque ressource à l’heure (et non « Bain »), avec sa propre chauffe ; une ressource au séjour n’y figure plus.",
+              "Les mots du module sont ceux de la séance : « Nouvelle séance », « 1 séance », « Séance du 23/12 », fiche client, finances, étape du départ.",
+              "Les conditions proposées pour une nouvelle installation reprennent le nom de l’établissement des réglages ; celles déjà enregistrées ne changent pas.",
+              "« E-mail non envoyé » remplace « Mail non envoyé ».",
+              "Les titres de groupes de suppléments (« Boissons », « Restauration ») se disent en anglais sur une page anglaise, comme ceux des options des logements.",
+              "Demande le SDK 2.97.0 de GuestFlow."
+            ],
+            "1.48.0": [
+              "Absences : le dialogue indique la plage où aucune séance de bain ne peut commencer, chauffe comprise.",
+              "Les séances d'une personne apparaissent dans les achats de sa fiche client, et suivent la fiche conservée quand deux fiches sont fusionnées.",
+              "Session fiche: the « Options » card folds the options the booking does not carry.",
+              "Fiche d’une séance : l’heure de fin est en vert, la remise en état commence à la demi-heure suivante ; l’heure de fin se clique directement.",
+              "Notification d’une séance réglée avec un bon : « Réservation via bon cadeau ».",
+              "Tableau de bord : une séance réglée avec un bon porte la mention « Bon cadeau » (nouvelles réservations et événements à venir).",
+              "Fiche d’une séance : « Marquer payé » devient « Encaisser », le prochain montant à percevoir a le bouton plein ; le chèque prend son numéro à côté de la date d’encaissement prévue.",
+              "Demande le SDK 2.96.0 de GuestFlow."
+            ],
+            "1.47.0": [
+              "Séances : boutons « CB » et « Chèque » distincts, avec la date d’encaissement prévue du chèque.",
+              "Un chèque reçu pour une séance porte sa date d’encaissement prévue ; il reste à encaisser tant que la banque ne l’a pas crédité.",
+              "Une absence saisie à l'heure (et les fermetures de tout l'établissement) bloque pour les clients les séances de bain pendant l'absence et celles à allumer pendant.",
+              "La bande « Séance » distingue la remise en état (rouge doux pointillé) des heures déjà réservées, et affiche celle de la séance modifiée.",
+              "Demande le SDK 2.95.0 de GuestFlow."
+            ],
+            "1.46.0": [
+              "Le rappel « Allumer » et la carte d'allumage suivent le nouveau réglage « Allumage conseillé » ; une réservation prise après l'heure du rappel le déclenche aussitôt.",
+              "Les durées de chauffe se saisissent en heures et minutes, avec des bornes.",
+              "Un visiteur dont le paiement d’une séance a échoué peut laisser une demande : le propriétaire est prévenu, le créneau n’est pas bloqué.",
+              "La carte d’un bain au planning n’affiche plus le badge rouge « Remise en état ».",
+              "La confirmation d’une séance attend le PDF de la facture (redemandé toutes les 10 s, 30 s au plus) et non plus seulement sa création ; si elle part sans facture, la raison est écrite dans le journal.",
+              "Demande le SDK 2.94.0 de GuestFlow."
+            ],
+            "1.45.0": [
+              "Les séances et les démarrages du planning reprennent la ligne commune du planning.",
+              "Le plugin se règle dans Paramètres › Plugins, avec les autres plugins.",
+              "Migrations des versions passées retirées ; une base antérieure est refusée.",
+              "Lecture directe du schéma, sans vérification préalable des colonnes.",
+              "La TVA des ventes hors séjour se règle uniquement par le « Taux client extérieur » de la classe Ressources, dans le catalogue.",
+              "Ressources à l'heure : un seul champ « Durée minimale » tant que le pas des heures de début et le temps minimum d'une ressource concordent ; sinon les deux champs restent. Aucune séance ni aucun prix ne change.",
+              "Les libellés disent « e-mail ».",
+              "Demande le SDK 2.92.0 de GuestFlow."
+            ],
+            "1.44.0": [
+              "L’adresse de facturation saisie sur le site est enregistrée sur la fiche client (elle remplace l’ancienne) et son pays part sur la facture.",
+              "Demande le SDK 2.91.0 de GuestFlow."
+            ],
+            "1.43.3": [
+              "Lit le catalogue du cœur par les vues publiées.",
+              "Lit les réservations du cœur par les vues publiées.",
+              "Lit les paiements du cœur par les vues publiées.",
+              "Lit les e-mails du cœur par les vues publiées.",
+              "Lit le calendrier du cœur par les vues publiées.",
+              "La facture d’une séance est jointe à la confirmation ; une facture plus tardive ne part pas seule : la réservation indique « Facture non envoyée au client » et « Envoyer par mail » l’envoie.",
+              "L’état « adresse demandée » disparaît de la réservation : une coordonnée manquante n’empêche plus la facture.",
+              "La date d'un encaissement est refusée si elle est invalide, future ou vieille de plus de 5 ans, quel que soit l'écran.",
+              "Demande le SDK 2.90.0 de GuestFlow."
+            ]
+          },
+          "hostImports": {
+            "@mui/material": [
+              "Alert",
+              "Box",
+              "Button",
+              "Card",
+              "CardContent",
+              "Checkbox",
+              "Chip",
+              "CircularProgress",
+              "Divider",
+              "FormControl",
+              "FormControlLabel",
+              "FormGroup",
+              "IconButton",
+              "InputLabel",
+              "MenuItem",
+              "Select",
+              "Stack",
+              "Switch",
+              "TextField",
+              "Tooltip",
+              "Typography",
+              "useMediaQuery"
+            ],
+            "@mui/material/styles": [
+              "alpha",
+              "useTheme"
+            ],
+            "@mui/material/SvgIcon": [
+              "createSvgIcon"
+            ],
+            "guestflow/sdk": [
+              "ARRIVAL_COPY",
+              "AdjustedPriceBlock",
+              "ClientDialog",
+              "ClientPickerField",
+              "ClientSectionCard",
+              "ConfirmDialog",
+              "Contribution",
+              "CoverageFrame",
+              "DateField",
+              "DayEventTile",
+              "DurationField",
+              "EMPTY_CLIENT",
+              "EmptyState",
+              "ErrorAlert",
+              "FicheLayout",
+              "FicheSectionCard",
+              "FieldNote",
+              "FocusKeeper",
+              "HistoryPanel",
+              "IconAction",
+              "InvoiceAttachmentBlock",
+              "LanguageBadge",
+              "LineDetails",
+              "LoadingState",
+              "MiniPlanningStrip",
+              "OfferButton",
+              "OfferedAmount",
+              "OptionDayCard",
+              "OptionRow",
+              "OriginBadge",
+              "PageActionBar",
+              "PaymentLedger",
+              "PlanningLine",
+              "QuantityField",
+              "ReservationFormProvider",
+              "SalePaymentLink",
+              "SasAnswerButtons",
+              "SasIntroDateRow",
+              "SasLaunchButton",
+              "SasQtyRow",
+              "SasRecapFrame",
+              "SasSettlementButtons",
+              "SasStepBody",
+              "SasToggleList",
+              "SasToggleRow",
+              "SasWizardShell",
+              "Slot",
+              "StandaloneSaleDialog",
+              "StatusBadge",
+              "SuggestedArticlesStep",
+              "SummaryCard",
+              "SummaryGroupLabel",
+              "SummaryRow",
+              "TimeField",
+              "api",
+              "chequeDateOf",
+              "displayDateLong",
+              "formatCents",
+              "formatCurrency",
+              "getFromParam",
+              "isChequeDateRefusal",
+              "isChequeNumberRefusal",
+              "navigateBackWithFrom",
+              "resolveDuplicateClient",
+              "sasLockTooltip",
+              "useAppDialogs",
+              "useLatestPreview",
+              "useMoneyCommit",
+              "usePaymentLedgerPanels",
+              "usePlugin",
+              "useSaleComponentsReady",
+              "useSasDeepLink",
+              "useSlot",
+              "useToast",
+              "useUnsavedGuard",
+              "withFrom"
+            ],
+            "react": [
+              "default",
+              "forwardRef",
+              "lazy",
+              "useCallback",
+              "useEffect",
+              "useImperativeHandle",
+              "useLayoutEffect",
+              "useMemo",
+              "useRef",
+              "useState"
+            ],
+            "react-router": [
+              "useLocation",
+              "useNavigate",
+              "useParams",
+              "useSearchParams"
+            ],
+            "react/jsx-runtime": [
+              "Fragment",
+              "jsx",
+              "jsxs"
+            ]
+          },
+          "contentHash": "989ee95e3ac922e74dcbc9cf5c56990251b997130d1081b202bb5b27e6e79254"
+        },
+        "publishedAt": "2026-12-30T15:29:44.872Z",
+        "url": "https://github.com/adn-dev-adrien/guestflow-plugin-hourly-resources/releases/download/v1.52.0/hourly-resources-1.52.0.tgz"
       }
     ]
   }
