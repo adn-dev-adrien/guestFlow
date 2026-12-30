@@ -37,7 +37,7 @@ From the SAS, reach Tap to Pay on the right Qonto organization in one tap, with 
 
 1. With « CB » selected and an amount to collect, a block under the buttons shows the exact amount, the Qonto organization, and « Ouvrir Tap to Pay ».
 2. The amount is the one the server computed for that settlement (the same figure as the recap), never a client-side sum. A settlement the SAS had
-   already recorded when it was opened again (stay paid, end-of-stay complement collected) shows no block.
+   already recorded when it was opened again (stay paid, end-of-stay complement collected, where the recap itself reads « rien à percevoir ») shows no block.
    > **Sans test** — the figure of each settlement is tested in the `sas` plugin's repository (`ReservationSasDialog.card-slot`).
 3. The button opens the address of §1 for the organization connected to GuestFlow. The address is built by the server and
    carries `&amount=12.50`, a constant whose only use is to skip the help screen; it is never the amount to collect.
@@ -71,7 +71,8 @@ From the SAS, reach Tap to Pay on the right Qonto organization in one tap, with 
     > **Sans test** — tested in the `sas` plugin's repository (`ReservationSasDialog.card-slot`, with a fictional contributor).
 
 **Edge cases:**
-- A new Qonto authorisation → the kept organization is forgotten once it is over, and an answer still in flight for the previous one is dropped.
+- A new Qonto authorisation → the kept organization is forgotten before it and again once it is over, and an answer still in flight for the previous one is dropped.
+- A sale line is moved or offered from the recap → the button is disabled from the tap until the new amount is read, even when the SAS read after it fails.
 - The recompute failed or is running → the block shows « — » and no address.
 - The amount rises after « Oui » → the whole new amount is asked, not the difference: the operator already charged the first one.
 - The amount changes after Qonto was opened → the answer is dropped and the block returns to its first state with the new amount.
