@@ -141,6 +141,8 @@ Or in a single command:
 ```bash
 npm install && npm run install:all
 ```
+`install:all` first lays the plugins listed in `scripts/plugins.lock.json`; `node scripts/fetch-plugins.mjs --local <id>=<path>`
+lays a copy of a sibling clone instead, until the next plain run.
 
 ### Stopping Running Instances
 
@@ -1123,5 +1125,5 @@ docker run --rm --network host \
 
 Proprietary, source available, all rights reserved: the code may be read, not used, copied, modified or
 distributed, for any purpose, commercial or not, without written permission. This licence applies from v4.6.0;
-versions up to and including v4.5.0 were released under the AGPL v3. The WordPress plugins under `integrations/wordpress/` stay GPLv2 or later.
+versions up to and including v4.5.0 were released under the AGPL v3. The WordPress plugins under `integrations/wordpress/` stay GPLv2 or later: the connector's source is [`adn-dev-adrien/guestflow-wordpress`](https://github.com/adn-dev-adrien/guestflow-wordpress), laid there by `node scripts/fetch-plugins.mjs`.
 See the [LICENSE](LICENSE) file.

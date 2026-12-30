@@ -115,6 +115,7 @@ function repo() {
   fs.mkdirSync(path.join(dir, 'scripts'));
   fs.copyFileSync(SCRIPT, path.join(dir, 'scripts', 'check-spec-coverage.mjs'));
   fs.copyFileSync(path.join(path.dirname(SCRIPT), 'spec-rule-citations.mjs'), path.join(dir, 'scripts', 'spec-rule-citations.mjs'));
+  fs.cpSync(path.join(path.dirname(SCRIPT), 'lib'), path.join(dir, 'scripts', 'lib'), { recursive: true });
   git('init', '-q', '-b', 'main');
   const gate = () => spawnSync(process.execPath, ['scripts/check-spec-coverage.mjs', '--changed', '--base', 'main'], { cwd: dir, encoding: 'utf8' });
   return { dir, git, write, gate };

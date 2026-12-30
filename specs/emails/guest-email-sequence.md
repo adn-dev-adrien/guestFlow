@@ -254,7 +254,7 @@ The former J+7 satisfaction survey and the « season reminder, 8 weeks before th
     nordic bath session to book now because the bath needs preparation time (line under `hasStayAppBath`), the events around the
     domain, the shop to order ahead or on site (line under `hasStayAppShop`), the gate opener « active seulement pendant votre
     séjour », the welcome booklet, and « quelques autres surprises ». It replaces rule 38's short paragraph, which
-    `scripts/guest-app-livret/import.mjs` does not re-insert since the body already holds `{{stayAppUrl}}`.
+    `tools/livret/import.mjs` (repository `guestflow-plugin-guest-app`) does not re-insert since the body already holds `{{stayAppUrl}}`.
     *Why the gate is a list line and not its link:* the house is told about a stay only 7 days ahead and creates its key at its next
     read (`specs/guest-app/gate-access-sowel-connector.md` rule 2), so at J-7 `{{gateAccessUrl}}` is most often still empty; the
     link itself stays in the J-2 (rule 34). Every block is flat (rule 38: the renderer's conditionals do not nest); the bath and

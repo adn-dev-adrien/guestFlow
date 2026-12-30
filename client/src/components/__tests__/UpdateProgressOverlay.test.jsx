@@ -119,6 +119,11 @@ test('a rollback shows what happened and the log, and can be dismissed', async (
   await user.click(screen.getByRole('button', { name: /Afficher le journal|Journal de la mise à jour/ }));
   expect(screen.getByText(/verification FAILED/)).toBeInTheDocument();
 
+  // The top-bar pill, empty during the update, is read again (specs/plugins/plugin-updates-signalled.md rule 1).
+  const changed = vi.fn();
+  window.addEventListener('guestflow:data-changed', changed);
   await user.click(screen.getByRole('button', { name: 'Fermer' }));
   await waitFor(() => expect(screen.queryByText(/Mise à jour annulée/)).not.toBeInTheDocument());
+  expect(changed).toHaveBeenCalledTimes(1);
+  window.removeEventListener('guestflow:data-changed', changed);
 });

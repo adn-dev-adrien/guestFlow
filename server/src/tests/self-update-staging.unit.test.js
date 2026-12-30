@@ -98,7 +98,7 @@ test('downloadToFile refuses a body larger than the cap and leaves no file behin
   const dest = path.join(dir, 'archive.tar.gz');
   const fetchImpl = async () => new Response(Buffer.alloc(4096));
   await assert.rejects(
-    downloadToFile({ url: 'https://github.com/x', destFile: dest, maxBytes: 1024, fetchImpl }),
+    downloadToFile({ url: 'https://github.com/adn-dev-adrien/guestFlow/releases/download/v1.0.0/x', destFile: dest, maxBytes: 1024, fetchImpl }),
     /ARCHIVE_TOO_LARGE/,
   );
   assert.equal(fs.existsSync(dest), false);
@@ -109,7 +109,7 @@ test('downloadToFile refuses on a declared content-length over the cap', async (
   const dir = tmpDir();
   const fetchImpl = async () => new Response(Buffer.alloc(10), { headers: { 'content-length': '999999999' } });
   await assert.rejects(
-    downloadToFile({ url: 'https://github.com/x', destFile: path.join(dir, 'a.tgz'), maxBytes: 1024, fetchImpl }),
+    downloadToFile({ url: 'https://github.com/adn-dev-adrien/guestFlow/releases/download/v1.0.0/x', destFile: path.join(dir, 'a.tgz'), maxBytes: 1024, fetchImpl }),
     /ARCHIVE_TOO_LARGE/,
   );
   fs.rmSync(dir, { recursive: true, force: true });

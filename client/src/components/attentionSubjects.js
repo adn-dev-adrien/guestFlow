@@ -15,6 +15,7 @@ import DevisTransferToLinkAlert from './DevisTransferToLinkAlert';
 import ChequesToDepositAlert from './ChequesToDepositAlert';
 import EmailPendingAlert from './EmailPendingAlert';
 import UpdateAvailableAlert from './UpdateAvailableAlert';
+import PluginUpdatesAlert from './PluginUpdatesAlert';
 import UpdateFailedAlert from './UpdateFailedAlert';
 import VatFranchiseAlert from './VatFranchiseAlert';
 import PluginsSwitchedOffAlert from './PluginsSwitchedOffAlert';
@@ -39,6 +40,7 @@ export const CORE_ATTENTION_SUBJECTS = Object.freeze({
   'email-pending': EmailPendingAlert,
   'update-failed': UpdateFailedAlert,
   'update-available': UpdateAvailableAlert,
+  'plugin-updates': PluginUpdatesAlert,
   'vat-franchise': VatFranchiseAlert,
   'plugins-switched-off': PluginsSwitchedOffAlert,
   'payment-deactivations': PaymentDeactivationsAlert,

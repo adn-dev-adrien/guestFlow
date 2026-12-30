@@ -24,6 +24,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { changedLockIds, laidFiles } from './lib/pluginLockFiles.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const LOCKFILE_TEST = 'server/src/tests/release-lockfile-root-versions.unit.test.js';
@@ -119,13 +120,14 @@ export function summarise(results) {
   return { text: lines.join('\n'), code: red.length ? 1 : 0, red };
 }
 
-const git = (args) => spawnSync('git', args, { cwd: ROOT, encoding: 'utf8' });
-
-/** Files the branch touches against its merge base with `base`, deleted ones excluded unless `keepDeleted`. */
-export function changedFiles(base, { keepDeleted = false } = {}) {
-  const r = git(['diff', '--name-only', ...(keepDeleted ? [] : ['--diff-filter=d']), `${base}...HEAD`]);
+/**
+ * Files the branch touches against its merge base with `base`, deleted ones excluded unless `keepDeleted`. A changed lock entry
+ * counts as a change of that plugin's files (plugin-repositories rule 12b).
+ */
+export function changedFiles(base, { keepDeleted = false, root = ROOT } = {}) {
+  const r = spawnSync('git', ['diff', '--name-only', ...(keepDeleted ? [] : ['--diff-filter=d']), `${base}...HEAD`], { cwd: root, encoding: 'utf8' });
   if (r.status !== 0) throw new Error(`git diff ${base}...HEAD failed: ${(r.stderr || '').trim()}`);
-  return r.stdout.split('\n').filter(Boolean);
+  return [...new Set([...r.stdout.split('\n').filter(Boolean), ...laidFiles(root, changedLockIds(base, { root }))])];
 }
 
 export function readServerTests() {

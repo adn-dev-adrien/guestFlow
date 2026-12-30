@@ -22,6 +22,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { laidFiles } from './lib/pluginLockFiles.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SPECS = path.join(ROOT, 'specs');
@@ -116,8 +117,9 @@ function main() {
   const check = process.argv.includes('--check');
   const index = specIndex();
   const named = process.argv.slice(2).filter((a) => !a.startsWith('--'));
-  const files = named.length ? named : execFileSync('git', ['ls-files', '-z'], { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
-    .split('\0').filter(Boolean);
+  const laid = new Set(named.length ? [] : laidFiles(ROOT));
+  const files = named.length ? named : [...execFileSync('git', ['ls-files', '-z'], { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
+    .split('\0').filter(Boolean), ...laid];
   let total = 0;
   let touched = 0;
   const unresolved = [];
@@ -133,6 +135,8 @@ function main() {
     total += r.changed;
     touched += 1;
     if (check) console.log(`${rel}: ${r.changed}`);
+    // A laid file rewritten here would only make the lock refuse the tree: the fix belongs to the plugin's repository.
+    else if (laid.has(rel)) console.log(`${rel}: ${r.changed}, to fix in the plugin's repository, not written`);
     else fs.writeFileSync(abs, r.text);
   }
   console.log(`${check ? 'Would rewrite' : 'Rewrote'} ${total} spec path(s) in ${touched} file(s).`);

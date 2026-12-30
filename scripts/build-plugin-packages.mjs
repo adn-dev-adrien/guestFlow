@@ -2,7 +2,10 @@
 /**
  * Builds one package per plugin (specs/plugins/plugins-phase-4-registry.md rules 1, 4, 5, 23).
  *
- *   node scripts/build-plugin-packages.mjs [--out plugins-dist] [--only id,id]
+ *   node scripts/build-plugin-packages.mjs [--out plugins-dist] [--only id,id] [--published]
+ *
+ * `--published` (the GuestFlow release, specs/plugins/plugin-repositories.md rule 11): a plugin whose `id@version` is in the
+ * published registry ships those bytes instead of the rebuilt ones; rebuilt content that differs stops the build.
  *
  * For each plugin, `<out>/<id>-<version>.tgz` holds:
  *   manifest.json   the plugin's manifest (server/src/plugins/<id>/manifest.json, rule 2)
@@ -23,9 +26,13 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import { execFileSync } from 'node:child_process';
 import { builtinModules, createRequire } from 'node:module';
 import zlib from 'node:zlib';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fetchPublishedIndex, publishedEntry } from './lib/pluginRegistry.mjs';
+import { lockOf } from './lib/pluginLockFiles.mjs';
+import { readFragments } from './check-plugin-versions.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SERVER_PLUGINS = path.join(ROOT, 'server', 'src', 'plugins');
@@ -499,6 +506,30 @@ export async function buildPackage(id, outDir, usage = {}) {
   return { id, version: manifest.version, file, sha256: sha256File(path.join(outDir, file)) };
 }
 
+/**
+ * Rule 11 — the published package of `built` (a `buildPackage` result in `outDir`) replaces the rebuilt one, archive and
+ * unpacked folder. `entry`: its entry in the verified index, undefined when that version was never published.
+ */
+export async function shipPublished(built, outDir, entry, { fetchImpl = fetch } = {}) {
+  if (!entry) return built;
+  const { download, extractPackage, isNamedPackageAddress } = require(path.join(ROOT, 'server', 'src', 'plugins', 'packageStore.js'));
+  const stage = path.join(outDir, built.id);
+  const name = `${built.id}@${built.version}`;
+  const { contentHash: rebuilt } = JSON.parse(fs.readFileSync(path.join(stage, 'manifest.json'), 'utf8'));
+  if ((entry.manifest || {}).contentHash !== rebuilt) {
+    throw new Error(`${name} is already published with other content: the plugin's sources (or what its build uses) changed without a new version. `
+      + `Add a versions.d/${built.id}--… fragment.`);
+  }
+  if (!isNamedPackageAddress(entry.url)) throw new Error(`${name}: the index names no allowed package address`);
+  const buf = await download(entry.url, { fetchImpl });
+  const sha = crypto.createHash('sha256').update(buf).digest('hex');
+  if (buf.length !== entry.size || sha !== entry.sha256) throw new Error(`${name}: the published asset does not match the index (sha256 ${sha})`);
+  fs.writeFileSync(path.join(outDir, built.file), buf);
+  fs.rmSync(stage, { recursive: true, force: true });
+  await extractPackage(path.join(outDir, built.file), stage);
+  return { ...built, sha256: sha };
+}
+
 async function main() {
   const args = process.argv.slice(2);
   const at = (flag) => { const i = args.indexOf(flag); return i === -1 ? null : args[i + 1]; };
@@ -509,8 +540,16 @@ async function main() {
   fs.mkdirSync(outDir, { recursive: true });
   const built = [];
   const usage = {};
+  const published = args.includes('--published') ? await fetchPublishedIndex() : null;
+  // A plugin with a pending fragment gets its new version at the release: nothing published stands for its sources yet.
+  const pending = new Set(readFragments(PLUGIN_IDS).filter((f) => f.ok).map((f) => f.component));
+  const lock = lockOf(ROOT);
+  const tags = args.includes('--published') ? execFileSync('git', ['tag', '--list', 'plugin-*'], { cwd: ROOT, encoding: 'utf8' }).split('\n') : [];
   for (const id of only) {
-    built.push(await buildPackage(id, outDir, usage)); // eslint-disable-line no-await-in-loop
+    let one = await buildPackage(id, outDir, usage); // eslint-disable-line no-await-in-loop
+    const entry = args.includes('--published') && !pending.has(id) ? publishedEntry(published, id, one.version, tags, lock[id]) : undefined;
+    one = await shipPublished(one, outDir, entry); // eslint-disable-line no-await-in-loop
+    built.push(one);
     process.stdout.write(`✓ ${built[built.length - 1].file}\n`);
   }
   if (args.includes('--write-host')) {

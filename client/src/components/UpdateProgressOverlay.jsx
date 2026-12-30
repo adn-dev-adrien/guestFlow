@@ -18,6 +18,7 @@ import { settingsApi } from '../services/settingsApi';
 import CollapsibleSection from './CollapsibleSection';
 import { UPDATE_STARTED_EVENT } from '../hooks/useAppUpdate';
 import { useAuth } from '../hooks/useAuth';
+import { DATA_CHANGED_EVENT } from '../constants/appEvents';
 import { ADMIN, userHasRole } from '../constants/roles';
 
 const POLL_MS = 2000;
@@ -130,7 +131,7 @@ export default function UpdateProgressOverlay() {
                 </CollapsibleSection>
               </Box>
             )}
-            <Button sx={{ mt: 2 }} variant="contained" onClick={() => setActive(false)}>
+            <Button sx={{ mt: 2 }} variant="contained" onClick={() => { setActive(false); window.dispatchEvent(new CustomEvent(DATA_CHANGED_EVENT)); }}>
               Fermer
             </Button>
           </>

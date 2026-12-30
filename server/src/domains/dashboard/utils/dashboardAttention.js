@@ -197,6 +197,19 @@ const CORE_SUMMARIES = {
     if (info.dismissedVersion && info.dismissedVersion === info.latest) return null;
     return { count: 1, title: `GuestFlow ${info.latest} disponible`, detail: `Version installée : ${info.current}`, severity: 'info' };
   },
+  // specs/plugins/plugin-updates-signalled.md rules 4-5 — back as soon as one plugin offers a version not put off.
+  'plugin-updates': (payload) => {
+    const items = listOf(payload, 'items');
+    const postponed = (payload && payload.postponed) || {};
+    if (items.every((i) => postponed[i.id] === i.to)) return null;
+    return {
+      count: items.length,
+      title: plural(items.length, 'mise à jour de plugin', 'mises à jour de plugins'),
+      detail: items.map((i) => `${i.name} ${i.to}`).join(' · '),
+      severity: 'info',
+      versions: Object.fromEntries(items.map((i) => [i.id, i.to])),
+    };
+  },
   'plugins-switched-off': (payload) => {
     const items = listOf(payload, 'items');
     if (!items.length) return null;
@@ -248,6 +261,8 @@ function buildAttention(entries) {
       count: entry.summary.count,
       title: entry.summary.title,
       detail: entry.summary.detail || '',
+      // The body of the card's « Plus tard » (subject `plugin-updates`).
+      ...(entry.summary.versions ? { versions: entry.summary.versions } : {}),
       pin: PINNABLE_KEYS.has(entry.key) && entry.summary.pinned !== false,
     }))
     .sort((a, b) => (SEVERITIES.indexOf(a.severity) - SEVERITIES.indexOf(b.severity))

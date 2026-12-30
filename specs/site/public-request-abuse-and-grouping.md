@@ -405,7 +405,7 @@ First implementation:
 - `server/src/tests/devis-number-never-reused.unit.test.js` — 3 tests (rule 35, 2026-11-09): « Supprimer… » on the
   latest devis, the devis of a cancelled stay, a client deleted with its devis — the next devis never gets the number.
 - `server/src/tests/site-request-email-digest.unit.test.js` — 2 tests (rules 9, 16, restart).
-- `server/src/tests/wordpress-plugin-proof-of-work.unit.test.js` — 7 tests (the solver run against the
+- `server/src/tests/wordpress-connector/wordpress-plugin-proof-of-work.unit.test.js` — 7 tests (the solver run against the
   server's check, proxy route, drawer, strings).
 - Client: `SettingsWebsiteSection.anti-bot.test.jsx` (2), `DevisPage.public-update-flag.test.jsx` (2).
 - Existing suites adjusted to the new contract: site connection payload, pending payload, migration

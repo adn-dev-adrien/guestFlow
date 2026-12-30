@@ -12,6 +12,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { laidFiles } from './lib/pluginLockFiles.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const MACHINE_PATH = /(['"`])(?:file:\/\/)?(\/private\/(?:tmp|var)|\/var\/folders|\/Users\/[^/'"`\s]+\/(?:Documents|Desktop|Downloads|Library))(?=[/'"`])/;
@@ -29,7 +30,8 @@ export function machinePaths(text) {
 export const inScope = (file) => SCOPE.test(file);
 
 export function main() {
-  const files = execFileSync('git', ['ls-files', '-z'], { cwd: ROOT, encoding: 'utf8', maxBuffer: 1 << 26 }).split('\0').filter((f) => f && inScope(f) && fs.existsSync(path.join(ROOT, f)));
+  const tracked = execFileSync('git', ['ls-files', '-z'], { cwd: ROOT, encoding: 'utf8', maxBuffer: 1 << 26 }).split('\0');
+  const files = [...tracked, ...laidFiles(ROOT)].filter((f) => f && inScope(f) && fs.existsSync(path.join(ROOT, f)));
   const found = files.flatMap((f) => machinePaths(fs.readFileSync(path.join(ROOT, f), 'utf8')).map((hit) => `${f}:${hit.line}  ${hit.literal}…`));
   if (!found.length) { console.log(`machine paths: ${files.length} test and E2E files read, none holds a path of a developer's machine.`); return 0; }
   console.error(`Un test écrit un chemin de la machine de son auteur (il n'existe pas sur Linux) :\n  ${found.join('\n  ')}\nUtiliser os.tmpdir() / fs.mkdtempSync, ou un chemin relatif au dépôt.`);

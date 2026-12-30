@@ -21,14 +21,14 @@ import { fileURLToPath } from 'node:url';
 import {
   ROOT, SERVER_PLUGINS, SDK_VERSION_FILE, git, previousTag, manifestAt, sdkVersionOf, readFragments,
 } from './check-plugin-versions.mjs';
+import { CONNECTOR_DIR, lockOf, unitsOf } from './lib/pluginLockFiles.mjs';
 import {
   FRAGMENT_DIR, SDK, WORDPRESS, decideVersion, levelOf, bumpVersion, coreLevel, groupFragments,
-  applyToManifest, applyToConnector, renameNext, connectorFields,
+  applyToManifest, applyToConnector, renameNext, connectorFields, compareVersions,
 } from './lib/versionFragments.mjs';
 
 export * from './lib/versionFragments.mjs';
 
-const CONNECTOR_DIR = 'integrations/wordpress/guestflow-booking';
 const HISTORY_FILE = 'server/src/plugins/sdk/coreModuleHistory.json';
 const CHANGELOG_D = 'changelog.d';
 
@@ -85,13 +85,31 @@ export function formatPlan(plan, tag) {
   return lines.join('\n');
 }
 
+/**
+ * The version a plugin's next one counts from: the previous release's, or a higher one published on its own since
+ * (specs/plugins/plugin-repositories.md rule 7b — its tag `plugin-<id>-v<version>`, never reused).
+ */
+export function lastPublished(released, id, tags) {
+  const prefix = `plugin-${id}-v`;
+  return tags.filter((t) => t.startsWith(prefix) && /^\d+\.\d+\.\d+$/.test(t.slice(prefix.length))).map((t) => t.slice(prefix.length))
+    .reduce((best, v) => (!best || compareVersions(v, best) > 0 ? v : best), released);
+}
+
 function gather(tag) {
   const pluginsDir = path.join(ROOT, SERVER_PLUGINS);
   const ids = fs.readdirSync(pluginsDir, { withFileTypes: true })
     .filter((d) => d.isDirectory() && fs.existsSync(path.join(pluginsDir, d.name, 'manifest.json'))).map((d) => d.name);
-  const fragments = readFragments(ids);
-  const plugins = Object.fromEntries(ids.map((id) => [id, {
-    previous: (manifestAt(tag, id) || {}).version || null,
+  // A locked plugin is versioned in its own repository (plugin-repositories rule 12b): never bumped, and no fragment here.
+  const lock = lockOf(ROOT);
+  // The connector too once it is locked (specs/site/wordpress-connector-repository.md rule 2).
+  const units = unitsOf(ROOT);
+  const fragments = readFragments([...ids, ...Object.keys(lock)]).map((f) => (units[f.component]
+    ? { ...f, ok: false, errors: [`${FRAGMENT_DIR}/${f.file}: ${f.component} lives in its own repository (${units[f.component].repo}): move the fragment to its ${FRAGMENT_DIR}/`] }
+    : f));
+  const publishedTags = git(['tag', '-l', 'plugin-*']).split('\n');
+  const own = ids.filter((id) => !lock[id]);
+  const plugins = Object.fromEntries(own.map((id) => [id, {
+    previous: lastPublished((manifestAt(tag, id) || {}).version || null, id, publishedTags),
     current: JSON.parse(read(`${SERVER_PLUGINS}/${id}/manifest.json`)).version,
   }]));
   const sdk = { previous: sdkVersionOf(showOr(tag, SDK_VERSION_FILE)), current: sdkVersionOf(read(SDK_VERSION_FILE)) };
@@ -102,7 +120,7 @@ function gather(tag) {
   const core = JSON.parse(showOr(tag, 'package.json') || read('package.json')).version;
   const coreCategories = fs.existsSync(path.join(ROOT, CHANGELOG_D))
     ? fs.readdirSync(path.join(ROOT, CHANGELOG_D)).map((f) => (/^(added|changed|fixed|removed|migration)--/.exec(f) || [])[1]).filter(Boolean) : [];
-  return { ids, fragments, plugins, sdk, wordpress, core, coreCategories };
+  return { ids: own, fragments, plugins, sdk, wordpress, core, coreCategories };
 }
 
 /** → the repo-relative paths it wrote (the release PR stages them) and the fragments it deleted. */

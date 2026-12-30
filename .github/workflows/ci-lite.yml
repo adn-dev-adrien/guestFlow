@@ -41,6 +41,9 @@ jobs:
         with:
           node-version-file: .nvmrc
 
+      - name: 🧩 Lay the locked plugins
+        run: node scripts/fetch-plugins.mjs
+
       - name: 📏 Une règle ajoutée est-elle citée par un test ?
         # specs/tech/spec-rule-coverage.md §3.2 — a rule ADDED to a spec must be cited by a test; the existing ones block nobody.
         run: |

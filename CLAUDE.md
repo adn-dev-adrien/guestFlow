@@ -37,7 +37,7 @@ The default loop is **spec-driven, user-validated, implemented and reviewed by a
 1. **Discuss the need** in chat (French). Every question goes through `AskUserQuestion` (§3.4).
 2. **Write the spec** (main Opus session) in `/specs/<domain>/<feature-name>.md` using `/specs/TEMPLATE.md`, and add its line to `/specs/<domain>/INDEX.md`. Present it for decision as a **summary**: an interactive, self-contained HTML page in `docs/specs/` when the UI/UX moves (its open decisions as multiple-choice questions, with a « Copier » button producing the summary of the choices), otherwise a summary in the chat.
 3. **User validates the spec** (Status → `Approved`). No line of code before that. The spec's Architecture section is the implementation plan; no separate `ExitPlanMode` step.
-4. **Implement — with Sonnet.** Delegate to an agent `model: "sonnet"` in an isolated worktree, briefed with the approved spec, the files to read, the decisions taken, what is excluded, the repo rules (tests, changelog fragment, `versions.d/` fragment for a plugin, the SDK or the WordPress connector it touches — never a version, architecture map — §10) and the validation to replay (§5.1).
+4. **Implement — with Sonnet.** Delegate to an agent `model: "sonnet"` in an isolated worktree, briefed with the approved spec, the files to read, the decisions taken, what is excluded, the repo rules (tests, changelog fragment, `versions.d/` fragment for a plugin or the SDK it touches (the WordPress connector's goes in its repository) — never a version, architecture map — §10) and the validation to replay (§5.1).
 5. **Review — with a fresh Opus agent**, given the diff and the spec, not our conclusions (or `/code-review`). Real problems are fixed before going further; when the UI moves, `DESIGN.md` « Before the PR » applies here.
 6. **Pull request, CI, merge** (§5.1): Claude opens the PR, watches the CI, and squash-merges it once green; red → fix, push, repeat.
 7. **Clean up** everything the session created (worktrees, servers, browsers, scratch files, merged local branch), then a one- or two-line recap to the user.
@@ -151,16 +151,31 @@ Full detail: [docs/agent/git-squash-merge-check.md](docs/agent/git-squash-merge-
 ### 5.6 Releases and production updates
 
 - Production runs **published releases** (tag `vX.Y.Z` on `master`), cut with the **`/guestflow-release` skill** only; X is always the user's call.
-- The release PR (three version bumps, the changelog fold, the rebuilt `docs/architecture/index.html` snapshot and the versions `apply-version-fragments.mjs` writes: plugins, SDK, WordPress connector) is squash-merged like any other (§5.1 step 7), **only** once `ci lite` and `local/verify` are both reported and `pass`; it is opened as soon as its branch is cut and locks `master` for the other sessions until it is merged; but cutting a release stays the user's decision unless explicitly asked.
+- The release PR (three version bumps, the changelog fold, the rebuilt `docs/architecture/index.html` snapshot and the versions `apply-version-fragments.mjs` writes: plugins, SDK) is squash-merged like any other (§5.1 step 7), **only** once `ci lite` and `local/verify` are both reported and `pass`; it is opened as soon as its branch is cut and locks `master` for the other sessions until it is merged; but cutting a release stays the user's decision unless explicitly asked.
 - **The release pre-flight runs the plugin removal matrix** (`npm run removal:all` on up-to-date `master`): any red stops the release until fixed through the ordinary cycle (`specs/plugins/plugin-removal-resilience.md` rule 37). `release.yml` replays no suite: its `verify` job requires the full local proof (`npm run verify -- --full-e2e`, `specs/tech/ci-lite-local-proof.md` rule 23).
 - Release notes are mandatory; the French `### Summary` digest (≤ 6 lines × 160 chars) is the one exception to §2.
 - **Publishing is not deploying**: never trigger an install, never SSH into production to finish a release.
-- **A pull request never sets a version of a plugin, the SDK or the WordPress connector**: it adds a fragment `versions.d/<plugin-id|sdk|wordpress>--<category>--<slug>.md` (`versions.d/README.md`), the release deduces every version from the categories (`node scripts/apply-version-fragments.mjs --plan`, step 0 of the skill) and `check-plugin-versions --base` refuses a PR that skips the fragment or moves a version (`specs/plugins/release-versions-from-fragments.md`).
+- **A pull request never sets a version of a plugin, the SDK or the WordPress connector**: it adds a fragment `versions.d/<plugin-id|sdk>--<category>--<slug>.md` (`versions.d/README.md`), the release deduces every version from the categories (`node scripts/apply-version-fragments.mjs --plan`, step 0 of the skill) and `check-plugin-versions --base` refuses a PR that skips the fragment or moves a version (`specs/plugins/release-versions-from-fragments.md`).
+- **A plugin is not in this repository** (§5.7): its fragment goes in its own repository's `versions.d/`; here, `versions.d/` takes only the SDK. The WordPress connector has its own repository too (`guestflow-wordpress`, laid in `integrations/wordpress/`, `specs/site/wordpress-connector-repository.md`): a change and its `wordpress--…` fragment go there.
 - **A release queue feeds the skill**: each session that merges a change appends its post-install checks (Claude's / the user's) to `release-a-venir.md` in Claude's auto-memory; the skill takes and empties it at step 0 and runs it once the user has installed the release (step 9b). The plugins to publish come from the plan, not from the queue.
 - **Never add `runs-on: self-hosted`** (security regression). The only allowed force-push is re-pointing a release **tag**.
 - **The repository is public, the code is not free**: public for now because it keeps the CI simple, under a proprietary licence (`LICENSE`: reading only, no use, copy or distribution without written permission); going private is still planned. Never add an open-source licence header to a file, except the GPL WordPress plugins under `integrations/wordpress/`.
 
 Full detail: [docs/agent/releases.md](docs/agent/releases.md).
+
+### 5.7 Plugins — one repository each
+
+`adn-dev-adrien/guestflow-plugin-<id>` (public, branch `main`), clones in `../plugins/<id>`; `scripts/plugins.lock.json` names the commit
+GuestFlow uses (`specs/plugins/plugin-repositories.md`).
+
+- **`node scripts/fetch-plugins.mjs`** lays them in `server/src/plugins/<id>` and `client/src/plugins/<id>`: run it in every new worktree and
+  after a pull that moves the lock. **Never edit a laid folder**: edit the clone, then `fetch-plugins.mjs --local <id>=<clone>` to try it.
+- **Update a plugin without a GuestFlow release**: commit in the clone with its `versions.d/<id>--<category>--<slug>.md`, then
+  `scripts/publish-plugin.mjs prepare | check | publish <id> --repo <clone>`, then commit the lock here. Claude publishes once `check` is green;
+  installing stays the user's click.
+- **A merge that stops on « modify/delete » under a plugin folder** (a branch older than the move): `scripts/carry-plugin-changes.mjs <from> <to>`
+  takes the changes to the clones; commit them there, then move the lock.
+- **A change that also touches the core or the SDK** still needs a release: core first, then the plugin.
 
 ## 6. Architecture
 
@@ -179,7 +194,7 @@ domains/<domain>/   One folder per domain (settings, clients, catalogue, pricing
                     models/ (DB access, better-sqlite3), utils/, constants/, ports/
 shared/         Cross-domain helpers with no DB and no domain knowledge (money, dates, text, CSV)
 middleware/     Auth, roles, rate limits, request guards
-plugins/        Plugin host, SDK and the plugins
+plugins/        Plugin host and SDK; each plugin lives in its own repository and is laid here, ignored by git (§5.7)
 tests/          Unit tests (node --test)
 scheduledTasks.js  Background jobs
 database.js     Opens the SQLite handle (pragmas, test isolation)

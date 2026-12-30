@@ -23,6 +23,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { arrivedFiles } from '../lib/pluginLockFiles.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const GUEST = 'server/src/plugins/guest-app/apps/guest';
@@ -55,7 +56,7 @@ export function classifyAdded(files) {
 export function addedFiles(base, { cwd = ROOT, run = spawnSync } = {}) {
   const r = run('git', ['diff', '--name-only', '--diff-filter=A', `${base}...HEAD`], { cwd, encoding: 'utf8' });
   if (r.status !== 0) throw new Error(`git diff ${base}...HEAD failed: ${(r.stderr || '').trim()}`);
-  return r.stdout.split('\n').filter(Boolean);
+  return [...r.stdout.split('\n').filter(Boolean), ...arrivedFiles(base, { root: cwd })];
 }
 
 /** The package's own `npm test` for the server, its file globs replaced by the added files: same flags, preloads, reporters. */

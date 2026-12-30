@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GuestFlow — Mises à jour des plugins</title>
+<style>
+  :root {
+    --fir: #2F5D46; --fir-tint: rgba(47,93,70,.08); --ink: #27251F; --muted: #6E6A5E; --paper: #F8F5EF; --white: #FFF;
+    --divider: rgba(60,54,36,.1); --ok-soft: #E6EFE7; --ok-text: #2C5C3C; --warn-soft: #F6EDD7; --warn-text: #6B4F14;
+    --err: #A8433A; --err-soft: #F6E3E0; --err-text: #7E2F28; --info: #31556E; --info-soft: #E2EBF1; --info-text: #254256; --neutral-soft: #EFECE4;
+    --shadow: 0 3px 16px rgba(60,54,36,.09);
+    --serif: "Source Serif 4", "Iowan Old Style", Georgia, serif;
+    --sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 400 1rem/1.5 var(--sans); }
+  .wrap { max-width: 1240px; margin: 0 auto; padding: 24px 16px 64px; }
+  h1, h2 { font-family: var(--serif); font-weight: 600; margin: 0; line-height: 1.25; }
+  h1 { font-size: 1.6rem; } h2 { font-size: 1.3rem; }
+  p { margin: 8px 0 0; max-width: 75ch; }
+  section { margin-top: 40px; }
+  .muted { color: var(--muted); } .small { font-size: .875rem; } .num { font-variant-numeric: tabular-nums; }
+  ul.plain { margin: 8px 0 0; padding-left: 20px; } ul.plain li { margin-top: 6px; max-width: 75ch; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  button:disabled { opacity: .45; cursor: default; }
+  :focus-visible { outline: 2px solid var(--fir); outline-offset: 2px; }
+  .btn { border: 1px solid var(--divider); background: var(--white); border-radius: 14px; padding: 8px 16px; font-weight: 500; min-height: 44px; white-space: nowrap; }
+  .btn.out { border-color: var(--fir); color: var(--fir); }
+  .btn.fill { background: var(--fir); border-color: var(--fir); color: #fff; }
+  .btn.text { border-color: transparent; background: none; color: var(--fir); padding: 8px 10px; }
+  .btn.mut { color: var(--muted); }
+  .badge { display: inline-flex; align-items: center; gap: 4px; border-radius: 999px; padding: 2px 10px; font: 600 .78rem/1.5 var(--sans); white-space: nowrap; }
+  .b-info { background: var(--info-soft); color: var(--info-text); } .b-warn { background: var(--warn-soft); color: var(--warn-text); }
+  .b-neutral { background: var(--neutral-soft); color: var(--muted); } .b-err { background: var(--err-soft); color: var(--err-text); }
+
+  .controls { display: flex; flex-wrap: wrap; gap: 12px 24px; margin-top: 16px; }
+  .controls div > span { display: block; font: 600 .78rem/1 var(--sans); color: var(--muted); margin-bottom: 6px; }
+  .seg { display: inline-flex; background: var(--neutral-soft); border-radius: 14px; padding: 3px; }
+  .seg button { border: 0; background: none; border-radius: 11px; padding: 8px 14px; min-height: 40px; color: var(--muted); font-weight: 500; font-size: .9rem; }
+  .seg button[aria-pressed="true"] { background: var(--fir); color: #fff; font-weight: 600; }
+
+  .device { position: relative; margin: 16px auto 0; background: var(--paper); border: 1px solid var(--divider); border-radius: 18px; overflow: hidden; height: 720px; display: flex; flex-direction: column; container-type: inline-size; }
+  .device.phone { max-width: 390px; }
+  .top { flex: none; background: var(--white); border-bottom: 1px solid var(--divider); padding: 0 14px; min-height: 60px; display: flex; align-items: center; gap: 8px; }
+  .top .brand { font: 700 1.2rem/1 var(--serif); color: var(--fir); margin-right: auto; }
+  .pill { display: inline-flex; align-items: center; gap: 6px; border: 0; border-radius: 999px; background: rgba(47,93,70,.12); color: var(--fir); font: 600 .8rem/1.4 var(--sans); padding: 5px 12px; min-height: 44px; min-width: 44px; background-clip: content-box; }
+  .pill { padding: 0; background: none; } .pill i { font-style: normal; display: inline-flex; align-items: center; gap: 5px; background: rgba(47,93,70,.12); border-radius: 999px; padding: 5px 11px; }
+  .nav { flex: none; display: flex; gap: 4px; background: var(--white); border-bottom: 1px solid var(--divider); padding: 0 10px; }
+  .nav button { border: 0; background: none; padding: 12px; min-height: 44px; color: var(--muted); font-weight: 500; font-size: .9rem; border-bottom: 2px solid transparent; }
+  .nav button[aria-current="page"] { color: var(--fir); font-weight: 600; border-bottom-color: var(--fir); }
+  .screen { flex: 1; overflow-y: auto; padding: 16px 12px 24px; }
+  @container (min-width: 700px) { .screen { padding: 24px; } }
+  .inner { max-width: 900px; margin: 0 auto; }
+  .ptitle { font: 600 1.3rem/1.2 var(--serif); margin: 0 0 12px; display: flex; align-items: center; gap: 8px; }
+  .group { font: 600 .74rem/1 var(--sans); letter-spacing: .09em; text-transform: uppercase; color: var(--muted); margin: 20px 4px 8px; }
+
+  .tile { background: var(--white); border-radius: 14px; box-shadow: var(--shadow); display: flex; flex-wrap: wrap; align-items: center; margin-top: 8px; }
+  .tile.off .id { opacity: .7; }
+  .tile .id { flex: 1 1 240px; min-width: 0; display: flex; align-items: center; gap: 12px; border: 0; background: none; text-align: left; padding: 12px 16px; border-radius: 14px; min-height: 64px; }
+  .tile .id:hover { background: var(--fir-tint); }
+  .ico { flex: none; width: 36px; height: 36px; border-radius: 10px; background: var(--fir-tint); color: var(--fir); display: grid; place-items: center; }
+  .ico svg { width: 20px; height: 20px; }
+  .names { min-width: 0; } .names b { display: block; font-weight: 600; overflow-wrap: anywhere; line-height: 1.3; }
+  .names span.l2 { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; margin-top: 3px; }
+  .tile .acts { display: flex; align-items: center; gap: 4px; padding-right: 12px; }
+  .chev { color: var(--muted); padding: 0 4px; }
+  .notes { flex-basis: 100%; padding: 0 16px 14px 64px; font-size: .875rem; } .notes ul { margin: 4px 0 0; padding-left: 18px; }
+  @container (max-width: 560px) {
+    .tile .acts.up { flex-basis: 100%; padding: 0 12px 12px; } .tile .acts.up .btn.out { flex: 1; order: 2; } .tile .acts.up .chev { display: none; }
+    .notes { padding-left: 16px; }
+  }
+  .banner { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; background: var(--info-soft); color: var(--info-text); border-radius: 14px; padding: 10px 16px; }
+  .banner b { flex: 1 1 200px; }
+  .ld { display: grid; grid-template-columns: 1fr; gap: 16px; }
+  @container (min-width: 900px) { .ld.side { grid-template-columns: 320px minmax(0,1fr); } .ld.side + .x { display: none; } }
+  .side .tile .id { flex-basis: 200px; } .side .tile .acts.up { flex-basis: 100%; padding: 0 12px 12px; } .side .tile .acts.up .btn.out { flex: 1; order: 2; } .side .chev { display: none; } .side .notes { padding-left: 16px; }
+  .card { background: var(--white); border-radius: 14px; box-shadow: var(--shadow); padding: 16px; margin-top: 12px; }
+  .att { display: flex; gap: 12px; flex-wrap: wrap; } .att .bd { flex: 1 1 220px; min-width: 0; } .att .ac { display: flex; flex-wrap: wrap; gap: 4px; flex-basis: 100%; }
+  .glyph { flex: none; width: 32px; height: 32px; border-radius: 10px; background: var(--info-soft); color: var(--info); display: grid; place-items: center; } .glyph svg { width: 18px; }
+
+  .veil { position: absolute; inset: 0; background: rgba(39,37,31,.35); opacity: 0; pointer-events: none; transition: opacity .2s ease-out; }
+  .panel { position: absolute; top: 0; right: 0; bottom: 0; width: min(440px, 100%); background: var(--white); transform: translateX(100%); visibility: hidden; transition: transform .22s cubic-bezier(.2,0,0,1), visibility 0s .22s; display: flex; flex-direction: column; }
+  .open .veil { opacity: 1; pointer-events: auto; } .open .panel { transform: none; visibility: visible; transition: transform .22s cubic-bezier(.2,0,0,1); }
+  .panel header { display: flex; align-items: center; padding: 12px 8px 12px 16px; border-bottom: 1px solid var(--divider); } .panel header h2 { margin-right: auto; }
+  .lines { flex: 1; overflow-y: auto; padding: 4px 16px; }
+  .line { border-bottom: 1px solid var(--divider); padding: 12px 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; } .line .t { flex: 1 1 190px; min-width: 0; }
+  .line .notes { padding: 0; } .line .ac { display: flex; gap: 2px; margin-left: auto; }
+  .panel footer { padding: 12px 16px; border-top: 1px solid var(--divider); } .panel footer .btn { width: 100%; }
+  .restart { position: absolute; inset: 0; background: rgba(39,37,31,.7); color: #fff; display: grid; place-content: center; justify-items: center; gap: 14px; text-align: center; font: 600 1.2rem/1.3 var(--serif); }
+  .spin { width: 32px; height: 32px; border: 3px solid rgba(255,255,255,.35); border-top-color: #fff; border-radius: 50%; animation: r .9s linear infinite; } @keyframes r { to { transform: rotate(360deg); } }
+  .toast { position: absolute; left: 12px; right: 12px; bottom: 14px; margin: auto; max-width: 420px; background: var(--ok-soft); color: var(--ok-text); border-radius: 14px; box-shadow: var(--shadow); padding: 12px 16px; font-weight: 500; }
+  @media (prefers-reduced-motion: reduce) { .veil, .panel { transition: none !important; } .spin { animation: none; } }
+
+  .q { background: var(--white); border-radius: 14px; box-shadow: var(--shadow); padding: 16px; margin-top: 12px; border: 0; min-width: 0; } .q legend { font-weight: 600; float: left; width: 100%; margin-bottom: 6px; }
+  .q label { clear: both; display: flex; gap: 10px; padding: 10px; border-radius: 10px; min-height: 44px; cursor: pointer; } .q label:hover { background: var(--fir-tint); }
+  .q input { accent-color: var(--fir); width: 18px; height: 18px; margin-top: 3px; flex: none; }
+  textarea { width: 100%; font: inherit; border: 1px solid var(--divider); border-radius: 10px; padding: 10px; min-height: 80px; }
+  pre { white-space: pre-wrap; font: inherit; font-size: .9rem; background: var(--white); border: 1px solid var(--divider); border-radius: 14px; padding: 14px; margin: 12px 0; }
+  .grid { display: grid; gap: 16px; margin-top: 16px; } @media (min-width: 900px) { .grid { grid-template-columns: 1fr 1fr; } }
+  .grid .card { margin: 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Mises à jour : GuestFlow, plugins et site, au même endroit</h1>
+  <p class="muted">Aujourd’hui, seule la page Plugins dit qu’un plugin a une nouvelle version : sans l’ouvrir, tu ne le sais pas. La proposition reprend Sowel : une pastille qui compte tout, un panneau avec un bouton par ligne, et des tuiles qui portent leur version et leur bouton.</p>
+
+  <section>
+    <h2>Essaie</h2>
+    <p>Clique la pastille en haut à droite, une tuile, « Nouveautés » ou « Mettre à jour ». Les choix du bas de page changent la maquette. Les mises à jour affichées sont des exemples.</p>
+    <div class="controls">
+      <div><span>Écran</span><div class="seg" data-seg="w"><button data-v="desk" aria-pressed="true">Ordinateur</button><button data-v="phone" aria-pressed="false">Téléphone</button></div></div>
+      <div><span>Situation</span><div class="seg" data-seg="s"><button data-v="many" aria-pressed="true">Plusieurs</button><button data-v="one" aria-pressed="false">Une seule</button><button data-v="none" aria-pressed="false">Aucune</button></div></div>
+      <div><span>&nbsp;</span><button class="btn" id="reset">Recommencer</button></div>
+    </div>
+    <div class="device" id="dev">
+      <div class="top"><span class="brand">GuestFlow</span><span id="pills"></span></div>
+      <nav class="nav" aria-label="Maquette"><button data-p="home">Accueil</button><button data-p="plugins">Plugins</button></nav>
+      <div class="screen" id="screen"></div>
+      <div class="veil" id="veil"></div>
+      <aside class="panel" id="panel" role="dialog" aria-label="Mises à jour"></aside>
+      <div id="over"></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Le connecteur WordPress sort aussi du dépôt</h2>
+    <div class="grid">
+      <div class="card"><b>Ce qui change</b>
+        <ul class="plain"><li>Il a son propre dépôt public, <b>guestflow-wordpress</b>, sous sa licence GPL actuelle.</li><li>Je le publie seul dès que ses contrôles sont verts, comme un plugin.</li><li>Tu l’installes toujours depuis WordPress › Extensions, avec le même bouton.</li></ul></div>
+      <div class="card"><b>Une dernière version par GuestFlow</b>
+        <ul class="plain"><li>Le connecteur installé sur le site n’accepte que les archives du dépôt GuestFlow : c’est sa protection.</li><li>La prochaine release GuestFlow livre donc une version « pont » qui accepte aussi le nouveau dépôt.</li><li>Après elle, plus besoin de release GuestFlow. La clé de signature ne change pas.</li></ul></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Ce qu’on ne fait pas, et le risque</h2>
+    <ul class="plain">
+      <li>Aucune installation automatique : c’est toujours ton clic.</li>
+      <li>Pas de bouton « Désactiver » sur la tuile, contrairement à Sowel : il reste sur la page du plugin, qui dit ce que ça coupe.</li>
+      <li>La nouvelle version est en bleu et non en rouge comme dans Sowel : ici, le rouge veut dire « erreur ».</li>
+      <li><b>Risque :</b> mettre à jour un plugin redémarre GuestFlow, quelques secondes sans service pour le site et l’appli séjour. « Tout mettre à jour » ne fait qu’un redémarrage.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Tes choix</h2>
+    <form id="qs">
+      <fieldset class="q"><legend>1. Page Plugins</legend>
+        <label><input type="radio" name="layout" value="tiles" checked><span>Tuiles pleine largeur, comme Sowel ; un clic ouvre la page du plugin <b>(recommandé)</b></span></label>
+        <label><input type="radio" name="layout" value="side"><span>Tuiles dans la colonne de gauche, page du plugin à côté, comme aujourd’hui</span></label></fieldset>
+      <fieldset class="q"><legend>2. Bouton « Mettre à jour » d’un plugin</legend>
+        <label><input type="radio" name="click" value="direct" checked><span>Installe tout de suite ; « Nouveautés » juste à côté pour lire avant <b>(recommandé)</b></span></label>
+        <label><input type="radio" name="click" value="notes"><span>Montre d’abord les nouveautés, puis demande de confirmer</span></label></fieldset>
+      <fieldset class="q"><legend>3. Pastille en haut</legend>
+        <label><input type="radio" name="pill" value="one" checked><span>Une seule, qui compte GuestFlow, les plugins et le site <b>(recommandé)</b></span></label>
+        <label><input type="radio" name="pill" value="two"><span>Deux : une pour GuestFlow, une pour le reste</span></label></fieldset>
+      <fieldset class="q"><legend>4. Connecteur WordPress dans le panneau</legend>
+        <label><input type="radio" name="wp" value="yes" checked><span>Oui, avec un lien vers WordPress <b>(recommandé)</b></span></label>
+        <label><input type="radio" name="wp" value="no"><span>Non, seulement dans WordPress</span></label></fieldset>
+      <fieldset class="q"><legend>Remarques</legend><textarea name="note" aria-label="Remarques" placeholder="Facultatif"></textarea></fieldset>
+    </form>
+    <pre id="out"></pre>
+    <button class="btn fill" id="copy">Copier</button> <span id="copied" role="status" class="small muted"></span>
+  </section>
+</div>
+<script>
+const UP = '<svg viewBox="0 0 24 24" width="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 4v11M7 10.500l5 5 5-5M4 20h16"/></svg>';
+const ICON = {
+  mail: 'M3 6h18v12H3zM3 7l9 6 9-6', gift: 'M4 10h16v10H4zM3 7h18v3H3zM12 7v13M12 7c-4 0-5-4-2-4 2 0 2 4 2 4s0-4 2-4c3 0 2 4-2 4',
+  globe: 'M12 3a9 9 0 100 18 9 9 0 000-18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18', book: 'M5 4h13v16H5zM8 8h7M8 12h7',
+  tub: 'M3 12h18v3a5 5 0 01-5 5H8a5 5 0 01-5-5zM7 12V6a2 2 0 014 0', key: 'M14 10a4 4 0 11-8 0 4 4 0 018 0zM14 10h7v4M18 10v3',
+  cal: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4', bolt: 'M13 3L5 14h6l-1 7 8-11h-6z' };
+const svg = (n) => `<span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linejoin="round" aria-hidden="true"><path d="${ICON[n]}"/></svg></span>`;
+const PLUGINS = [
+  ['airbnb', 'Saisie Airbnb', '1.8.0', 'Canaux de vente', 'mail', '1.8.1', ['Le mail de réservation est reconnu même quand Airbnb change son titre.']],
+  ['booking', 'Saisie Booking', '1.7.0', 'Canaux de vente', 'mail'],
+  ['abritel', 'Saisie Abritel', '1.1.0', 'Canaux de vente', 'mail', null, null, 'À configurer'],
+  ['site', 'Réservation depuis le site', '1.17.0', 'Canaux de vente', 'globe'],
+  ['compta', 'Export comptable', '1.12.0', 'Paiement et assurance', 'book'],
+  ['bons', 'Bons cadeaux', '1.33.1', 'Paiement et assurance', 'gift', '1.34.0', ['Le bon peut être offert à deux personnes.', 'La date de fin est rappelée sur la carte.']],
+  ['neat', 'Assurance annulation Neat', '1.5.0', 'Paiement et assurance', 'book', null, null, 'Désactivé'],
+  ['heure', 'Ressources à l’heure', '1.52.0', 'Séjour', 'tub'],
+  ['portail', 'Accès au portail (Sowel)', '1.10.0', 'Séjour', 'key'],
+  ['agenda', 'Google Agenda', '1.4.1', 'Calendrier et tarifs', 'cal'],
+].map(([id, name, version, group, icon, to, notes, state]) => ({ id, name, version, group, icon, to, notes, state }));
+const $ = (s) => document.querySelector(s);
+const opt = (n) => document.forms.qs ? document.forms.qs.elements[n].value : $(`#qs [name=${n}]:checked`).value;
+let st;
+const ui = { w: 'desk', s: 'many' };
+function reset() {
+  clearTimeout(reset.t);
+  const base = PLUGINS.map((p) => ({ ...p, to: ui.s === 'none' || (ui.s === 'one' && p.id !== 'airbnb') ? null : p.to }));
+  st = { page: 'home', plugin: null, plugins: base, core: ui.s === 'many', wp: ui.s === 'many', later: false, open: false, notes: {}, confirm: null, over: null };
+  draw();
+}
+const ups = () => st.plugins.filter((p) => p.to);
+const wp = () => st.wp && opt('wp') === 'yes';
+const total = () => ups().length + (st.core ? 1 : 0) + (wp() ? 1 : 0);
+const notesOf = (key, list, ask) => st.notes[key] || ask ? `<div class="notes"><ul>${list.map((l) => `<li>${l}</li>`).join('')}</ul></div>` : '';
+const updBtns = (p, where) => {
+  const ask = st.confirm === `${where}:${p.id}`;
+  return `<button class="btn text" data-a="notes" data-k="${where}:${p.id}" aria-expanded="${!!st.notes[`${where}:${p.id}`]}">Nouveautés</button>
+    <button class="btn out" data-a="update" data-k="${where}:${p.id}" aria-label="${ask ? 'Confirmer la mise à jour de' : 'Mettre à jour'} ${p.name}">${ask ? 'Confirmer' : 'Mettre à jour'}</button>`;
+};
+function tile(p) {
+  const k = `tile:${p.id}`;
+  return `<div class="tile ${p.state === 'Désactivé' ? 'off' : ''}">
+    <button class="id" data-a="open" data-id="${p.id}">${svg(p.icon)}<span class="names"><b>${p.name}</b><span class="l2"><span class="small muted num">${p.version}</span>
+      ${p.to ? `<span class="badge b-info num">${UP}${p.to}</span>` : ''}${p.state ? `<span class="badge ${p.state === 'Désactivé' ? 'b-neutral' : 'b-warn'}">${p.state}</span>` : ''}</span></span></button>
+    <div class="acts ${p.to ? 'up' : ''}">${p.to ? updBtns(p, 'tile') : ''}<span class="chev" aria-hidden="true">›</span></div>
+    ${p.to ? notesOf(k, p.notes, st.confirm === k) : ''}</div>`;
+}
+function detail(p) {
+  return `<div class="card" style="margin-top:0"><div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">${svg(p.icon)}<h2 style="flex:1">${p.name} <span class="small muted num" style="font-family:var(--sans);font-weight:400">${p.version}</span></h2><span class="small muted">Actif</span></div>
+    ${p.to ? `<div style="display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin-top:12px"><span class="badge b-info num">${UP}${p.to}</span>${updBtns(p, 'detail')}</div>${notesOf(`detail:${p.id}`, p.notes, st.confirm === `detail:${p.id}`)}` : ''}
+    <p class="muted small">Réglages du plugin, « Où le retrouver » et logements rattachés : inchangés.</p></div>`;
+}
+function pagePlugins() {
+  const side = opt('layout') === 'side' && ui.w === 'desk';
+  const p = st.plugins.find((x) => x.id === st.plugin) || (side ? st.plugins[0] : null);
+  if (p && !side) return `<div class="inner"><div class="ptitle"><button class="btn text" data-a="back" aria-label="Retour aux plugins">‹</button>Plugins</div>${detail(p)}</div>`;
+  let g = ''; let html = '';
+  st.plugins.forEach((x) => { if (x.group !== g) { g = x.group; html += `<h3 class="group">${g}</h3>`; } html += tile(x); });
+  const n = ups().length;
+  const banner = n > 1 ? `<div class="banner"><b>${n} mises à jour de plugins</b><button class="btn out" data-a="all">Tout mettre à jour</button></div>` : '';
+  return `<div class="${side ? '' : 'inner'}"><div class="ptitle">Plugins</div>${banner}<div class="ld ${side ? 'side' : ''}"><div>${html}</div>${side ? `<div style="padding-top:42px">${detail(p)}</div>` : ''}</div></div>`;
+}
+function pageHome() {
+  const u = ups(); const n = u.length;
+  const card = (title, sub, acts) => `<div class="card att"><span class="glyph">${UP}</span><div class="bd"><b>${title}</b><div class="small muted num">${sub}</div></div><div class="ac">${acts}</div></div>`;
+  let h = '';
+  if (st.core) h += card('GuestFlow 4.43.0 disponible', 'Version installée : 4.42.0', '<button class="btn text" data-a="noop">Voir les nouveautés</button><button class="btn text mut" data-a="noop">Plus tard</button>');
+  if (n && !st.later) h += card(n > 1 ? `${n} mises à jour de plugins` : '1 mise à jour de plugin', u.map((p) => `${p.name} ${p.to}`).join(' · '), '<button class="btn text" data-a="panel">Voir</button><button class="btn text mut" data-a="later">Plus tard</button>');
+  return `<div class="inner"><div class="ptitle">À traiter</div>${h || '<p class="muted">Rien à traiter.</p>'}</div>`;
+}
+function panel() {
+  const line = (name, from, to, acts, notes = '') => `<div class="line"><div class="t"><b>${name}</b><div class="small muted num">${from} → ${to}</div></div><div class="ac">${acts}</div>${notes}</div>`;
+  let h = '';
+  if (st.core) h += line('GuestFlow', '4.42.0', '4.43.0', '<button class="btn out" data-a="noop">Voir et installer</button>');
+  ups().forEach((p) => { const k = `panel:${p.id}`; h += line(p.name, p.version, p.to, updBtns(p, 'panel'), notesOf(k, p.notes, st.confirm === k)); });
+  if (wp()) h += line('Connecteur du site', '1.44.0', '1.45.0', '<button class="btn out" data-a="noop">Ouvrir WordPress</button>');
+  return `<header><h2>Mises à jour</h2><button class="btn text mut" data-a="close">Fermer</button></header><div class="lines">${h || '<p class="muted">Tout est à jour.</p>'}</div>
+    ${ups().length > 1 ? '<footer><button class="btn fill" data-a="all">Mettre à jour les plugins</button></footer>' : ''}`;
+}
+function draw() {
+  $('#dev').className = `device ${ui.w === 'phone' ? 'phone' : ''} ${st.open ? 'open' : ''}`;
+  const pill = (n, label) => (n ? `<button class="pill" data-a="panel" aria-label="${label}" title="${label}"><i>${UP}<span class="num">${n}</span></i></button>` : '');
+  const word = (n) => `${n} mise${n > 1 ? 's' : ''} à jour`;
+  $('#pills').innerHTML = opt('pill') === 'one' ? pill(total(), word(total())) : pill(st.core ? 1 : 0, 'GuestFlow 4.43.0 disponible') + pill(total() - (st.core ? 1 : 0), `${word(total() - (st.core ? 1 : 0))} de plugins`);
+  document.querySelectorAll('.nav button').forEach((b) => b.toggleAttribute('aria-current', b.dataset.p === st.page));
+  document.querySelectorAll('.nav button[aria-current]').forEach((b) => b.setAttribute('aria-current', 'page'));
+  $('#screen').innerHTML = st.page === 'home' ? pageHome() : pagePlugins();
+  $('#panel').innerHTML = panel();
+  $('#over').innerHTML = !st.over ? '' : st.over.wait ? '<div class="restart" role="status"><span class="spin"></span>Redémarrage en cours</div>' : `<div class="toast" role="status">${st.over.text}</div>`;
+  $('#out').textContent = summary();
+}
+function install(ids) {
+  st.confirm = null; st.over = { wait: true }; draw();
+  reset.t = setTimeout(() => {
+    const done = st.plugins.filter((p) => ids.includes(p.id));
+    const text = done.length > 1 ? `${done.length} plugins mis à jour.` : `${done[0].name} mis à jour en ${done[0].to}.`;
+    done.forEach((p) => { p.version = p.to; p.to = null; });
+    if (!total()) st.open = false;
+    st.over = { text }; draw();
+    reset.t = setTimeout(() => { st.over = null; draw(); }, 3500);
+  }, 1400);
+}
+$('#dev').addEventListener('click', (e) => {
+  if (e.target.id === 'veil') { st.open = false; return draw(); }
+  const b = e.target.closest('button'); if (!b) return;
+  const { a, k, id, p } = b.dataset;
+  if (p) { st.page = p; st.plugin = null; st.open = false; } else if (a === 'panel') st.open = true;
+  else if (a === 'close') st.open = false; else if (a === 'later') st.later = true;
+  else if (a === 'open') st.plugin = id; else if (a === 'back') st.plugin = null;
+  else if (a === 'notes') st.notes[k] = !st.notes[k];
+  else if (a === 'all') return install(ups().map((x) => x.id));
+  else if (a === 'update') { if (opt('click') === 'notes' && st.confirm !== k) st.confirm = k; else return install([k.split(':')[1]]); }
+  else if (a === 'noop') { st.over = { text: 'Hors de la maquette : ouvre l’écran existant.' }; clearTimeout(reset.t); reset.t = setTimeout(() => { st.over = null; draw(); }, 2500); }
+  draw();
+});
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && st.open) { st.open = false; draw(); } });
+document.querySelectorAll('.seg').forEach((s) => s.addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  s.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x === b));
+  ui[s.dataset.seg] = b.dataset.v; if (s.dataset.seg === 's') reset(); else draw();
+}));
+$('#reset').onclick = reset;
+$('#qs').addEventListener('submit', (e) => e.preventDefault());
+$('#qs').addEventListener('input', (e) => { if (e.target.name === 'layout') { st.page = 'plugins'; st.plugin = null; } st.confirm = null; draw(); });
+function summary() {
+  const T = { layout: ['Page Plugins', { tiles: 'tuiles pleine largeur', side: 'tuiles à gauche, page à côté' }], click: ['Mettre à jour', { direct: 'installe tout de suite', notes: 'nouveautés puis confirmation' }],
+    pill: ['Pastille', { one: 'une seule pour tout', two: 'deux pastilles' }], wp: ['Connecteur WordPress dans le panneau', { yes: 'oui', no: 'non' }] };
+  const note = $('#qs [name=note]').value.trim();
+  return `Spec mises à jour (plugins + connecteur WordPress) : validée avec ces choix.\n${Object.entries(T).map(([k, [l, v]], i) => `${i + 1}. ${l} : ${v[opt(k)]}`).join('\n')}${note ? `\nRemarques : ${note}` : ''}`;
+}
+$('#copy').onclick = async () => {
+  try { await navigator.clipboard.writeText(summary()); } catch { const r = document.createRange(); r.selectNodeContents($('#out')); getSelection().removeAllRanges(); getSelection().addRange(r); document.execCommand('copy'); }
+  $('#copied').textContent = 'Copié. Colle-le dans le dialogue.';
+};
+reset();
+</script>
+</body>
+</html>

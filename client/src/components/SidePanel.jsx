@@ -27,6 +27,7 @@
  *   errorCount?   number                      invalid fields: disables saving, footer reads « N champ(s) à corriger »
  *   sections?     Array<{ id, label, hasError? }>   chips; `id` matches a <SidePanelSection id>
  *   saveLabel? cancelLabel? closeLabel?       French defaults
+ *   footer?       ReactNode                   replaces the save footer (`null`: none) — a panel with nothing to save
  *   children      ReactNode                   the form
  *
  * The panel sits above the app bar (modal layer), so its header and close button are never covered.
@@ -65,7 +66,7 @@ export const errorCountLabel = (n) => `${n} champ${n > 1 ? 's' : ''} à corriger
 
 export default function SidePanel({
   open, onClose, title, dirty = false, onSave, saving = false, errorCount = 0, sections = [],
-  saveLabel = 'Enregistrer', cancelLabel = 'Annuler', closeLabel = 'Fermer', children,
+  saveLabel = 'Enregistrer', cancelLabel = 'Annuler', closeLabel = 'Fermer', footer, children,
 }) {
   const theme = useTheme();
   const phone = useMediaQuery(theme.breakpoints.down('sm'));
@@ -185,29 +186,31 @@ export default function SidePanel({
           {children}
         </Box>
 
-        <Box
-          sx={{
-            display: 'flex', alignItems: 'center', gap: 1.25, px: 2.5, pt: 1.5,
-            pb: 'calc(12px + env(safe-area-inset-bottom, 0px))', borderTop: '1px solid', borderColor: 'divider', bgcolor: 'background.paper',
-          }}
-        >
-          <Typography
-            variant="caption"
-            role="status"
-            sx={{ mr: 'auto', color: errorCount > 0 ? 'error.main' : 'text.secondary' }}
+        {footer !== undefined ? footer : (
+          <Box
+            sx={{
+              display: 'flex', alignItems: 'center', gap: 1.25, px: 2.5, pt: 1.5,
+              pb: 'calc(12px + env(safe-area-inset-bottom, 0px))', borderTop: '1px solid', borderColor: 'divider', bgcolor: 'background.paper',
+            }}
           >
-            {stateText}
-          </Typography>
-          <Button onClick={requestClose} sx={{ minHeight: 44 }}>{cancelLabel}</Button>
-          <Button
-            variant="contained"
-            disabled={saveDisabled}
-            onClick={onSave}
-            sx={{ minHeight: 44, minWidth: 120 }}
-          >
-            {saving ? <CircularProgress size={18} color="inherit" /> : saveLabel}
-          </Button>
-        </Box>
+            <Typography
+              variant="caption"
+              role="status"
+              sx={{ mr: 'auto', color: errorCount > 0 ? 'error.main' : 'text.secondary' }}
+            >
+              {stateText}
+            </Typography>
+            <Button onClick={requestClose} sx={{ minHeight: 44 }}>{cancelLabel}</Button>
+            <Button
+              variant="contained"
+              disabled={saveDisabled}
+              onClick={onSave}
+              sx={{ minHeight: 44, minWidth: 120 }}
+            >
+              {saving ? <CircularProgress size={18} color="inherit" /> : saveLabel}
+            </Button>
+          </Box>
+        )}
       </Drawer>
       <UnsavedChangesDialog
         open={guard.guardDialogOpen}

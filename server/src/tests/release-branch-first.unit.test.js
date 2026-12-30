@@ -32,7 +32,7 @@ test('rule 63: CLAUDE.md tells every session not to merge while a release: PR is
 
 test('rule 64: the hotfix path starts from the last published release, runs no matrix and edits no workflow', async () => {
   const hot = section('## Urgent fix', '## Step 11');
-  assert.match(hot, /--exclude-drafts --exclude-pre-releases/);
+  assert.match(hot, /LAST=\$\(node scripts\/previous-release\.mjs\)/); // never a `plugin-*` release
   assert.match(hot, /release:preflight X\.Y\.Z --hotfix/);
   assert.match(hot, /deletes the fix's `changelog\.d\/` and `versions\.d\/` fragments/);
   assert.match(hot, /carries over the versions the hotfix wrote/);

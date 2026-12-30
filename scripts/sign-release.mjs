@@ -18,14 +18,13 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
+import { generateKeyFile } from './lib/ed25519Key.mjs';
 import { logListsHash, releaseRunLog } from './release-log-hash.mjs';
 
 const [command, keyFile, tag] = process.argv.slice(2);
 
 if (command === 'keygen' && keyFile) {
-  const { privateKey, publicKey } = crypto.generateKeyPairSync('ed25519');
-  fs.writeFileSync(keyFile, privateKey.export({ format: 'pem', type: 'pkcs8' }), { mode: 0o600, flag: 'wx' });
-  console.log(publicKey.export({ format: 'der', type: 'spki' }).toString('base64'));
+  console.log(generateKeyFile(keyFile));
 } else if (command === 'sign' && keyFile && /^v\d+\.\d+\.\d+$/.test(tag || '')) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gf-sign-'));
   try {

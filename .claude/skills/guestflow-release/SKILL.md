@@ -69,19 +69,22 @@ Claude auto-memory directory (the folder `MEMORY.md` lives in): `release-a-venir
    `release-en-cours.md` from an earlier release is still there, its post-install items were never run:
    keep them in the new file under « Reliquat vX.Y.Z », do not drop them.
 3. **Print the plan of the release** — the versions are no longer chosen by the pull requests that change a
-   plugin, the SDK or the WordPress connector: each leaves a fragment in `versions.d/`
+   plugin or the SDK: each leaves a fragment in `versions.d/`
    (`versions.d/README.md`), and this release decides every version from them (specs/plugins/release-versions-from-fragments.md).
 
    ```bash
    node scripts/apply-version-fragments.mjs --plan
    ```
 
-   It prints one plan for the whole release — core, SDK, each plugin, the WordPress connector: old → new, level, number of
+   It prints one plan for the whole release — core, SDK, each plugin still here: old → new, level, number of
    fragments — and writes nothing. **The list « plugins to publish » is derived from it** (every plugin whose line moves),
    not read from the queue; a plugin the old queue names that the plan does not move, or the reverse, is reported (not a
    stop). A `STOP —` line (an SDK major: its fragments *changed* or *removed* an entry point) is the user's decision —
-   `AskUserQuestion`, then step 4 passes `--sdk-version X.0.0`. A connector major is never deduced: the user asks for it,
-   and step 4 passes `--wordpress-version X.0.0`. The core line of the plan is the one step 1 settles.
+   `AskUserQuestion`, then step 4 passes `--sdk-version X.0.0`. The core line of the plan is the one step 1 settles.
+   **The WordPress connector has its own repository** (`connectors.wordpress` of the lock,
+   specs/site/wordpress-connector-repository.md): no release sets its version, it is published on its own
+   (`node scripts/publish-plugin.mjs prepare|check|publish wordpress --repo <clone>`). The release workflow still packages the
+   locked one (bridge version): a site older than 1.45.0 is offered that one only, whatever the index lists.
 
 Update the `MEMORY.md` lines of both files to match.
 
@@ -182,7 +185,9 @@ node scripts/build-changelog.mjs                  # preview the pending fragment
 node scripts/build-changelog.mjs --release X.Y.Z   # fold them into a dated section
 ```
 
-A pull request never edits a plugin manifest's version (specs/plugins/release-versions-from-fragments.md rule 5): it adds a
+The plugins live in their own repositories, at the version `scripts/plugins.lock.json` names (specs/plugins/plugin-repositories.md): run
+`node scripts/fetch-plugins.mjs` first; the release ships them and moves none. A pull request never edits the version of the SDK
+(specs/plugins/release-versions-from-fragments.md rule 5): it adds a
 fragment to `versions.d/`, and step 4 writes the versions. If the check above fails (a plugin changed with neither a fragment
 nor a new version, which only happens if the gate was bypassed), stop the release and add the fragment in an ordinary PR
 first. A « would refuse these bundled plugins at boot » means
@@ -233,15 +238,24 @@ writes the `package.json` version AND the two root `version` fields of that fold
 Then the other versions, **from the fragments** (the plan of step 0), after the core bump:
 
 ```bash
-node scripts/apply-version-fragments.mjs --apply   # add --sdk-version X.0.0 / --wordpress-version X.0.0 for a major the user decided
+node scripts/apply-version-fragments.mjs --apply   # add --sdk-version X.0.0 for a major the user decided
 ```
 
 It prints `wrote <path>` for every file it wrote: step 5 stages exactly those paths, never a hand-written list.
 
 It writes `SDK_VERSION`, the `version`, `sdk` range and `changelog` of every plugin it bumps (their fragment lines, then
-« Demande le SDK <new SDK> de GuestFlow. »), the WordPress connector's `Version:`, `GF_BOOKING_VERSION`, `Stable tag` and
-`readme.txt` entry, renames `"next"` in `coreModuleHistory.json`, and deletes the applied fragments. Say the connector's
-version in the report; the connector is bumped only when it has a fragment.
+« Demande le SDK <new SDK> de GuestFlow. »), renames `"next"` in `coreModuleHistory.json`, and deletes the applied
+fragments. Say in the report the connector version the lock names.
+
+**When the SDK moved**, a plugin that calls one of its new entry points must ask for it (specs/plugins/plugin-repositories.md rule 12):
+
+```bash
+(cd server && node --require ./src/tests/setup/isolateDefaultDb.js --test src/tests/plugins-sdk-core-module-floor.unit.test.js)
+```
+
+For each plugin it names, in its clone (`../plugins/<id>`): a `versions.d/<id>--fixed--sdk-floor.md` holding « - Compatible avec cette version de
+GuestFlow. », `node scripts/publish-plugin.mjs prepare <id> --repo <clone>`, commit, push; then its new version and commit in
+`scripts/plugins.lock.json`, `node scripts/fetch-plugins.mjs`, and the test again. The lock joins the release PR.
 
 > **CHECK**: `node -p "require('./package.json').version"` and both others print X.Y.Z, `node -p "require('./package-lock.json').version"` (root, `server/`, `client/`) prints it too, `node scripts/check-plugin-versions.mjs --core-version X.Y.Z` still passes, and `versions.d/` holds only `README.md`.
 
@@ -266,7 +280,7 @@ npm run docs:check && node scripts/architecture/build.mjs --snapshot
 
 ```bash
 git add package.json server/package.json client/package.json package-lock.json server/package-lock.json client/package-lock.json CHANGELOG.md changelog.d versions.d docs/architecture/index.html
-git add <every path printed as `wrote <path>` by step 4's --apply>   # manifests, sdk/version.js, coreModuleHistory.json, the connector's files
+git add <every path printed as `wrote <path>` by step 4's --apply>   # manifests, sdk/version.js, coreModuleHistory.json
 git commit -m "release: vX.Y.Z"
 git push -u origin release/vX.Y.Z
 gh pr create --base master --title "release: vX.Y.Z" --body "..."
@@ -297,6 +311,8 @@ npm run release:preflight X.Y.Z
   the fixed tree, with `npm run removal:all -- --redo "<job>,<job>" --fix-from <the commit the red run judged>` (job names as the run printed them:
   `cell linen`, `sweep 2/2`, `bare`); the script refuses it when the diff holds anything but test files, and then the whole matrix runs again.
   Note that green run (jobs, duration): step 9's report names it.
+- **Published plugins** (`specs/plugins/plugin-repositories.md` rule 11): a plugin whose `id@version` is in the plugin registry
+  ships the published bytes; a red « already published with other content » means a `versions.d/` fragment is missing.
 - **Packages**: the plugins' web apps are built, then the packages, then compared with the newest PUBLISHED release below X.Y.Z
   (`node scripts/previous-release.mjs X.Y.Z`; never the newest tag — a failed release leaves a tag with no packages). A `✗` means a
   plugin's built package differs from the one published under the same version: stop, bump its version in an ordinary PR. A published
@@ -353,7 +369,7 @@ this step is it.
 **What the authorisation covers**, and nothing beyond:
 
 - the `release: vX.Y.Z` PR **this run** opened, on its `release/vX.Y.Z` branch,
-- containing nothing but the three version bumps (with their lockfile root versions), the changelog fold, the rebuilt `docs/architecture/index.html` snapshot and what `apply-version-fragments.mjs --apply` writes (the manifests of the plugins it bumps, `sdk/version.js`, `coreModuleHistory.json`, the connector's `guestflow-booking.php` and `readme.txt`, and the deleted `versions.d/` fragments),
+- containing nothing but the three version bumps (with their lockfile root versions), the changelog fold, the rebuilt `docs/architecture/index.html` snapshot and what `apply-version-fragments.mjs --apply` writes (the manifests of the plugins it bumps, `sdk/version.js`, `coreModuleHistory.json`, `scripts/plugins.lock.json` for the SDK floors, and the deleted `versions.d/` fragments),
 - merged with `--squash`,
 - **only once every check reports `pass`**.
 
@@ -382,9 +398,9 @@ If it prints fragments, bring them into the release PR before merging it — nev
 3. Fold each late fragment by hand into the `## [X.Y.Z]` section (English bullet, right category),
    `git rm` it, and give it a digest line if it changes something for the operator (6 lines max).
 4. Re-run `node scripts/check-plugin-versions.mjs --core-version X.Y.Z` and `--check-digest X.Y.Z`; a
-   late fragment of `versions.d/` (plugin, SDK or connector) means step 4's `--apply` runs again, **from master's
+   late fragment of `versions.d/` (plugin or SDK) means step 4's `--apply` runs again, **from master's
    state, never on top of the first one** (a second pass would leave an unpublished version in a changelog):
-   `git checkout origin/master -- versions.d server/src/plugins/sdk/version.js server/src/plugins/sdk/coreModuleHistory.json integrations/wordpress/guestflow-booking/guestflow-booking.php integrations/wordpress/guestflow-booking/readme.txt $(git ls-files 'server/src/plugins/*/manifest.json')`,
+   `git checkout origin/master -- versions.d server/src/plugins/sdk/version.js server/src/plugins/sdk/coreModuleHistory.json $(git ls-files 'server/src/plugins/*/manifest.json')`,
    then `--plan`, then `--apply`.
 5. Commit, push, wait for the PR's CI, then start this step again from the top.
 
@@ -548,9 +564,11 @@ checkout, without switching that checkout's branch.
 For a fix that cannot wait for a whole release (a guest blocked at payment, the production unusable): **the same skill, a shorter proof**
 (loop dec3 release-7, owner decision). It is for an urgent fix only; everything else goes through steps 0-10.
 
-1. **Start from the last published release**, not from `master`: `LAST=$(gh release list --exclude-drafts --exclude-pre-releases --limit 1 --json tagName -q '.[0].tagName')`,
+1. **Start from the last published release**, not from `master`: `LAST=$(node scripts/previous-release.mjs)` (never the newest release of `gh release list`: it may be a `plugin-*` one),
    then `git fetch --tags origin && git worktree add -b release/vX.Y.Z ../worktrees/gf-hotfix-X-Y-Z "$LAST"` with `vX.Y.Z` = `LAST` with its
    patch digit raised by one (never a minor: a hotfix is a `fixed--` lot, step 1's table).
+   **Stop if the fix touches a plugin whose published version (`git tag --list 'plugin-<id>-v*'`) is above the one `$LAST` ships**: the hotfix would be
+   offered as an update without that version's changes. Publish the plugin on its own instead (`scripts/publish-plugin.mjs`).
 2. **The fix is merged on `master` first, through the ordinary cycle** (its own branch, PR, green CI, squash-merge; the open-release-PR lock does not
    apply to it, a hotfix PR is not a `release:` one), with its `changelog.d/` and `versions.d/` fragments. Bring it onto the hotfix branch with
    `git cherry-pick -x <squash commit of master>`: nothing else comes along, so what is released is what was last released plus the fix.
@@ -561,7 +579,7 @@ For a fix that cannot wait for a whole release (a guest blocked at payment, the 
    workflow of the release it started from, and its `verify` job reads the proof published on the tagged commit.
 5. Tag the hotfix commit (`node scripts/check-release-proof.mjs "$(git rev-parse HEAD)"` first, step 7), watch the workflow (step 8), sign (step 8b), report (step 9).
 6. **Back on `master`**: an ordinary PR adds the `## [X.Y.Z]` section to `CHANGELOG.md`, **deletes the fix's `changelog.d/` and `versions.d/` fragments** (they were folded and applied on the
-   hotfix branch) and **carries over the versions the hotfix wrote** (the `wrote <path>` files: plugin manifests, `sdk/version.js`, the connector), so the next release neither folds the
+   hotfix branch) and **carries over the versions the hotfix wrote** (the `wrote <path>` files: plugin manifests, `sdk/version.js`), so the next release neither folds the
    fix a second time nor bumps those versions twice.
 
 > **CHECK**: the hotfix commit descends from `$LAST` and holds only the fix and the release files; the proof on it says `e2e full`; no workflow file changed.

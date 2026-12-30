@@ -33,6 +33,9 @@ jobs:
         with:
           node-version-file: .nvmrc
 
+      - name: 🧩 Lay the locked plugins
+        run: node scripts/fetch-plugins.mjs
+
       - name: 🗺️ Check and build the site
         run: |
           node scripts/architecture/build.mjs --check
