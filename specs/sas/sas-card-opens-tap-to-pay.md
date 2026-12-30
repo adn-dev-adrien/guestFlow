@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Approved |
+| **Status** | Implemented |
 | **Branch** | `feature/sas-tap-to-pay` |
 | **Created** | 2026-12-30 |
 | **Author** | Adrien |
