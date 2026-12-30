@@ -10,6 +10,7 @@ const mailboxReader = require('./mailboxReader');
 const MAX_MAILS_PER_PASS = 200;
 const SINCE_DAYS = 30;
 const TICK_MS = 15 * 60 * 1000;
+const AWAIT_TICK_MS = 5 * 60 * 1000;
 const IDENT = /^\w+$/;
 
 function intakesTable({ table, refColumn, waitingStatuses = [] }) {
@@ -116,6 +117,10 @@ function intakesTable({ table, refColumn, waitingStatuses = [] }) {
         OR (status = 'proposed' AND senderVerified = 0)
         OR (status = 'pending' AND datetime(receivedAt) <= datetime(?, '-1 day'))) ORDER BY receivedAt DESC`).all(nowIso).map(hydrate);
       },
+      // A mail speaks of the reservation, whatever became of it; an `ignored` one never does.
+      tiedTo(reservationId) {
+        return Boolean(db.prepare(`SELECT 1 FROM ${table} WHERE reservationId = ? AND status != 'ignored'`).get(Number(reservationId)));
+      },
       // Mails that were not intakes are remembered, not counted as read.
       count() {
         return db.prepare(`SELECT COUNT(*) AS n FROM ${table} WHERE status != 'ignored'`).get().n;
@@ -215,8 +220,10 @@ async function readPass({ intakes, settings, readMails, parserVersion = null, no
 /**
  * Everything `register()` wires around the pass: migrations, the guarded `runPass` (the job tick and « Relever
  * maintenant » share one pass: a second caller joins it), the job, the routes, the home attention and the data line.
+ * `isPlatform(platformText)` names the plugin's platform: the mailbox is then read only while an iCal stay of that
+ * platform awaits its mail (specs/platforms/mail-intake-on-ical-arrival.md). Without it, the timer.
  */
-function mount(ctx, { table, path, attention, bootDelayMs, dataLabel, createService, mailboxInfo, extraTables = [] }) {
+function mount(ctx, { table, path, attention, bootDelayMs, dataLabel, createService, mailboxInfo, extraTables = [], isPlatform }) {
   ctx.migrations(table.migrations);
 
   let model = null;
@@ -257,25 +264,41 @@ function mount(ctx, { table, path, attention, bootDelayMs, dataLabel, createServ
     return running;
   }
 
-  // Every `pollEveryHours` (3 by default). The job ticks every 15 minutes and only reads the mailbox once the
-  // period has elapsed, so a new frequency applies without a restart.
-  ctx.jobs.every({
-    name: 'mail-intake',
-    intervalMs: TICK_MS,
-    bootDelayMs,
-    run: async () => {
-      const last = Date.parse(ctx.settings.get('lastRunAt') || '') || 0;
-      const period = Number(ctx.settings.get('pollEveryHours') || 3) * 3600 * 1000;
-      if (Date.now() - last < period) return;
-      try {
-        const result = await runPass();
-        if (result.read || result.applied || result.error) ctx.log.info(`mail intake: ${JSON.stringify(result)}`);
-      } catch (err) {
-        ctx.settings.set('lastRunAt', new Date().toISOString());
-        ctx.log.warn(`mail intake failed: ${err.message}`);
-      }
-    },
-  });
+  const mailTied = (reservationId) => intakes().tiedTo(reservationId);
+  ctx.staySpokenFor(mailTied);
+
+  async function loggedPass() {
+    try {
+      const result = await runPass();
+      if (result.read || result.applied || result.error) ctx.log.info(`mail intake: ${JSON.stringify(result)}`);
+    } catch (err) {
+      ctx.settings.set('lastRunAt', new Date().toISOString());
+      ctx.log.warn(`mail intake failed: ${err.message}`);
+    }
+  }
+
+  if (isPlatform) {
+    // Rule 1 — computed from the fiches, never stored: it survives a restart.
+    const awaited = () => ctx.db.prepare(`SELECT id, platform FROM read_reservations
+      WHERE kind = 'reservation' AND sourceType = 'ical' AND cancelledAt IS NULL AND datetime(createdAt) > datetime('now', '-1 day')`)
+      .all().some((stay) => isPlatform(stay.platform) && !mailTied(stay.id));
+    const readIfAwaited = async () => { if (awaited()) await loggedPass(); };
+    ctx.events.on('ical.imported', readIfAwaited);
+    ctx.jobs.every({ name: 'mail-intake', intervalMs: AWAIT_TICK_MS, bootDelayMs, run: readIfAwaited });
+  } else {
+    // Every `pollEveryHours` (3 by default). The job ticks every 15 minutes and only reads the mailbox once the
+    // period has elapsed, so a new frequency applies without a restart.
+    ctx.jobs.every({
+      name: 'mail-intake',
+      intervalMs: TICK_MS,
+      bootDelayMs,
+      run: async () => {
+        const last = Date.parse(ctx.settings.get('lastRunAt') || '') || 0;
+        const period = Number(ctx.settings.get('pollEveryHours') || 3) * 3600 * 1000;
+        if (Date.now() - last >= period) await loggedPass();
+      },
+    });
+  }
 
   const router = express.Router();
   const listAttention = (req, res) => res.json({ items: service().attention(), unread: Number(ctx.settings.get('unreadMails')) || 0 });

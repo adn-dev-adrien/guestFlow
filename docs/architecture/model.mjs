@@ -419,7 +419,7 @@ export const tableOwners = Object.fromEntries([
   ...owners('calendar', ['booking_pace_cancellations']),
   ...owners('catalogue', ['breakfast_fallback_done']),
   ...owners('clients', ['client_history']),
-  ...owners('reservations', ['departure_line_deletes', 'line_id_sequence', 'refund_nettings', 'property_arrival_facts', 'reservation_number_retired']),
+  ...owners('reservations', ['departure_line_deletes', 'line_id_sequence', 'refund_nettings', 'property_arrival_facts', 'reservation_number_retired', 'unfilled_stay_acknowledgements']),
   ...owners('pricing', ['tariff_change_events', 'reservation_stay_lines']),
   ...owners('devis', ['devis_payment_events', 'devis_number_retired']),
   ...owners('payments', ['payment_allocations', 'payment_allocations_dirty', 'vat_external_rates']),

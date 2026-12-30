@@ -18,6 +18,9 @@ export const dashboardApi = {
   // (specs/platforms/ical-date-change-auto-approval.md rule 11).
   getAmountsToUpdate: () => request('/dashboard/amounts-to-update'),
   markAmountsToUpdateDone: (reservationId) => request(`/dashboard/amounts-to-update/${reservationId}/done`, { method: 'POST' }),
+  // The iCal stays nobody filled after an hour (specs/platforms/mail-intake-on-ical-arrival.md rule 7).
+  getUnfilledStays: () => request('/dashboard/unfilled-stays'),
+  acknowledgeUnfilledStay: (reservationId) => request(`/dashboard/unfilled-stays/${reservationId}/acknowledge`, { method: 'POST' }),
   // Dashboard iCal cancellation approvals — pending deletion proposals when a reservation's
   // UID has fallen out of every source feed (specs/platforms/ical-cancellation-approval.md §4.3).
   getIcalCancellationAlert: () => request('/dashboard/ical-cancellation'),

@@ -60,6 +60,11 @@ router.post('/payment-deadlines/:id/remind', guardReadOnly(db, { cancelled: true
 const chequesToDeposit = require('../controllers/chequesToDepositController');
 router.get('/cheques-to-deposit', chequesToDeposit.get);
 
+// specs/platforms/mail-intake-on-ical-arrival.md rules 7-10 — the iCal stays nobody filled. Admin only.
+const unfilledStays = require('../controllers/unfilledStaysController');
+router.get('/unfilled-stays', unfilledStays.get);
+router.post('/unfilled-stays/:reservationId/acknowledge', unfilledStays.acknowledge);
+
 // « À traiter » and the pinned cards of the home (specs/planning/shell-and-home-day-first.md §3.B). Each core
 // subject is read through the handler of its own card; the plugins add theirs with ctx.attention.
 function coreAttentionSources() {
@@ -78,6 +83,7 @@ function coreAttentionSources() {
     { key: 'cheques-to-deposit', rank: 22, handler: chequesToDeposit.get },
     { key: 'ical-date-drift', rank: 10, handler: controller.icalDateDrift },
     { key: 'amounts-to-update', rank: 15, handler: controller.amountsToUpdate },
+    { key: 'unfilled-stays', rank: 17, handler: unfilledStays.get },
     { key: 'ical-cancellation', rank: 20, handler: controller.icalCancellation },
     {
       key: 'cancellation-compensations',
