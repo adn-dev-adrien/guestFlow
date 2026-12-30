@@ -76,6 +76,7 @@ the top bar says which page is open.
    | `linen-shortage` (plugin) | Stock de linge insuffisant | « N type(s) en rupture à partir du <date> » (the year when not this year) | urgent | 30 |
    | `booking-intake-urgent` (plugin) | Réservations Booking à compléter, arrivée proche | « N fiche(s) à compléter » | urgent | 40 |
    | `ical-date-drift` | Dates iCal à valider | « N changement(s) de dates » | todo | 10 |
+   | `unfilled-stays` | Réservations à compléter (`specs/platforms/mail-intake-on-ical-arrival.md`) | « N fiche(s) à compléter » | todo | 17 |
    | `ical-cancellation` | Annulations iCal à valider | « N réservation(s) annulée(s) sur la plateforme » | todo | 20 |
    | `cancellation-compensations` | Indemnités d'annulation en attente | « N versement(s) attendu(s) » | todo | 30 |
    | `repaired-reservation-numbers` | Réservations restées sans numéro | « Vérifier qu'il s'agit de vrais séjours » | todo | 40 |

@@ -96,6 +96,11 @@ const CORE_SUMMARIES = {
     const n = listOf(payload, 'items').length;
     return n ? { count: n, title: 'Montants à mettre à jour', detail: `${plural(n, 'séjour aux dates modifiées', 'séjours aux dates modifiées')}`, severity: 'todo' } : null;
   },
+  // specs/platforms/mail-intake-on-ical-arrival.md rule 7.
+  'unfilled-stays': (payload) => {
+    const n = listOf(payload, 'items').length;
+    return n ? { count: n, title: 'Réservations à compléter', detail: plural(n, 'fiche à compléter', 'fiches à compléter'), severity: 'todo' } : null;
+  },
   'ical-cancellation': (payload) => {
     const n = listOf(payload, 'alerts').length;
     return n ? {

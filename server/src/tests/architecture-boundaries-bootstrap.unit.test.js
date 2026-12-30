@@ -37,6 +37,8 @@ const ADDED_SINCE_V4_32 = {
   options: ['purchaseReminder:INTEGER:1:0:0'],
   user_push_prefs: ['purchaseReminder:INTEGER:1:1:0'],
   purchase_reminder_log: ['date:TEXT:1:null:0', 'optionId:INTEGER:1:null:0', "sentAt:TEXT:1:datetime('now'):0", 'source:TEXT:1:null:0', 'sourceId:INTEGER:1:null:0'],
+  // A new table, created by the schema replay (specs/platforms/mail-intake-on-ical-arrival.md rule 10).
+  unfilled_stay_acknowledgements: ['acknowledgedAt:TEXT:1:null:0', 'reservationId:INTEGER:0:null:1'],
 };
 const SETTINGS_FEWER_FIELDS = [COLUMNS_DROPPED, SOLIOMAP_KEPT, WIFI_CLEARED, 'confirmation_stay_hours_line_v1'];
 const { getAppVersion } = require('../domains/settings/utils/appVersion');

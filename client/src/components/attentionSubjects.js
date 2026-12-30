@@ -3,6 +3,7 @@
 import PaymentDeadlinesAlert from './PaymentDeadlinesAlert';
 import IcalDateDriftAlert from './IcalDateDriftAlert';
 import AmountsToUpdateAlert from './AmountsToUpdateAlert';
+import UnfilledStaysAlert from './UnfilledStaysAlert';
 import IcalCancellationAlert from './IcalCancellationAlert';
 import CancellationCompensationsPendingAlert from './CancellationCompensationsPendingAlert';
 import RepairedReservationNumbersAlert from './RepairedReservationNumbersAlert';
@@ -28,6 +29,7 @@ export const CORE_ATTENTION_SUBJECTS = Object.freeze({
   'cheques-to-deposit': ChequesToDepositAlert,
   'ical-date-drift': IcalDateDriftAlert,
   'amounts-to-update': AmountsToUpdateAlert,
+  'unfilled-stays': UnfilledStaysAlert,
   'ical-cancellation': IcalCancellationAlert,
   'cancellation-compensations': CancellationCompensationsPendingAlert,
   'repaired-reservation-numbers': RepairedReservationNumbersAlert,
