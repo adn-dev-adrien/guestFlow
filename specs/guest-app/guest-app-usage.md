@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Draft |
+| **Status** | Approved |
 | **Branch** | `feature/guest-app-usage` (GuestFlow: this spec) · same name in the `guest-app` plugin repository (the code) |
 | **Created** | 2026-12-30 |
 | **Author** | Adrien |
@@ -48,8 +48,8 @@ parts of the app are used and which are ignored.
 
 ### B. Privacy
 
-9. The guest is told: the app's home carries at its foot « Les écrans consultés sont enregistrés pour améliorer
-   l'application. » with « Refuser ». Refusing stops the recording on that device and deletes the views of that stay.
+9. The guest is told by a mention in the terms and conditions of the site, and nowhere in the app: no notice and no
+   refusal button (owner's decision, 2026-12-30). The mention is online before the version that records is installed.
 10. The views stay attached to the stay until 30 days after its end. Then the daily purge detaches them: the stay
     reference is replaced by a random one, the instant is reduced to its month, and one row is kept per screen, content and
     phase. The statistics keep counting them; nobody can be named.
@@ -57,15 +57,14 @@ parts of the app are used and which are ignored.
 
 ### C. What the owner sees
 
-12. The stay's « QR Code de l'application » dialog (and the « Mon bain » one) says under the buttons « Pas encore ouverte », or
-    « Ouverte 3 fois, la dernière le 29 décembre à 18 h 04 », then the contents opened, most viewed first. Past 30 days:
-    « Détail effacé 30 jours après le départ ».
+12. The fiche and the link dialogs do not change: the page of rule 13 is the only place where the usage is read.
 13. A page « Utilisation de l'appli » (admin only), under « Commandes clients » in the menu, over a chosen period:
     - the stays that opened the app out of the stays of the period, and the median number of visits per stay;
     - the screens, each with the share of the opening stays that saw it, the unused ones included at 0 %;
     - the contents most opened, and those nobody opened;
-    - the list of stays: guest, lodging, dates, visits, last visit, screens seen, « Jamais ouverte » included. A row leads to
-      the fiche. Detached stays are counted, not listed.
+    - the list of stays: guest, lodging, dates, visits, last visit, screens seen, « Jamais ouverte » included. A row unfolds
+      the contents opened with their number of views, most viewed first, and carries a link to the fiche. Detached stays are
+      counted, not listed.
 14. A period counts a stay by its arrival. The stays before the first recorded view are left out of every ratio, and the
     page says since when it measures.
 15. Every count, ratio, label and sentence comes from the server.
@@ -88,7 +87,7 @@ The feature belongs to the `guest-app` plugin: the code goes in its repository, 
 | migrations | `server/src/plugins/guest-app/migrations.js` | T | Table `guest_app_views` |
 | models | `server/src/plugins/guest-app/models/viewsModel.js` (planned) | C | Insert, reads per stay and per period, detach |
 | rules | `server/src/plugins/guest-app/usage.js` (planned) | C | Closed list of screens, visits, ratios, French labels |
-| controllers | `server/src/plugins/guest-app/controllers/usageController.js` (planned) | C | Guest write, refusal, staff reads |
+| controllers | `server/src/plugins/guest-app/controllers/usageController.js` (planned) | C | Guest write, staff read |
 | routes | `server/src/plugins/guest-app/routes/public.js`, `server/src/plugins/guest-app/routes/admin.js` | T | The routes of §4.3 |
 | limits | `server/src/plugins/guest-app/rateLimiters.js` | T | Views per session |
 | wiring | `server/src/plugins/guest-app/index.js` | T | The detach joins the existing daily `session-purge` job |
@@ -97,9 +96,9 @@ The feature belongs to the `guest-app` plugin: the code goes in its repository, 
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| guest app | `server/src/plugins/guest-app/apps/guest/src/hooks/useUsage.js` (planned) | C | One view per screen shown, staff and refusal marks |
-| guest app | `server/src/plugins/guest-app/apps/guest/src/App.jsx`, `server/src/plugins/guest-app/apps/guest/src/pages/HomePage.jsx`, `server/src/plugins/guest-app/apps/guest/src/pages/EstatePage.jsx`, `server/src/plugins/guest-app/apps/guest/src/pages/PlacesPage.jsx`, `server/src/plugins/guest-app/apps/guest/src/hooks/useActions.js`, `server/src/plugins/guest-app/apps/guest/src/pages/EntryPage.jsx` | T | Record the views that are not routes; the notice of rule 9; the staff mark |
-| GuestFlow | `client/src/plugins/guest-app/AppLinkPanel.jsx` | T | The block of rule 12; « Ouvrir » marks the device |
+| guest app | `server/src/plugins/guest-app/apps/guest/src/hooks/useUsage.js` (planned) | C | One view per screen shown, staff mark |
+| guest app | `server/src/plugins/guest-app/apps/guest/src/App.jsx`, `server/src/plugins/guest-app/apps/guest/src/pages/HomePage.jsx`, `server/src/plugins/guest-app/apps/guest/src/pages/EstatePage.jsx`, `server/src/plugins/guest-app/apps/guest/src/pages/PlacesPage.jsx`, `server/src/plugins/guest-app/apps/guest/src/hooks/useActions.js`, `server/src/plugins/guest-app/apps/guest/src/pages/EntryPage.jsx` | T | Record the views that are not routes; the staff mark |
+| GuestFlow | `client/src/plugins/guest-app/AppLinkPanel.jsx` | T | « Ouvrir » marks the device (rule 6); nothing else changes |
 | GuestFlow | `client/src/plugins/guest-app/UsagePage.jsx` (planned) | C | The page of rule 13 |
 | GuestFlow | `client/src/plugins/guest-app/index.js`, `client/src/plugins/guest-app/guestAppApi.js` | T | Route, menu row, calls |
 
@@ -111,9 +110,6 @@ generic component; the bar list of the screens stays local to the page.
 | Method | Endpoint | Request | Response | Notes |
 |---|---|---|---|---|
 | POST | `/public/v1/guest/views` | `{ screen, detail? }` | `{ recorded }` | Session cookie; unknown screen → 400; demo and poster → `recorded: false` |
-| POST | `/public/v1/guest/views/refuse` | — | `{ refused: true }` | Deletes the stay's views (rule 9) |
-| GET | `/api/guest-app/reservations/:id/usage` | — | `{ sentence, contents }` | Staff |
-| GET | `/api/guest-app/resource-bookings/:id/usage` | — | same | Staff |
 | GET | `/api/guest-app/usage?from&to` | — | `{ since, summary, screens, contents, stays }` | Admin |
 
 ## 5. Data model
@@ -130,21 +126,21 @@ Interactive render: `docs/specs/guest-app-usage.html`.
 - `PageActionBar` title « Utilisation de l'appli », no page action; the period sits at the top of the page.
 - `lg` / `md`: the screens and the contents side by side, the stays in a table. `xs`: one column, the stays as cards.
 - Empty: « Aucune visite sur cette période. » Loading and errors: the shared components.
-- The link dialog keeps its layout; the block goes under « Envoyer par e-mail ».
+- The render predates the decisions of §9: its fiche block and its « Refuser » line are not built.
 
 ## 7. Test plan
 
 ### Server unit tests
 - [ ] `guest-app-usage-recording.unit.test.js` — rules 1-6, 8: closed list, unknown content dropped, phases, demo and poster ignored
-- [ ] `guest-app-usage-privacy.unit.test.js` — rules 9-11: refusal, 30-day bound, moved and deleted stays, nothing left that names the stay
+- [ ] `guest-app-usage-privacy.unit.test.js` — rules 10-11: 30-day bound, moved and deleted stays, nothing left that names the stay
 - [ ] `guest-app-usage-report.unit.test.js` — rules 3, 12-14: visits, ratios, unused screens, fewer than 5 stays, first day of measure
 
 ### Client tests
-- [ ] Guest app: one view per screen, none after a refusal or a staff opening, a failed call leaves the app untouched
-- [ ] GuestFlow: the page's states; the block of the link dialog
+- [ ] Guest app: one view per screen, none after a staff opening, a failed call leaves the app untouched
+- [ ] GuestFlow: the page's states, a row unfolded; « Ouvrir » carries the staff mark
 
 ### Manual UI verification
-- [ ] A test stay opened on a phone, then read on its dialog and on the page (phone and desktop widths)
+- [ ] A test stay opened on a phone, then read on the page (phone and desktop widths)
 - [ ] « Ouvrir » from GuestFlow adds nothing
 
 ## 8. Out of scope
@@ -156,7 +152,11 @@ Interactive render: `docs/specs/guest-app-usage.html`.
 
 ## 9. Open questions
 
-- Q1: how long do the views keep the guest's name? Proposed: 30 days after the departure.
-- Q2: how fine is the detail? Proposed: the screen and the content opened.
-- Q3: where is it read? Proposed: a page and the stay's link dialog.
-- Q4: how is the guest told? Proposed: a line in the app with « Refuser ».
+None.
+
+### Resolved (2026-12-30)
+
+- Q1: how long do the views keep the guest's name? → 30 days after the departure.
+- Q2: how fine is the detail? → the screen and the content opened.
+- Q3: where is it read? → the page only; the fiche does not change.
+- Q4: how is the guest told? → a mention in the terms and conditions only.
