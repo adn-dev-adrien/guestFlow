@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Draft |
+| **Status** | Approved |
 | **Branch** | `feature/mail-intake-on-ical-arrival` |
 | **Created** | 2026-12-30 |
 | **Author** | Adrien |
@@ -13,38 +13,52 @@
 ## 1. Context
 
 The Airbnb, Gîtes de France and Abritel intakes read the mailbox on a timer (`pollEveryHours`, 3 hours by default, 1 at best), whether
-or not a booking came in. A new fiche therefore stays empty for up to that long, and most readings find nothing.
+or not a booking came in. A new fiche stays empty for up to that long, and most readings find nothing.
 
-GuestFlow already knows when a booking arrives: the iCal import runs every 5 minutes, creates the fiche, and announces `ical.imported`
-to the plugins, without saying which platform it comes from.
+GuestFlow already knows when a booking arrives: the iCal import runs every 5 minutes, creates the fiche and announces `ical.imported`
+to the plugins.
 
-Owner's request (2026-12-30): no reading on a timer; the arrival of an iCal booking of a platform starts the reading of that platform's mails.
+Owner's requests (2026-12-30): no reading on a timer, the arrival of an iCal booking starts the reading of its platform's mails; a booking
+whose mail is not found after one hour shows on the dashboard; both for every platform. Seven platforms have a live calendar: three
+have a mail intake, Booking.com is filled from its extranet page, and GreenGo, Abracadaroom and Campspace have no intake at all.
 
 ## 2. Goal
 
-A booking that arrives by iCal gets its mail read at once, by the plugin of its platform only, and the mailbox is left alone otherwise.
+A booking that arrives by iCal gets its mail read at once, the mailbox is left alone otherwise, and no booking of any platform stays
+empty for more than an hour without the home saying so.
 
 ## 3. Functional rules
 
-1. When an iCal import creates one or more fiches (or takes one over) for a platform, the live intake plugin of that platform reads its mails at once.
-   The other intake plugins do nothing.
-2. An import that creates nothing starts no reading: unchanged fiches, removed ones, closures.
-3. The fiches just created are **awaited** until a mail is tied to them (applied, proposed or in error), or they are cancelled, deleted or
-   filled by hand.
-4. The mail may come after the calendar: while at least one fiche is awaited, the mailbox is read again every 5 minutes, for 24 hours at
-   most after the fiche was created. No awaited fiche → no connection to the mailbox.
-5. The awaited fiches survive a restart of GuestFlow.
-6. After 24 hours without a mail the wait ends, and the home line of the plugin says that the fiche has no booking mail.
-7. The setting « Relève toutes les (heures) » (`pollEveryHours`) is removed from the three plugins, with its stored value.
-8. « Relever maintenant » stays, as a manual help.
-9. Matching, automatic filling, sender check and payment block are unchanged. A reading still looks at the last 30 days, so a mail that
-   arrived before its calendar entry is found.
+### 3.A Reading the mails
+
+1. A fiche **awaits its mail** when it is an iCal stay of the plugin's platform, created less than 24 hours ago, not cancelled, with no mail
+   of the plugin tied to it, whatever that mail's status. This is computed from the fiches, never stored: it survives a restart, and it
+   covers a plugin activated after the booking came in.
+2. When an iCal import announces a change, each mail plugin that has an awaiting fiche reads the mailbox at once. The others do not
+   open it.
+3. The mail may come after the calendar (2026-12-22: 38 minutes): while a fiche awaits its mail, the mailbox is read again every 5 minutes. After
+   24 hours the wait ends. No awaiting fiche → no connection to the mailbox.
+4. The setting « Relève toutes les (heures) » (`pollEveryHours`) leaves the three plugins. « Relever maintenant » stays.
+5. Matching, automatic filling, sender check and payment block are unchanged. A reading still looks at the last 30 days, so a mail that
+   came before its calendar entry is found.
+6. A plugin version that does not name its platform to the base keeps its timer and its setting: a GuestFlow update never leaves an
+   installed plugin without any reading.
+
+### 3.B The dashboard line
+
+7. « Réservations à compléter » (« À traiter », severity `todo`) lists, for **every platform**, the iCal stays created more than one hour ago
+   that nobody filled: not cancelled, not over, never saved by the operator (`icalSyncLocked`), no platform amount.
+8. A fiche a live plugin already speaks of is left out, so nothing shows twice: a mail tied to the fiche (its banner or its own home line
+   says what to do), or a Booking stay listed in « Réservations Booking à compléter », which shows at once, without the hour.
+9. Each line opens the fiche and reads « <plateforme> · <logement> · <dates> — aucun mail trouvé ». The line leaves by itself once the
+   fiche is filled, saved or cancelled. Nothing to dismiss.
 
 **Edge cases:**
-- Two imports close together → the readings join (the existing single flight); a fiche created during a reading is read for again.
-- A mailbox that does not answer → the fiche stays awaited, the next try is 5 minutes later.
-- A plugin installed or activated after the fiche was created → « Relever maintenant » once.
-- A booking whose calendar entry never arrives is no longer noticed through its mail: the calendar's own error status is the signal.
+- Two imports close together → the readings join (existing single flight). A fiche created during a reading is read for 5 minutes later.
+- A mailbox that does not answer → tried again 5 minutes later; after an hour the fiche shows on the home.
+- A mail found but not tied (listing number unknown) → the fiche still awaits, and shows on the home after an hour.
+- A mail whose calendar entry never arrives is no longer noticed: the calendar's own error status is the signal.
+- A mail left in error is read again after a plugin update only at the next reading, or with « Relever maintenant ».
 
 ## 4. Architecture
 
@@ -52,52 +66,62 @@ A booking that arrives by iCal gets its mail read at once, by the plugin of its 
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| model | `server/src/domains/calendar/models/propertyIcalModel.js` | T | `ical.imported` also carries `platformKey` and `reservationIds` (created or taken over) |
-| SDK | `server/src/plugins/sdk/mailIntake.js` | T | Replaces the timer: listens to the event, keeps the awaited fiches, reads again while one is awaited |
-| plugins | repositories `airbnb-intake`, `gites-de-france-intake`, `abritel-intake` | T | Hand their platform to the mount, drop `pollEveryHours` |
-
-The event gains fields only: its other listeners (Google Agenda) are unchanged. Core first, then the three plugins (`CLAUDE.md` §5.7).
+| model | `server/src/domains/reservations/models/unfilledIcalStaysModel.js` | C | The iCal stays nobody filled, older than an hour (rule 7) |
+| controller | `server/src/domains/dashboard/controllers/unfilledStaysController.js` | C | Lists them minus those a live plugin speaks of (rule 8), ready to display |
+| route | `server/src/domains/dashboard/routes/dashboard.js` | T | `GET /unfilled-stays`, and the attention source |
+| util | `server/src/domains/dashboard/utils/dashboardAttention.js` | T | Words of the home line |
+| SDK | `server/src/plugins/sdk/mailIntake.js` | T | `mount({ isPlatform })`: event + 5-minute tick while a fiche awaits (rules 1-3, 6) |
+| SDK | `server/src/plugins/sdk/createContext.js`, `server/src/plugins/sdk/registry.js` | T | `ctx.staySpokenFor(fn)`: `(reservationId) → boolean` (rule 8) |
+| plugins | repositories `airbnb-intake`, `gites-de-france-intake`, `abritel-intake` | T | Hand `isPlatform`, drop `pollEveryHours` |
+| plugin | repository `booking-intake` | T | Declares the stays of its own home lines (rule 8) |
 
 ### 4.2 Client side (`client/src/`)
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| SDK | `client/src/plugins/sdk/MailIntakeSettings.jsx` | T | The field « Relève toutes les (heures) » is removed |
+| component | `client/src/components/UnfilledStaysAlert.jsx` | C | The lines of « Réservations à compléter » |
+| component | `client/src/components/attentionSubjects.js` | T | Registers the subject |
+| SDK | `client/src/plugins/sdk/MailIntakeSettings.jsx` | T | Shows and sends the hours field only when the plugin still declares it |
 
-**Component reuse:** consumed `MailIntakeSettings`. No new component.
+**Component reuse:** consumed `AttentionCard`, `ReservationLinkLine`, `MailIntakeSettings`.
 
 ### 4.3 API contract
 
-No route changes. `pollEveryHours` leaves `GET`/`PUT /api/plugins/:id/settings` of the three plugins.
+`GET /api/dashboard/unfilled-stays` → `{ items: [{ reservationId, platform, propertyName, startDate, endDate }] }`, admin only.
 
 ## 5. Data model
 
-No table. The awaited fiches are an internal setting of each plugin (`awaited`, JSON `{ reservationId: since }`). `pollEveryHours` is deleted from
-`plugin_settings`.
+No table, no column, no migration. A stored `pollEveryHours` is no longer read.
 
 ## 6. UI / UX
 
-The settings card of the three plugins loses one field; « Expéditeur des e-mails » takes the full width, on desktop as on mobile. Nothing else moves.
+Home: one more subject in « À traiter », drawn like its neighbours, same on mobile (lines wrap, touch target ≥ 44 px). Settings of the three plugins:
+the hours field is gone and « Expéditeur des e-mails » takes the full width.
 
 ## 7. Test plan
 
 ### Server unit tests
 
-- The import announces the platform and the created fiches; an import that creates nothing carries none.
-- An Abritel booking starts the Abritel reading and no other.
-- Mail present → one reading; mail late → read again, then stops once tied.
-- Nothing awaited → the mailbox is never opened.
-- 24 hours without a mail → the wait ends and the home line shows it. Restart → the wait goes on. Mailbox error → tried again.
+- An awaiting fiche of the platform → the event reads the mailbox; a fiche of another platform, cancelled, older than 24 hours or with a
+  mail tied → the mailbox is never opened.
+- Mail late → read again on the next tick, then no more once tied. Mailbox error → tried again.
+- No `isPlatform` → the timer works as before.
+- Home: an unfilled stay shows after one hour and not before; filled, saved, cancelled, over or manual → absent; spoken for by a live
+  plugin → absent, by an inactive one → present.
+
+### Client tests
+
+- The lines and their link; nothing when the list is empty. The hours field shown only when declared.
 
 ### Manual UI verification
 
-- Settings of the three plugins on desktop and mobile: the field is gone, « Relever maintenant » works.
+- Home with a GreenGo fiche unfilled for over an hour, on desktop and mobile; settings card of a mail plugin.
 
 ## 8. Out of scope
 
-- Booking.com: filled from its extranet page, it reads no mail.
+- Reading the mails of GreenGo, Abracadaroom and Campspace: no parser exists, their fiches show on the home instead.
 - Completing a fiche already edited, and same-day arrivals (declined 2026-12-30).
 
 ## 9. Open questions
 
-None.
+**Resolved (2026-12-30):** no timer; dashboard line after one hour; both for every platform.
