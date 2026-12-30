@@ -4,9 +4,10 @@ All notable changes to GuestFlow are documented in this file. Format: [Keep a Ch
 
 ## [Unreleased]
 
-## [4.43.0] - 2026-12-30
+## [5.0.0] - 2026-12-30
 
 ### Summary
+- Version majeure : les plugins et le connecteur du site quittent le cœur de GuestFlow. Réservations, paiements et réglages ne changent pas.
 - Mises à jour : une pastille et un seul panneau signalent celles de GuestFlow, des plugins et du connecteur du site, avec leurs nouveautés.
 - Page Plugins : chaque plugin installé est une tuile avec sa version et, s'il y en a une, « Mettre à jour » ; retour à la version précédente possible.
 - Accueil : une carte annonce les mises à jour de plugins ; « Plus tard » la met de côté.

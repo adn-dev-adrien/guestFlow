@@ -1,6 +1,6 @@
 {
   "name": "guestflow",
-  "version": "4.43.0",
+  "version": "5.0.0",
   "license": "UNLICENSED",
   "description": "Gestion d'accueils touristiques - Réservation et suivi financier",
   "private": true,
