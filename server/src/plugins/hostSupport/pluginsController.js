@@ -464,12 +464,12 @@ function createController(model = defaultModel, deps = {}) {
   }
 
   // Rule 4 — the one state a line of the list carries, in this priority; null for an active plugin that is set up.
-  function badgeOf({ state, outOfPlan, setup, update }) {
+  function badgeOf({ state, outOfPlan, setup }) {
     if (state === 'failed' || state === 'incompatible') return { tone: 'error', label: 'Erreur' };
     if (state === 'available') return null;
     if (setup.needed && !outOfPlan) return { tone: 'warning', label: 'À configurer' };
     if (state === 'inactive' || outOfPlan) return { tone: 'neutral', label: 'Désactivé' };
-    return update ? { tone: 'info', label: 'Mise à jour' } : null;
+    return null;
   }
 
   function view(entry, g = graph()) {
@@ -514,6 +514,9 @@ function createController(model = defaultModel, deps = {}) {
       dataUnknown: lines === null,
       ...pkg,
     };
+    // specs/plugins/plugin-updates-signalled.md rule 1 — the one test of « this update counts »: not refused, not out of plan. An
+    // incompatible plugin has its own action on its page, and may only be offered an older version.
+    if (shown.update) shown.update = { ...shown.update, installable: !shown.update.refusal && !shown.outOfPlan && state !== 'incompatible' };
     return { ...shown, badge: badgeOf(shown) };
   }
 
@@ -534,7 +537,7 @@ function createController(model = defaultModel, deps = {}) {
   function statusViewOnce() {
     const g = graph();
     const views = catalogue().map((entry) => view(entry, g));
-    const updates = views.filter((p) => p.update && !p.update.refusal && !p.outOfPlan);
+    const updates = views.filter((p) => p.update && p.update.installable);
     const n = updates.length;
     const regStatus = packages() ? host().registryClient().status() : { configured: false };
     const toConfigure = views.filter((p) => p.setup.needed && !p.outOfPlan).length;

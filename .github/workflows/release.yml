@@ -54,6 +54,10 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: node scripts/check-release-proof.mjs "$GITHUB_SHA"
 
+      # Before the version is read: the WordPress connector is laid from its own repository too.
+      - name: 🧩 Lay the locked plugins
+        run: node scripts/fetch-plugins.mjs
+
       - name: 🔢 Resolve the version being released
         id: resolve
         run: |
@@ -144,6 +148,10 @@ jobs:
         with:
           # The plugin content check reads the previous tag.
           fetch-depth: 0
+      # Before setup-node: its cache key reads lockfiles that a locked plugin brings (the runner's own Node runs this).
+      - name: 🧩 Lay the locked plugins
+        run: node scripts/fetch-plugins.mjs
+
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           cache: npm
@@ -172,7 +180,7 @@ jobs:
         # with the server's own validator, hence its dependencies (semver).
         run: |
           (cd server && "$GITHUB_WORKSPACE/scripts/ci-retry.sh" npm ci --omit=dev --ignore-scripts)
-          node scripts/build-plugin-packages.mjs --out plugins-dist
+          node scripts/build-plugin-packages.mjs --out plugins-dist --published
 
       - name: 🔌 A published plugin version keeps its content
         # specs/plugins/plugins-phase-4-registry.md rule 27 — the packages of the previous release, compared by
@@ -207,6 +215,7 @@ jobs:
           cp plugins-dist/*.tgz dist-release/
 
       - name: 🔌 Package the WordPress plugin
+        # One bridge version (specs/site/wordpress-connector-repository.md rule 4): remove this step, and the `plugin_version` output of `verify`, once the site runs connector 1.45.0 or later.
         # The plugin updates itself from WordPress admin against this asset
         # (specs/site/wordpress-plugin-self-update.md). Its archive root must be the plugin folder name,
         # because that is the directory WordPress replaces on update.

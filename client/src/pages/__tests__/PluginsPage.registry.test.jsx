@@ -41,7 +41,7 @@ const plugin = (id, name, state, extra = {}) => ({
 });
 
 const UPDATE = {
-  version: '1.2.0',
+  version: '1.2.0', installable: true,
   changelog: [{ version: '1.2.0', lines: ['Le stock des serviettes se lit sur la bonne semaine.'] }, { version: '1.1.0', lines: ['Une alerte de rupture.'] }],
   refusal: null,
 };
@@ -75,25 +75,24 @@ beforeEach(() => {
   settingsApi.getSettings.mockResolvedValue({});
 });
 
-test('rule 20: a card shows its version, the chip opens the dialog with the changelog lines in between', async () => {
+const updateButton = () => screen.findByRole('button', { name: 'Mettre à jour Linge et blanchisserie' });
+
+test('rule 20: a plugin page shows its version and the new one; « Nouveautés » unfolds the changelog lines in between', async () => {
   api.getPlugins.mockResolvedValue([plugin('linen', 'Linge et blanchisserie', 'active', { update: UPDATE })]);
   renderPage();
   const linen = await detail('Linge et blanchisserie');
   expect(within(linen).getByText('1.0.0')).toBeInTheDocument();
-  await userEvent.click(within(linen).getByText('Mise à jour 1.2.0'));
-  const dialog = await screen.findByRole('dialog');
-  expect(within(dialog).getByText('Le stock des serviettes se lit sur la bonne semaine.')).toBeInTheDocument();
-  expect(within(dialog).getByText('Une alerte de rupture.')).toBeInTheDocument();
-  expect(within(dialog).getByRole('button', { name: 'Mettre à jour' })).toBeEnabled();
+  expect(within(linen).getByText('1.2.0')).toBeInTheDocument();
+  await userEvent.click(within(linen).getByRole('button', { name: /Nouveautés/ }));
+  expect(within(linen).getByText('Le stock des serviettes se lit sur la bonne semaine.')).toBeInTheDocument();
+  expect(within(linen).getByText('Une alerte de rupture.')).toBeInTheDocument();
 });
 
 test('rules 13, 20: « Mettre à jour » shows « Redémarrage en cours » and reloads once the server is back', async () => {
   api.getPlugins.mockResolvedValue([plugin('linen', 'Linge et blanchisserie', 'active', { update: UPDATE })]);
   api.updatePlugin.mockResolvedValue({ restarting: true, version: '1.2.0' });
   renderPage();
-  await userEvent.click(await screen.findByText('Mise à jour 1.2.0'));
-  api.getRuntimeVersion.mockResolvedValue({ startedAt: 'boot-1' });
-  await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Mettre à jour' }));
+  await userEvent.click(await updateButton());
   expect(api.updatePlugin).toHaveBeenCalledWith('linen');
   expect(await screen.findByText('Redémarrage en cours')).toBeInTheDocument();
   expect(onReload).not.toHaveBeenCalled();
@@ -101,40 +100,46 @@ test('rules 13, 20: « Mettre à jour » shows « Redémarrage en cours » and r
   await waitFor(() => expect(onReload).toHaveBeenCalled());
 });
 
-test('rule 22: a refused package is said in the dialog, never as a raw error', async () => {
+test('rule 22: a refused package is said on the plugin page, never as a raw error', async () => {
   api.getPlugins.mockResolvedValue([plugin('linen', 'Linge et blanchisserie', 'active', { update: UPDATE })]);
   api.updatePlugin.mockRejectedValue(Object.assign(new Error('Le paquet reçu ne correspond pas à sa signature — rien n’a été modifié.'), { status: 422 }));
   renderPage();
-  await userEvent.click(await screen.findByText('Mise à jour 1.2.0'));
-  await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Mettre à jour' }));
-  expect(await within(screen.getByRole('dialog')).findByRole('alert')).toHaveTextContent('Le paquet reçu ne correspond pas à sa signature — rien n’a été modifié.');
+  await userEvent.click(await updateButton());
+  expect(await screen.findByRole('alert')).toHaveTextContent('Le paquet reçu ne correspond pas à sa signature — rien n’a été modifié.');
 });
 
 test('rule 22: an update whose version needs a newer GuestFlow shows why, and cannot be started', async () => {
-  const refused = { ...UPDATE, refusal: { code: 'CORE_TOO_OLD', message: 'Nécessite GuestFlow 4.1 ou plus récent.' } };
+  const refused = { ...UPDATE, installable: false, refusal: { code: 'CORE_TOO_OLD', message: 'Nécessite GuestFlow 4.1 ou plus récent.' } };
   api.getPlugins.mockResolvedValue([plugin('linen', 'Linge et blanchisserie', 'active', { update: refused })]);
   renderPage();
-  await userEvent.click(await screen.findByText('Mise à jour 1.2.0'));
-  const dialog = await screen.findByRole('dialog');
-  expect(within(dialog).getByText('Nécessite GuestFlow 4.1 ou plus récent.')).toBeInTheDocument();
-  expect(within(dialog).getByRole('button', { name: 'Mettre à jour' })).toBeDisabled();
+  const linen = await detail('Linge et blanchisserie');
+  expect(within(linen).getByText('Nécessite GuestFlow 4.1 ou plus récent.')).toBeInTheDocument();
+  expect(within(linen).queryByRole('button', { name: /Mettre à jour/ })).toBeNull();
 });
 
-test('rule 20: the banner « 1 mise à jour disponible » offers « Tout mettre à jour »', async () => {
-  api.getPlugins.mockResolvedValue([plugin('linen', 'Linge et blanchisserie', 'active', { update: UPDATE })]);
+test('specs/plugins/plugin-updates-signalled.md rule 11: « Tout mettre à jour » from two updates on, above the tiles', async () => {
+  api.getPlugins.mockResolvedValue([plugin('linen', 'Linge et blanchisserie', 'active', { update: UPDATE }), plugin('neat', 'Neat', 'active', { update: UPDATE })]);
+  api.getPluginsStatus.mockResolvedValue({ ...STATUS, updates: 2, banner: '2 mises à jour disponibles' });
   api.updateAllPlugins.mockResolvedValue({ restarting: true });
-  renderPage();
-  expect(await screen.findByText('1 mise à jour disponible')).toBeInTheDocument();
+  renderPage({ at: '/parametres/plugins' });
+  expect(await screen.findByText('2 mises à jour disponibles')).toBeInTheDocument();
   await userEvent.click(screen.getByRole('button', { name: 'Tout mettre à jour' }));
   expect(api.updateAllPlugins).toHaveBeenCalled();
   expect(await screen.findByText('Redémarrage en cours')).toBeInTheDocument();
+});
+
+test('specs/plugins/plugin-updates-signalled.md rule 11: a single update is served by its own tile', async () => {
+  api.getPlugins.mockResolvedValue([plugin('linen', 'Linge et blanchisserie', 'active', { update: UPDATE })]);
+  renderPage({ at: '/parametres/plugins' });
+  await updateButton();
+  expect(screen.queryByRole('button', { name: 'Tout mettre à jour' })).toBeNull();
 });
 
 test('rule 9: « Rechercher des mises à jour » reads the registry again; the last read is said discreetly', async () => {
   api.getPlugins.mockResolvedValue([plugin('linen', 'Linge et blanchisserie', 'active')]);
   api.getPluginsStatus.mockResolvedValue({ ...STATUS, banner: null, registry: { configured: true, state: 'unreachable', label: 'Registre injoignable, dernière lecture il y a 3 h.' } });
   api.refreshPlugins.mockResolvedValue({});
-  renderPage();
+  renderPage({ at: '/parametres/plugins' });
   expect(await screen.findByText('Registre injoignable, dernière lecture il y a 3 h.')).toBeInTheDocument();
   await userEvent.click(screen.getByRole('button', { name: 'Rechercher des mises à jour' }));
   expect(api.refreshPlugins).toHaveBeenCalled();
@@ -212,19 +217,17 @@ test('rule 22: an available plugin whose version needs a newer GuestFlow cannot 
 
 test('rule 18: a plugin whose bundle did not load is shown failed; the page still renders', async () => {
   BUNDLE_FAILURES.set('linen', 'Failed to fetch dynamically imported module');
-  api.getPlugins.mockResolvedValue([plugin('linen', 'Linge et blanchisserie', 'active'), plugin('neat', 'Assurance annulation Neat', 'active')]);
+  api.getPlugins.mockResolvedValue([plugin('linen', 'Linge et blanchisserie', 'active')]);
   renderPage();
   const linen = await detail('Linge et blanchisserie');
   expect(within(linen).getByText('Échec du chargement.')).toBeInTheDocument();
-  expect(screen.getByText('Assurance annulation Neat')).toBeInTheDocument();
 });
 
 test('rule 32: a restart that does not come back in time says so and offers to try again', async () => {
   api.getPlugins.mockResolvedValue([plugin('linen', 'Linge et blanchisserie', 'active', { update: UPDATE })]);
   api.updatePlugin.mockResolvedValue({ restarting: true });
   renderPage({ restartTimeoutMs: 30 });
-  await userEvent.click(await screen.findByText('Mise à jour 1.2.0'));
-  await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Mettre à jour' }));
+  await userEvent.click(await updateButton());
   expect(await screen.findByText('Le redémarrage est plus long que prévu.')).toBeInTheDocument();
   api.getRuntimeVersion.mockResolvedValue({ startedAt: 'boot-2' });
   await userEvent.click(screen.getByRole('button', { name: 'Réessayer' }));

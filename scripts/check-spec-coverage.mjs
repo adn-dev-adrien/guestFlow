@@ -22,6 +22,7 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { RULE_ID, SPEC_MENTION, parseCitations } from './spec-rule-citations.mjs';
+import { changedLockIds, laidFiles } from './lib/pluginLockFiles.mjs';
 
 export { parseCitations };
 
@@ -365,7 +366,7 @@ function trackedStalePaths() {
   let out = '';
   try { out = git(['grep', '-I', '-l', '-E', 'specs/[a-z0-9/-]+\\.(md|html)']); } catch { return []; }
   const stale = [];
-  for (const file of out.split('\n').filter((f) => f && !HISTORY.test(f) && !FIXTURES.test(f))) {
+  for (const file of [...out.split('\n'), ...laidFiles(ROOT)].filter((f) => f && !HISTORY.test(f) && !FIXTURES.test(f))) {
     for (const p of staleSpecPaths(fs.readFileSync(path.join(ROOT, file), 'utf8'), real)) stale.push({ file, path: p });
   }
   return stale;
@@ -671,7 +672,8 @@ function gate(base) {
   const citedAfter = new Set(readCitations(knownSpecNames()).map((c) => `${c.spec}:${c.rule}`));
   const verdict = gateVerdict({ addedRules, modifiedRules, citedAfter });
   const mb = git(['merge-base', base, 'HEAD']).trim();
-  const changedFiles = new Set(git(['diff', '--name-only', `${mb}..HEAD`]).split('\n').filter(Boolean));
+  const changedFiles = new Set([...git(['diff', '--name-only', `${mb}..HEAD`]).split('\n').filter(Boolean),
+    ...laidFiles(ROOT, changedLockIds(base, { root: ROOT }))]);
   const citedAtBase = (file) => {
     let before = '';
     try { before = git(['show', `${mb}:${file}`]); } catch { return new Set(); }
@@ -684,7 +686,11 @@ function gate(base) {
     console.error('\n  Une citation doit retomber sur une règle : corrigez le numéro, ou nommez la bonne spec sur la ligne.');
     return 1;
   }
-  const stalePaths = trackedStalePaths().filter((x) => changedFiles.has(x.file));
+  // In a laid plugin it only warns: the lock moves once the version is published, and a published version never changes.
+  const laid = new Set(laidFiles(ROOT));
+  const changedStale = trackedStalePaths().filter((x) => changedFiles.has(x.file));
+  for (const x of changedStale.filter((s) => laid.has(s.file))) console.error(`⚠ ${x.file} cite ${x.path}, qui n'existe pas (à corriger dans le dépôt du plugin).`);
+  const stalePaths = changedStale.filter((x) => !laid.has(x.file));
   if (stalePaths.length) {
     for (const x of stalePaths) console.error(`✗ ${x.file} cite ${x.path}, qui n'existe pas.`);
     console.error('\n  Une spec a changé de dossier ou a été supprimée : citez son chemin actuel (voir specs/INDEX.md),');

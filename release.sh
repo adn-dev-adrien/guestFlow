@@ -55,27 +55,25 @@ fi
 git ls-files server | rsync -a --files-from=- --exclude='node_modules' --exclude='*.log' \
   --exclude='/server/plugins' --exclude='/server/plugin-data' . "$RELEASE_DIR/"
 
+# The plugins that live in their own repository are ignored by git: their laid files are added from the lock
+# (specs/plugins/plugin-repositories.md rule 12b). Assigned first, so that a failure stops the script.
+LAID="$(node scripts/lib/pluginLockFiles.mjs server/)"
+if [ -n "$LAID" ]; then
+  printf '%s\n' "$LAID" | rsync -a --files-from=- . "$RELEASE_DIR/"
+fi
+
 # Copy client build (must be built before running this script).
 # The Pi PM2 entry expects the bundle at `current/client/build` (legacy CRA name) so we
 # rename `dist` to `build` inside the archive. This keeps the deployed layout backwards
 # compatible with the PM2 process file + any caddy/nginx config that references it.
 #
-# `--mkpath` (GNU rsync ≥ 3.2.3) creates the missing intermediate parent
-# `$RELEASE_DIR/client/` on the fly. Without it, rsync only mkdir's the leaf (`build/`) and
-# fails because the prior step in this script (line ~46) only created `$RELEASE_DIR/server/`
-# — `$RELEASE_DIR/client/` never existed. Regression introduced in the CRA → Vite migration
-# (PR #111): the previous CRA path copied `client/build/` directly, so the parent layout
-# was created by a different rsync invocation.
-#
-# The deploy runner (Pi) runs GNU rsync 3.4.1 — `--mkpath` is supported there. Note for
-# local dev on macOS: the default `rsync` shipped by Apple is openrsync (BSD fork) which
-# does NOT understand `--mkpath`; if you want to test this script locally, install GNU
-# rsync via Homebrew (`brew install rsync`) and prepend its path to your shell.
+# `mkdir -p` first: the macOS `rsync` (openrsync) has no `--mkpath`.
 if [ ! -d client/dist ]; then
   echo "Error: client/dist does not exist. Run 'cd client && npm run build' first."
   exit 1
 fi
-rsync -av --mkpath --exclude '.vite' client/dist/ "$RELEASE_DIR/client/build/"
+mkdir -p "$RELEASE_DIR/client/build"
+rsync -av --exclude '.vite' client/dist/ "$RELEASE_DIR/client/build/"
 
 # Copy root files
 cp package.json "$RELEASE_DIR/"
@@ -85,7 +83,7 @@ cp package.json "$RELEASE_DIR/"
 # their SHA256SUMS, itself covered by the release's own checksum. Built here when absent.
 if [ ! -f plugins-dist/SHA256SUMS ] || [ "$REBUILD_CLIENT" = "true" ]; then
   echo "Building plugin packages..."
-  node scripts/build-plugin-packages.mjs --out plugins-dist
+  node scripts/build-plugin-packages.mjs --out plugins-dist --published
 fi
 cp -R plugins-dist "$RELEASE_DIR/plugins-dist"
 
@@ -99,6 +97,7 @@ rsync -a --exclude='__pycache__' scripts "$RELEASE_DIR/"
 
 # Refuse the archive if a secret or a runtime file reached the staging tree.
 node scripts/check-release-tree.mjs "$RELEASE_DIR"
+node scripts/check-release-catalogue.mjs "$RELEASE_DIR"
 
 # Create the archive.
 #

@@ -50,6 +50,9 @@ jobs:
       - name: 🔢 Node under test
         run: node --version
 
+      - name: 🧩 Lay the locked plugins
+        run: node scripts/fetch-plugins.mjs
+
       - name: 📚 Install server deps
         run: cd server && "$GITHUB_WORKSPACE/scripts/ci-retry.sh" npm ci
 
@@ -85,6 +88,9 @@ jobs:
 
       - name: 🔢 Node under test
         run: node --version
+
+      - name: 🧩 Lay the locked plugins
+        run: node scripts/fetch-plugins.mjs
 
       - name: 📚 Install client deps
         run: cd client && "$GITHUB_WORKSPACE/scripts/ci-retry.sh" npm ci

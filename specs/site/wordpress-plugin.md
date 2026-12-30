@@ -306,7 +306,7 @@ remaining the single source of truth for prices, availability, and validation.
     ([site-booking-drawer.md](site-booking-drawer.md)); the old inline banner left it open, with a price on its bar, on dates
     that cannot be sold. The server was already the guard and stays it: the booking request re-checks the nights and the
     times (`409 DATES_UNAVAILABLE` / `STAY_TIMES_UNAVAILABLE`, nothing persisted) and so does the public `pay` before any
-    payment link is minted. Tests: `client/src/__tests__/wordpress-booking-view.taken-dates.test.js`,
+    payment link is minted. Tests: `client/src/__tests__/wordpress-connector/wordpress-booking-view.taken-dates.test.js`,
     `server/src/tests/public-payment-pay-taken-nights.unit.test.js`.
 37. **A stale page says so** (Adrien 2026-12-26, loop dec3 site-3). `GF.api` answers a WordPress `403` with code `rest_cookie_invalid_nonce` (a tab kept past the nonce's life) with « La page a expiré. Rechargez-la, votre saisie est conservée. » (English translated in the `.po`), never the generic retry sentence: retrying cannot work without a reload, and the form is kept by `GF.keepForm`. No nonce refresh route. Test: `wordpress-loop-site-fixes.unit.test.js`.
 
@@ -494,15 +494,15 @@ respects its container width.
       operator before packaging. No JS build to lint (build-free, Rule 8).
 - [ ] PHP unit (if a WP test harness is set up): `class-gf-api-client` injects the key header and never
       logs it; `class-gf-rest-proxy` rejects the write route without a valid nonce; cache honors TTL.
-- [x] Rules 25–27 (2026-10-18): `server/src/tests/wordpress-plugin-generic-booking-page.unit.test.js`
+- [x] Rules 25–27 (2026-10-18): `server/src/tests/wordpress-connector/wordpress-plugin-generic-booking-page.unit.test.js`
       (3 shape tests: payment return renders the container, return address keeps `property`, a
-      fixed-lodging block is never detected) and `client/src/__tests__/wordpress-booking-view.payment-retry.test.js`
+      fixed-lodging block is never detected) and `client/src/__tests__/wordpress-connector/wordpress-booking-view.payment-retry.test.js`
       (+2: a corrected message keeps the devis, the return address names the lodging; the « stay
       changed » case now changes the guests). Behaviour checked on WordPress 7.1 in Docker.
 - [x] Rules 28–29 (2026-10-19): `server/src/plugins/website-booking/tests/public-guest-field-errors.unit.test.js`
-      (5: reasons, FR/EN sentences, the 422 through the controller), `client/src/__tests__/wordpress-booking-view.field-refusal.test.js`
+      (5: reasons, FR/EN sentences, the 422 through the controller), `client/src/__tests__/wordpress-connector/wordpress-booking-view.field-refusal.test.js`
       (5: all marked at once + focus, no red before a refusal then live clearing, server message under
-      its field, older server fallback, keyboards), `server/src/tests/wordpress-plugin-engine-colours.unit.test.js`
+      its field, older server fallback, keyboards), `server/src/tests/wordpress-connector/wordpress-plugin-engine-colours.unit.test.js`
       (5: accent chain and fir default, no colour outside the tokens, tokens on every engine element,
       hover gated, edge above hover). Browser check at 390 / 900 / 1280 on a local harness (real
       `style.css`, `runtime.js`, `view.js`) against a GuestFlow on a neutralised copy of the Solio
@@ -517,10 +517,10 @@ respects its container width.
       the drawer of `gf-seo-reservation.php`, the legacy `gf-booking.php`) injected into the harness,
       Chromium and WebKit, 390 touch / 900 / 1280.
 
-- [x] Rule 30 (2026-10-27): `client/src/__tests__/wordpress-booking-view.stay-refusal.test.js` (2: the
+- [x] Rule 30 (2026-10-27): `client/src/__tests__/wordpress-connector/wordpress-booking-view.stay-refusal.test.js` (2: the
       real `view.js` prints `stayRefusal` and keeps the request disabled; a quote without it is drawn
       as before); the refusal itself is `plugins/website-booking/tests/public-stay-rules.unit.test.js`.
-- [x] Rule 36 (2026-11-12): `client/src/__tests__/wordpress-booking-view.taken-dates.test.js` (taken dates refused in the
+- [x] Rule 36 (2026-11-12): `client/src/__tests__/wordpress-connector/wordpress-booking-view.taken-dates.test.js` (taken dates refused in the
       calendar with no price and the send disabled, the calendar reloads its nights, a `409` on times reads in the calendar)
       and `server/src/tests/public-payment-pay-taken-nights.unit.test.js` (the public `pay` on taken nights or clashing
       times answers `409` without calling the provider nor storing a link). Reproduced first on domainesolio.com

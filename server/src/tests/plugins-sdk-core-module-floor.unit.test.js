@@ -51,13 +51,17 @@ test('the history covers exactly the modules of the contract, and names it recor
     .forEach(({ version }) => assert.ok(semver.lte(version, SDK_VERSION), `${version} <= SDK ${SDK_VERSION}`));
 });
 
+// A locked plugin's fragments live in its repository: the test below stops the release until its floor is raised
+// (specs/plugins/plugin-repositories.md rule 12).
+const LOCKED = JSON.parse(fs.readFileSync(path.join(ROOT, 'scripts', 'plugins.lock.json'), 'utf8')).plugins;
+
 test('rule 6 (release-versions-from-fragments): a plugin that calls a "next" module or name carries a versions.d fragment', () => {
   const pending = HISTORY.added.filter(({ version }) => version === 'next');
   const fragments = fs.existsSync(path.join(ROOT, 'versions.d')) ? fs.readdirSync(path.join(ROOT, 'versions.d')) : [];
   const unfragmented = [];
   pending.forEach(({ modules = [], names = {} }) => {
     const needles = [...modules.map((m) => ({ module: m, name: null })), ...Object.entries(names).flatMap(([m, list]) => list.map((n) => ({ module: m, name: n })))];
-    PLUGIN_IDS.forEach((id) => {
+    PLUGIN_IDS.filter((id) => !LOCKED[id]).forEach((id) => {
       const src = pluginSources(id);
       needles.forEach(({ module, name }) => {
         const uses = new RegExp(`coreModule\\('${module}'\\)`).test(src) && (!name || new RegExp(`\\b${name}\\b`).test(src));

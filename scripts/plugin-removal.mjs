@@ -37,6 +37,7 @@ import path from 'node:path';
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { nodeMatches } from './verify.mjs';
+import { lockProblems } from './fetch-plugins.mjs';
 import { changedFiles } from './prepush.mjs';
 import { fixtureClosure, selectTests, serverTestFiles, testCommand } from './plugin-removal-selection.mjs';
 import { declaredPlugins, nextGroups, otherDayZone, touchedServerTests } from './plugin-isolated-pass.mjs';
@@ -88,6 +89,16 @@ export function removalSet(root, id) {
   return [...set].sort();
 }
 
+const lockFile = (root) => path.join(root, 'scripts', 'plugins.lock.json');
+
+/** A removed plugin leaves the lock too, or every tool that reads it would report the plugin as not laid. */
+function dropFromLock(root, ids) {
+  if (!fs.existsSync(lockFile(root))) return;
+  const lock = JSON.parse(fs.readFileSync(lockFile(root), 'utf8'));
+  ids.forEach((id) => { delete lock.plugins[id]; });
+  fs.writeFileSync(lockFile(root), `${JSON.stringify(lock, null, 2)}\n`);
+}
+
 const camel = (id) => id.replace(/-([a-z])/g, (_, c) => c.toUpperCase());
 
 function dropLine(file, pattern) {
@@ -120,6 +131,7 @@ export function removePlugin(root, id) {
     dropLine(clientIndex, new RegExp(`^import ${camel(p)} from '\\./${p}';`));
     dropFromClientArray(clientIndex, camel(p));
   });
+  dropFromLock(root, removed);
   return removed;
 }
 
@@ -139,6 +151,7 @@ export function keepOnlyPlugins(root, keep) {
     .filter((line) => kept(line, /^import \w+ from '\.\/([a-z-]+)';/))
     .map((line) => line.replace(/^(const PLUGIN_MODULES = )\[(.*)\];$/, (_, head, list) => `${head}[${list.split(',').map((n) => n.trim()).filter((n) => names.includes(n)).join(', ')}];`));
   fs.writeFileSync(clientIndex, text.join('\n'));
+  dropFromLock(root, removed);
   return removed;
 }
 
@@ -153,6 +166,7 @@ export function restorePlugins(source, root) {
     if (fs.existsSync(path.join(clientPlugins(source), p))) copy(path.join(clientPlugins(source), p), path.join(clientPlugins(root), p));
   });
   [serverPlugins, clientPlugins].forEach((dir) => fs.copyFileSync(path.join(dir(source), 'index.js'), path.join(dir(root), 'index.js')));
+  if (fs.existsSync(lockFile(source))) fs.copyFileSync(lockFile(source), lockFile(root));
 }
 
 export function routesOf(root, id) {
@@ -531,6 +545,12 @@ async function all() {
   const dirty = uncommittedCode(root);
   if (dirty.length) {
     console.error(`removal:all refusé : le code a des changements non committés, que les copies emporteraient sans que la release les contienne :\n  ${dirty.slice(0, 10).join('\n  ')}`);
+    return 1;
+  }
+  // plugin-repositories rule 12b: the laid folders are ignored by git, so a stale or local one does not show above.
+  const unlocked = lockProblems(root);
+  if (unlocked.length) {
+    console.error(`removal:all refusé :\n  ${unlocked.join('\n  ')}`);
     return 1;
   }
   const concurrency = Math.max(1, Number(flag('--jobs', '3')) || 3);

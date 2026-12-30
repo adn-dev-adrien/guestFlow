@@ -1,0 +1,1 @@
+- **Updates in one place** (spec `plugins/plugin-updates-signalled.md`): one top-bar pill and one « Mises à jour » panel for GuestFlow, the plugins and the site connector, a home card for plugin updates with « Plus tard », and each installed plugin shown as a tile with its version and « Mettre à jour ».

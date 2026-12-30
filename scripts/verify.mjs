@@ -28,6 +28,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 import { buildPlan, changedFiles, e2eSpecsOf, metaTestsFor, readServerTests } from './prepush.mjs';
+import { lockProblems } from './fetch-plugins.mjs';
 import { addedFiles, classifyAdded } from './test-runner/burn-in.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -47,11 +48,13 @@ const SMALL = { lane: 'small' };
  */
 export const serverInputsOf = (topLevel) => topLevel.filter((p) => p !== 'e2e');
 const NODE = ['.nvmrc'];
+/** A moved plugin's sources are ignored by git: the lock is what tells two versions apart. */
+const LOCK = 'scripts/plugins.lock.json';
 /** Client tests read the WordPress connector and plugin server modules (gift-voucher card back, SAS cheque bodies). */
-const CLIENT_INPUTS = ['client', 'integrations', 'server/src/plugins', 'package-lock.json', ...NODE];
-const GUEST_INPUTS = [GUEST, ...NODE];
+const CLIENT_INPUTS = ['client', 'integrations', 'server/src/plugins', 'package-lock.json', LOCK, ...NODE];
+const GUEST_INPUTS = [GUEST, LOCK, ...NODE];
 /** `apps/studio/vite.config.js` aliases `@guestflow` → `client/src` and `@guest` → the guest app. */
-const STUDIO_INPUTS = [STUDIO, GUEST, 'client/src', 'client/package-lock.json', ...NODE];
+const STUDIO_INPUTS = [STUDIO, GUEST, 'client/src', 'client/package-lock.json', LOCK, ...NODE];
 const CONTROL_PLANE_INPUTS = ['control-plane', ...NODE];
 const cappedVitest = `npm test -- --maxWorkers=${LANE_PROCESSES}`;
 
@@ -154,11 +157,13 @@ export function nodeMatches(version, nvmrc) {
 }
 
 /** Rules 2-4: why `verify` refuses to start. An empty list means it may. */
-export function refusals({ argv, dirtyFiles, nodeVersion, nvmrc }) {
+export function refusals({ argv, dirtyFiles, nodeVersion, nvmrc, pluginProblems = [] }) {
   const out = [];
   if (argv.includes('--no-e2e')) out.push('--no-e2e est refusé : une preuve inclut toujours le E2E.');
   if (dirtyFiles.length) out.push(`des fichiers sont modifiés, indexés ou non suivis (${dirtyFiles.slice(0, 5).join(', ')}${dirtyFiles.length > 5 ? ', …' : ''}) : la preuve décrit HEAD et rien d'autre, commit (ou ignore) d'abord.`);
   if (!nodeMatches(nodeVersion, nvmrc)) out.push(`Node ${String(nodeVersion).replace(/^v/, '')} ne correspond pas à .nvmrc (${String(nvmrc).trim()}) : \`nvm use\`.`);
+  // plugin-repositories rule 10: the folders are ignored by git, so a linked or stale one does not show as dirty.
+  out.push(...pluginProblems);
   return out;
 }
 
@@ -334,7 +339,7 @@ async function main() {
   const nvmrc = fs.readFileSync(path.join(ROOT, '.nvmrc'), 'utf8');
 
   if (!dryRun) {
-    const refused = refusals({ argv, dirtyFiles: dirtyFilesOf(run('git', ['status', '--porcelain']).stdout), nodeVersion: process.version, nvmrc });
+    const refused = refusals({ argv, dirtyFiles: dirtyFilesOf(run('git', ['status', '--porcelain']).stdout), nodeVersion: process.version, nvmrc, pluginProblems: lockProblems(ROOT) });
     if (refused.length) { console.error(`verify refusé :\n${refused.map((r) => `  - ${r}`).join('\n')}`); return 1; }
   }
 

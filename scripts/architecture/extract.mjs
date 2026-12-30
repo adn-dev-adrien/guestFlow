@@ -8,6 +8,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { laidFiles } from '../lib/pluginLockFiles.mjs';
 
 /** Extensions analysed: JavaScript for the Node and React code, PHP for the WordPress plugin. */
 const ANALYSED_EXT = /\.(?:js|jsx|mjs|cjs|php)$/;
@@ -26,14 +27,14 @@ export function isAnalysed(file) {
 export function listAnalysedFiles(root) {
   const r = spawnSync('git', ['ls-files', '-z'], { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
   if (r.status !== 0) throw new Error(`git ls-files failed: ${(r.stderr || '').trim()}`);
-  return r.stdout.split('\0').filter(Boolean).filter(isAnalysed).filter((f) => fs.existsSync(path.join(root, f))).sort();
+  return [...r.stdout.split('\0').filter(Boolean), ...laidFiles(root)].filter(isAnalysed).filter((f) => fs.existsSync(path.join(root, f))).sort();
 }
 
 /** Every tracked file (used to resolve the paths specs cite). */
 export function listTrackedFiles(root) {
   const r = spawnSync('git', ['ls-files', '-z'], { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
   if (r.status !== 0) throw new Error(`git ls-files failed: ${(r.stderr || '').trim()}`);
-  return r.stdout.split('\0').filter(Boolean).sort();
+  return [...r.stdout.split('\0').filter(Boolean), ...laidFiles(root)].sort();
 }
 
 /* ------------------------------------------------------------------ source helpers */

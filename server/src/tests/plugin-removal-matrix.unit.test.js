@@ -24,14 +24,14 @@ test('rule 13: the matrix is the folders — the catalogue and the client know t
   const unknown = ids.filter((id) => !CATALOG_ORDER.includes(id));
   assert.deepEqual(unknown, [], 'a plugin folder missing from CATALOG_ORDER (constants/plugins.js)');
   assert.deepEqual(listClientPlugins(ROOT), ids, 'a plugin with a folder on one side only');
-  // The reverse, judged on git's index so a removal cell (folder deleted, index intact) still passes: a catalogue id whose plugin
-  // left the repository would make `skipWithoutWholeCatalogue()` skip its tests for good in the normal suite.
-  let tracked = null;
-  try { tracked = require('child_process').execFileSync('git', ['ls-files', 'server/src/plugins'], { cwd: ROOT, encoding: 'utf8' }); } catch { tracked = null; }
-  if (tracked !== null) {
-    // Tracked, or on disk (a new plugin not yet `git add`-ed is not an orphan).
-    const orphans = CATALOG_ORDER.filter((id) => !tracked.includes(`server/src/plugins/${id}/manifest.json`) && !fs.existsSync(path.join(SERVER_PLUGINS, id, 'manifest.json')));
-    assert.deepEqual(orphans, [], 'an id of CATALOG_ORDER (constants/plugins.js) whose plugin is no longer in the repository');
+  // The reverse, judged on the committed lock so a removal cell (folder and lock entry deleted, commit intact) still passes: a
+  // catalogue id whose plugin is gone would make `skipWithoutWholeCatalogue()` skip its tests for good in the normal suite.
+  let locked = null;
+  try { locked = JSON.parse(require('child_process').execFileSync('git', ['show', 'HEAD:scripts/plugins.lock.json'], { cwd: ROOT, encoding: 'utf8' })).plugins; } catch { locked = null; }
+  if (locked !== null) {
+    // On disk: a new plugin not locked yet is not an orphan (specs/plugins/plugin-repositories.md rule 12b).
+    const orphans = CATALOG_ORDER.filter((id) => !locked[id] && !fs.existsSync(path.join(SERVER_PLUGINS, id, 'manifest.json')));
+    assert.deepEqual(orphans, [], 'an id of CATALOG_ORDER (constants/plugins.js) whose plugin is neither locked nor in the tree');
   }
 });
 
@@ -51,6 +51,8 @@ function treeWithIndexes() {
   fs.mkdirSync(path.join(root, 'server', 'src', 'plugins'), { recursive: true });
   fs.mkdirSync(path.join(root, 'client', 'src', 'plugins'), { recursive: true });
   fs.mkdirSync(path.join(root, 'versions.d'));
+  fs.mkdirSync(path.join(root, 'scripts'));
+  fs.writeFileSync(path.join(root, 'scripts', 'plugins.lock.json'), JSON.stringify({ plugins: Object.fromEntries(listPlugins().map((id) => [id, {}])) }));
   fs.copyFileSync(path.join(SERVER_PLUGINS, 'index.js'), path.join(root, 'server', 'src', 'plugins', 'index.js'));
   fs.copyFileSync(path.join(CLIENT_PLUGINS, 'index.js'), path.join(root, 'client', 'src', 'plugins', 'index.js'));
   listPlugins().forEach((id) => {
@@ -84,6 +86,7 @@ test('rule 13: removing any plugin leaves both module lists parseable and withou
       });
       const kept = listPlugins().filter((p) => !removed.includes(p));
       assert.deepEqual(fs.readdirSync(path.join(root, 'versions.d')).sort(), [...kept.map((p) => `${p}--fixed--x.md`), 'sdk--fixed--x.md'].sort(), `${id}: versions.d keeps only the fragments of the plugins left`);
+      assert.deepEqual(Object.keys(JSON.parse(fs.readFileSync(path.join(root, 'scripts', 'plugins.lock.json'), 'utf8')).plugins), kept, `${id}: lock`);
       assert.deepEqual([...required].sort(), kept, `${id}: server list`);
       assert.deepEqual(imported.map((m) => m[2]).sort(), kept, `${id}: client imports`);
       assert.deepEqual(listed.sort(), kept.map(camel).sort(), `${id}: client array`);

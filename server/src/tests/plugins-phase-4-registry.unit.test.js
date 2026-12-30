@@ -466,7 +466,7 @@ test('rules 10, 20: an installed plugin shows its version and the update with it
   await registryClient.refresh();
   const linen = (await call(ctrl.list)).body.find((p) => p.id === 'linen');
   assert.equal(linen.version, '1.0.0');
-  assert.deepEqual(linen.update, { version: '1.1.0', changelog: [{ version: '1.1.0', lines: ['Nouveau rapport.'] }, { version: '1.0.1', lines: ['Correctif.'] }], refusal: null });
+  assert.deepEqual(linen.update, { version: '1.1.0', changelog: [{ version: '1.1.0', lines: ['Nouveau rapport.'] }, { version: '1.0.1', lines: ['Correctif.'] }], refusal: null, installable: true });
   const status = (await call(ctrl.status)).body;
   assert.equal(status.banner, '1 mise à jour disponible');
   assert.match(status.registry.label, /^Registre lu/);

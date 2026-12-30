@@ -103,9 +103,12 @@ test('rule 38: keepOnlyPlugins leaves the plugins asked for in the folders and i
   });
   write(source, path.join(server, 'index.js'), `module.exports = [\n${IDS.map((id) => `  require('./${id}'),`).join('\n')}\n];\n`);
   write(source, path.join(client, 'index.js'), `${IDS.map((id) => `import ${id} from './${id}';`).join('\n')}\n\nconst PLUGIN_MODULES = [${IDS.join(', ')}];\n`);
+  write(source, 'scripts/plugins.lock.json', JSON.stringify({ plugins: { alpha: {}, beta: {} } }));
+  const locked = () => Object.keys(JSON.parse(fs.readFileSync(path.join(root, 'scripts/plugins.lock.json'), 'utf8')).plugins);
   fs.cpSync(source, root, { recursive: true });
   try {
     assert.deepEqual(keepOnlyPlugins(root, ['beta']), ['alpha', 'gamma']);
+    assert.deepEqual(locked(), ['beta']);
     assert.deepEqual(fs.readdirSync(path.join(root, 'server/src/plugins')).sort(), ['beta', 'index.js']);
     assert.match(fs.readFileSync(path.join(root, 'server/src/plugins/index.js'), 'utf8'), /require\('\.\/beta'\)/);
     assert.doesNotMatch(fs.readFileSync(path.join(root, 'server/src/plugins/index.js'), 'utf8'), /alpha|gamma/);
@@ -113,6 +116,7 @@ test('rule 38: keepOnlyPlugins leaves the plugins asked for in the folders and i
     assert.match(client, /const PLUGIN_MODULES = \[beta\];/);
     assert.doesNotMatch(client, /alpha|gamma/);
     restorePlugins(source, root);
+    assert.deepEqual(locked(), ['alpha', 'beta']);
     assert.deepEqual(fs.readdirSync(path.join(root, 'client/src/plugins')).sort(), ['alpha', 'beta', 'gamma', 'index.js']);
     assert.equal(fs.readFileSync(path.join(root, 'client/src/plugins/index.js'), 'utf8'), fs.readFileSync(path.join(source, 'client/src/plugins/index.js'), 'utf8'));
     assert.deepEqual(keepOnlyPlugins(root, []), IDS);

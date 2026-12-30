@@ -65,6 +65,9 @@ jobs:
             server/package-lock.json
           node-version-file: .nvmrc
 
+      - name: 🧩 Lay the locked plugins
+        run: node scripts/fetch-plugins.mjs
+
       - name: 📚 Install server deps
         run: cd server && "$GITHUB_WORKSPACE/scripts/ci-retry.sh" npm ci
 
@@ -108,6 +111,9 @@ jobs:
             client/package-lock.json
           node-version-file: .nvmrc
 
+      - name: 🧩 Lay the locked plugins
+        run: node scripts/fetch-plugins.mjs
+
       - name: 📚 Install client deps
         run: cd client && "$GITHUB_WORKSPACE/scripts/ci-retry.sh" npm ci
 
@@ -133,6 +139,10 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.ref || github.ref }}
+
+      # Before setup-node: its cache key reads lockfiles that a locked plugin brings (the runner's own Node runs this).
+      - name: 🧩 Lay the locked plugins
+        run: node scripts/fetch-plugins.mjs
 
       - name: 📦 Setup Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -165,6 +175,10 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.ref || github.ref }}
+
+      # Before setup-node: its cache key reads lockfiles that a locked plugin brings (the runner's own Node runs this).
+      - name: 🧩 Lay the locked plugins
+        run: node scripts/fetch-plugins.mjs
 
       - name: 📦 Setup Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -206,6 +220,9 @@ jobs:
             server/package-lock.json
             control-plane/server/package-lock.json
           node-version-file: .nvmrc
+
+      - name: 🧩 Lay the locked plugins
+        run: node scripts/fetch-plugins.mjs
 
       - name: 📚 Install deps (console server + GuestFlow server)
         run: |

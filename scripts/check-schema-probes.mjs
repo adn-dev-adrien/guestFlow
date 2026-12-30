@@ -112,17 +112,18 @@ export function parseDiff(diff) {
   const files = [];
   let cur = null;
   let line = 0;
+  let inHunk = false; // there, a removed `-- comment` reads `--- comment`
   for (const raw of diff.split('\n')) {
-    if (raw.startsWith('diff --git ')) { cur = null; continue; }
-    if (raw.startsWith('--- ')) { cur = { oldFile: raw.slice(4).replace(/^a\//, ''), file: null, added: [] }; continue; }
-    if (raw.startsWith('+++ ') && cur) {
+    if (raw.startsWith('diff --git ')) { cur = null; inHunk = false; continue; }
+    if (!inHunk && raw.startsWith('--- ')) { cur = { oldFile: raw.slice(4).replace(/^a\//, ''), file: null, added: [] }; continue; }
+    if (!inHunk && raw.startsWith('+++ ') && cur) {
       cur.file = raw.slice(4).replace(/^b\//, '');
       if (cur.file !== '/dev/null') files.push(cur);
       continue;
     }
     const hunk = /^@@ -\d+(?:,\d+)? \+(\d+)/.exec(raw);
-    if (hunk) { line = Number(hunk[1]); continue; }
-    if (cur && raw.startsWith('+') && !raw.startsWith('+++')) { cur.added.push({ line, text: raw.slice(1) }); line += 1; }
+    if (hunk) { line = Number(hunk[1]); inHunk = true; continue; }
+    if (cur && inHunk && raw.startsWith('+')) { cur.added.push({ line, text: raw.slice(1) }); line += 1; }
   }
   return files;
 }

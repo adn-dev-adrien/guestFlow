@@ -37,19 +37,19 @@ grouped by theme. Installing a plugin opens that place.
 ### The page
 
 1. **One page.** `/parametres/plugins` lists the installed plugins; `/parametres/plugins/<pluginId>` is the
-   page of one plugin. From 1200 px (`lg`) the list (left, 300 px) and the plugin page (right) are side by side and the
-   first plugin of the list is open when the URL names none. Below 1200 px the list is one screen and the plugin
-   page another, with a back arrow to the list.
+   page of one plugin. At every width the list is one screen of full-width tiles and the plugin page another, with a
+   back arrow to the list ([`plugin-updates-signalled.md`](plugin-updates-signalled.md) rule 9).
 2. **The « Intégrations » page is gone.** Its menu entry is removed. `/settings/integrations`, with
    `?tab=<pluginId>`, `#plugin-<pluginId>` or the Google return `?google=…`, redirects to the matching plugin
    page and keeps the other query parameters. The settings search opens the plugin page of the keyword found.
 3. **The list is grouped by theme**, in this order: « Canaux de vente », « Paiement et assurance »,
    « Séjour », « Calendrier et tarifs ». A plugin's group is the `group` field of its manifest; a manifest
    without one goes to a last group « Autres ». Inside a group the order is alphabetical on the name.
-4. **Each line of the list** shows the plugin's icon, its name and one state: « À configurer » (amber),
-   « Désactivé » (neutral), « Mise à jour » (info) or nothing when it is active and set up. Only one state at a
-   time, in that priority. A plugin with an unsaved draft shows the « modifié » dot in place of the state; one
-   whose save was refused shows the « refusé » dot.
+4. **Each tile** shows the plugin's icon, its name, its version and one state: « À configurer » (amber),
+   « Désactivé » (neutral), « Erreur » or nothing when it is active and set up. Only one state at a time. An offered
+   update sits beside the state, not in its place ([`plugin-updates-signalled.md`](plugin-updates-signalled.md)
+   rules 8 and 12). A plugin with an unsaved draft shows the « modifié » dot in place of the state; one whose save was
+   refused shows the « refusé » dot.
 5. **Search** filters the list on the name and on the keywords the plugin declares. The filter « À configurer (n) »
    of the current page is kept above the list, shown only when n > 0.
 
@@ -68,8 +68,8 @@ grouped by theme. Installing a plugin opens that place.
 10. **« Logements rattachés »** — for a plugin that holds a per-property identifier (rule 16): one line per
     property with the identifier, or « non renseigné », and a link to that property's tab « Plateformes & iCal ».
     Read-only.
-11. **Dependencies and update** — « Nécessite » / « Utilisé par » and the chip « Mise à jour x.y.z » keep their
-    current behaviour and dialogs; the update banner stays above the list.
+11. **Dependencies and update** — « Nécessite » / « Utilisé par » keep their behaviour and dialogs; the update is
+    offered as in [`plugin-updates-signalled.md`](plugin-updates-signalled.md) rules 8–11.
 12. **An inactive plugin** shows its header, description, « Où le retrouver » and the dependencies, and no
     settings: its client module contributes nothing while it is off.
     > **Sans test** — a plugin that is off contributes nothing through the plugin host, already tested (PluginGate); the page shows what the catalogue sends.
@@ -78,7 +78,7 @@ grouped by theme. Installing a plugin opens that place.
 
 13. **One Save for the page.** The action bar's Save writes every plugin page that holds a draft, in the list
     order, and stops on the first refusal, which opens its plugin page. Cancel drops every draft. Opening another
-    plugin keeps the draft of the one left. Leaving the Plugins page with a draft asks, as every settings page does; moving inside it (a line of the list, the browser « Retour » between the list and a plugin, or between two plugins) never asks (`staysWithin` of `useDirtyFormGuard`).
+    plugin keeps the draft of the one left. Leaving the Plugins page with a draft asks, as every settings page does; moving inside it (a tile, the browser « Retour » between the list and a plugin, or between two plugins) never asks (`staysWithin` of `useDirtyFormGuard`).
 14. **An action applied at once says so.** Buttons that act without Save (connect or disconnect Google, create or
     regenerate a secret, test a mailbox, push to Google, the switch « Actif ») are unchanged; a section whose
     every control acts at once carries the caption « Appliqué immédiatement ».
@@ -90,7 +90,7 @@ grouped by theme. Installing a plugin opens that place.
     the current cards, with the search. « Installer » then opens the page of the installed plugin, where « À
     faire » says what is left — also when the install reloads the application or restarts the server (the reload goes to that page). The button and that route exist only where the administrator manages the plugins
     (`user.pluginsManageable`); on a managed space the list and the plugin pages remain, without the switch, the
-    ⋯ menu, the update chip or « Ajouter un plugin ».
+    ⋯ menu, the update or « Ajouter un plugin ».
 
 ### Per-property identifiers
 
@@ -127,9 +127,9 @@ No schema change. No change to what a plugin stores.
 
 | Layer | File | Responsibility |
 |---|---|---|
-| Pages | `client/src/pages/PluginsPage.jsx` | List and detail, routes, the single Save (takes over the draft logic of the deleted Integrations page) |
+| Pages | `client/src/pages/PluginsPage.jsx` | Tiles and plugin pages, routes, the single Save (takes over the draft logic of the deleted Integrations page) |
 | Pages | `client/src/pages/settings/IntegrationsRedirect.jsx` (new) | `/settings/integrations` leads to the plugin page (`?tab=`, `#plugin-<id>`, `?google=`) |
-| Components | `client/src/components/PluginList.jsx` (new) | Grouped list, search, state per line |
+| Components | `client/src/components/PluginList.jsx` (new) | Grouped tiles, search, version, state and update per tile |
 | Components | `client/src/components/PluginDetail.jsx` (new) | Header, « À faire », « Réglages », « Où le retrouver », « Logements rattachés », dependencies |
 | Components | `client/src/components/PluginAvailableList.jsx` (new) | « Ajouter un plugin »: search and the cards of the plugins not installed |
 | Components | `client/src/components/PluginIcon.jsx` (new) | The icon of a plugin, by its manifest name |
@@ -161,9 +161,9 @@ None. `group` is a manifest field.
 
 Follows `DESIGN.md`. Summary and interactive mock-up: `docs/specs/2026-12-19-plugins-list-detail.html`.
 
-- **Desktop (≥ 1200 px):** list 300 px, plugin page beside it, the list scrolls on its own under the action bar.
-- **Phone:** the list fills the screen; a line opens the plugin page with a back arrow in the action bar. No
-  horizontal scroll. Every line and control is at least 44 px high.
+- **Every width:** tiles 900 px wide at most; a tile opens the plugin page with a back arrow in the action bar.
+- **Phone:** the update button of a tile takes the full width under it. No horizontal scroll. Every tile and control
+  is at least 44 px high.
 - **Motion:** the plugin page fades in over 160 ms, none with `prefers-reduced-motion`.
 - **Empty states:** no plugin installed → « Aucun plugin installé » and « Ajouter un plugin »; a search without
   result → « Aucun plugin ne correspond ».
@@ -179,7 +179,7 @@ Follows `DESIGN.md`. Summary and interactive mock-up: `docs/specs/2026-12-19-plu
   - `client/src/plugins/neat/__tests__/PluginsPage.neat-save.test.jsx` (the Neat page through the bar);
   - `client/src/components/__tests__/PluginDetail.lifecycle.test.jsx` (switch, blockers, dependencies, uninstall and erasure);
   - `client/src/pages/__tests__/PluginsPage.registry.test.jsx` and its siblings (updates, rollback, restart wait, stale confirmation, to-configure);
-  - `client/src/__tests__/App.plugins-routes-one-page.test.jsx` (a draft survives the three routes), `client/src/hooks/__tests__/useDirtyFormGuard.stays-within.test.jsx`, `client/src/components/__tests__/PluginDetail.settings-shown.test.jsx` (no contributed section hidden), `client/src/pages/__tests__/PluginsPage.install-landing.test.jsx`, `client/src/pages/__tests__/PluginsPage.phone-list.test.jsx`;
+  - `client/src/__tests__/App.plugins-routes-one-page.test.jsx` (a draft survives the three routes), `client/src/hooks/__tests__/useDirtyFormGuard.stays-within.test.jsx`, `client/src/components/__tests__/PluginDetail.settings-shown.test.jsx` (no contributed section hidden), `client/src/pages/__tests__/PluginsPage.install-landing.test.jsx`;
   - `client/src/pages/settings/__tests__/IntegrationsRedirect.test.jsx` (the three old forms and the bare address);
   - `client/src/plugins/sdk/__tests__/PropertyIdentifierInput.test.jsx`, `client/src/plugins/booking-intake/__tests__/PropertyIdentifierField.test.jsx`, `client/src/components/property/__tests__/PropertyPlatformsTab.identifiers.test.jsx` (the property sheet block, absent without a contributing plugin);
   - roles, settings menu, App route and settings-home search tests updated.
@@ -189,7 +189,7 @@ Follows `DESIGN.md`. Summary and interactive mock-up: `docs/specs/2026-12-19-plu
 ### Implementation notes (2026-12-19)
 
 - The managed list carries no `state` (the hidden-surface guard forbids the word): a plugin with none reads as active.
-- The server answers a `badge` (`{ tone, label }`, one state at a time: « Erreur », « À configurer », « Désactivé », « Mise à jour ») which the list and the page draw.
+- The server answers a `badge` (`{ tone, label }`, one state at a time: « Erreur », « À configurer », « Désactivé ») which the list and the page draw.
 - Surfaces of the manifests no longer name the plugin's own page; the changelog history of each manifest is untouched.
 - `ctx.propertyIdentifier` is declared last in each plugin's `register`, so the plugin's own mount stays its first.
 - Other plugin cards (Neat, Meetch, website, Google Agenda, gate access, weather, guest app, domain privatization) still draw their own title under the page's header: to look at in a browser.

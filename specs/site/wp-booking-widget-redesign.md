@@ -166,7 +166,7 @@ One single, professional booking widget on each lodging page: pick the dates on 
     bookable arrival, it opens straight on the month of the server's `nextAvailableDate` (rule 30), capped at the horizon,
     instead of showing the rule-30 box: the arrival prompt stays, the focus does not move. Only that first render: the
     arrows and month chips then go back freely, and a closed window reached that way shows the rule-30 box. Same for
-    every property. Test: `client/src/__tests__/wordpress-booking-view.calendar-states.test.js`.
+    every property. Test: `client/src/__tests__/wordpress-connector/wordpress-booking-view.calendar-states.test.js`.
 
 ---
 
@@ -242,7 +242,7 @@ No schema change.
 
 - **2026-12-28 — rule 35**: `wordpress-booking-view.calendar-states.test.js` (opening on two closed months lands on the reopening month with no box; the rule-30 box and « Voir » tested after going back with « ‹ »; refused free cells also jump).
 - **2026-10-19 — UI/UX review (rules 29–33)**:
-  - `client/src/__tests__/wordpress-booking-view.calendar-states.test.js` (4: past vs taken + legend + « ‹ » disabled; edges pressed and focus kept; « Prochaine disponibilité » from the server date, « Voir » jumps there; older server → no box), `wordpress-booking-view.sticky-bar.test.js` (5: bar before dates, quoted bar total + « Continuer » + not a `.gf-btn`, bar last child + `--gf-rows`, summary card heading/dates/button refusing like the main one, times row), `server/src/tests/wordpress-plugin-engine-colours.unit.test.js` (rule 29: hover gated, edge above hover), `public-next-availability.unit.test.js` (rule 30).
+  - `client/src/__tests__/wordpress-connector/wordpress-booking-view.calendar-states.test.js` (4: past vs taken + legend + « ‹ » disabled; edges pressed and focus kept; « Prochaine disponibilité » from the server date, « Voir » jumps there; older server → no box), `wordpress-booking-view.sticky-bar.test.js` (5: bar before dates, quoted bar total + « Continuer » + not a `.gf-btn`, bar last child + `--gf-rows`, summary card heading/dates/button refusing like the main one, times row), `server/src/tests/wordpress-connector/wordpress-plugin-engine-colours.unit.test.js` (rule 29: hover gated, edge above hover), `public-next-availability.unit.test.js` (rule 30).
   - Review of PR #722: `calendar-states` +2 (refused free cells still get the box, a bookable arrival in the window gets none) and the first box test now checks the answer is reused and the focus lands on the announced day; `sticky-bar` +2 (floats under an `overflow-x: hidden` wrapper and returns to its place, never floats without one) and every child marked `.gf-engine`; `wordpress-plugin-engine-colours` (legacy-hover specificity, phone-only bar); `public-next-availability` +4.
   - Browser (Playwright, local harness with the real assets, GuestFlow on a neutralised Solio copy) at 390 / 900 / 1280: Aventura lodge in October shows « Prochaine disponibilité : mercredi 31 mars 2027 », « Voir » lands on March–April 2027; a tapped departure (touch emulation) and a clicked one under the mouse both read accent on white; the bar reads « 463,12 € · 4 nuits · taxe de séjour incluse · Continuer », then « Envoyer la demande » at the form; 1280 wide shows the sticky card; no horizontal scroll at 390 or 900. A simulated Solio drawer shows no engine bar.
 

@@ -10,6 +10,9 @@ export const settingsApi = {
   getUpdateStatus: () => request('/system/update/status'),
   startUpdate: (targetVersion) => request('/system/update/start', { method: 'POST', body: { targetVersion } }),
   dismissUpdate: (version) => request('/system/update/dismiss', { method: 'POST', body: { version } }),
+  // Every update on offer: GuestFlow, plugins, site connector (specs/plugins/plugin-updates-signalled.md §4.3).
+  getUpdates: () => request('/system/updates'),
+  dismissUpdates: (versions) => request('/system/updates/dismiss', { method: 'POST', body: { versions } }),
   acknowledgeUpdateFailure: () => request('/system/update/acknowledge', { method: 'POST' }),
   login: (email, password) => request('/auth/login', { method: 'POST', body: { email, password } }),
   logout: () => request('/auth/logout', { method: 'POST' }),

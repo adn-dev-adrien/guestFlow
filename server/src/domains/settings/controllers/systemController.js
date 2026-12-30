@@ -22,6 +22,8 @@ const { listenerUsesTls } = require('../utils/securityConfig');
 const { phaseLabel, isTerminal, errorMessage } = require('../constants/updatePhases');
 const updateStateModel = require('../models/updateStateModel');
 const { normalizeOutcome } = updateStateModel;
+const { pluginViews } = require('../ports/pluginHost');
+const { isOperatorManaged } = require('../utils/pluginGovernance');
 const { isBelowSchemaFloor, BELOW_FLOOR_MESSAGE } = require('../../../db/schemaFloor');
 
 const CHECK_THROTTLE_MS = 10_000;
@@ -121,6 +123,80 @@ function buildVersionInfo(model = updateStateModel, env = process.env) {
     // the installed version, and that spares the client a second call for one list.
     history: state.history,
     lastFailure: buildLastFailure(state.lastFailure, current),
+  };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Updates of every kind (specs/plugins/plugin-updates-signalled.md §4.3)
+// ---------------------------------------------------------------------------------------------
+
+const NO_SITE_HINT = 'À installer depuis WordPress › Extensions';
+
+const updateLine = (kind, id, name, from, to, extra = {}) => ({ kind, id, name, from, to, notes: [], url: null, hint: null, ...extra });
+
+/** What `buildUpdates` reads outside the update state; tests replace any of them. */
+const updateSources = (overrides = {}, env = process.env) => ({
+  model: updateStateModel,
+  env,
+  views: pluginViews,
+  managed: isOperatorManaged,
+  // Lazy: the settings model opens the database.
+  siteOrigin: () => require('../models/settingsModel').publicSiteOrigin(),
+  ...overrides,
+});
+
+/** The plugin lines by name. None on a managed space; none, rather than an error, when the plugins cannot be read. */
+function pluginUpdateLines({ views, managed }) {
+  try {
+    if (managed()) return [];
+    return views()
+      .filter((p) => p.update && p.update.installable)
+      .map((p) => updateLine('plugin', p.id, p.name, p.version, p.update.version, { notes: p.update.changelog || [] }))
+      .sort((a, b) => a.name.localeCompare(b.name, 'fr'));
+  } catch (err) {
+    console.warn(`[update] plugins illisibles : ${err.message}`);
+    return [];
+  }
+}
+
+/** Rules 13-14: listed only when a site has called with a version older than the published one. */
+function connectorUpdateLine(state, siteOrigin) {
+  const seen = state.seenConnectorVersion;
+  const latest = state.latestPlugin;
+  if (!seen || !latest || !isNewerVersion(latest.version, seen)) return null;
+  const origin = siteOrigin();
+  return updateLine('connector', 'wordpress', 'Connecteur du site', seen, latest.version, {
+    notes: latest.notes || [],
+    url: origin ? `${origin}/wp-admin/plugins.php` : null,
+    hint: origin ? null : NO_SITE_HINT,
+  });
+}
+
+/** The `GET /api/system/updates` payload: GuestFlow, then the plugins, then the connector. */
+function buildUpdates(overrides) {
+  const sources = updateSources(overrides);
+  const info = buildVersionInfo(sources.model, sources.env);
+  let items = [];
+  let pluginCount = 0;
+  if (!info.updateInProgress) {
+    const plugins = pluginUpdateLines(sources);
+    pluginCount = plugins.length;
+    items = [
+      info.updateAvailable ? updateLine('core', 'guestflow', 'GuestFlow', info.current, info.latest) : null,
+      ...plugins,
+      connectorUpdateLine(sources.model.readState(), sources.siteOrigin),
+    ].filter(Boolean);
+  }
+  const count = items.length;
+  return { count, title: `${count} mise${count > 1 ? 's' : ''} à jour`, pluginCount, canUpdateAll: pluginCount > 1, items };
+}
+
+/** What the home subject `plugin-updates` summarises: the offered versions and the ones put off. */
+function buildPluginUpdatesAttention(overrides) {
+  const sources = updateSources(overrides);
+  return {
+    items: sources.model.isLocked() ? [] : pluginUpdateLines(sources),
+    postponed: sources.model.readState().postponedPlugins,
   };
 }
 
@@ -335,6 +411,32 @@ function dismissUpdate(req, res) {
   return res.json({ dismissedVersion: state.dismissedVersion });
 }
 
+function getUpdates(req, res) {
+  res.json(buildUpdates());
+}
+
+function getPluginUpdatesAttention(req, res) {
+  res.json(buildPluginUpdatesAttention());
+}
+
+/** « Plus tard » on the home card: keeps exactly the versions it named. */
+function postponePluginUpdates(req, res, overrides) {
+  const sources = updateSources(overrides);
+  if (sources.managed()) return refuseManaged(res);
+  const versions = req.body?.versions;
+  const known = new Set(sources.views().map((p) => p.id));
+  const entries = versions && typeof versions === 'object' && !Array.isArray(versions) ? Object.entries(versions) : [];
+  if (!entries.length || !entries.every(([id, v]) => known.has(id) && typeof v === 'string' && isValidVersion(v))) {
+    return res.status(400).json({ error: 'INVALID_VERSIONS', message: 'Versions invalides.' });
+  }
+  sources.model.postponePluginVersions(Object.fromEntries(entries));
+  return res.json(buildUpdates(sources));
+}
+
+function dismissPluginUpdates(req, res) {
+  return postponePluginUpdates(req, res);
+}
+
 function acknowledgeFailure(req, res) {
   if (isManaged()) return refuseManaged(res);
   updateStateModel.acknowledgeFailure();
@@ -504,12 +606,15 @@ module.exports = {
   getUpdateStatus,
   startUpdate,
   dismissUpdate,
+  getUpdates,
+  getPluginUpdatesAttention,
+  dismissPluginUpdates,
   acknowledgeFailure,
   runVersionCheck,
   initOnBoot,
   // Exposed for tests.
   __test: {
-    buildVersionInfo, buildStatus, healthUrl, stagingErrorMessage, isKnownStagingCode, MANAGED_LABEL,
+    buildUpdates, buildPluginUpdatesAttention, postponePluginUpdates, buildVersionInfo, buildStatus, healthUrl, stagingErrorMessage, isKnownStagingCode, MANAGED_LABEL,
     CHECK_THROTTLE_MS, REQUIRED_FREE_BYTES, REQUIRED_FREE_MEMORY_BYTES,
   },
 };

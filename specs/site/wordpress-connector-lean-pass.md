@@ -59,7 +59,7 @@ among them), 8 cached GETs that differ by path and TTL (`/terms/{n}` among them)
 pattern, and `GF_Shortcodes::fetch()` (`integrations/wordpress/guestflow-booking/includes/class-gf-shortcodes.php`
 L243-257) re-implements the read-through cache of `proxy_get()`. **There is no PHP test suite and no PHP on the Mac**
 (`php -l` runs nowhere: neither `npm run verify` nor `ci lite`). The only proxy test parses the PHP source
-(`client/src/__tests__/wordpress-proxy.billing.test.js`).
+(`client/src/__tests__/wordpress-connector/wordpress-proxy.billing.test.js`).
 
 **F — Dead code.** The proxy routes `POST /gift-vouchers/check` (L195-199, handler L390-394) and
 `GET /terms/(?P<version>\d+)` (L106-110, handler L293-297) have no caller in this repository nor in the site repository
@@ -113,7 +113,7 @@ Approved (`specs/tech/spec-rule-coverage.md`).
    the config only when `wp_script_is('gf-runtime', 'enqueued')` is true (WordPress counts a script enqueued as another's
    dependency) and only once per request (a static flag). The editor scripts drop their unused `gf-runtime` dependency,
    so no admin screen needs the config. `runtime_config()`'s content and the `'key' => __('…'` layout of the i18n map
-   (read by `frenchStrings()` in `client/src/__tests__/wordpressBookingFixtures.js`) are unchanged. *Identical for the
+   (read by `frenchStrings()` in `client/src/__tests__/wordpress-connector/wordpressBookingFixtures.js`) are unchanged. *Identical for the
    visitor:* the page source holds the same `var GFBooking = {…}` (nonce aside) right before `assets/runtime.js`.
    > **Sans test** — WordPress hook order cannot run without PHP; verified by the manual checklist of §7.2.
 4. **The catalogue reads may be kept by the browser for five minutes (lot 2, B).** A `200` from `proxy_get()` for
@@ -176,7 +176,7 @@ Approved (`specs/tech/spec-rule-coverage.md`).
    > **Sans test** — workflow configuration: proven by the step's own red on a deliberately broken file in the PR; `server/src/tests/ci-lite-php-lint.unit.test.js` pins the step's presence and place.
 
 10. **A dedicated handler reads a route group from the URL only (2026-12-25, loop dec3).** `post_session_request` takes `ref` from `get_url_params()`, as `forward()` does (rule 8): `$request['ref']` reads the JSON body first and a body `ref` would replace the 32-hex group the route checked.
-    Test: `server/src/tests/wordpress-proxy-url-params.unit.test.js`.
+    Test: `server/src/tests/wordpress-connector/wordpress-proxy-url-params.unit.test.js`.
 
 **Edge cases:**
 - Two quotes in flight, the latest one fails (`5xx`, `409`) → the error shows; the older success is dropped (rule 1).
@@ -211,13 +211,13 @@ Approved (`specs/tech/spec-rule-coverage.md`).
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| tests | `client/src/__tests__/wordpress-booking-view.stale-quote.test.js` (planned, lot 1) | C | Rule 1. |
-| tests | `client/src/__tests__/wordpress-proxy.cache-control.test.js` (planned, lot 2) | C | Rule 4, parsed from the PHP source like `client/src/__tests__/wordpress-proxy.billing.test.js`. |
-| tests | `client/src/__tests__/wordpress-runtime.proof.test.js` (planned, lot 3) | C | Rule 5: `retryable()` table, one retry then stop, `spend` after each send, fallback without Worker. |
-| tests | `client/src/__tests__/wordpress-runtime.helpers.test.js` (planned, lot 3) | C | Rule 6: `isoOf`, `addMonths` across December, `httpsUrl`, `ok`, `monthGrid` lead cells + `aria-hidden`, `poll` stop / give up. |
-| tests | `client/src/__tests__/wordpress-proxy.routes.test.js` + `client/src/__tests__/wordpressProxyRoutes.frozen.json` + `client/src/__tests__/wordpressProxyRoutes.js` | C | Rule 8: the route table equals the frozen list (§7.1); the `.js` reads the PHP as text (table, method bodies). |
-| tests | `client/src/__tests__/wordpress-proxy.billing.test.js` | T (lot 5) | Reads `billing` from the `ROUTES` lines instead of named handler bodies. |
-| tests | `client/src/__tests__/wordpressBookingFixtures.js` | — | Unchanged: already loads `integrations/wordpress/guestflow-booking/assets/runtime.js` before every block (L64). |
+| tests | `client/src/__tests__/wordpress-connector/wordpress-booking-view.stale-quote.test.js` (planned, lot 1) | C | Rule 1. |
+| tests | `client/src/__tests__/wordpress-connector/wordpress-proxy.cache-control.test.js` (planned, lot 2) | C | Rule 4, parsed from the PHP source like `client/src/__tests__/wordpress-connector/wordpress-proxy.billing.test.js`. |
+| tests | `client/src/__tests__/wordpress-connector/wordpress-runtime.proof.test.js` (planned, lot 3) | C | Rule 5: `retryable()` table, one retry then stop, `spend` after each send, fallback without Worker. |
+| tests | `client/src/__tests__/wordpress-connector/wordpress-runtime.helpers.test.js` (planned, lot 3) | C | Rule 6: `isoOf`, `addMonths` across December, `httpsUrl`, `ok`, `monthGrid` lead cells + `aria-hidden`, `poll` stop / give up. |
+| tests | `client/src/__tests__/wordpress-connector/wordpress-proxy.routes.test.js` + `client/src/__tests__/wordpress-connector/wordpressProxyRoutes.frozen.json` + `client/src/__tests__/wordpress-connector/wordpressProxyRoutes.js` | C | Rule 8: the route table equals the frozen list (§7.1); the `.js` reads the PHP as text (table, method bodies). |
+| tests | `client/src/__tests__/wordpress-connector/wordpress-proxy.billing.test.js` | T (lot 5) | Reads `billing` from the `ROUTES` lines instead of named handler bodies. |
+| tests | `client/src/__tests__/wordpress-connector/wordpressBookingFixtures.js` | — | Unchanged: already loads `integrations/wordpress/guestflow-booking/assets/runtime.js` before every block (L64). |
 
 ### 4.3 Connector (`integrations/wordpress/guestflow-booking/`)
 
@@ -267,23 +267,23 @@ reduced-motion behaviour of the two copies it replaces.
 
 ### 7.1 Automated (Vitest, `cd client && npx vitest run src/__tests__/wordpress-`)
 
-Existing block suites that must stay green unchanged: the 13 `client/src/__tests__/wordpress-booking-view.*.test.js`,
+Existing block suites that must stay green unchanged: the 13 `client/src/__tests__/wordpress-connector/wordpress-booking-view.*.test.js`,
 `wordpress-calendar-view.weekdays.test.js`, the 13 `wordpress-gift-voucher*.test.js`, the 11
-`wordpress-session-booking*.test.js`, `wordpress-promo-code.site.test.js`, `client/src/__tests__/wordpress-proxy.billing.test.js`.
+`wordpress-session-booking*.test.js`, `wordpress-promo-code.site.test.js`, `client/src/__tests__/wordpress-connector/wordpress-proxy.billing.test.js`.
 
-- **Lot 1 — `client/src/__tests__/wordpress-booking-view.stale-quote.test.js`** (rule 1). Fake timers as in
+- **Lot 1 — `client/src/__tests__/wordpress-connector/wordpress-booking-view.stale-quote.test.js`** (rule 1). Fake timers as in
   `wordpress-booking-view.fake-timers.test.js`; the `/quote` route returns promises the test resolves by hand
   (`loadBlock` wraps the route's answer in `Promise.resolve`, which adopts a pending promise). Pick two dates, advance
   500 ms → quote A pending; add an adult, advance 500 ms → quote B pending; resolve B (`totalStayPrice` 999) then A (310):
   the bar and the summary read 999 €. A second case: B fails with `409`, A succeeds late → the error stays, no 310.
   Fails on today's code.
-- **Lot 2 — `client/src/__tests__/wordpress-proxy.cache-control.test.js`** (rule 4): the four catalogue handlers pass the
+- **Lot 2 — `client/src/__tests__/wordpress-connector/wordpress-proxy.cache-control.test.js`** (rule 4): the four catalogue handlers pass the
   browser age to `proxy_get()`, availability / terms / offer / session resources do not.
-- **Lot 3 — `client/src/__tests__/wordpress-runtime.proof.test.js`** (rule 5): `retryable()` over the seven `issue`s,
+- **Lot 3 — `client/src/__tests__/wordpress-connector/wordpress-runtime.proof.test.js`** (rule 5): `retryable()` over the seven `issue`s,
   `missing`, no `details`, `PROOF_INVALID`, another code; a booking send refused `CHALLENGE_INVALID`/`expired` is retried
   once with a fresh challenge and not a third time; refused `missing` is not retried; the challenge is re-fetched after
-  each send. **`client/src/__tests__/wordpress-runtime.helpers.test.js`** (rule 6).
-- **Lot 5 — `client/src/__tests__/wordpress-proxy.routes.test.js`** (rule 8). Before the rewrite, a throwaway script reads
+  each send. **`client/src/__tests__/wordpress-connector/wordpress-runtime.helpers.test.js`** (rule 6).
+- **Lot 5 — `client/src/__tests__/wordpress-connector/wordpress-proxy.routes.test.js`** (rule 8). Before the rewrite, a throwaway script reads
   today's `class-gf-rest-proxy.php` and writes `wordpressProxyRoutes.frozen.json`: one entry per route — method, route
   regex, permission, upstream path (or « own handler »), field whitelist with casts, TTL source (`cache_ttl`,
   `availability_cache_ttl`, constant), extra headers. The entries are checked by eye against the file in the PR. The test

@@ -45,6 +45,7 @@ import { catalogueApi } from './services/catalogueApi';
 import { PLATFORM_COLORS, PLATFORM_TEXT_COLORS, normalizePlatformKey, setPlatformDisplayNames } from './constants/platforms';
 import {
   visibleSettingsGroups, settingsGroupOf, SETTINGS_HOME_PATH, SETTINGS_PATHS, PROPERTIES_PATH, isSettingsPath, isEntrySelected,
+  PLUGINS_PATH,
 } from './constants/settingsMenu';
 import { withPluginEntries } from './constants/navMenu';
 import { isPluginEnabled, isRouteEnabled, SAS } from './constants/plugins';
@@ -55,6 +56,7 @@ import { DATA_CHANGED_EVENT } from './constants/appEvents';
 import ScrollToTop from './components/ScrollToTop';
 import UpdateProgressOverlay from './components/UpdateProgressOverlay';
 import AppVersionBadge, { AppVersionFooter } from './components/AppVersionBadge';
+import PluginUpdatesCount from './components/PluginUpdatesCount';
 import { PageTitleProvider, TopBarActionSlot, usePageTitle, useSetTopBarTitleRoom } from './hooks/usePageTitle';
 import RouteErrorBoundary from './components/ErrorBoundary';
 import NotFoundPage from './components/NotFoundPage';
@@ -413,6 +415,7 @@ function NavContent({ onItemClick }) {
                             <ListItemText primary={entry.label} slotProps={{
                               primary: { variant: 'body2', sx: WRAP }
                             }} />
+                            {entry.path === PLUGINS_PATH && <PluginUpdatesCount />}
                           </ListItemButton>
                           {isProperties && (
                             <NavChevron

@@ -323,7 +323,7 @@ next to « Tunnel de réservation ».
 ### Unit tests
 
 - guestFlow `server/src/tests/site-analytics-finer-measurement.unit.test.js` — rules 2, 4, 6, 10 (20 cases).
-- guestFlow `server/src/tests/wordpress-gift-voucher-funnel-handler.unit.test.js` — rule 10 (2 cases).
+- guestFlow `server/src/tests/wordpress-connector/wordpress-gift-voucher-funnel-handler.unit.test.js` — rule 10 (2 cases).
 - solio-site `tests/analytics-finer.test.js` — rules 2, 5, 6, 11-15, 20 (18 cases).
 - solio-site `tests/test_audience_report.py` — rules 17, 18 (11 cases, `python3 -m unittest`, Python 3.9 and later).
 
