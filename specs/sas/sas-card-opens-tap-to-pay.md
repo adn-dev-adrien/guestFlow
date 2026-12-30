@@ -89,7 +89,7 @@ From the SAS, reach Tap to Pay on the right Qonto organization in one tap, with 
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| plugin `online-payment` | `server/src/plugins/online-payment/organization.js` | C | Reads and keeps the connected organization (shared with « Ouvrir dans Qonto »); gives the SAS `card: { url, accountName }`; forgets the organization after a new authorisation |
+| plugin `online-payment` | new server module « organization », in the plugin's repository | C | Reads and keeps the connected organization (shared with « Ouvrir dans Qonto »); gives the SAS `card: { url, accountName }`; forgets the organization after a new authorisation |
 | plugin `online-payment` | `server/src/plugins/online-payment/index.js`, `server/src/plugins/online-payment/settingsStore.js`, `server/src/plugins/online-payment/invoiceIssuer.js` | T | `ctx.sasData` wiring; the name kept and forgotten with the slug |
 | core | `server/src/domains/payments/utils/qonto/qontoClient.js`, `server/src/domains/payments/utils/qonto/qontoService.js` | T | `getOrganization` also returns the organization's name; a failed read is named. On a core without it the block shows the slug |
 
@@ -97,7 +97,7 @@ From the SAS, reach Tap to Pay on the right Qonto organization in one tap, with 
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| plugin `online-payment` | `client/src/plugins/online-payment/TapToPayBlock.jsx`, `client/src/plugins/online-payment/index.js` | C / T | The `sas.card` contribution: amount, organization, open button, answer on return |
+| plugin `online-payment` | new component `TapToPayBlock`, in the plugin's repository, and `client/src/plugins/online-payment/index.js` | C / T | The `sas.card` contribution: amount, organization, open button, answer on return |
 | plugin `sas` | `client/src/plugins/sas/ReservationSasDialog.jsx`, `client/src/plugins/sas/renderSasActions.jsx` | T | The slot: the amount and the status of each settlement, the commit held while one is pending |
 | plugin `sas` | `client/src/plugins/sas/renderSasStepContent.jsx`, `client/src/plugins/sas/renderSasDepartureRecap.jsx` | T | Place it under each group of settlement buttons |
 
