@@ -1,1 +1,0 @@
-- WordPress connector: it now has its own public repository (`guestflow-wordpress`) and is released on its own; GuestFlow tells the site the newest version from the signed registry or its last release. This release ships it one last time (1.45.0), which also accepts updates from the new repository.
