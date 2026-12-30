@@ -121,7 +121,7 @@
     "wordpress": {
       "repo": "adn-dev-adrien/guestflow-wordpress",
       "version": "1.45.0",
-      "commit": "ed6f9c7b4a2c9ba183703d6fbd4526233fdad580"
+      "commit": "b105eeee9bc27652d2bd447bf725fdbfe436bda8"
     }
   }
 }
