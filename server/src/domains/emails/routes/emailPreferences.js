@@ -5,7 +5,7 @@
  */
 
 const express = require('express');
-const rateLimit = require('express-rate-limit');
+const { rateLimit } = require('express-rate-limit');
 
 const { buildController } = require('../controllers/public/emailPreferencesController');
 const db = require('../../../database');
