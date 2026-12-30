@@ -118,8 +118,8 @@ function intakesTable({ table, refColumn, waitingStatuses = [] }) {
         OR (status = 'pending' AND datetime(receivedAt) <= datetime(?, '-1 day'))) ORDER BY receivedAt DESC`).all(nowIso).map(hydrate);
       },
       // A mail speaks of the reservation, whatever became of it; an `ignored` one never does.
-      tiedTo(reservationId) {
-        return Boolean(db.prepare(`SELECT 1 FROM ${table} WHERE reservationId = ? AND status != 'ignored'`).get(Number(reservationId)));
+      tiedTo(reservationId, { verifiedOnly = false } = {}) {
+        return Boolean(db.prepare(`SELECT 1 FROM ${table} WHERE reservationId = ? AND status != 'ignored' AND senderVerified >= ?`).get(Number(reservationId), verifiedOnly ? 1 : 0));
       },
       // Mails that were not intakes are remembered, not counted as read.
       count() {
@@ -221,9 +221,10 @@ async function readPass({ intakes, settings, readMails, parserVersion = null, no
  * Everything `register()` wires around the pass: migrations, the guarded `runPass` (the job tick and « Relever
  * maintenant » share one pass: a second caller joins it), the job, the routes, the home attention and the data line.
  * `isPlatform(platformText)` names the plugin's platform: the mailbox is then read only while an iCal stay of that
- * platform awaits its mail (specs/platforms/mail-intake-on-ical-arrival.md). Without it, the timer.
+ * platform awaits its mail (specs/platforms/mail-intake-on-ical-arrival.md), or once `mappingKey` (the setting that ties
+ * the properties to the platform) changed. Without it, the timer.
  */
-function mount(ctx, { table, path, attention, bootDelayMs, dataLabel, createService, mailboxInfo, extraTables = [], isPlatform }) {
+function mount(ctx, { table, path, attention, bootDelayMs, dataLabel, createService, mailboxInfo, extraTables = [], isPlatform, mappingKey }) {
   ctx.migrations(table.migrations);
 
   let model = null;
@@ -264,16 +265,17 @@ function mount(ctx, { table, path, attention, bootDelayMs, dataLabel, createServ
     return running;
   }
 
-  const mailTied = (reservationId) => intakes().tiedTo(reservationId);
-  ctx.staySpokenFor(mailTied);
+  ctx.staySpokenFor((reservationId) => intakes().tiedTo(reservationId));
 
   async function loggedPass() {
     try {
       const result = await runPass();
       if (result.read || result.applied || result.error) ctx.log.info(`mail intake: ${JSON.stringify(result)}`);
+      return true;
     } catch (err) {
       ctx.settings.set('lastRunAt', new Date().toISOString());
       ctx.log.warn(`mail intake failed: ${err.message}`);
+      return false;
     }
   }
 
@@ -281,8 +283,14 @@ function mount(ctx, { table, path, attention, bootDelayMs, dataLabel, createServ
     // Rule 1 — computed from the fiches, never stored: it survives a restart.
     const awaited = () => ctx.db.prepare(`SELECT id, platform FROM read_reservations
       WHERE kind = 'reservation' AND sourceType = 'ical' AND cancelledAt IS NULL AND datetime(createdAt) > datetime('now', '-1 day')`)
-      .all().some((stay) => isPlatform(stay.platform) && !mailTied(stay.id));
-    const readIfAwaited = async () => { if (awaited()) await loggedPass(); };
+      .all().some((stay) => isPlatform(stay.platform) && !intakes().tiedTo(stay.id, { verifiedOnly: true }));
+    // Rule 2b — `null` until the first reading since the start: a new parser version or a property tied meanwhile is taken up.
+    let readWith = null;
+    const readIfAwaited = async () => {
+      const mapping = String(ctx.settings.get(mappingKey) || '');
+      if (mapping === readWith && !awaited()) return;
+      if (await loggedPass()) readWith = mapping;
+    };
     ctx.events.on('ical.imported', readIfAwaited);
     ctx.jobs.every({ name: 'mail-intake', intervalMs: AWAIT_TICK_MS, bootDelayMs, run: readIfAwaited });
   } else {

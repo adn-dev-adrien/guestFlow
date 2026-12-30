@@ -32,12 +32,14 @@ empty for more than an hour without the home saying so.
 ### 3.A Reading the mails
 
 1. A fiche **awaits its mail** when it is an iCal stay of the plugin's platform, created less than 24 hours ago, not cancelled, with no mail
-   of the plugin tied to it, whatever that mail's status. This is computed from the fiches, never stored: it survives a restart, and it
+   of the plugin tied to it, whatever that mail's status (a mail whose sender is not verified does not end the wait). This is computed from the fiches, never stored: it survives a restart, and it
    covers a plugin activated after the booking came in.
 2. When an iCal import announces a change, each mail plugin that has an awaiting fiche reads the mailbox at once. The others do not
    open it.
+2b. One reading is also made when the plugin starts, and when a property is tied to a listing: a mail kept waiting for its listing
+   number, or left in error by an older parser, is taken up without the operator.
 3. The mail may come after the calendar (2026-12-22: 38 minutes): while a fiche awaits its mail, the mailbox is read again every 5 minutes. After
-   24 hours the wait ends. No awaiting fiche → no connection to the mailbox.
+   24 hours the wait ends. No awaiting fiche → no connection to the mailbox, rule 2b aside.
 4. The setting « Relève toutes les (heures) » (`pollEveryHours`) leaves the three plugins. « Relever maintenant » stays.
 5. Matching, automatic filling, sender check and payment block are unchanged. A reading still looks at the last 30 days, so a mail that
    came before its calendar entry is found.
@@ -51,6 +53,7 @@ empty for more than an hour without the home saying so.
    that nobody filled: not cancelled, not over, never saved by the operator (`icalSyncLocked`), no platform amount.
 8. A fiche a live plugin already speaks of is left out, so nothing shows twice: a mail tied to the fiche (its banner or its own home line
    says what to do), or a Booking stay listed in « Réservations Booking à compléter », which shows at once, without the hour.
+   A stay the operator declared « Pas une réservation Booking » stays out too.
 9. Each line opens the fiche and reads « <plateforme> · <logement> · <dates> — aucun mail trouvé ». The line leaves by itself once the
    fiche is filled, saved or cancelled.
 10. **After 24 hours** the search is over: the same line reads « … — aucun mail reçu en 24 h » and carries a « Vu » button. Acknowledged, it
@@ -62,7 +65,6 @@ empty for more than an hour without the home saying so.
 - A mailbox that does not answer → tried again 5 minutes later; after an hour the fiche shows on the home.
 - A mail found but not tied (listing number unknown) → the fiche still awaits, and shows on the home after an hour.
 - A mail whose calendar entry never arrives is no longer noticed: the calendar's own error status is the signal.
-- A mail left in error is read again after a plugin update only at the next reading, or with « Relever maintenant ».
 
 ## 4. Architecture
 

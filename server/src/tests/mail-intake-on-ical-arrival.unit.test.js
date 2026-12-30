@@ -16,7 +16,7 @@ function setup({ isPlatform = (p) => p === 'acme', reader = async () => {} } = {
   refreshReadViews(db);
   db.pragma('foreign_keys = OFF');
   const state = { reads: 0, jobs: [], handlers: {}, spoken: null };
-  const store = { imapHost: '', imapPort: '993', lastRunAt: '' };
+  const store = { imapHost: '', imapPort: '993', lastRunAt: '', listings: '{}' };
   const ctx = {
     db,
     log: { info() {}, warn() {} },
@@ -35,6 +35,7 @@ function setup({ isPlatform = (p) => p === 'acme', reader = async () => {} } = {
     bootDelayMs: 1,
     dataLabel: String,
     isPlatform,
+    mappingKey: 'listings',
     createService: ({ intakes, mailboxConfig }) => ({
       runPass: () => readPass({
         intakes, settings: { mailbox: mailboxConfig, sender: () => 's' }, skipReason: () => null, classify: () => ({ ignored: 'x' }), process: () => 'pending',
@@ -47,16 +48,19 @@ function setup({ isPlatform = (p) => p === 'acme', reader = async () => {} } = {
     INSERT INTO reservations (propertyId, clientId, startDate, endDate, platform, kind, sourceType, createdAt, cancelledAt)
     VALUES (1, 1, date('now', '+30 days'), date('now', '+32 days'), ?, 'reservation', ?, datetime('now', ?), CASE WHEN ? THEN datetime('now') END)`)
     .run(platform, sourceType, age, cancelled ? 1 : 0).lastInsertRowid);
-  const tie = (reservationId, status = 'pending') => {
-    const id = base.intakes().insert({ messageId: `m${reservationId}`, receivedAt: new Date().toISOString(), status });
+  const tie = (reservationId, status = 'pending', senderVerified = true) => {
+    const id = base.intakes().insert({ messageId: `m${reservationId}`, receivedAt: new Date().toISOString(), status, senderVerified });
     base.intakes().setStatus(id, { status, reservationId });
   };
   const arrive = () => state.handlers['ical.imported']({ created: 1, updated: 0, removed: 0 });
-  return { db, state, base, stay, tie, arrive };
+  // The reading every start makes, taken out of the count.
+  const started = async () => { await state.jobs[0].run(); state.reads = 0; };
+  return { db, state, store, base, stay, tie, arrive, started };
 }
 
 test('an awaiting fiche of the platform: the import reads the mailbox', async () => {
   const s = setup();
+  await s.started();
   s.stay();
   await s.arrive();
   assert.equal(s.state.reads, 1);
@@ -72,6 +76,7 @@ test('rule 1: another platform, not iCal, cancelled, older than 24 hours or with
     ['none', () => {}],
   ]) {
     const s = setup();
+    await s.started();
     make(s);
     await s.arrive();
     await s.state.jobs[0].run();
@@ -81,6 +86,7 @@ test('rule 1: another platform, not iCal, cancelled, older than 24 hours or with
 
 test('rule 3: a late mail is read again every 5 minutes, then no more once tied', async () => {
   const s = setup();
+  await s.started();
   const id = s.stay({ age: '-23 hours' });
   const [job] = s.state.jobs;
   assert.deepEqual([job.name, job.intervalMs], ['mail-intake', 5 * 60 * 1000]);
@@ -88,6 +94,26 @@ test('rule 3: a late mail is read again every 5 minutes, then no more once tied'
   await job.run();
   assert.equal(s.state.reads, 2);
   s.tie(id);
+  await job.run();
+  assert.equal(s.state.reads, 2);
+});
+
+test('rule 1: an unverified mail tied to the fiche does not end the wait', async () => {
+  const s = setup();
+  await s.started();
+  s.tie(s.stay(), 'proposed', false);
+  await s.state.jobs[0].run();
+  assert.equal(s.state.reads, 1);
+});
+
+test('rule 2b: one reading at the start and one when a property is tied, with no fiche awaiting', async () => {
+  const s = setup();
+  const [job] = s.state.jobs;
+  await job.run();
+  await job.run();
+  assert.equal(s.state.reads, 1);
+  s.store.listings = '{"1":"42"}';
+  await job.run();
   await job.run();
   assert.equal(s.state.reads, 2);
 });
