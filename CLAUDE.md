@@ -176,6 +176,8 @@ GuestFlow uses (`specs/plugins/plugin-repositories.md`).
 - **A merge that stops on « modify/delete » under a plugin folder** (a branch older than the move): `scripts/carry-plugin-changes.mjs <from> <to>`
   takes the changes to the clones; commit them there, then move the lock.
 - **A change that also touches the core or the SDK** still needs a release: core first, then the plugin.
+- **In a plugin's clone, `npm test` before its pull request is merged** (the core kit, `specs/plugins/plugin-core-kit.md`); for a core not
+  released yet, `npm run plugin:test -- <clone>` from GuestFlow.
 
 ## 6. Architecture
 

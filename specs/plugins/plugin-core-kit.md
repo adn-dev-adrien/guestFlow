@@ -39,6 +39,8 @@ A simulator written by hand would be 150 modules to imitate and keep true. It wo
 
 1. **The simulator is the real core, boxed.** `guestflow-core-kit.tgz` is generated from GuestFlow's sources: server, client, schema, SDK and test
    helpers. It holds no plugin, no core test, no screen asset. Nothing in it is written by hand, so it cannot drift from the core it was built from.
+   It is made of the tracked files of `server/`, `client/` and `scripts/`, `.nvmrc` and `e2e/projects.js` (the runner reaches it through the
+   scripts it reuses): a file not yet added to git is not in the kit.
 2. **It is an npm package**: its dependencies are those of the server and the client, at the versions GuestFlow locks, and its command runs a
    plugin's tests. The kit is laid in a git-ignored folder of the plugin's clone, the plugin inside it, alone.
 3. **Each GuestFlow release publishes its kit** among its assets, named in the release's signed `SHA256SUMS`.
@@ -50,12 +52,15 @@ A simulator written by hand would be 150 modules to imitate and keep true. It wo
 ### 3.B What protects from bugs
 
 6. **The contract is judged first**: every core module and name the plugin calls exists in the kit, and its `sdk` range accepts it. A break is named, not
-   discovered through a failing test.
-7. **A test that needs another plugin is skipped in the kit, with its name**, and runs in GuestFlow. The run prints how many.
+   discovered through a failing test. The names are read from the plugin's code as written (`coreModule('x').name`, a destructuring, a constant
+   holding the module and `constant.name`); a name reached another way is left to the suites.
+7. **A test that needs another plugin is skipped in the kit, with its name**, and runs in GuestFlow. The run prints how many, and their names: the server tests skipped with a `requires <ids>` reason (`requirePlugins`,
+   `skipWithout`), and the client tests skipped in a file that calls `lacksPlugins`. A bare `{ skip: !flag }` counts as skipped, without a name.
 8. **New tests stay inside the contract.** The number of test files reaching past it is written in `package.json`; `npm test` fails when it rises, and asks to
    lower it when it falls.
 9. **GuestFlow keeps the whole proof**: `npm run verify` still lays the 23 plugins and runs everything, tests across plugins included, before a lock
    moves; publishing still tests the plugin in the released GuestFlow and in `master` (`plugin-repositories.md` rule 6).
+   **Sans test** — the absence of a change to `verify` and to the publication.
 
 ### 3.C Where it runs
 
@@ -92,7 +97,8 @@ None.
 | `scripts/build-core-kit.mjs` | C | Builds the kit from the tree (rules 1, 2) |
 | `scripts/core-kit/run.mjs` | C | The kit's command: takes the latest kit, lays the plugin, judges the contract, runs its suites, holds the count (rules 4, 6-8) |
 | `scripts/plugin-removal.mjs` | T | Its « keep only these plugins » step is reused by the kit |
-| `package.json` | T | `plugin:test` (rule 4) |
+| `package.json` | T | `plugin:test`: `scripts/build-core-kit.mjs --test <clone>` (rule 4) |
+| `server/src/tests/core-kit.unit.test.js` | C | The rules of this spec, on a fake tree |
 | `.github/workflows/release.yml` | T | Adds the kit to the release's assets (rule 3) |
 | Each plugin's repository | T | `package.json`; the tests that read a file of elsewhere skip without it (rule 7) |
 
@@ -108,7 +114,8 @@ None.
 
 - `core-kit.unit.test.js` — the kit holds no plugin nor core test; an older kit gives way to the latest release's; a missing contract name is named; the count refuses a rise;
   a test that needs another plugin is skipped and counted.
-- Real run: the 24 repositories green in the kit.
+- Real run: the 24 repositories green in the kit. 2026-12-30, before any repository change: 15 green, the others red only on tests
+  reading a file of another plugin, of the connector or of the control plane.
 
 ## 8. Out of scope
 

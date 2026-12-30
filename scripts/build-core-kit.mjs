@@ -19,7 +19,8 @@ const readJson = (file) => JSON.parse(fs.readFileSync(file, 'utf8'));
 export function kitFiles(tracked) {
   const plugins = tracked.map((file) => /^server\/src\/plugins\/([^/]+)\/manifest\.json$/.exec(file)?.[1]).filter(Boolean);
   const ofPlugin = new RegExp(`^(server|client)/src/plugins/(${plugins.join('|') || '(?!)'})/`);
-  return tracked.filter((file) => (/^(server|client|scripts)\//.test(file) || file === '.nvmrc')
+  // `e2e/projects.js`: scripts/verify.mjs, which the runner reaches through scripts/plugin-removal.mjs, requires it.
+  return tracked.filter((file) => (/^(server|client|scripts)\//.test(file) || file === '.nvmrc' || file === 'e2e/projects.js')
     && !/\.test\.[cm]?[jt]sx?$|(^|\/)\.gitignore$|\.(png|jpe?g|gif|webp|ico|mp4)$/.test(file)
     && !ofPlugin.test(file));
 }
@@ -39,7 +40,7 @@ export function kitDependencies(sides) {
 
 /** Lays the kit's content in `dir`; returns its package.json. */
 export function stageKit(dir, root = ROOT) {
-  const tracked = execFileSync('git', ['ls-files', '-z', '--', 'server', 'client', 'scripts', '.nvmrc'], { cwd: root, encoding: 'utf8' }).split('\0');
+  const tracked = execFileSync('git', ['ls-files', '-z', '--', 'server', 'client', 'scripts', '.nvmrc', 'e2e/projects.js'], { cwd: root, encoding: 'utf8' }).split('\0');
   for (const file of kitFiles(tracked.filter(Boolean))) {
     if (!fs.existsSync(path.join(root, file))) continue;
     fs.mkdirSync(path.dirname(path.join(dir, file)), { recursive: true });

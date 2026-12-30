@@ -228,6 +228,10 @@ jobs:
             -x '*/.DS_Store' -x '*/node_modules/*'
           mv "guestflow-booking-${PLUGIN_VERSION}.zip" "${GITHUB_WORKSPACE}/dist-release/"
 
+      - name: 🧪 Build the core kit
+        # specs/plugins/plugin-core-kit.md rule 3 — what a plugin's repository tests itself in; before the checksums, so they name it.
+        run: node scripts/build-core-kit.mjs --out dist-release
+
       - name: 🔐 Publish the checksums
         # The in-app updater refuses to install an archive whose SHA-256 does not match this file
         # (§3.D rule 23). Bare filenames, one per line — the format `sha256sum` produces and
