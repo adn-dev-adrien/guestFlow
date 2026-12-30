@@ -36,7 +36,8 @@ From the SAS, reach Tap to Pay on the right Qonto organization in one tap, with 
 ## 3. Functional rules
 
 1. With « CB » selected and an amount to collect, a block under the buttons shows the exact amount, the Qonto organization, and « Ouvrir Tap to Pay ».
-2. The amount is the one the server computed for that settlement (the same figure as the recap), never a client-side sum.
+2. The amount is the one the server computed for that settlement (the same figure as the recap), never a client-side sum. A settlement the SAS had
+   already recorded when it was opened again (stay paid, end-of-stay complement collected) shows no block.
 3. The button opens the address of §1 for the organization connected to GuestFlow. The address is built by the server and
    carries `&amount=12.50`, a constant whose only use is to skip the help screen; it is never the amount to collect.
 4. Opening Qonto records nothing. GuestFlow gets no answer from Tap to Pay.
@@ -64,6 +65,8 @@ From the SAS, reach Tap to Pay on the right Qonto organization in one tap, with 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
 | core | `server/src/domains/payments/utils/qonto/qontoClient.js` | T | `getOrganization` also returns the organization's name |
+| core | `server/src/domains/payments/utils/qonto/qontoService.js` | T | Names the `card-app` origin of a failed read |
+| core | `server/src/domains/payments/utils/paymentProviders.js` | T | Documents the optional `onSiteCardApp()` of the provider contract |
 | plugin `online-payment` | `server/src/plugins/online-payment/provider.js`, `server/src/plugins/online-payment/settingsStore.js`, `server/src/plugins/online-payment/invoiceIssuer.js` | T | Provider method giving `{ url, accountName }`; the slug reading is shared with « Ouvrir dans Qonto » |
 | plugin `sas` | `server/src/plugins/sas/controller.js` | T | Adds `onSiteCardApp` (`{ url, accountName }` or `null`) to the SAS payload |
 
@@ -72,7 +75,8 @@ From the SAS, reach Tap to Pay on the right Qonto organization in one tap, with 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
 | `components/` | `client/src/components/sas/SasSettlementButtons.jsx` | T | Optional `cardApp` prop: draws the block under the buttons when « CB » is selected |
-| `components/` | `client/src/components/sas/TapToPayBlock.jsx` (planned) | C | Amount, organization, open button, answer on return |
+| `components/` | `client/src/components/sas/TapToPayBlock.jsx` | C | Amount, organization, open button, answer on return |
+| plugin `sas` | `client/src/plugins/sas/ReservationSasDialog.jsx`, `client/src/plugins/sas/renderSasActions.jsx` | T | Hold the answer to « Paiement accepté ? » across the wizard's steps and disable the commit while it is pending |
 | plugin `sas` | `client/src/plugins/sas/renderSasStepContent.jsx`, `client/src/plugins/sas/renderSasDepartureRecap.jsx` | T | Pass the payload and the amount of each settlement |
 
 `docs/architecture/model.mjs` is updated for the new component.
@@ -99,8 +103,8 @@ outlined so that « Valider et terminer » stays the only filled action.
 
 ## 7. Test plan
 
-- Server: address for a slug (encoded), no connection → `null`, unreadable organization → `null` and the SAS payload still answers.
-- Client: block only with « CB » on an iPhone with a payload; amount shown for each settlement; opening commits nothing; « Non » clears the choice; a new amount
+- Server (`sas-card-opens-tap-to-pay.unit.test.js` in both plugins, `qonto-organization-name.unit.test.js` in the core): address for a slug (encoded), no connection → `null`, unreadable organization → `null` and the SAS payload still answers.
+- Client (`SasSettlementButtons.tap-to-pay.test.jsx`, `ReservationSasDialog.tap-to-pay.test.jsx`): block only with « CB » on an iPhone with a payload; amount shown for each settlement; opening commits nothing; « Non » clears the choice; a new amount
   resets the answer; disabled while recomputing.
 - Manual, on the operator's iPhone with the installed GuestFlow app: opening, organization, return with the wizard intact. Stop before charging.
 
