@@ -51,9 +51,9 @@ parts of the app are used and which are ignored.
 9. The guest is told by a mention in the terms and conditions of the site, and nowhere in the app: no notice and no
    refusal button (owner's decision, 2026-12-30). The mention is online before the version that records is installed.
 10. The views stay attached to the stay until 30 days after its end. Then the daily purge detaches them: the stay
-    reference is replaced by a random one, the instant is reduced to its month, and one row is kept per screen, content and
-    phase. The statistics keep counting them; nobody can be named.
-11. A stay deleted before that is detached at the next purge.
+    reference is replaced by a random one, the instant becomes the first day of the stay's arrival month, one row is kept per
+    screen, content and phase, and the stay's number of visits is written on it (`visitCount`). The statistics keep counting them; nobody can be named.
+11. The views of a stay deleted or cancelled are deleted at the next purge, and never enter a count.
 
 ### C. What the owner sees
 
@@ -65,8 +65,11 @@ parts of the app are used and which are ignored.
     - the list of stays: guest, lodging, dates, visits, last visit, screens seen, « Jamais ouverte » included. A row unfolds
       the contents opened with their number of views, most viewed first, and carries a link to the fiche. Detached stays are
       counted, not listed.
-14. A period counts a stay by its arrival. The stays before the first recorded view are left out of every ratio, and the
-    page says since when it measures.
+14. A period is made of whole calendar months — this month (default), the last 3 months, the last 12 months, the current one
+    included — so a detached stay, which only knows its arrival month, is counted exactly. A stay counts by its arrival,
+    from the first day of the period to today. The day of the first recorded view is kept once; the stays arrived before it are left out of every
+    count (their views are deleted instead of detached), and the page says since when it measures. The stays of the period
+    are those of the lodgings and baths the app shows.
 15. Every count, ratio, label and sentence comes from the server.
 
 **Edge cases:**
@@ -110,12 +113,12 @@ generic component; the bar list of the screens stays local to the page.
 | Method | Endpoint | Request | Response | Notes |
 |---|---|---|---|---|
 | POST | `/public/v1/guest/views` | `{ screen, detail? }` | `{ recorded }` | Session cookie; unknown screen → 400; demo and poster → `recorded: false` |
-| GET | `/api/guest-app/usage?from&to` | — | `{ since, summary, screens, contents, stays }` | Admin |
+| GET | `/api/guest-app/usage?months=1\|3\|12` | — | `{ since, summary, screens, contents, stays }` | Admin |
 
 ## 5. Data model
 
 `guest_app_views`: `id`, `stayRef` (`reservation:<id>`, `resource-booking:<id>`, then `past:<random>`), `propertyId`, `resourceId`,
-`phase` (`before` / `during` / `after`), `screen`, `detail`, `viewedAt`. Indexes on `stayRef` and `viewedAt`.
+`phase` (`before` / `during` / `after`), `screen`, `detail`, `viewedAt`, `visitCount` (detached rows only). Indexes on `stayRef` and `viewedAt`.
 
 New table, no existing row touched. Nothing is recorded backwards: the statistics start at the installation.
 
