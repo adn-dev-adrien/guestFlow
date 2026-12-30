@@ -1,1 +1,0 @@
-- La commission d’assurance annulation est écrite au journal : débit du compte de l’assureur, crédit du compte « Commissions d’assurance » (70820000 par défaut, modifiable dans le Plan comptable).

@@ -1,1 +1,0 @@
-- Commissions d’assurance visibles dans le Suivi financier, tuile « Assurance ».

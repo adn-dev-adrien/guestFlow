@@ -4,6 +4,38 @@ All notable changes to GuestFlow are documented in this file. Format: [Keep a Ch
 
 ## [Unreleased]
 
+## [4.42.0] - 2026-12-29
+
+### Summary
+- Appli séjour : carte satellite « Le domaine », visible dès la première fiche publiée ; dans le Studio, une fiche « À placer » se glisse sur la carte.
+- Nouveau plugin « Abritel » : le mail de réservation remplit la fiche (voyageur, e-mail relais, groupe, paiement) ; il est à activer et à régler.
+- Rappel d'achat : notification à 09:00, deux jours avant un repas ou une planche ; activé d'office pour les options « Restauration », à vérifier.
+- Assurance Meetch : tout le dossier est assuré, au prix exact de l'assureur ; commission dans l'export comptable et tuile « Assurance » du suivi financier.
+- Airbnb et Gîtes de France : des nuits annulées puis réservées à nouveau sont remplies avec le dernier voyageur, plus avec celui qui a annulé.
+- Appli séjour, « Couchages » : les lits sont centrés et alignés d'une chambre à l'autre, et le type de lit est écrit en entier.
+
+### Added
+- **Abritel booking mail fills the fiche** (spec `abritel-mail-intake.md`): new plugin `abritel-intake` reads Abritel's booking mail and fills the iCal fiche (guest, relay e-mail address, party, booking number, message, payment block).
+- Studio « Le domaine »: a card « À placer » can be dragged from the list and dropped on the map (mouse or finger); the page scrolls near its edges to reach the map on a phone.
+- Financial follow-up: an « Assurance » tile shows the commissions the insurer pays back over the period, with the detail per policy. Revenue is unchanged.
+- Guest app « Le domaine »: a satellite map of the estate in relief, with a card per point (texts, galleries, portraits, timeline, before / after, videos), some kept until the arrival day. Cards are made in the Studio or imported as a `.zip` recipe (`docs/estate-map-card-recipe.md`).
+- Guest app booklet: the blocks portraits, timeline, before / after and video; photos open full screen.
+- **Purchase reminder** (spec `option-purchase-reminder.md`, 2026-12-29): a push « À acheter pour … » at 09:00 two days before an option to be bought is due (a meal, the arrival of a stay holding a board, a bath session), one per booking and day. Switch « Rappel d'achat 2 jours avant » on each manual option; channel « Achats à prévoir » in the notification settings.
+
+### Changed
+- `scripts/backup-from-pi.sh` hard-links the uploads unchanged since the previous backup: a video is stored once.
+- **Meetch cancellation insurance aligned with the distribution contract:** the whole booking is insured (options and resources included, tourist tax and deposit excluded) and the guest pays exactly Meetch's premium (the resale margin is gone; the commission is booked in the accounting export, account 70820000 by default).
+- A policy is subscribed only once the guest's payment is received and reconciled with the bank; a changed amount is sent to Meetch, and the guest's line follows the stay after a payment.
+- On a cancelled stay, the amount left to refund can be sent to Meetch from the fiche; a new e-mail token gives the insurance notice.
+
+### Fixed
+- Guest app « Couchages » page and its Studio preview: beds are centred in their room and aligned from one room to the next, bunks included; the kind of bed is written in full under the bed.
+- Airbnb and Gîtes de France intakes: when nights are cancelled then booked again before the fiche exists, only the latest booking's mail fills it; the cancelled guest is no longer written on the new guest's stay.
+
+### Migration
+- Guest app: table `guest_estate_cards` and columns `guest_media.kind` / `posterMediaId`, added at boot; no existing row changes.
+- `options.purchaseReminder` is added and switched on, once, for the live manual options of the category « Restauration »; `user_push_prefs.purchaseReminder` (on) and the table `purchase_reminder_log` are added.
+
 ## [4.41.0] - 2026-12-29
 
 ### Summary

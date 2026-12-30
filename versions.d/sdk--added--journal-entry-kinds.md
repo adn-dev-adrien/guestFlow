@@ -1,1 +1,0 @@
-- `ctx.journalEntries(provider, { kinds })`: the entry kinds the core may ask for alone; `insuranceCommission` entries carry `premiumCents` and `cancelled`.

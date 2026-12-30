@@ -1,1 +1,0 @@
-- Guest app: table `guest_estate_cards` and columns `guest_media.kind` / `posterMediaId`, added at boot; no existing row changes.
