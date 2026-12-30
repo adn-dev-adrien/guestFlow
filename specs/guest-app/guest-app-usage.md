@@ -73,6 +73,8 @@ parts of the app are used and which are ignored.
 15. Every count, ratio, label and sentence comes from the server.
 
 **Edge cases:**
+- Past the 30 days, a stay opened by its link records nothing: its views are already detached, a new one would name it
+  again and count it twice. The list of stays holds those still within the 30 days; older ones are counted, not listed.
 - Two phones on the same stay → one stay, both phones' views together (the link is shared by design).
 - « Régénérer le lien » → the views stay with the stay.
 - Dates of a stay moved → the 30 days follow the live end date.
@@ -88,21 +90,23 @@ The feature belongs to the `guest-app` plugin: the code goes in its repository, 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
 | migrations | `server/src/plugins/guest-app/migrations.js` | T | Table `guest_app_views` |
-| models | `server/src/plugins/guest-app/models/viewsModel.js` (planned) | C | Insert, reads per stay and per period, detach |
-| rules | `server/src/plugins/guest-app/usage.js` (planned) | C | Closed list of screens, visits, ratios, French labels |
-| controllers | `server/src/plugins/guest-app/controllers/usageController.js` (planned) | C | Guest write, staff read |
+| models | `server/src/plugins/guest-app/models/viewsModel.js` | C | Insert, reads per stay and per period, detach |
+| rules | `server/src/plugins/guest-app/usage.js` | C | Closed list of screens, visits, ratios, French labels |
+| controllers | `server/src/plugins/guest-app/controllers/usageController.js` | C | Guest write, staff read |
 | routes | `server/src/plugins/guest-app/routes/public.js`, `server/src/plugins/guest-app/routes/admin.js` | T | The routes of §4.3 |
-| limits | `server/src/plugins/guest-app/rateLimiters.js` | T | Views per session |
+| limits | `server/src/plugins/guest-app/rateLimiters.js` | T | Views per session (300 per 15 minutes) |
+| sessions | `server/src/plugins/guest-app/controllers/sessionController.js`, `server/src/plugins/guest-app/models/stayLinksModel.js` | T | A visitor session is reused for the same link only; the stay a link names |
+| settings | `server/src/plugins/guest-app/settings.js` | T | `usageSince`, the day of the first recorded view (internal) |
 | wiring | `server/src/plugins/guest-app/index.js` | T | The detach joins the existing daily `session-purge` job |
 
 ### 4.2 Client side
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| guest app | `server/src/plugins/guest-app/apps/guest/src/hooks/useUsage.js` (planned) | C | One view per screen shown, staff mark |
-| guest app | `server/src/plugins/guest-app/apps/guest/src/App.jsx`, `server/src/plugins/guest-app/apps/guest/src/pages/HomePage.jsx`, `server/src/plugins/guest-app/apps/guest/src/pages/EstatePage.jsx`, `server/src/plugins/guest-app/apps/guest/src/pages/PlacesPage.jsx`, `server/src/plugins/guest-app/apps/guest/src/hooks/useActions.js`, `server/src/plugins/guest-app/apps/guest/src/pages/EntryPage.jsx` | T | Record the views that are not routes; the staff mark |
+| guest app | `server/src/plugins/guest-app/apps/guest/src/hooks/useUsage.js` | C | One view per screen shown, staff mark |
+| guest app | `server/src/plugins/guest-app/apps/guest/src/App.jsx`, `server/src/plugins/guest-app/apps/guest/src/pages/HomePage.jsx`, `server/src/plugins/guest-app/apps/guest/src/pages/EstatePage.jsx`, `server/src/plugins/guest-app/apps/guest/src/pages/PlacesPage.jsx`, `server/src/plugins/guest-app/apps/guest/src/hooks/useActions.js`, `server/src/plugins/guest-app/apps/guest/src/pages/ShopPage.jsx`, `server/src/plugins/guest-app/apps/guest/src/pages/EntryPage.jsx`, `server/src/plugins/guest-app/apps/guest/src/components/AppShell.jsx`, `server/src/plugins/guest-app/apps/guest/src/components/DirectionsLink.jsx`, `server/src/plugins/guest-app/apps/guest/src/services/api.js` | T | Record the views that are not routes; the staff mark; the call outside the session handling |
 | GuestFlow | `client/src/plugins/guest-app/AppLinkPanel.jsx` | T | « Ouvrir » marks the device (rule 6); nothing else changes |
-| GuestFlow | `client/src/plugins/guest-app/UsagePage.jsx` (planned) | C | The page of rule 13 |
+| GuestFlow | `client/src/plugins/guest-app/UsagePage.jsx` | C | The page of rule 13 |
 | GuestFlow | `client/src/plugins/guest-app/index.js`, `client/src/plugins/guest-app/guestAppApi.js` | T | Route, menu row, calls |
 
 **Component reuse:** consumes `PageActionBar`, `EmptyState`, `ErrorAlert`, `LoadingState` and `StatusBadge` from the plugin SDK. No new
