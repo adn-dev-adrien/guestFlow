@@ -58,8 +58,9 @@
     },
     "hourly-resources": {
       "repo": "adn-dev-adrien/guestflow-plugin-hourly-resources",
-      "version": "1.51.0",
-      "commit": "6e6a04d6f044f362fac871c53fd6ec4a65ac79d8"
+      "version": "1.52.0",
+      "commit": "4b984b0d24e9691d2230ba110baa6c6602dfbb40",
+      "sha256": "818374a2a3b89af420121e927f4de43be8e8dd320f5a9447f2aa9a4e51768481"
     },
     "linen": {
       "repo": "adn-dev-adrien/guestflow-plugin-linen",
