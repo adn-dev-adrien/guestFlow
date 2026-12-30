@@ -66,7 +66,7 @@ test('booking intake: activation, mapping, dashboard line, fiche filled and reco
   await setActive(page, false);
   expect((await page.request.get('/api/booking-intake/pending', { timeout: API_TIMEOUT })).status()).toBe(404);
   await page.goto(BOOKING_PAGE);
-  await expect(page.getByRole('navigation', { name: 'Plugins installés' })).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByRole('heading', { level: 2, name: /^Saisie Booking/ })).toBeVisible({ timeout: 10_000 });
   await expect(page.getByText('Script du navigateur')).toHaveCount(0);
 
   // Rules 2, 12 — switched on, the card shows; the property is tied to the establishment id in its own sheet.
