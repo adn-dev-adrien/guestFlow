@@ -56,7 +56,8 @@ An Abritel booking fills its own fiche, e-mail address included, with nothing fo
 ## 3. Functional rules
 
 1. Everything ships as the plugin `abritel-intake`, on the shared base `sdk.mailIntake` (read pass, sender check, statuses, banner,
-   home line, single flight, « Relever maintenant »), like `gites-de-france-intake`.
+   home line, single flight, « Relever maintenant »), like `gites-de-france-intake`. The mailbox is read when the calendar brings
+   an Abritel booking, then every 5 minutes while its fiche awaits the mail (`specs/platforms/mail-intake-on-ical-arrival.md`).
 2. A booking mail is one whose first line is « Votre réservation est confirmée », alone, and carries « Numéro de réservation » and
    « Paiement estimé ». Any other mail of the sender is ignored.
 3. Parsed: listing number, booking number (`HA-…`), dates (the year may be printed on the end date only: the start takes it, or the
