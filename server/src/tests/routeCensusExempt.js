@@ -224,6 +224,7 @@ const EXEMPT = {
     'POST /api/dashboard/ical-date-drift/:id/approve',
     'POST /api/dashboard/ical-date-drift/:id/reject',
     'POST /api/dashboard/repaired-reservation-numbers/:id/acknowledge',
+    'POST /api/dashboard/unfilled-stays/:reservationId/acknowledge',
     'POST /api/devis/:id/convert-to-reservation',
     'POST /api/ical-listings/:id/regenerate-token',
     'POST /api/ical/regenerate-token/:propertyId',
