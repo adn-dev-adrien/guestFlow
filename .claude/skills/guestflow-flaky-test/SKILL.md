@@ -97,6 +97,8 @@ reads **committed** lines: commit first (a temporary commit, then `git reset --s
 - Work in a worktree on a new branch from `origin/master` (`fix/<test-subject>`), never on the checkout's branch.
   E2E in a worktree needs `npm ci` at the root, in `client/`, `server/` **and**
   `server/src/plugins/guest-app/apps/studio/` (the global setup builds the Studio). macOS has no `timeout`.
+- A test under `server/src/plugins/<id>/` or `client/src/plugins/<id>/` belongs to the plugin's own repository (CLAUDE.md §5.7):
+  fix it in the clone `../plugins/<id>`, then move the lock here; never edit the laid copy.
 - A changelog fragment like any merged change (CLAUDE.md §10): `changelog.d/changed--<branch-slug>.md`, one bullet
   starting « Tests: » that names the tests and what they no longer depend on. No version bump. When the test's path
   changes (opened by URL, dates made relative), add one dated line to the spec's Test plan saying how the test now
