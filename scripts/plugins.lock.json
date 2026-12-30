@@ -2,8 +2,8 @@
   "plugins": {
     "abritel-intake": {
       "repo": "adn-dev-adrien/guestflow-plugin-abritel-intake",
-      "version": "1.0.0",
-      "commit": "dceb74ad546f44fa71f736bf7e027ce5671c8765"
+      "version": "1.1.0",
+      "commit": "af0ba874ee00d06ea71fe981860af45429222d94"
     },
     "accounting-export": {
       "repo": "adn-dev-adrien/guestflow-plugin-accounting-export",
@@ -12,14 +12,13 @@
     },
     "airbnb-intake": {
       "repo": "adn-dev-adrien/guestflow-plugin-airbnb-intake",
-      "version": "1.8.1",
-      "commit": "d7b4e2f7d8f46dbe5fc107eea7b215e8bc1ef694",
-      "sha256": "899994faa155f8ba0d84f0e05c9abc78effb0b913c7c2d63e9596daa0548185e"
+      "version": "1.9.0",
+      "commit": "146d1e7523c47299381fc267a39e62811e9c4644"
     },
     "booking-intake": {
       "repo": "adn-dev-adrien/guestflow-plugin-booking-intake",
-      "version": "1.7.0",
-      "commit": "8dd067910ba5d596e42f641739c5b0f208e14d9e"
+      "version": "1.8.0",
+      "commit": "1ac9580d8f9d895cc9b0f7aa69801f21823a1f21"
     },
     "domain-privatization": {
       "repo": "adn-dev-adrien/guestflow-plugin-domain-privatization",
@@ -38,8 +37,8 @@
     },
     "gites-de-france-intake": {
       "repo": "adn-dev-adrien/guestflow-plugin-gites-de-france-intake",
-      "version": "1.8.1",
-      "commit": "d2388e9cfd5936b13449f4d8f7b4f2b412aec7b4"
+      "version": "1.9.0",
+      "commit": "f25e7044be89a67b5ee0544c11bef3d44cd41a65"
     },
     "google-calendar": {
       "repo": "adn-dev-adrien/guestflow-plugin-google-calendar",
