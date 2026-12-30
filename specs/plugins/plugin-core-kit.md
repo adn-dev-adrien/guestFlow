@@ -48,6 +48,7 @@ A simulator written by hand would be 150 modules to imitate and keep true. It wo
 4. **`npm test` uses the kit of the latest release**: `npx` is given the address of the latest release's asset and asks for it again at each run (npm 11), so the
    command needs the network. **`npm run plugin:test -- <clone>`**, run in a GuestFlow checkout,
    builds the kit from that checkout and tests the clone in it: for a change that needs a core not released yet, and until the first release that carries a kit.
+   > **Sans test** — the download needs a published release; the checkout's command is proven by the real run over the 24 repositories (§7).
 5. **A plugin's repository holds one file for this**, `package.json` with its `test` command. The web apps of `guest-app` run their own suites after it. The
    file does not enter the package an instance installs, and `fetch-plugins` does not lay it.
 
