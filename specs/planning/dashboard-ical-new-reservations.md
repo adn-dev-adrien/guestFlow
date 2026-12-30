@@ -320,9 +320,9 @@ Interactive mock-up of the amended card: `docs/specs/2026-10-06-dashboard-new-re
   older than 24 h excluded, `Site` for a booked website order, the terms channel for a voucher session
   (`Site`, `Mon bain`), else `Direct` (rules 11, 13).
 
-- [x] *(2026-12-30)* `server/src/tests/dashboard-single-booking-notification.unit.test.js` (**6 tests**) — each status of rule 19; the
+- [x] *(2026-12-30)* `server/src/tests/dashboard-single-booking-notification.unit.test.js` (**5 tests**) — each status of rule 19; the
   amount equals the fiche's « Total perçu », direct and platform; a payment on a new booking is left out of
-  « Paiements reçus », one on an older booking stays; the `devis-confirmed` subject is gone.
+  « Paiements reçus », one on an older booking stays; the `devis-confirmed` subject is gone (`devis-payment-home-subjects.unit.test.js`).
 
 ### Client unit tests
 - [x] *(2026-12-30)* `NewReservationsAlert.amount.test.jsx` (**1 test**: amount and status drawn; a row without them unchanged) and
