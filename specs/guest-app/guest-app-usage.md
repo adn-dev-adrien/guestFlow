@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Approved |
+| **Status** | Implemented |
 | **Branch** | `feature/guest-app-usage` (GuestFlow: this spec) · same name in the `guest-app` plugin repository (the code) |
 | **Created** | 2026-12-30 |
 | **Author** | Adrien |
@@ -34,7 +34,8 @@ parts of the app are used and which are ignored.
    and note, activities, « Pratique », « Le domaine », EV charging, home automation. A view is also recorded when a tile acts
    without a screen of its own: gate, wifi, contacts, Soliomap opened outside the app, directions.
 2. A view carries the content opened when there is one: the booklet page, the estate card, the place, the shop article.
-   The app sends its identifier; the server drops an identifier that does not exist and keeps the view without it.
+   The app sends its identifier; the server stores the content's own one (a booklet page by its id: two lodgings share slugs), drops one
+   that does not exist and keeps the view without it.
 3. Coming back to the app after 30 minutes or more records the current screen again. Views of one stay less than
    30 minutes apart form one **visit**.
 4. A view is recorded with its phase: before, during or after the stay (or the bath session).
@@ -53,6 +54,8 @@ parts of the app are used and which are ignored.
 10. The views stay attached to the stay until 30 days after its end. Then the daily purge detaches them: the stay
     reference is replaced by a random one, the instant becomes the first day of the stay's arrival month, one row is kept per
     screen, content and phase, and the stay's number of visits is written on it (`visitCount`). The statistics keep counting them; nobody can be named.
+    The detached rows take random ids, so their order gives no day away. While the bookings plugin is off, a bath's day cannot be read: its
+    views wait, and are deleted 30 days after the last one.
 11. The views of a stay deleted or cancelled are deleted at the next purge, and never enter a count.
 
 ### C. What the owner sees
@@ -138,17 +141,17 @@ Interactive render: `docs/specs/guest-app-usage.html`.
 ## 7. Test plan
 
 ### Server unit tests
-- [ ] `guest-app-usage-recording.unit.test.js` — rules 1-6, 8: closed list, unknown content dropped, phases, demo and poster ignored
-- [ ] `guest-app-usage-privacy.unit.test.js` — rules 10-11: 30-day bound, moved and deleted stays, nothing left that names the stay
-- [ ] `guest-app-usage-report.unit.test.js` — rules 3, 12-14: visits, ratios, unused screens, fewer than 5 stays, first day of measure
+- [x] `guest-app-usage-recording.unit.test.js` — rules 1-6, 8: closed list, unknown content dropped, phases, demo and poster ignored
+- [x] `guest-app-usage-privacy.unit.test.js` — rules 10-11: 30-day bound, moved and deleted stays, nothing left that names the stay
+- [x] `guest-app-usage-report.unit.test.js` — rules 3, 12-14: visits, ratios, unused screens, fewer than 5 stays, first day of measure
 
 ### Client tests
-- [ ] Guest app: one view per screen, none after a staff opening, a failed call leaves the app untouched
-- [ ] GuestFlow: the page's states, a row unfolded; « Ouvrir » carries the staff mark
+- [x] Guest app: one view per screen, none after a staff opening, a failed call leaves the app untouched
+- [x] GuestFlow: the page's states, a row unfolded; « Ouvrir » carries the staff mark
 
 ### Manual UI verification
-- [ ] A test stay opened on a phone, then read on the page (phone and desktop widths)
-- [ ] « Ouvrir » from GuestFlow adds nothing
+- [x] A test stay opened on a phone, then read on the page (phone and desktop widths)
+- [x] « Ouvrir » from GuestFlow adds nothing
 
 ## 8. Out of scope
 
