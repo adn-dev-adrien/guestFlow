@@ -391,10 +391,10 @@ None. No migration.
 
 ## 6. UI / UX
 
-- **Home, desktop (≥ 1200)**: bar « Tableau de bord » with nothing centred; pinned cards; « Départs du
+- **Home, desktop (≥ 1200)**: bar « Tableau de bord » with nothing centred; pinned cards; « À traiter » (since 2026-12-30); « Départs du
   jour » (table, or one folded line); « Arrivées du jour » (table, or one folded line followed by the
   « Prochaine arrivée » block: « vendredi 6 novembre » in 1.25 rem bold sans, chip « dans 9 jours »,
-  rows in a white card with hairline separators); « À traiter »; the month calendar.
+  rows in a white card with hairline separators); the month calendar.
 - **Home, phone (≤ 600)**: no page band (no action left); folded lines are 48 px tall; the next-arrival
   rows stack hour · logement on the first line, client and beds on the second; long names wrap.
 - **Planning, desktop**: bar « Planning » with « Aujourd'hui » and the laundry button; the timeline opens

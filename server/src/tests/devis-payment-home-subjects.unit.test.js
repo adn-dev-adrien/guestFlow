@@ -1,12 +1,11 @@
-// specs/payments/quote-full-or-installments.md rules 18-20 — the two home subjects of a devis paid: « Devis confirmés » (info, one line per devis, 7 days, opens the
-// reservation) and « Virement à rattacher à un devis » (to do, with its reason, « Confirmer » only when the amount names a choice), every word written by the server.
+// specs/payments/quote-full-or-installments.md rules 18-20 — the words of a devis confirmed by a payment, and the home subject « Virement à rattacher à un devis » (to do, with its reason, « Confirmer » only when the amount names a choice), every word written by the server.
 process.env.DB_PATH = ':memory:';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const f = require('./ledgerFixture');
-const { CORE_SUMMARIES, buildAttention } = require('../domains/dashboard/utils/dashboardAttention');
-const { confirmedCard, transfersCard } = require('../domains/devis/utils/devisPaymentsHome');
+const { CORE_SUMMARIES } = require('../domains/dashboard/utils/dashboardAttention');
+const { transfersCard } = require('../domains/devis/utils/devisPaymentsHome');
 const { confirmedWords, operatorNotice } = require('../domains/devis/utils/devisPaymentConfirmation');
 const { reasonText } = require('../domains/devis/utils/quoteTransferMatching');
 const eventsModel = require('../domains/devis/models/devisPaymentEventsModel');
@@ -24,22 +23,6 @@ test('rule 20 — the words: devis number, guest, how it was confirmed', () => {
   assert.equal(notice.channel, 'stay-payments');
   assert.equal(notice.url, '/reservations/812');
   assert.match(notice.title, /Paiement total reçu/);
-});
-
-test('rule 20 — « Devis confirmés »: one line per devis, the last 7 days, opening the new reservation', () => {
-  const a = devisRow('2026-12-004');
-  eventsModel.recordConfirmed({ devisId: a, reservationId: 812, choice: 'full', amountCents: 100000, detail: { devisNumber: '2026-12-004', clientName: 'Martin' } });
-  eventsModel.recordConfirmed({ devisId: a, reservationId: 812, choice: 'full', amountCents: 100000, detail: { devisNumber: '2026-12-004', clientName: 'Martin' } });
-  const old = devisRow('2026-12-001');
-  eventsModel.recordConfirmed({ devisId: old, reservationId: 700, choice: 'installments', amountCents: 30000, detail: { devisNumber: '2026-12-001', clientName: 'Durand' } });
-  db.prepare("UPDATE devis_payment_events SET createdAt = datetime('now', '-8 days') WHERE devisId = ?").run(old);
-  const lines = confirmedCard(db);
-  assert.equal(lines.length, 1, 'one per devis, 7 days');
-  assert.equal(lines[0].reservationId, 812);
-  assert.equal(lines[0].sentence, 'Devis 2026-12-004 — Martin — confirmé par le paiement intégral');
-  const summary = CORE_SUMMARIES['devis-confirmed']({ alerts: lines });
-  assert.deepEqual([summary.severity, summary.count, summary.title], ['info', 1, 'Devis confirmés']);
-  assert.equal(CORE_SUMMARIES['devis-confirmed']({ alerts: [] }), null);
 });
 
 test('rules 18-19 — « Virement à rattacher à un devis »: the reason in words, « Confirmer » only when the amount names a choice and nothing blocks', () => {
@@ -68,11 +51,7 @@ test('rules 18-19 — a row leaves the home when its credit is reconciled or its
   assert.deepEqual([gone.canConfirm, gone.canOpenDevis], [false, false]);
 });
 
-test('the home orders the new subjects with the others: « Devis confirmés » is information, « Virement à rattacher » is to do', () => {
-  const attention = buildAttention([
-    { key: 'devis-confirmed', rank: 11, summary: CORE_SUMMARIES['devis-confirmed']({ alerts: [{}] }) },
-    { key: 'devis-transfer-to-link', rank: 14, summary: CORE_SUMMARIES['devis-transfer-to-link']({ alerts: [{}] }) },
-  ]);
-  assert.deepEqual(attention.items.map((i) => i.key), ['devis-transfer-to-link', 'devis-confirmed']);
-  assert.ok(require('../domains/dashboard/routes/dashboard').coreAttentionSources({ user: {} }).filter((s) => s.key.startsWith('devis-')).length === 2);
+test('« Devis confirmés » is no longer a home subject: the booking is announced once, in « Nouvelles réservations »', () => {
+  assert.equal(CORE_SUMMARIES['devis-confirmed'], undefined);
+  assert.deepEqual(require('../domains/dashboard/routes/dashboard').coreAttentionSources({ user: {} }).filter((s) => s.key.startsWith('devis-')).map((s) => s.key), ['devis-transfer-to-link']);
 });

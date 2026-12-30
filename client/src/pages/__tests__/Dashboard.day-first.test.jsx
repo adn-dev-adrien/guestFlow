@@ -1,6 +1,7 @@
-// specs/planning/shell-and-home-day-first.md rules 1–3, 11, 19 — the home shows the day first: pinned subjects,
-// the day's events (the one « Événements à venir » list that replaced the two day lists), then « À traiter »; no KPI tile; counts re-read after a write. (Rule 19, the
-// date cluster, is superseded by specs/planning/dashboard-planning-scroll.md rule 6.)
+// specs/planning/shell-and-home-day-first.md rules 1–3, 11, 19 — the home shows the day first: pinned subjects, « À traiter »
+// (right under the key figures, dashboard-ical-new-reservations rule 21), then the day's events (the one « Événements à venir »
+// list that replaced the two day lists); no KPI tile; counts re-read after a write. (Rule 19, the date cluster, is superseded
+// by specs/planning/dashboard-planning-scroll.md rule 6.)
 import React from 'react';
 import { render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
@@ -47,15 +48,15 @@ beforeEach(() => {
   dashboardApi.getAttention.mockResolvedValue(ATTENTION);
 });
 
-test('rule 1: pinned → Événements à venir → « À traiter » → calendar', async () => {
+test('rule 1: pinned → « À traiter » → Événements à venir → calendar', async () => {
   renderPage();
   const pinned = await screen.findByText('PINNED_PAYMENTS');
   const events = await screen.findByText('Événements à venir');
   const inbox = await screen.findByRole('heading', { name: 'À traiter' });
   const calendar = screen.getByText('CUMULATIVE_CALENDAR');
-  expect(follows(pinned, events)).toBe(true);
-  expect(follows(events, inbox)).toBe(true);
-  expect(follows(inbox, calendar)).toBe(true);
+  expect(follows(pinned, inbox)).toBe(true);
+  expect(follows(inbox, events)).toBe(true);
+  expect(follows(events, calendar)).toBe(true);
   expect(screen.getByTestId('attention-total')).toHaveTextContent('3');
 });
 

@@ -11,7 +11,6 @@ import DatesTakenAlert from './DatesTakenAlert';
 import EmailReadinessAlert from './EmailReadinessAlert';
 import NewReservationsAlert from './NewReservationsAlert';
 import PaymentsReceivedAlert from './PaymentsReceivedAlert';
-import DevisConfirmedAlert from './DevisConfirmedAlert';
 import DevisTransferToLinkAlert from './DevisTransferToLinkAlert';
 import ChequesToDepositAlert from './ChequesToDepositAlert';
 import EmailPendingAlert from './EmailPendingAlert';
@@ -37,7 +36,6 @@ export const CORE_ATTENTION_SUBJECTS = Object.freeze({
   'email-readiness': EmailReadinessAlert,
   'new-reservations': NewReservationsAlert,
   'payments-received': PaymentsReceivedAlert,
-  'devis-confirmed': DevisConfirmedAlert,
   'devis-transfer-to-link': DevisTransferToLinkAlert,
   'email-pending': EmailPendingAlert,
   'update-failed': UpdateFailedAlert,

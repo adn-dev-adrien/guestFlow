@@ -48,6 +48,9 @@ the top bar says which page is open.
    (specs/sas/reception-role-checkin-only.md §6). A reception account sees the two lists only, as before.
    > **Amended 2026-10-28 (dashboard-planning-scroll.md rules 4–6):** the bar carries no date; the
    > lists are « Départs du jour » / « Arrivées du jour », and an empty list folds to one line.
+   > **Amended 2026-12-30 (dashboard-ical-new-reservations.md rule 21):** the pinned subjects then « À traiter » come
+   > right under the key figures, above « Événements à venir » and the calendar; they neither wait for the day's lists
+   > nor fail with them.
 2. **The KPI tiles leave the home** (decision 1). Each figure stays reachable elsewhere, so nothing is
    moved: « Logements » → the Suivi financier tile « Logements » (« N logements ») and Paramètres ›
    Logements; « Réservations (30j) » → the Suivi financier tile « Réservations » (« N à venir ») and the
@@ -287,12 +290,12 @@ None.
 ## 6. UI / UX
 
 - **Home, desktop (≥ 1200)**: bar « Tableau de bord » alone (no date cluster since 2026-10-28); pinned
-  cards (gate keys, payment deadlines) full width; « Départs du jour » and « Arrivées du jour » (table, or
-  one folded line); the « À traiter » card; the month calendar.
+  cards (gate keys, payment deadlines) full width; the « À traiter » card (since 2026-12-30); « Départs du jour » and « Arrivées du jour » (table, or
+  one folded line); the month calendar.
 - **Home, tablet (~900)**: same order; tables as today.
 - **Home, phone (≤ 600)**: top bar « ☰ GuestFlow 🔍 » (wordmark on the home); no date strip (since
-  2026-10-28); pinned cards; departures and arrivals as cards (or one folded line); the box, rows 44 px high, titles wrapping; the actions of an
-  unfolded row stack.
+  2026-10-28); pinned cards; the box, rows 44 px high, titles wrapping, the actions of an
+  unfolded row stacked; departures and arrivals as cards (or one folded line).
 - **Other pages, phone**: top bar « ☰ <titre de la page> 🔍 »; the page bar holds only back, tabs and
   actions, and disappears when it would be empty.
 - **Drawer**: 256 px, labels on two lines when needed, chevron buttons (44 px on touch), « GuestFlow

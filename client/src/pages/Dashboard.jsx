@@ -158,8 +158,8 @@ export default function Dashboard() {
     <Box>
       <PageActionBar title="Tableau de bord" />
 
-      {/* The day first (specs/planning/shell-and-home-day-first.md rules 1–3): the gate keys and the payment
-          deadlines stay unfolded above it; everything else waits in « À traiter » below it. Under the page bar, the day in four
+      {/* specs/planning/shell-and-home-day-first.md rules 1–3 and dashboard-ical-new-reservations rule 21: the pinned subjects then « À traiter »
+          sit right under the key figures, without waiting for the day's lists nor failing with them. Under the page bar, the day in four
           counts (reception too) and the month's two figures (an admin read: any other role makes no request) — specs/planning/dashboard-day-strip-and-key-figures.md. */}
       {!loadError && !loading && <DaySummaryStrip summary={daySummary} />}
       {/* What a plugin keeps in sight for the whole team, reception included, whatever the day lists do (specs/plugins/plugins-phase-1-sdk.md rule 13). */}
@@ -168,6 +168,7 @@ export default function Dashboard() {
       {showAttention && <AttentionPinned subjects={attention.pinned} />}
       {/* Plugin packages older than SDK 1.4.0 keep their own alert (rule 22). */}
       {showAttention && attention.loaded && <LegacyPluginAlerts declared={attention.declared} />}
+      {showAttention && <AttentionInbox items={attention.items} total={attention.total} unavailableLabel={attention.unavailableLabel} />}
 
       {loadError ? (
         <ErrorAlert message="Impossible de charger le tableau de bord." onRetry={() => setReloadNonce((n) => n + 1)} sx={{ mb: 3 }} />
@@ -204,8 +205,6 @@ export default function Dashboard() {
             onDone={() => { setSas(null); setReloadNonce((n) => n + 1); }}
             canOpenReservation={!receptionMode}
           />
-
-          {showAttention && <AttentionInbox items={attention.items} total={attention.total} unavailableLabel={attention.unavailableLabel} />}
 
           {/* Cumulative month calendar — the SAME component as the Calendrier page (no duplication).
               Hidden for reception (finance-free home is arrivals/departures only, §3.3). */}

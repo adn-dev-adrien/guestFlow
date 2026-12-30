@@ -37,6 +37,7 @@ const { resolveCancelOn, daysBetween, toIsoDay } = require('../../pricing/utils/
 const { isDirectChannel, formatPlatformName } = require('../../catalogue/utils/platformNameFormat');
 const { normalizePayoutDueDays } = require('../../../shared/platformPayout');
 const { addDaysToIsoDate } = require('../../pricing/utils/devisHelpers');
+const { nothingPriced } = require('../../pricing/utils/reservationSettlement');
 const { dayReached } = require('../../pricing/utils/pricing/stayClock');
 
 const { roundMoneyOrZero: round2 } = require('../../../shared/money');
@@ -106,9 +107,7 @@ function buildPlatformPayoutRow(row, today) {
   // is actually missing: the data entry. Same deadline as the payout (rule 27): until then, not
   // having typed the amounts yet is not an oversight.
   const balanceAmount = round2(row.balanceAmount);
-  const nothingRecorded = !(round2(row.finalPrice) > 0)
-    && !(balanceAmount > 0)
-    && !(round2(row.depositAmount) > 0);
+  const nothingRecorded = nothingPriced(row);
 
   const base = {
     reservationId: Number(row.id),

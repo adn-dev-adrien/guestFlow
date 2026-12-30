@@ -18,6 +18,8 @@ const { prepaidBadges } = require('../../pricing/utils/paymentTenders');
 const { getTodayIsoDate } = require('../../pricing/utils/reservationHelpers');
 const { addDaysToIsoDate } = require('../../pricing/utils/devisHelpers');
 
+const { newBookingStatus } = require('../utils/newBookingStatus');
+
 const datetimeKey = (value) => String(value || '').replace('T', ' ').slice(0, 19);
 
 function buildController({
@@ -25,6 +27,11 @@ function buildController({
   listNewBookings = (window) => require('../../reservations/utils/newBookings').list(window),
   // voucher-paid-badge rule 4 — the prepaid tenders of the listed stays (one statement), badged by `prepaidBadges`.
   prepaidTendersOf = (ids) => require('../../payments/models/paymentSettlementsModel').buildModel(require('../../../database')).prepaidTendersOf(ids),
+  // dashboard-ical-new-reservations rule 18 — the stored rows and book refunds of the listed stays (one statement each:
+  // the home's statements never grow with the bookings), and the fiche's own headline of a row.
+  stayRowsOf = (ids) => injectedReservationsModel.getRows?.(ids) || [],
+  refundsOf = (ids) => require('../../finance/models/refundsModel').totalsByReservationIds(ids),
+  headlineOf = (row, refunded) => require('../../reservations/controllers/reservationsSupport').storedHeadlineOf(row, refunded),
   icalDateDriftModel: injectedIcalDateDriftModel = icalDateDriftModel,
   icalCancellationModel: injectedIcalCancellationModel = icalCancellationModel,
   emitPluginEvent = defaultEmitPluginEvent,
@@ -65,6 +72,15 @@ function buildController({
     return preview && preview.ok
       ? { ...row, retainedDepositAmount: preview.retainedDepositAmount, keptFromGuest: Number(preview.keptFromGuest) || 0 }
       : { ...row, canCancel: false, retainedDepositAmount: 0, keptFromGuest: 0 };
+  };
+  // One stay that fails to compute is drawn without its amount; it never breaks the card.
+  const moneyOf = (row, refunds) => {
+    try {
+      return row ? newBookingStatus(row, headlineOf(row, refunds[row.id]?.book || 0)) : {};
+    } catch (err) {
+      console.error(`[newReservations] stay ${row.id}:`, err && err.message);
+      return {};
+    }
   };
   return {
     /**
@@ -199,8 +215,13 @@ function buildController({
      */
     newReservations(req, res) {
       const listed = injectedReservationsModel.listNewReservations();
-      const tenders = prepaidTendersOf(listed.map((stay) => stay.reservationId));
-      const stays = listed.map((stay) => ({ ...stay, prepaid: prepaidBadges(tenders.get(Number(stay.reservationId))) }));
+      const ids = listed.map((stay) => stay.reservationId);
+      const tenders = prepaidTendersOf(ids);
+      const rows = new Map(stayRowsOf(ids).map((row) => [row.id, row]));
+      const refunds = refundsOf(ids);
+      const stays = listed.map((stay) => ({
+        ...stay, ...moneyOf(rows.get(stay.reservationId), refunds), prepaid: prepaidBadges(tenders.get(Number(stay.reservationId))),
+      }));
       const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString().slice(0, 19).replace('T', ' ');
       const alerts = [...stays, ...listNewBookings({ since })].sort(
         (a, b) => datetimeKey(b.createdAt).localeCompare(datetimeKey(a.createdAt)),
@@ -219,15 +240,11 @@ function buildController({
     },
 
     /**
-     * GET /api/dashboard/devis-confirmed and /devis-transfer-to-link
+     * GET /api/dashboard/devis-transfer-to-link
      *
-     * specs/payments/quote-full-or-installments.md rules 18-20 — the devis a payment turned into a reservation (last 7 days), and the credits that name a
-     * devis without confirming it. Every word written by the server (utils/devisPaymentsHome). Empty `alerts: []` → no card.
+     * specs/payments/quote-full-or-installments.md rules 18-19 — the credits that name a devis without confirming it. Every word written by the server
+     * (utils/devisPaymentsHome). Empty `alerts: []` → no card.
      */
-    devisConfirmed(req, res) {
-      return res.json({ alerts: require('../../devis/utils/devisPaymentsHome').confirmedCard(require('../../../database')) });
-    },
-
     devisTransferToLink(req, res) {
       return res.json({ alerts: require('../../devis/utils/devisPaymentsHome').transfersCard(require('../../../database')) });
     },
