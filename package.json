@@ -29,7 +29,8 @@
     "prepush": "node scripts/prepush.mjs",
     "verify": "node scripts/verify.mjs",
     "removal:all": "node scripts/plugin-removal.mjs all",
-    "release:preflight": "node scripts/release-preflight.mjs"
+    "release:preflight": "node scripts/release-preflight.mjs",
+    "plugin:test": "node scripts/build-core-kit.mjs --test"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.2",
