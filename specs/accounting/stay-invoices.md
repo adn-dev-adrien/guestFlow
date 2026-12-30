@@ -122,9 +122,16 @@ the bank credit that carries the money, and the guest receives it.
 11. **Where the money arrived**, as in `online-sale-invoices` rule 12:
     - **transfer**: the credit reconciled to the stay for that payment's `ledgerKey`. When the transfer is
       reconciled after the invoice exists, the invoice is joined at the next hourly pass;
+    - **cheque** _(Adrien, 2026-12-30)_: the same, once the cheque is reconciled to its credit. A stay whose cheque has a planned
+      bank date is watched until 60 days after that date, however old the invoice is. The fiche says « Elle sera jointe à
+      l'encaissement du chèque dès son rapprochement. », then « jointe à l'encaissement du chèque du 15/01 »;
     - **payment link**: the provider's credits (`creditsOf`);
     - **card at the desk**: the day's card batch;
-    - **cash or cheque**: no attachment.
+    - **cash**: no attachment.
+
+    A payment recorded by settlement is reconciled under the settlement's own key (`settlement-<id>`, `settlement-<id>-cheque`): the
+    invoice is joined to the credits of every settlement that paid its rows _(2026-12-30)_. Test:
+    `server/src/plugins/online-payment/tests/sale-invoice-attachments.stay-keys.unit.test.js`.
 
     Attachments go through `saleInvoiceAttachments`, keyed `invoice:<id>:credit:<transactionId>`, so the same PDF
     is never joined twice.
@@ -147,7 +154,7 @@ the bank credit that carries the money, and the guest receives it.
     Every state comes from the server:
     - « Facture d'acompte F-… jointe au virement du 14/12 dans Qonto. »;
     - while waiting: « … Elle sera jointe au virement dès son rapprochement. »;
-    - for cash or cheque: « Facture F-… créée dans Qonto. »;
+    - for cash: « Facture F-… créée dans Qonto. »;
     - « Facture en attente » + « Réessayer »;
     - « Facture non créée : <message> » + « Créer la facture »;
     - « Facture annulée ».
