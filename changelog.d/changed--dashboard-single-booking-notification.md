@@ -1,0 +1,1 @@
+- Home: a booking is announced once, in « Nouvelles réservations », with what it brings in (« Total perçu ») and one status. « Devis confirmés » is removed, « Paiements reçus » only lists payments on older bookings, and « À traiter » sits right under the key figures.

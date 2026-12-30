@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Implemented — amendment of 2026-12-30 (one notification per booking, rules 16-21) is **Approved**, in progress |
+| **Status** | Implemented |
 | **Branch** | `feature/dashboard-ical-new-reservations` (2026-06-08), `feature/dashboard-new-reservations-24h` (2026-10-06), `feature/dashboard-new-bath-sessions` (2026-12-01), `feature/dashboard-single-booking-notification` (2026-12-30) |
 | **Created** | 2026-06-08 |
 | **Author** | Adrien |
@@ -201,7 +201,7 @@ Row shaping: `clientName = "${firstName} ${lastName}".trim() || '#'+reservationI
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
 | controllers | `server/src/domains/dashboard/controllers/dashboardController.js` | T | `newReservations` adds `amountLabel` and `status` to each stay (rules 18-19); `paymentsReceived` drops the stays it lists (rule 17); `devisConfirmed` removed. |
-| utils | `server/src/domains/dashboard/utils/newBookingStatus.js` | C | Pure: stored row → `{ amountLabel, status: { tone, label } }`. |
+| utils | `server/src/domains/dashboard/utils/newBookingStatus.js` | C | Pure: stored row + its headline → `{ amountLabel, status: { tone, label } }`. |
 | controllers | `server/src/domains/reservations/controllers/reservationsSupport.js` | REUSE | `storedHeadlineOf(row)`, the fiche's figure. |
 | utils | `server/src/domains/pricing/utils/reservationSettlement.js` | REUSE | `remainingToPay(row)`. |
 | routes, utils | `server/src/domains/dashboard/routes/dashboard.js`, `server/src/domains/dashboard/utils/dashboardAttention.js` | T | Subject and endpoint `devis-confirmed` removed. |
@@ -319,13 +319,13 @@ Interactive mock-up of the amended card: `docs/specs/2026-10-06-dashboard-new-re
   older than 24 h excluded, `Site` for a booked website order, the terms channel for a voucher session
   (`Site`, `Mon bain`), else `Direct` (rules 11, 13).
 
-- [ ] *(2026-12-30)* `server/src/tests/dashboard-single-booking-notification.unit.test.js` — each status of rule 19; the
+- [x] *(2026-12-30)* `server/src/tests/dashboard-single-booking-notification.unit.test.js` (**6 tests**) — each status of rule 19; the
   amount equals the fiche's « Total perçu », direct and platform; a payment on a new booking is left out of
   « Paiements reçus », one on an older booking stays; the `devis-confirmed` subject is gone.
 
 ### Client unit tests
-- [ ] *(2026-12-30)* `NewReservationsAlert.amount.test.jsx` (amount and status drawn; a row without them unchanged) and
-  `Dashboard.attention-position.test.jsx` (rule 21, including when the day's lists fail).
+- [x] *(2026-12-30)* `NewReservationsAlert.amount.test.jsx` (**1 test**: amount and status drawn; a row without them unchanged) and
+  `Dashboard.attention-position.test.jsx` (**3 tests**: rule 21, including when the day's lists wait or fail).
 - [x] *(2026-06-08)* `IcalNewReservationsAlert.test.jsx` — **5 tests**.
 - [x] *(2026-10-06)* renamed `NewReservationsAlert.test.jsx` (**6 tests**): the 5 existing cases on the new title / caption, plus one that advances fake timers by 5 minutes and checks the refetch (rule 10). `Dashboard.test.jsx` follows the rename in its `vi.mock`.
 

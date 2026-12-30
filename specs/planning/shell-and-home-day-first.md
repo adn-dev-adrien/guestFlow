@@ -48,6 +48,9 @@ the top bar says which page is open.
    (specs/sas/reception-role-checkin-only.md §6). A reception account sees the two lists only, as before.
    > **Amended 2026-10-28 (dashboard-planning-scroll.md rules 4–6):** the bar carries no date; the
    > lists are « Départs du jour » / « Arrivées du jour », and an empty list folds to one line.
+   > **Amended 2026-12-30 (dashboard-ical-new-reservations.md rule 21):** the pinned subjects then « À traiter » come
+   > right under the key figures, above « Événements à venir » and the calendar; they neither wait for the day's lists
+   > nor fail with them.
 2. **The KPI tiles leave the home** (decision 1). Each figure stays reachable elsewhere, so nothing is
    moved: « Logements » → the Suivi financier tile « Logements » (« N logements ») and Paramètres ›
    Logements; « Réservations (30j) » → the Suivi financier tile « Réservations » (« N à venir ») and the
