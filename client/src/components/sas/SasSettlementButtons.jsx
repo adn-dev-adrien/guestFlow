@@ -15,18 +15,15 @@
  *   showEnd      boolean — draw the fourth button, « En fin de séance » (the arrival complement is deferred to the departure, specs/sas/defer-arrival-complement-to-checkout.md)
  *   endLabel     its wording
  *   disabled     boolean
- *   cardApp      { url, accountName, amount, answer, onAnswer, disabled } — with « CB » chosen, draws TapToPayBlock under the buttons;
- *                « Non » returns the choice to the default (`onAnswer(null)`)
  *   children     what rides under the buttons — the « Envoyer un lien de paiement » block (specs/resources/outside-booking-fiche-page.md rule 34)
  */
 import React from 'react';
 import { Button, Stack } from '@mui/material';
 import ChequeDateField from '../ChequeDateField';
-import TapToPayBlock from './TapToPayBlock';
 import { CHEQUE_TEXTS } from '../../constants/tenderMethods';
 
 export default function SasSettlementButtons({
-  value, onChange, cheque, showDefer, deferLabel = 'En fin de séjour', showPending = false, pendingLabel = 'En attente', showEnd = false, endLabel = 'En fin de séance', disabled = false, cardApp = null, children = null,
+  value, onChange, cheque, showDefer, deferLabel = 'En fin de séjour', showPending = false, pendingLabel = 'En attente', showEnd = false, endLabel = 'En fin de séance', disabled = false, children = null,
 }) {
   const optButton = (key, label) => (
     <Button
@@ -54,18 +51,13 @@ export default function SasSettlementButtons({
       {showEnd && optButton('end', endLabel)}
     </Stack>
   );
-  const tapToPay = value === 'card' && cardApp;
-  if (!children && !tapToPay && value !== 'cheque') return row;
+  if (!children && value !== 'cheque') return row;
   return (
     <Stack useFlexGap spacing={1} sx={{ width: '100%' }}>
       {row}
       {value === 'cheque' && <ChequeDateField
         value={cheque.value} error={cheque.error} disabled={disabled} onChange={cheque.onChange} sx={{ mt: 1.5 }}
         number={cheque.number} numberError={cheque.numberError} onNumberChange={cheque.onNumberChange}
-      />}
-      {tapToPay && <TapToPayBlock
-        {...cardApp} disabled={disabled || cardApp.disabled}
-        onRefuse={() => { cardApp.onAnswer(null); onChange(showDefer ? 'defer' : null); }}
       />}
       {children}
     </Stack>
