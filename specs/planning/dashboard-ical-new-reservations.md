@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Implemented — amendment of 2026-12-30 (one notification per booking, rules 16-21) is a **Draft** awaiting approval |
+| **Status** | Implemented — amendment of 2026-12-30 (one notification per booking, rules 16-21) is **Approved**, in progress |
 | **Branch** | `feature/dashboard-ical-new-reservations` (2026-06-08), `feature/dashboard-new-reservations-24h` (2026-10-06), `feature/dashboard-new-bath-sessions` (2026-12-01), `feature/dashboard-single-booking-notification` (2026-12-30) |
 | **Created** | 2026-06-08 |
 | **Author** | Adrien |
@@ -36,7 +36,7 @@ in GuestFlow — never showed on the card, while a stay booked the same evening 
 `resource_bookings` table (a *passage*, `/passages/:id`), which the core does not know. For the
 operator both are new bookings and belong in the same list.
 
-**Amendment 2026-12-30 (Draft).** A devis paid by its guest is announced three times on the home: « Devis confirmés »,
+**Amendment 2026-12-30.** A devis paid by its guest is announced three times on the home: « Devis confirmés »,
 « Nouvelles réservations » and « Paiements reçus ». None says what the booking brings in, and « À traiter » sits below the
 day's events, off screen.
 
@@ -101,14 +101,14 @@ reservation stays visible for exactly 24 hours after its arrival.
     stays' card. A plugin contributor that throws is skipped and logged; the stays still show (a
     dashboard card must never break the page).
 
-*(Rules 16-21: Draft, 2026-12-30.)*
+*(Rules 16-21 added 2026-12-30.)*
 
 16. A booking is announced by **one** home row, in « Nouvelles réservations ». The subject « Devis confirmés »
     (`specs/payments/quote-full-or-installments.md` rule 20) is removed; its push and operator e-mail stay.
 17. « Paiements reçus » (`specs/payments/online-payment-notices.md` rule 5) leaves out every payment of a stay listed in
-    « Nouvelles réservations »: it only announces a payment on an older booking. *(Pending Q8.)*
+    « Nouvelles réservations »: it only announces a payment on an older booking.
 18. A stay row shows **what the booking brings in**: the fiche's « Total perçu » (`storedNetTotal`: platform commission
-    deducted), read through the fiche's own function, never recomputed. *(Pending Q10.)*
+    deducted), read through the fiche's own function, never recomputed.
 19. A stay row carries **one status**, written by the server from the stored buckets, first match wins:
     « Montant à saisir » (warning; the booking has no amount, and no amount is shown) → « Payé » (success; nothing left to
     collect) → « Reste X € » (info; something collected) → « Versement plateforme à venir » (neutral; platform booking) →
@@ -196,7 +196,7 @@ Row shaping: `clientName = "${firstName} ${lastName}".trim() || '#'+reservationI
 | plugin | `server/src/plugins/hourly-resources/newBookings.js` | C | The query of rule 11 (joins `resources` for the name, `clients` / `clientName` for the client, `resource_session_orders` for `Site`), shaped as `NewBookingRow`. |
 | plugin | `server/src/plugins/hourly-resources/index.js`, `server/src/plugins/hourly-resources/manifest.json` | T | Declares `ctx.newBookings`; plugin **1.18.0**, `sdk: ^2.52.0`, French changelog line. |
 
-**Amendment 2026-12-30 (Draft) — server pieces:**
+**Amendment 2026-12-30 — server pieces:**
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
@@ -276,7 +276,7 @@ Example:
 
 ## 6. UI / UX
 
-*(Amendment 2026-12-30, Draft.)* Line 1: client · logement, the amount at the right end in tabular figures. Line 2: dates and
+*(Amendment 2026-12-30.)* Line 1: client · logement, the amount at the right end in tabular figures. Line 2: dates and
 source, unchanged. Line 3: the status chip, then « Arrivée il y a … ». Same on `xs`, where the name wraps and the amount
 does not. Interactive mock-up: `docs/specs/2026-12-30-dashboard-single-booking-notification.html`.
 
@@ -354,11 +354,6 @@ Done on 2026-10-06 on a copy of the dev database, served by the branch build:
 
 ## 9. Open questions
 
-### Pending (2026-12-30)
-- **Q8 — Payments on an older booking**: keep « Paiements reçus » for them alone (recommended), or remove the subject.
-- **Q9 — How long a booking stays listed**: 24 hours (recommended), or 7 days as « Devis confirmés » did.
-- **Q10 — The amount**: the fiche's « Total perçu » (recommended), or the same without the tourist tax.
-
 ### Resolved (2026-06-08)
 - **Q1 — Timezone → UTC.** "Today" = `date(createdAt) = date('now')` in UTC, consistent with the
   whole app. No local-TZ convention introduced. *Superseded on 2026-10-06 by Q3: the rolling window
@@ -377,3 +372,8 @@ Done on 2026-10-06 on a copy of the dev database, served by the branch build:
 - **Q6 — Which sessions → only the ones outside any stay.** A session added to a stay is not a new
   reservation.
 - **Q7 — What the session line says → day, slot, people and source.**
+
+### Resolved (2026-12-30)
+- **Q8 — Payments on an older booking → « Paiements reçus » is kept for them alone.**
+- **Q9 — How long a booking stays listed → 24 hours**, unchanged (rule 2).
+- **Q10 — The amount → the fiche's « Total perçu »**, tourist tax included on a direct stay.
