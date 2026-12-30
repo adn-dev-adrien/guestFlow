@@ -17,8 +17,6 @@
  *   cancelLink(linkId)                          → resolves once the link can no longer be paid
  *   describeError(err)?                         → { httpStatus, error, message } for an error the
  *                                                 provider words itself (« à connecter d'abord »), else null
- *   onSiteCardApp()?                            → Promise<{ url, accountName } | null>: the address opening the provider's
- *                                                 card-reading phone app on the connected account (specs/sas/sas-card-opens-tap-to-pay.md)
  *
  * `active()` is null while no live plugin offers a ready provider: every online-payment entry point
  * then refuses with NO_PAYMENT_PROVIDER and the screens hide their buttons.

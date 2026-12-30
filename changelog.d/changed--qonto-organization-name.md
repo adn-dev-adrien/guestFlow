@@ -1,0 +1,1 @@
+- Paiement en ligne : le nom du compte Qonto connecté est lu avec son adresse et s'affiche dans le sas sous « CB » (à la place de son identifiant).
