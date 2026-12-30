@@ -1,0 +1,1 @@
+- **Dependency updates** — the pending Dependabot batch in one change: `nodemailer` 11, `helmet` 9, `@fontsource/inter` and `@fontsource/source-serif-4` 6, `es-toolkit` 1.54, the minor updates of the root, server, client and control-plane packages, and the three GitHub Pages actions. The serif titles are set slightly tighter by the new font files; nothing else changes on screen.
