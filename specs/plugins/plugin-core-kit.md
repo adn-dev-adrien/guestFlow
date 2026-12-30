@@ -114,7 +114,7 @@ None.
 
 - `core-kit.unit.test.js` — the kit holds no plugin nor core test; an older kit gives way to the latest release's; a missing contract name is named; the count refuses a rise;
   a test that needs another plugin is skipped and counted.
-- Real run: the 24 repositories green in the kit. 2026-12-30, before any repository change: 15 green, the others red only on tests
+- Real run: the 24 repositories green in the kit. 2026-12-30, before any repository change: 16 green, the other 8 red only on tests
   reading a file of another plugin, of the connector or of the control plane.
 
 ## 8. Out of scope
