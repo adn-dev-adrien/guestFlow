@@ -38,6 +38,7 @@ From the SAS, reach Tap to Pay on the right Qonto organization in one tap, with 
 1. With « CB » selected and an amount to collect, a block under the buttons shows the exact amount, the Qonto organization, and « Ouvrir Tap to Pay ».
 2. The amount is the one the server computed for that settlement (the same figure as the recap), never a client-side sum. A settlement the SAS had
    already recorded when it was opened again (stay paid, end-of-stay complement collected) shows no block.
+   > **Sans test** — the figure of each settlement is tested in the `sas` plugin's repository (`ReservationSasDialog.tap-to-pay`).
 3. The button opens the address of §1 for the organization connected to GuestFlow. The address is built by the server and
    carries `&amount=12.50`, a constant whose only use is to skip the help screen; it is never the amount to collect.
 4. Opening Qonto records nothing. GuestFlow gets no answer from Tap to Pay.
@@ -46,8 +47,10 @@ From the SAS, reach Tap to Pay on the right Qonto organization in one tap, with 
    is disabled.
    Each settlement keeps its own answer: with two « CB » on screen, both questions must be answered.
 6. « Valider et terminer » stays the only commit, with today's payload. The operator can validate « CB » without ever opening Qonto (another terminal).
+   > **Sans test** — the commit and its payload are tested in the `sas` plugin's repository (`ReservationSasDialog.tap-to-pay`, `ReservationSasDialog.recap-payment`).
 7. The button is shown on an iPhone only (the only device measured). Elsewhere « CB » behaves as today.
 8. No Qonto connection, or an organization that cannot be read: no block, « CB » behaves as today, the SAS is never blocked.
+   > **Sans test** — tested in the `online-payment` and `sas` plugins' repositories (`sas-card-opens-tap-to-pay.unit.test.js` in each).
 9. While the recap recomputes or after a failed recompute, the button is disabled: an outdated amount is never shown for collection.
 
 **Edge cases:**

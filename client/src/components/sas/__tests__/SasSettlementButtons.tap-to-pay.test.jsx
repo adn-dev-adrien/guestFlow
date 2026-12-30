@@ -23,8 +23,9 @@ function Harness({ showDefer = true, disabled = false, onChange = () => {} }) {
   );
 }
 
-test('amount, account and link, then the question and « Oui »', async () => {
-  render(<Harness />);
+test('rules 1, 4, 5 — amount, account and link; opening changes no choice; then the question and « Oui »', async () => {
+  const onChange = vi.fn();
+  render(<Harness onChange={onChange} />);
   expect(screen.getByText('À encaisser sur le compte ACME')).toBeInTheDocument();
   expect(screen.getByText(/47,50/)).toBeInTheDocument();
   const link = screen.getByRole('link', { name: 'Ouvrir Tap to Pay' });
@@ -32,11 +33,12 @@ test('amount, account and link, then the question and « Oui »', async () => {
   fireEvent.click(link);
   expect(await screen.findByText(/Paiement de 47,50.€ accepté \?/)).toBeInTheDocument();
   expect(screen.getByText('Compte ACME')).toBeInTheDocument();
+  expect(onChange).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole('button', { name: 'Oui' }));
   expect(screen.getByText(/Paiement accepté · 47,50/)).toBeInTheDocument();
 });
 
-test('« Non » returns the choice to the default of the screen', async () => {
+test('rule 5 — « Non » returns the choice to the default of the screen', async () => {
   const onChange = vi.fn();
   render(<Harness onChange={onChange} />);
   fireEvent.click(screen.getByRole('link'));
@@ -45,14 +47,14 @@ test('« Non » returns the choice to the default of the screen', async () => {
   expect(screen.queryByText(/accepté/)).not.toBeInTheDocument();
 });
 
-test('neither amount nor address while the amount is recomputed or could not be', () => {
+test('rule 9 — neither amount nor address while the amount is recomputed or could not be', () => {
   render(<Harness disabled />);
   expect(screen.queryByText(/47,50/)).not.toBeInTheDocument();
   expect(screen.queryByRole('link')).not.toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Ouvrir Tap to Pay' })).toBeDisabled();
 });
 
-test('nothing off an iPhone', () => {
+test('rule 7 — nothing off an iPhone', () => {
   userAgent.mockReturnValue('Mozilla/5.0 (Macintosh)');
   render(<Harness />);
   expect(screen.queryByText('Ouvrir Tap to Pay')).not.toBeInTheDocument();
