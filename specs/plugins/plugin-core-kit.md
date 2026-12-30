@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Approved (2026-12-30) |
+| **Status** | Implemented (2026-12-30) |
 | **Branch** | `fix/skills-plugin-repositories` |
 | **Created** | 2026-12-30 |
 | **Author** | Adrien |
@@ -118,8 +118,9 @@ None.
 
 - `core-kit.unit.test.js` — the kit holds no plugin nor core test; a missing contract name is named, whatever the form that reads it; shipped code loading the core directly
   is refused; the count refuses a rise; a test that needs another plugin is skipped and counted; a test file that ends before its last test is a red run.
-- Real run: the 24 repositories green in the kit. 2026-12-30, before any repository change: 16 green, the other 8 red only on tests
-  reading a file of another plugin, of the connector or of the control plane.
+- Real run, 2026-12-30: the 24 repositories green, each alone in the kit (10 230 tests passed, 290 skipped, all for want of another plugin). Before their
+  corrections 16 were; the other 8 were red only on tests reading a file of another plugin, of the connector or of the control plane.
+- Only a release can show the download from the release's address: to check after the first one that carries the kit.
 
 ## 8. Out of scope
 
