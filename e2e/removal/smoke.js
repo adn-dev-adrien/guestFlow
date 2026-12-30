@@ -35,7 +35,8 @@ async function smoke(page, pages, { matchers = [], hiddenLinks = [] } = {}) {
     current = target;
     await page.goto(target);
     await page.waitForLoadState('networkidle');
-    if (!(await page.locator('main').first().isVisible().catch(() => false))) problems.push(`${target}: no main`);
+    // Waited for, not looked at once: `networkidle` also ends when a stalled browser asks for nothing, with the page still to draw.
+    if (!(await page.locator('main').first().waitFor({ timeout: 30_000 }).then(() => true, () => false))) problems.push(`${target}: no main`);
     if (await page.getByText('Une erreur est survenue').first().isVisible().catch(() => false)) problems.push(`${target}: error boundary`);
     for (const href of hiddenLinks) {
       if (await page.locator(`a[href="${href}"]`).count()) problems.push(`${target}: links to ${href}`);
