@@ -37,7 +37,7 @@ test('« Lieux » lists the lodgings, then the bath; the place chosen shows its 
 
   const screens = sidebar(page).getByRole('list', { name: `Écrans de ${lodging.name}` });
   await expect(screens.getByRole('button')).toHaveText(['Modules', 'Infos du logement', 'Livret', 'Boutique', 'Domotique', 'Couchages']);
-  await expect(sidebar(page).getByRole('list', { name: 'Réglages' }).getByRole('button')).toHaveText(['Service', 'Pratique', 'Application', 'Recharge VE', 'Photos']);
+  await expect(sidebar(page).getByRole('list', { name: 'Réglages' }).getByRole('button')).toHaveText(['Service', 'Pratique', 'Le domaine', 'Application', 'Recharge VE', 'Photos']);
 
   await sidebar(page).getByRole('list', { name: 'Lieux' }).getByRole('button', { name: new RegExp(bath.name) }).click();
   await expect(sidebar(page).getByRole('list', { name: `Écrans de ${bath.name}` }).getByRole('button')).toHaveText(['Modules', 'Infos du bain', 'Livret']);
