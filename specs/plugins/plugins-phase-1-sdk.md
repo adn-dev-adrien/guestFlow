@@ -327,6 +327,9 @@ Optional: a plugin that declares nothing reads « Actif ».
 > `tests/plugins-sdk-core-module-floor.unit.test.js` refuses a plugin that calls a module or a name newer than
 > the floor of its `sdk` range, or a contract module the history does not date.
 
+> 2026-12-30 — `ctx.staySpokenFor((reservationId) => boolean)` (`specs/platforms/mail-intake-on-ical-arrival.md` rule 8): the
+> plugin already speaks of that fiche, so the home's « Réservations à compléter » leaves it out. Synchronous, one per plugin.
+
 > 2026-10-26 — SDK 2.4.0 (`specs/site/google-vacation-rentals-feed.md` rule 12): `ctx.events.emit(name, payload)`
 > lets a plugin announce `pricing.changed`, and only that event; `coreModule('directQuote')` exposes the
 > website's quote (`utils/directQuote.js`), shared by website-booking and google-vacation-rentals.

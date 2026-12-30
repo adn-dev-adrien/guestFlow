@@ -157,7 +157,7 @@ Full detail: [docs/agent/git-squash-merge-check.md](docs/agent/git-squash-merge-
 - **Publishing is not deploying**: never trigger an install, never SSH into production to finish a release.
 - **A pull request never sets a version of a plugin, the SDK or the WordPress connector**: it adds a fragment `versions.d/<plugin-id|sdk>--<category>--<slug>.md` (`versions.d/README.md`), the release deduces every version from the categories (`node scripts/apply-version-fragments.mjs --plan`, step 0 of the skill) and `check-plugin-versions --base` refuses a PR that skips the fragment or moves a version (`specs/plugins/release-versions-from-fragments.md`).
 - **A plugin is not in this repository** (§5.7): its fragment goes in its own repository's `versions.d/`; here, `versions.d/` takes only the SDK. The WordPress connector has its own repository too (`guestflow-wordpress`, laid in `integrations/wordpress/`, `specs/site/wordpress-connector-repository.md`): a change and its `wordpress--…` fragment go there.
-- **A release queue feeds the skill**: each session that merges a change appends its post-install checks (Claude's / the user's) to `release-a-venir.md` in Claude's auto-memory; the skill takes and empties it at step 0 and runs it once the user has installed the release (step 9b). The plugins to publish come from the plan, not from the queue.
+- **A release queue feeds the skill**: each session that merges a change or publishes a plugin appends its post-install checks (Claude's / the user's) and the plugin's lock entry to `release-a-venir.md` in Claude's auto-memory; the skill takes and empties it at step 0 and runs it once the user has installed the release (step 9b). The plugins to publish come from the plan; the lock entries of those already published come from the queue.
 - **Never add `runs-on: self-hosted`** (security regression). The only allowed force-push is re-pointing a release **tag**.
 - **The repository is public, the code is not free**: public for now because it keeps the CI simple, under a proprietary licence (`LICENSE`: reading only, no use, copy or distribution without written permission); going private is still planned. Never add an open-source licence header to a file, except the GPL WordPress plugins under `integrations/wordpress/`.
 
@@ -171,8 +171,8 @@ GuestFlow uses (`specs/plugins/plugin-repositories.md`).
 - **`node scripts/fetch-plugins.mjs`** lays them in `server/src/plugins/<id>` and `client/src/plugins/<id>`: run it in every new worktree and
   after a pull that moves the lock. **Never edit a laid folder**: edit the clone, then `fetch-plugins.mjs --local <id>=<clone>` to try it.
 - **Update a plugin without a GuestFlow release**: commit in the clone with its `versions.d/<id>--<category>--<slug>.md`, then
-  `scripts/publish-plugin.mjs prepare | check | publish <id> --repo <clone>`, then commit the lock here. Claude publishes once `check` is green;
-  installing stays the user's click.
+  `scripts/publish-plugin.mjs prepare | check | publish <id> --repo <clone>`. **No pull request here**: the lock entry `publish` writes goes in
+  the release queue (§5.6) and joins the next release PR. Claude publishes once `check` is green; installing stays the user's click.
 - **A merge that stops on « modify/delete » under a plugin folder** (a branch older than the move): `scripts/carry-plugin-changes.mjs <from> <to>`
   takes the changes to the clones; commit them there, then move the lock.
 - **A change that also touches the core or the SDK** still needs a release: core first, then the plugin.

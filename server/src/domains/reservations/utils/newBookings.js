@@ -4,7 +4,8 @@
  * never requires the booking plugin.
  *
  * Row shape (`NewBookingRow`): { kind: 'session', key: '<pluginId>:<id>', to (in-app path), clientName, propertyName (the resource),
- *   date ('YYYY-MM-DD'), startTime ('HH:MM'), endTime ('HH:MM'), people (number | null), platformLabel, createdAt }.
+ *   date ('YYYY-MM-DD'), startTime ('HH:MM'), endTime ('HH:MM'), people (number | null), platformLabel, createdAt,
+ *   amountLabel? (what it brings in, ready to print), status? ({ tone: 'success'|'info'|'neutral'|'warning', label }) } (rule 20).
  */
 
 const { registry } = require('../../settings/ports/pluginHost');

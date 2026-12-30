@@ -18,6 +18,9 @@ export const dashboardApi = {
   // (specs/platforms/ical-date-change-auto-approval.md rule 11).
   getAmountsToUpdate: () => request('/dashboard/amounts-to-update'),
   markAmountsToUpdateDone: (reservationId) => request(`/dashboard/amounts-to-update/${reservationId}/done`, { method: 'POST' }),
+  // The iCal stays nobody filled after an hour (specs/platforms/mail-intake-on-ical-arrival.md rule 7).
+  getUnfilledStays: () => request('/dashboard/unfilled-stays'),
+  acknowledgeUnfilledStay: (reservationId) => request(`/dashboard/unfilled-stays/${reservationId}/acknowledge`, { method: 'POST' }),
   // Dashboard iCal cancellation approvals — pending deletion proposals when a reservation's
   // UID has fallen out of every source feed (specs/platforms/ical-cancellation-approval.md §4.3).
   getIcalCancellationAlert: () => request('/dashboard/ical-cancellation'),
@@ -38,8 +41,7 @@ export const dashboardApi = {
   getPaymentsReceived: () => request('/dashboard/payments-received'),
   // The cheques to take to the bank (specs/payments/cheque-planned-bank-date.md rule 25).
   getChequesToDeposit: () => request('/dashboard/cheques-to-deposit'),
-  // The devis a payment turned into a reservation, and the transfers that name a devis without confirming it (specs/payments/quote-full-or-installments.md rules 18-20).
-  getDevisConfirmed: () => request('/dashboard/devis-confirmed'),
+  // The transfers that name a devis without confirming it (specs/payments/quote-full-or-installments.md rules 18-19).
   getDevisTransfersToLink: () => request('/dashboard/devis-transfer-to-link'),
   // Stays numbered by the boot repair, listed until checked (specs/reservations/reservation-number-and-search.md rule 15).
   getRepairedReservationNumbers: () => request('/dashboard/repaired-reservation-numbers'),

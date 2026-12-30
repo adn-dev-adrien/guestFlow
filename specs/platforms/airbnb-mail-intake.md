@@ -111,7 +111,8 @@ add the phone and e-mail from Airbnb. When the mail cannot be applied, the fiche
    > the INBOX lock is refused, and its injectable `ImapClient`.
 1. The plugin reads the mailbox GuestFlow sends from (`ctx.core.settings.mailbox()`, i.e.
    `contact@domainesolio.com`), **read-only**: it never deletes, moves or flags a message.
-2. A pass runs **every 3 hours** (setting `pollEveryHours`, 1–24, default 3), plus « Relever maintenant »
+2. A pass runs **when the calendar brings an Airbnb booking**, then every 5 minutes while its fiche awaits the mail
+   (`specs/platforms/mail-intake-on-ical-arrival.md`, 2026-12-30; no timer any more), plus « Relever maintenant »
    in the settings. It looks at the last 30 days of mail whose sender is the configured address (setting
    `senderAddress`, default `automated@airbnb.com`) whose subject starts with « Réservation confirmée : »
    and whose text carries « NOUVELLE RÉSERVATION CONFIRMÉE », « CODE DE CONFIRMATION » and « VOUS GAGNEZ ». Any other Airbnb mail (messages, reminders, payouts, reviews) is
@@ -490,7 +491,7 @@ CREATE TABLE IF NOT EXISTS airbnb_intakes (
 );
 ```
 
-Settings: `senderAddress`, `imapHost`, `imapPort`, `pollEveryHours`, `listings` (JSON `{ propertyId: "<id or
+Settings: `senderAddress`, `imapHost`, `imapPort`, `listings` (JSON `{ propertyId: "<id or
 rooms link>" }`, optional override, rule 11), `autoApply` (1), `lastRunAt`. No core column, no core table. No existing record changes.
 
 ## 6. UI / UX

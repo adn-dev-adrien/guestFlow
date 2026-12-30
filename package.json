@@ -33,7 +33,7 @@
     "plugin:test": "node scripts/build-core-kit.mjs --test"
   },
   "devDependencies": {
-    "@playwright/test": "^1.65.2",
+    "@playwright/test": "^1.66.1",
     "better-sqlite3": "^13.2.0",
     "concurrently": "^10.1.0"
   }

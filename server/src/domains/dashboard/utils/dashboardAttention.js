@@ -96,6 +96,11 @@ const CORE_SUMMARIES = {
     const n = listOf(payload, 'items').length;
     return n ? { count: n, title: 'Montants à mettre à jour', detail: `${plural(n, 'séjour aux dates modifiées', 'séjours aux dates modifiées')}`, severity: 'todo' } : null;
   },
+  // specs/platforms/mail-intake-on-ical-arrival.md rule 7.
+  'unfilled-stays': (payload) => {
+    const n = listOf(payload, 'items').length;
+    return n ? { count: n, title: 'Réservations à compléter', detail: plural(n, 'fiche à compléter', 'fiches à compléter'), severity: 'todo' } : null;
+  },
   'ical-cancellation': (payload) => {
     const n = listOf(payload, 'alerts').length;
     return n ? {
@@ -161,12 +166,7 @@ const CORE_SUMMARIES = {
     const n = listOf(payload, 'alerts').length;
     return n ? { count: n, title: 'Paiements reçus', detail: 'Sur les dernières 24 h', severity: 'info' } : null;
   },
-  // specs/payments/quote-full-or-installments.md rule 20 — information only: a devis a payment turned into a reservation, the last 7 days.
-  'devis-confirmed': (payload) => {
-    const n = listOf(payload, 'alerts').length;
-    return n ? { count: n, title: 'Devis confirmés', detail: plural(n, 'devis devenu réservation', 'devis devenus réservations'), severity: 'info' } : null;
-  },
-  // Rules 18-19 — a credit names a devis and nothing converted it by itself: the operator decides.
+  // specs/payments/quote-full-or-installments.md rules 18-19 — a credit names a devis and nothing converted it by itself: the operator decides.
   'devis-transfer-to-link': (payload) => {
     const n = listOf(payload, 'alerts').length;
     return n ? { count: n, title: 'Virement à rattacher à un devis', detail: plural(n, 'virement à confirmer', 'virements à confirmer'), severity: 'todo' } : null;

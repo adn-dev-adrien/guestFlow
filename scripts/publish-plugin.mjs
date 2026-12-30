@@ -2,7 +2,7 @@
 /**
  * Publishes one plugin version to the registry (specs/plugins/plugin-repositories.md rules 1-4, 5b, 6, 7b): a plugin still in
  * this repository from it, a plugin of `plugins.lock.json` from a clone of its own repository (`--repo <clone>`, on prepare,
- * check and publish; publish then writes its version, commit and SHA-256 in the lock, to commit here).
+ * check and publish; publish then writes its version, commit and SHA-256 in the lock; the entry joins the next release PR).
  *
  *   node scripts/publish-plugin.mjs keygen <key-file>                     the registry's key; prints the public half
  *   node scripts/publish-plugin.mjs prepare <id>                          applies the plugin's fragments to its manifest
@@ -602,7 +602,7 @@ export async function publish(id, { keyFile, dryRun = false, sdkReviewed = false
       const lock = JSON.parse(fs.readFileSync(lockFile, 'utf8'));
       (connector ? lock.connectors : lock.plugins)[id] = { ...locked, version, commit: head, sha256: entry.sha256 };
       fs.writeFileSync(lockFile, `${JSON.stringify(lock, null, 2)}\n`);
-      log('Commit scripts/plugins.lock.json in GuestFlow, then `node scripts/fetch-plugins.mjs`.');
+      log('Put its scripts/plugins.lock.json entry in the release queue: the next release PR carries it, no pull request of its own.');
     }
     return entry;
   } finally {

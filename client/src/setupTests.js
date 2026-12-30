@@ -21,3 +21,9 @@ Object.defineProperty(FocusEvent.prototype, 'relatedTarget', {
     return target instanceof Document ? null : target;
   },
 });
+
+// jsdom 31.1 ships `matchMedia`, answered for a 1024 px window: every page rendered its compact layout. Without it, as before,
+// the suite sees the desktop layout and a test that needs a width stubs its own. Its `setPointerCapture` throws on the pointers of
+// `fireEvent`, which jsdom does not know as active; a browser knows them.
+delete window.matchMedia;
+delete Element.prototype.setPointerCapture;

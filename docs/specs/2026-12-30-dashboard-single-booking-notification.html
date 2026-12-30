@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tableau de bord : une réservation, une notification</title>
+<style>
+  :root { --paper:#F8F5EF; --white:#fff; --fir:#2F5D46; --ink:#27251F; --muted:#6E6A5E; --rule:rgba(60,54,36,.1);
+    --ok-soft:#E6EFE7; --ok:#2F6A43; --warn-soft:#F6EDD7; --warn:#6F5112; --info-soft:#E4EDF3; --info:#31556E; --neutral-soft:#EEEBE4; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:#ECE8DF; color:var(--ink); font:16px/1.45 -apple-system,"Inter","Segoe UI",sans-serif; }
+  main { max-width:900px; margin:0 auto; padding:16px; }
+  h1,h2 { font-family:"Source Serif 4",Georgia,serif; font-weight:600; margin:0; }
+  h1 { font-size:1.5rem; } h2 { font-size:1.25rem; margin:28px 0 10px; }
+  p { margin:6px 0; } .muted { color:var(--muted); } .num { font-variant-numeric:tabular-nums; }
+  button { font:inherit; color:inherit; }
+  :focus-visible { outline:2px solid var(--fir); outline-offset:2px; }
+  .card { background:var(--white); border:1px solid var(--rule); border-radius:14px; padding:14px 16px; }
+  .card ul { margin:0; padding-left:18px; } .card li { margin:4px 0; }
+  .bar { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin:10px 0; }
+  .seg { display:inline-flex; border:1px solid var(--rule); border-radius:999px; overflow:hidden; background:var(--white); }
+  .seg button { border:0; background:none; font-weight:500; padding:10px 16px; min-height:44px; color:var(--muted); cursor:pointer; }
+  .seg button[aria-pressed=true] { background:var(--fir); color:#fff; }
+  @media (max-width:700px) { #screenSeg { display:none; } }
+  #frame { background:var(--paper); border:1px solid var(--rule); border-radius:14px; padding:14px; margin:0 auto; }
+  #frame.phone { max-width:390px; }
+  .grid { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-bottom:12px; } .grid.two { grid-template-columns:repeat(2,1fr); }
+  .phone .grid { grid-template-columns:repeat(2,1fr); }
+  .fig { background:var(--white); border:1px solid var(--rule); border-radius:14px; padding:10px 12px; }
+  .fig small { display:block; color:var(--muted); font-weight:600; font-size:.72rem; } .fig b { font-size:1.4rem; }
+  .ghost { border:1px dashed rgba(60,54,36,.25); border-radius:14px; padding:14px; color:var(--muted); text-align:center; margin-bottom:12px; font-size:.875rem; }
+  .inbox { background:var(--white); border:1px solid var(--rule); border-radius:14px; padding:12px 14px; margin-bottom:12px; }
+  .inbox h3 { font:600 1.2rem "Source Serif 4",Georgia,serif; margin:0 0 4px; } .inbox h3 span { font:400 1rem -apple-system,sans-serif; color:var(--muted); margin-left:6px; }
+  .subject { border-top:1px solid var(--rule); } .subject:first-of-type { border-top:0; }
+  .row { width:100%; border:0; background:none; display:flex; align-items:center; gap:12px; min-height:48px; padding:6px 4px; text-align:left; cursor:pointer; font-weight:600; border-radius:10px; }
+  .row .t { flex:1; min-width:0; }
+  .glyph { width:32px; height:32px; border-radius:10px; background:var(--info-soft); color:var(--info); display:grid; place-items:center; font-weight:700; flex-shrink:0; }
+  .count { background:var(--info-soft); color:var(--info); border-radius:999px; padding:1px 9px; font-size:.8rem; }
+  .body { padding:0 4px 10px 48px; } .phone .body { padding-left:4px; }
+  .line { display:block; width:100%; border:0; border-top:1px solid var(--rule); background:none; text-align:left; padding:12px 4px; cursor:pointer; }
+  .line:first-child { border-top:0; } .line:hover, .row:hover { background:rgba(60,54,36,.04); }
+  .top { display:flex; justify-content:space-between; align-items:baseline; gap:10px; font-weight:700; font-size:.9rem; } .top span:first-child { min-width:0; overflow-wrap:anywhere; } .top .num { flex-shrink:0; }
+  .sub { font-size:.875rem; color:var(--muted); } .foot { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:4px; font-size:.75rem; color:var(--muted); }
+  .st { border-radius:999px; padding:2px 9px; font-weight:600; font-size:.8rem; }
+  .ok { background:var(--ok-soft); color:var(--ok); } .info { background:var(--info-soft); color:var(--info); } .warn { background:var(--warn-soft); color:var(--warn); } .neutral { background:var(--neutral-soft); color:var(--muted); }
+  #opened { min-height:1.5em; font-size:.875rem; color:var(--fir); }
+  fieldset { border:0; padding:0; margin:0 0 16px; } legend { font-weight:600; padding:0; margin-bottom:6px; }
+  .opt { display:flex; gap:10px; padding:10px 12px; border:1px solid var(--rule); border-radius:14px; margin-bottom:6px; cursor:pointer; }
+  .opt:has(input:checked) { border-color:var(--fir); background:rgba(47,93,70,.06); }
+  .opt input { accent-color:var(--fir); margin-top:4px; } .opt small { display:block; color:var(--muted); }
+  .reco { font-size:.72rem; font-weight:600; color:var(--ok); background:var(--ok-soft); border-radius:999px; padding:1px 8px; }
+  #summary { white-space:pre-wrap; background:var(--paper); border-radius:14px; padding:12px; font:inherit; font-size:.9rem; margin:0 0 10px; }
+  .copy { border:0; background:var(--fir); color:#fff; padding:12px 20px; min-height:44px; border-radius:999px; cursor:pointer; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Tableau de bord : une réservation, une notification</h1>
+  <p class="muted">Maquette à manipuler. Noms et montants inventés.</p>
+
+  <h2>Constat</h2>
+  <div class="card"><ul>
+    <li>Un devis payé apparaît trois fois : « Devis confirmés », « Nouvelles réservations », « Paiements reçus ».</li>
+    <li>Aucune des trois ne dit ce que la réservation rapporte.</li>
+    <li>« À traiter » est sous les événements du jour, donc hors de l'écran.</li>
+  </ul></div>
+
+  <h2>La proposition</h2>
+  <div class="bar">
+    <div class="seg" id="modeSeg"><button data-v="before" aria-pressed="false">Avant</button><button data-v="after" aria-pressed="true">Après</button></div>
+    <div class="seg" id="screenSeg"><button data-v="phone" aria-pressed="false">Téléphone</button><button data-v="desk" aria-pressed="true">Ordinateur</button></div>
+  </div>
+  <p class="muted">Touchez un sujet pour le déplier, une ligne pour voir ce qu'elle ouvre. L'écran suit vos choix plus bas.</p>
+  <div id="frame"></div>
+  <p id="opened" role="status"></p>
+
+  <h2>Les états possibles</h2>
+  <div class="card"><ul>
+    <li><span class="st ok">Payé</span> plus rien à encaisser.</li>
+    <li><span class="st info">Reste 868,00 €</span> une partie est encaissée (acompte, échéance).</li>
+    <li><span class="st warn">À payer</span> réservation directe, rien d'encaissé.</li>
+    <li><span class="st neutral">Versement plateforme à venir</span> Airbnb, Booking… paieront plus tard.</li>
+    <li><span class="st warn">Montant à saisir</span> réservation arrivée par iCal, encore sans prix.</li>
+  </ul></div>
+
+  <h2>Arbitrages</h2>
+  <div class="card" id="questions">
+    <fieldset><legend>1. Les paiements sur une réservation plus ancienne (un solde, par exemple)</legend>
+      <label class="opt"><input type="radio" name="pay" value="keep" checked><span>Garder « Paiements reçus » pour eux seuls <span class="reco">Recommandé</span><small>Jamais de doublon avec une nouvelle réservation, et un solde reçu reste visible.</small></span></label>
+      <label class="opt"><input type="radio" name="pay" value="drop"><span>Supprimer « Paiements reçus »<small>Un solde reçu n'est plus annoncé que par la notification push et l'e-mail.</small></span></label>
+    </fieldset>
+    <fieldset><legend>2. Combien de temps une nouvelle réservation reste affichée</legend>
+      <label class="opt"><input type="radio" name="days" value="1" checked><span>24 heures <span class="reco">Recommandé</span><small>Comme aujourd'hui. « Devis confirmés » restait 7 jours : il s'aligne.</small></span></label>
+      <label class="opt"><input type="radio" name="days" value="7"><span>7 jours<small>Rien ne se perd après un week-end, mais la liste est plus longue.</small></span></label>
+    </fieldset>
+    <fieldset><legend>3. Le montant affiché</legend>
+      <label class="opt"><input type="radio" name="amount" value="net" checked><span>Le total perçu de la fiche <span class="reco">Recommandé</span><small>Commission de la plateforme déduite. Le même chiffre que sur la fiche ; en direct, il comprend la taxe de séjour.</small></span></label>
+      <label class="opt"><input type="radio" name="amount" value="notax"><span>Le total perçu, sans la taxe de séjour<small>Plus proche du gain réel, mais différent du chiffre de la fiche.</small></span></label>
+    </fieldset>
+  </div>
+
+  <h2>Ce qu'on ne fait pas · risque</h2>
+  <div class="card">
+    <p>Les notifications push et les e-mails ne changent pas. « Virement à rattacher à un devis » reste : il demande une action. Les alertes urgentes (clés du portail, paiements en retard) restent dépliées, juste au-dessus de « À traiter ».</p>
+    <p>Risque : « À traiter » passe avant les arrivées et départs du jour, qui descendent d'autant. Replié, il prend une ligne par sujet.</p>
+    <p>Le montant des séances de bain hors séjour vient du plugin du bain : il apparaîtra avec sa prochaine version.</p>
+  </div>
+
+  <h2>Résumé des choix</h2>
+  <div class="card"><pre id="summary"></pre><button class="copy" id="copy">Copier</button></div>
+</main>
+<script>
+const STAYS = [
+  { n:'Claire Martin · Gîte', s:'Du 14/02 au 17/02 · Source : Site', net:'1 240,00 €', notax:'1 206,00 €', st:['info','Reste 868,00 €'], w:'il y a 2 h' },
+  { n:'Jonas Weber · L\'Estiva', s:'Du 03/04 au 06/04 · Source : Airbnb', net:'412,60 €', notax:'412,60 €', st:['neutral','Versement plateforme à venir'], w:'il y a 5 h' },
+  { n:'Inès Morel · Bain nordique', s:'sam. 2 janv. · 18:00 → 20:00 · 2 pers. · Source : Site', net:'70,00 €', notax:'70,00 €', st:['ok','Payé'], w:'il y a 9 h' },
+];
+const OLDER = { n:'Paul Renard · Annexe', s:'Du 20/03 au 22/03 · Source : Direct', net:'386,00 €', notax:'378,00 €', st:['ok','Payé'], w:'il y a 3 jours' };
+const PAY_NEW = { n:'Claire Martin', a:'372,00 €', s:'Acompte · Gîte', w:'mercredi 30 décembre, 08:12' };
+const PAY_OLD = { n:'Hugo Lemoine', a:'480,00 €', s:'Solde · Annexe', w:'mercredi 30 décembre, 07:40' };
+const state = { mode:'after', screen: innerWidth < 700 ? 'phone' : 'desk', open:{ stays:true } };
+const val = (n) => document.querySelector(`input[name=${n}]:checked`).value;
+const line = (o) => `<button class="line" data-open="${o.n}"><span class="top"><span>${o.n}</span>${o.a ? `<span class="num">${o.a}</span>` : ''}</span><span class="sub">${o.s}</span><span class="foot">${o.st ? `<span class="st ${o.st[0]}">${o.st[1]}</span>` : ''}${o.w}</span></button>`;
+function subjects() {
+  const after = state.mode === 'after';
+  const list = after && val('days') === '7' ? [...STAYS, OLDER] : STAYS;
+  const stays = { k:'stays', t:'Nouvelles réservations', rows:list.map((r) => after ? { ...r, a:r[val('amount')], w:`Arrivée ${r.w}` } : { n:r.n, s:r.s, w:`Arrivée ${r.w}` }) };
+  if (!after) return [stays, { k:'devis', t:'Devis confirmés', rows:[{ n:'Devis 2026-12-004 — Claire Martin — confirmé par l\'acompte', s:'', w:'mercredi 30 décembre, 08:12' }] }, { k:'pay', t:'Paiements reçus', rows:[PAY_NEW, PAY_OLD] }];
+  return val('pay') === 'keep' ? [stays, { k:'pay', t:'Paiements reçus', rows:[PAY_OLD] }] : [stays];
+}
+function render() {
+  const list = subjects();
+  const inbox = `<section class="inbox"><h3>À traiter<span class="num">${list.reduce((n, s) => n + s.rows.length, 0)}</span></h3>${list.map((s) => `<div class="subject"><button class="row" data-row="${s.k}" aria-expanded="${!!state.open[s.k]}"><span class="glyph" aria-hidden="true">i</span><span class="t">${s.t}</span><span class="count num">${s.rows.length}</span><span aria-hidden="true">${state.open[s.k] ? '▴' : '▾'}</span></button>${state.open[s.k] ? `<div class="body">${s.rows.map(line).join('')}</div>` : ''}</div>`).join('')}</section>`;
+  const day = '<div class="ghost">Événements à venir · Séjours en cours</div>';
+  const fig = (l, v) => `<div class="fig"><small>${l}</small><b class="num">${v}</b></div>`;
+  const frame = document.getElementById('frame');
+  frame.className = state.screen === 'phone' ? 'phone' : '';
+  frame.innerHTML = `<div class="grid">${fig('Arrivées', 2)}${fig('Départs', 1)}${fig('Séjours en cours', 2)}${fig('Sur place', 9)}</div>
+    <div class="grid two">${fig('Encaissé ce mois', '3 420 €')}${fig('Occupation du mois', '41 %')}</div>
+    ${state.mode === 'after' ? inbox + day : day + inbox}<div class="ghost">Calendrier</div>`;
+  const label = (n) => document.querySelector(`input[name=${n}]:checked`).nextElementSibling.firstChild.textContent.trim();
+  document.getElementById('summary').textContent = `Spec « une réservation, une notification »\n1. Paiements plus anciens : ${label('pay')}\n2. Durée d'affichage : ${label('days')}\n3. Montant : ${label('amount')}`;
+}
+document.querySelectorAll('.seg').forEach((seg) => seg.addEventListener('click', (e) => {
+  const v = e.target.dataset.v; if (!v) return;
+  state[seg.id === 'modeSeg' ? 'mode' : 'screen'] = v;
+  seg.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.v === v));
+  render();
+}));
+document.getElementById('frame').addEventListener('click', (e) => {
+  const row = e.target.closest('[data-row]'); const l = e.target.closest('[data-open]');
+  if (row) { const k = row.dataset.row; state.open[k] = !state.open[k]; render(); document.querySelector(`[data-row=${k}]`).focus(); }
+  if (l) document.getElementById('opened').textContent = `Ouvre la fiche : ${l.dataset.open}`;
+});
+document.getElementById('questions').addEventListener('change', () => {
+  state.mode = 'after';
+  document.querySelectorAll('#modeSeg button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.v === 'after'));
+  render();
+});
+document.getElementById('copy').addEventListener('click', async (e) => {
+  const pre = document.getElementById('summary');
+  try { await navigator.clipboard.writeText(pre.textContent); e.target.textContent = 'Copié'; }
+  catch { getSelection().selectAllChildren(pre); e.target.textContent = 'Texte sélectionné : ⌘C'; }
+  setTimeout(() => { e.target.textContent = 'Copier'; }, 2000);
+});
+render();
+</script>
+</body>
+</html>

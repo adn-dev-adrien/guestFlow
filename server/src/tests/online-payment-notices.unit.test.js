@@ -218,6 +218,7 @@ test('rule 5 — the home subject lists the last 24 hours, newest first, one lin
   const old = paidLink(oldId, 'deposit', asks(oldId, 'deposit'));
   await pay(old);
   db.prepare("UPDATE payment_links SET paidAt = datetime('now', '-25 hours') WHERE id = ?").run(old.id);
+  db.prepare("UPDATE reservations SET createdAt = datetime('now', '-2 days') WHERE id = ?").run(id); // an older booking (specs/planning/dashboard-ical-new-reservations.md rule 17)
   const lines = received.listReceived(db).filter((l) => [id].includes(l.reservationId));
   assert.equal(lines.length, 1, 'the payment of 25 h ago has left');
   assert.deepEqual(Object.keys(lines[0]).sort(), ['amountLabel', 'bucketLabel', 'clientName', 'propertyName', 'reservationId', 'whenLabel']);
@@ -235,7 +236,7 @@ test('rule 5 — the subject is info, never pinned, and absent when nothing was 
 
 test('rule 5 — GET /api/dashboard/payments-received answers { alerts } from the controller', () => {
   const { buildController } = require('../domains/dashboard/controllers/dashboardController');
-  const controller = buildController({ receivedPayments: () => [{ reservationId: 3 }] });
+  const controller = buildController({ reservationsModel: { listNewReservations: () => [] }, receivedPayments: () => [{ reservationId: 3 }] });
   let body;
   controller.paymentsReceived({}, { json: (b) => { body = b; } });
   assert.deepEqual(body, { alerts: [{ reservationId: 3 }] });

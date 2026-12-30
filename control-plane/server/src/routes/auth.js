@@ -1,5 +1,5 @@
 const express = require('express');
-const rateLimit = require('express-rate-limit');
+const { rateLimit } = require('express-rate-limit');
 const { requireOperator } = require('../middleware/requireOperator');
 
 // A password typed opens the second-factor step for this long, like the instances' pending login.

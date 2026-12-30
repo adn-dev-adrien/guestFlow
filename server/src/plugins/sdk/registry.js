@@ -108,6 +108,8 @@ function emptyRecord(id) {
     dayArrivals: null,
     // specs/planning/dashboard-upcoming-events.md rule 6 (SDK 2.65.0) — `({ from, to, reception }) => [{ key, date, time, kind, done, place, slotKey?, item }]`: what happens to a guest that is not a stay, for the home's « Événements à venir ».
     dayEvents: null,
+    // specs/platforms/mail-intake-on-ical-arrival.md rule 8 — `(reservationId) → boolean`: the plugin already speaks of that fiche.
+    staySpokenFor: null,
     // specs/options/option-purchase-reminder.md — `({ from, to }) => [{ key, optionId, quantity, date, client, place, url }]`: the option lines the plugin's sessions hold.
     optionPurchases: null,
     // specs/linen/bathrobe-stay-option.md rule 18 (SDK 2.56.0) — `({ from, to }) => [{ date, units, optionId }]`: the pieces of per-person equipment the plugin's sessions hand out each day.

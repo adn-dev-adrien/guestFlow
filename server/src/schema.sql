@@ -444,6 +444,12 @@ CREATE TABLE IF NOT EXISTS reservation_history (
     createdAt TEXT DEFAULT (datetime('now'))
   );
 
+-- specs/platforms/mail-intake-on-ical-arrival.md rule 10 — the « Réservations à compléter » lines the operator has seen.
+CREATE TABLE IF NOT EXISTS unfilled_stay_acknowledgements (
+    reservationId INTEGER PRIMARY KEY REFERENCES reservations(id) ON DELETE CASCADE,
+    acknowledgedAt TEXT NOT NULL
+  );
+
 CREATE TABLE IF NOT EXISTS reservation_nights (
     reservationId INTEGER NOT NULL,
     date TEXT NOT NULL,

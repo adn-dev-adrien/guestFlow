@@ -108,7 +108,7 @@ takes the place of the payment-request button.
     again. The refusals `not-public` and `handled` no longer apply to a send by hand; the website's automatic mail
     keeps both (site-quote rule 5).
 14. « Vérifier le paiement », offered by the replaced button's confirmation, goes with it: a paid link converts
-    the devis through the payment poll and the home row « Devis confirmés » tells the operator
+    the devis through the payment poll and the push and e-mail tell the operator
     (quote-full-or-installments rule 20).
 
 **Edge cases:**

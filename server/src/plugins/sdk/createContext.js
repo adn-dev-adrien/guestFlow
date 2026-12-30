@@ -566,6 +566,13 @@ function createContext(id, {
       if (record.dayEvents) throw new Error(`${prefix} dayEvents is already declared`);
       record.dayEvents = source;
     },
+    // specs/platforms/mail-intake-on-ical-arrival.md rule 8 — (reservationId) → boolean: the plugin already speaks of
+    // that fiche (a mail tied to it, a home line of its own), so « Réservations à compléter » leaves it out. Synchronous.
+    staySpokenFor(fn) {
+      if (typeof fn !== 'function') throw new Error(`${prefix} staySpokenFor needs a function`);
+      if (record.staySpokenFor) throw new Error(`${prefix} staySpokenFor is already declared`);
+      record.staySpokenFor = fn;
+    },
     // specs/options/option-purchase-reminder.md rule 5 — ({ from, to }) → [{ key, optionId, quantity, date, client, place, url }]: the option lines of the
     // plugin's sessions dated in `[from, to]`, to be bought. `key` identifies the booking. Synchronous, reads the plugin's own tables.
     optionPurchases(source) {

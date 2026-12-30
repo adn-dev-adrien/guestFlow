@@ -56,7 +56,8 @@ An Abritel booking fills its own fiche, e-mail address included, with nothing fo
 ## 3. Functional rules
 
 1. Everything ships as the plugin `abritel-intake`, on the shared base `sdk.mailIntake` (read pass, sender check, statuses, banner,
-   home line, single flight, « Relever maintenant »), like `gites-de-france-intake`.
+   home line, single flight, « Relever maintenant »), like `gites-de-france-intake`. The mailbox is read when the calendar brings
+   an Abritel booking, then every 5 minutes while its fiche awaits the mail (`specs/platforms/mail-intake-on-ical-arrival.md`).
 2. A booking mail is one whose first line is « Votre réservation est confirmée », alone, and carries « Numéro de réservation » and
    « Paiement estimé ». Any other mail of the sender is ignored.
 3. Parsed: listing number, booking number (`HA-…`), dates (the year may be printed on the end date only: the start takes it, or the
@@ -70,7 +71,7 @@ An Abritel booking fills its own fiche, e-mail address included, with nothing fo
    Reply-To equal to From, which an IMAP server makes up when the mail has none, is null). A real address already typed on the client is never replaced.
    Applied without an address → the banner asks for it. (The DKIM signature does not cover `Reply-To`: hence the domain check.)
 7. **Match**: the property tied to the listing number in its sheet (tab Plateformes), same dates, platform Abritel, not cancelled. No
-   fiche yet → the mail waits and is tried again on each pass; the home page says so after a day.
+   fiche yet → the mail waits and is tried again on each pass, one being made when the number is typed; the home page says so after a day.
    Of two verified mails waiting for the same listing and dates, only the latest counts: the older booking was cancelled.
 8. **Untouched iCal fiche + authenticated sender → filled automatically**: client, party, beds, booking number, dated message, payment
    block. Fiche already edited, or its guest already has an e-mail or a phone → proposed in the banner (applying then
