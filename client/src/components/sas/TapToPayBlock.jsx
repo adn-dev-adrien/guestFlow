@@ -36,7 +36,7 @@ export default function TapToPayBlock({ url, accountName, amount, answer = null,
   return (
     <Stack spacing={1}>
       <Typography variant="body2" color="text.secondary">À encaisser sur le compte {accountName}</Typography>
-      <Typography variant="body1" sx={{ fontWeight: 700, fontSize: '1.75rem', fontVariantNumeric: 'tabular-nums' }}>{disabled ? '—' : formatCurrency(amount)}</Typography>
+      <Typography variant="kpiValue" component="p">{disabled ? '—' : formatCurrency(amount)}</Typography>
       {/* The question replaces the link only after the tap has navigated: a link removed during its own click opens nothing. */}
       <Button variant="outlined" fullWidth href={disabled ? undefined : url} disabled={disabled} sx={{ minHeight: 44 }} onClick={() => setTimeout(() => onAnswer('waiting'), 0)}>
         Ouvrir Tap to Pay
