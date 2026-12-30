@@ -12,36 +12,9 @@ const path = require('path');
 
 const CONTRACT = require('../plugins/sdk/coreModules.json');
 const { skipWithoutAnyPlugin } = require('../plugins/sdk/testing');
+const { readsOf } = require('../../../scripts/lib/coreModuleReads.mjs');
 
 const PLUGINS = path.join(__dirname, '..', 'plugins');
-const MODULE = String.raw`(?:[\w.]+\.|require\([^)]*\)\.)?coreModule\('([^']+)'\)`;
-const names = (list) => list.split(',').map((part) => part.trim().split(/[:=\s]/)[0]).filter((name) => /^\w+$/.test(name));
-
-/** → [[file, module, name]] for every name the source reads from a core module. */
-function readsOf(file, text) {
-  const source = text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
-  const out = [];
-  for (const m of source.matchAll(new RegExp(String.raw`(?:const|let|var)\s*\{([^}]+)\}\s*=\s*${MODULE}\s*(?=[;\n,)])`, 'g'))) {
-    names(m[1]).forEach((name) => out.push([file, m[2], name]));
-  }
-  for (const m of source.matchAll(new RegExp(String.raw`${MODULE}\.(\w+)`, 'g'))) out.push([file, m[1], m[2]]);
-  for (const m of source.matchAll(new RegExp(String.raw`(?:const|let|var)\s+(\w+)\s*=\s*${MODULE}\s*;`, 'g'))) {
-    const [, variable, mod] = m;
-    for (const u of source.matchAll(new RegExp(String.raw`(?<![\w.])${variable}\.(\w+)`, 'g'))) out.push([file, mod, u[1]]);
-    for (const u of source.matchAll(new RegExp(String.raw`\{([^}]+)\}\s*=\s*${variable}\s*;`, 'g'))) names(u[1]).forEach((name) => out.push([file, mod, name]));
-  }
-  for (const m of source.matchAll(new RegExp(String.raw`(\w+)\s*=\s*\(\)\s*=>\s*(?:\w+\s*\|\|\s*)?${MODULE}`, 'g'))) {
-    const [, getter, mod] = m;
-    for (const u of source.matchAll(new RegExp(String.raw`(?<![\w.])${getter}\(\)\.(\w+)`, 'g'))) out.push([file, mod, u[1]]);
-    for (const u of source.matchAll(new RegExp(String.raw`\{([^}]+)\}\s*=\s*${getter}\(\)`, 'g'))) names(u[1]).forEach((name) => out.push([file, mod, name]));
-  }
-  for (const m of source.matchAll(new RegExp(String.raw`(?<!(?:const|let|var)\s+)(?<!\w)(\w+)\s*[:=]\s*${MODULE}(?!\s*\.)`, 'g'))) {
-    const [, holder, mod] = m;
-    for (const u of source.matchAll(new RegExp(String.raw`(?<!\w)${holder}\.(\w+)`, 'g'))) out.push([file, mod, u[1]]);
-  }
-  return out;
-}
-
 function pluginReads() {
   const out = [];
   const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true }).forEach((e) => {

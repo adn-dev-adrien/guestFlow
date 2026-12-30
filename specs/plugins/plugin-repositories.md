@@ -77,6 +77,7 @@ Plugins page without a GuestFlow release.
 7. **Checked on the Mac, no GitHub Actions** in the plugin repositories, like `verify`
    (`specs/tech/ci-lite-local-proof.md`): 23 more workflows would exceed the monthly ceiling.
    **Sans test** — the absence of a workflow in the other repositories.
+   What each repository runs on the Mac before a merge is `npm test` in the core kit (`plugin-core-kit.md` rules 4-10).
 7b. **What lot 1 publishes comes from `master`**: a plugin still in this repository is published from a merged commit. Its pending
    `versions.d/` fragments are applied in a pull request that holds nothing but the manifests `prepare` writes and the fragments it deletes, the one exception to
    `release-versions-from-fragments.md`; the package is a release `plugin-<id>-v<version>` of this repository, a tag no
