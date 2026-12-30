@@ -1,1 +1,0 @@
-- A plugin's repository tests itself with `npm test`, without a GuestFlow checkout: each release publishes the core kit (`guestflow-core-kit.tgz`), and `npm run plugin:test -- <clone>` tries a plugin against a core not released yet.

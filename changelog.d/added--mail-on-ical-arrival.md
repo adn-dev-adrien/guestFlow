@@ -1,3 +1,0 @@
-- Home: « Réservations à compléter » lists the iCal stays of every platform nobody filled after an hour; from 24 hours the line can be acknowledged (« Vu »).
-- Plugin SDK: a mail intake that names its platform reads the mailbox when the calendar brings a booking, then every 5 minutes while a fiche awaits its mail (24 hours at most), instead of on a timer.
-- Migration: new table `unfilled_stay_acknowledgements`, created at startup; no existing row changes.

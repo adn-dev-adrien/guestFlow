@@ -1,1 +1,0 @@
-- **Agent skills — plugins are edited in their own repository**: `tariff-recipe` writes a recipe in the clone of the plugin, no longer in the copy laid in GuestFlow; `guestflow-flaky-test` says where a plugin's test is fixed.

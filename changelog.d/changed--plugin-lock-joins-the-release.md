@@ -1,1 +1,0 @@
-- **Publishing a plugin opens no pull request in GuestFlow** — its `scripts/plugins.lock.json` entry waits in the release queue and joins the next release PR (`specs/plugins/plugin-repositories.md` rule 5b).
