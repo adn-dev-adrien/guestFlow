@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-30T21:32:38.636Z",
+  "generatedAt": "2026-12-30T21:34:33.501Z",
   "plugins": {
     "airbnb-intake": [
       {
@@ -760,6 +760,171 @@
         },
         "publishedAt": "2026-12-30T21:32:38.636Z",
         "url": "https://github.com/adn-dev-adrien/guestflow-plugin-online-payment/releases/download/v1.26.0/online-payment-1.26.0.tgz"
+      }
+    ],
+    "sas": [
+      {
+        "version": "1.22.0",
+        "sha256": "dbdf6191fd92023e6856216c865ce9bd8e65126cb19d62ad8c3f4d4b1dc45271",
+        "size": 73119,
+        "manifest": {
+          "id": "sas",
+          "name": "Arrivée et départ guidés",
+          "version": "1.22.0",
+          "description": "Le sas pas à pas de l’accueil et du départ.",
+          "icon": "door",
+          "group": "stay",
+          "surfaces": [
+            "Le bouton sas des cartes du planning",
+            "L’onglet « Facturables au SAS »",
+            "Le rôle « Accueil » et son écran d’accueil"
+          ],
+          "requires": [],
+          "guestflow": ">=3.9.0",
+          "sdk": "^2.102.0",
+          "changelog": {
+            "1.22.0": [
+              "Sur iPhone, « CB » peut proposer un encaissement par carte fourni par un autre plugin (Tap to Pay avec « Paiement en ligne ») et attend sa réponse avant de valider.",
+              "Demande le SDK 2.102.0 de GuestFlow."
+            ],
+            "1.21.1": [
+              "L'interface du plugin est reconstruite avec des outils à jour ; rien ne change à l'écran.",
+              "Demande le SDK 2.102.0 de GuestFlow."
+            ],
+            "1.21.0": [
+              "Tout le complément d'arrivée non réglé peut être offert d'un geste, ligne par ligne ou en bloc ; offrir les personnes ajoutées les retire de la réservation.",
+              "Le départ ne peut pas être validé tant qu’une recharge de véhicule électrique est en cours sur le séjour.",
+              "Le SAS affiche le ménage au prix de la plateforme du séjour (122 € pour un séjour Airbnb au Gîte), le prix que la fiche facture.",
+              "Demande le SDK 2.97.0 de GuestFlow."
+            ],
+            "1.20.0": [
+              "Le numéro du chèque se saisit à côté de la date d’encaissement prévue, à l’arrivée, au départ et sur le complément en attente ; il s’affiche sur le chèque déjà enregistré.",
+              "Demande le SDK 2.96.0 de GuestFlow."
+            ],
+            "1.19.0": [
+              "« Encaissement prévu le » quand le règlement est un chèque : boutons « CB » et « Chèque » distincts au SAS et sur les compléments en attente.",
+              "« CB » et « Chèque » sont deux choix distincts à l’arrivée, au départ et sur les compléments en attente, le chèque avec sa date d’encaissement prévue.",
+              "Demande le SDK 2.95.0 de GuestFlow."
+            ],
+            "1.18.0": [
+              "Le plugin se règle dans Paramètres › Plugins, avec les autres plugins.",
+              "Nettoyage interne du dialogue du sas, sans changement visible.",
+              "Demande le SDK 2.92.0 de GuestFlow."
+            ],
+            "1.17.2": [
+              "Lit les réservations du cœur par les vues publiées.",
+              "Réorganisation interne du code du sas, sans changement visible.",
+              "Demande le SDK 2.90.0 de GuestFlow."
+            ],
+            "1.17.1": [
+              "Lit les clients du cœur par la vue publiée.",
+              "Demande le SDK 2.86.0 de GuestFlow."
+            ],
+            "1.17.0": [
+              "Le récapitulatif du sas d’arrivée détaille le complément d’un séjour qui a augmenté après le règlement du solde : voyageur supplémentaire, prestations et taxe de séjour, ligne par ligne, en lecture seule.",
+              "Demande le SDK 2.70.0 de GuestFlow."
+            ],
+            "1.16.4": [
+              "Les actions « CB / Chèque », « Liquide » et « En fin de séjour » de l’accueil retirent le lien « Régler ma note » resté ouvert : le montant dû a changé, il ne peut plus être payé.",
+              "Demande le SDK 2.70.0 de GuestFlow."
+            ]
+          },
+          "hostImports": {
+            "@mui/material": [
+              "Alert",
+              "Box",
+              "Button",
+              "Card",
+              "CardContent",
+              "Chip",
+              "CircularProgress",
+              "Divider",
+              "FormControlLabel",
+              "FormHelperText",
+              "IconButton",
+              "LinearProgress",
+              "Stack",
+              "Switch",
+              "TextField",
+              "Tooltip",
+              "Typography"
+            ],
+            "@mui/material/styles": [
+              "alpha",
+              "useTheme"
+            ],
+            "@mui/material/SvgIcon": [
+              "createSvgIcon"
+            ],
+            "guestflow/sdk": [
+              "AttentionCard",
+              "BaguetteIcon",
+              "CHEQUE_TEXTS",
+              "ChequeDateField",
+              "ConfirmDialog",
+              "Contribution",
+              "ErrorAlert",
+              "LoadingState",
+              "PRICE_TYPE_LABELS",
+              "PageActionBar",
+              "QuantityField",
+              "SalePaymentLink",
+              "SasAnswerButtons",
+              "SasIntroDateRow",
+              "SasKeypadCode",
+              "SasQtyRow",
+              "SasRecapFrame",
+              "SasSettlementButtons",
+              "SasStepBody",
+              "SasWizardShell",
+              "StatusBadge",
+              "StaySalesSection",
+              "TENDER_TEXTS",
+              "TenderLines",
+              "TimeField",
+              "WheatIcon",
+              "api",
+              "chequeDateOf",
+              "displayDate",
+              "formatCurrency",
+              "formatPlatformLabel",
+              "getPlatformColor",
+              "isChequeDateRefusal",
+              "isChequeNumberRefusal",
+              "sasLockMessage",
+              "sasLockTitle",
+              "tendersForDue",
+              "useAppDialogs",
+              "useDirtyFormGuard",
+              "useLatestPreview",
+              "useSaleComponentsReady",
+              "useSlot",
+              "useToast",
+              "withFrom"
+            ],
+            "react": [
+              "lazy",
+              "useCallback",
+              "useEffect",
+              "useLayoutEffect",
+              "useMemo",
+              "useRef",
+              "useState"
+            ],
+            "react-router": [
+              "Link",
+              "useNavigate"
+            ],
+            "react/jsx-runtime": [
+              "Fragment",
+              "jsx",
+              "jsxs"
+            ]
+          },
+          "contentHash": "75647b524f2643c87453307eff1cab46770acd31ba734d72a6af3ad81245dff0"
+        },
+        "publishedAt": "2026-12-30T21:34:33.501Z",
+        "url": "https://github.com/adn-dev-adrien/guestflow-plugin-sas/releases/download/v1.22.0/sas-1.22.0.tgz"
       }
     ]
   }
