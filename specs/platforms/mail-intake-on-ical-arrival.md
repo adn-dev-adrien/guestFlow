@@ -51,7 +51,10 @@ empty for more than an hour without the home saying so.
 8. A fiche a live plugin already speaks of is left out, so nothing shows twice: a mail tied to the fiche (its banner or its own home line
    says what to do), or a Booking stay listed in « Réservations Booking à compléter », which shows at once, without the hour.
 9. Each line opens the fiche and reads « <plateforme> · <logement> · <dates> — aucun mail trouvé ». The line leaves by itself once the
-   fiche is filled, saved or cancelled. Nothing to dismiss.
+   fiche is filled, saved or cancelled.
+10. **After 24 hours** the search is over: the same line reads « … — aucun mail reçu en 24 h » and carries a « Vu » button. Acknowledged, it
+   leaves the home for good, for every user; the fiche itself is not changed. Before 24 hours there is no button and the server refuses
+   the acknowledgement (409): the mail may still come. (Owner, 2026-12-30.)
 
 **Edge cases:**
 - Two imports close together → the readings join (existing single flight). A fiche created during a reading is read for 5 minutes later.
@@ -68,7 +71,8 @@ empty for more than an hour without the home saying so.
 |---|---|---|---|
 | model | `server/src/domains/reservations/models/unfilledIcalStaysModel.js` | C | The iCal stays nobody filled, older than an hour (rule 7) |
 | controller | `server/src/domains/dashboard/controllers/unfilledStaysController.js` | C | Lists them minus those a live plugin speaks of (rule 8), ready to display |
-| route | `server/src/domains/dashboard/routes/dashboard.js` | T | `GET /unfilled-stays`, and the attention source |
+| route | `server/src/domains/dashboard/routes/dashboard.js` | T | `GET /unfilled-stays`, `POST /unfilled-stays/:reservationId/acknowledge`, and the attention source |
+| schema | `server/src/schema.sql` | T | Table `unfilled_stay_acknowledgements` (rule 10) |
 | util | `server/src/domains/dashboard/utils/dashboardAttention.js` | T | Words of the home line |
 | SDK | `server/src/plugins/sdk/mailIntake.js` | T | `mount({ isPlatform })`: event + 5-minute tick while a fiche awaits (rules 1-3, 6) |
 | SDK | `server/src/plugins/sdk/createContext.js`, `server/src/plugins/sdk/registry.js` | T | `ctx.staySpokenFor(fn)`: `(reservationId) → boolean` (rule 8) |
@@ -87,11 +91,14 @@ empty for more than an hour without the home saying so.
 
 ### 4.3 API contract
 
-`GET /api/dashboard/unfilled-stays` → `{ items: [{ reservationId, platform, propertyName, startDate, endDate }] }`, admin only.
+`GET /api/dashboard/unfilled-stays` → `{ items: [{ reservationId, platform, propertyName, startDate, endDate, canAcknowledge }] }`, admin only.
+
+`POST /api/dashboard/unfilled-stays/:reservationId/acknowledge` → `{ ok: true }`; 404 unknown stay, 409 before 24 hours. Admin only.
 
 ## 5. Data model
 
-No table, no column, no migration. A stored `pollEveryHours` is no longer read.
+New table `unfilled_stay_acknowledgements (reservationId PRIMARY KEY, acknowledgedAt)`, deleted with its reservation. Created by the schema
+replay (`CREATE TABLE IF NOT EXISTS`); no existing row changes. A stored `pollEveryHours` is no longer read.
 
 ## 6. UI / UX
 
@@ -109,9 +116,11 @@ the hours field is gone and « Expéditeur des e-mails » takes the full width.
 - Home: an unfilled stay shows after one hour and not before; filled, saved, cancelled, over or manual → absent; spoken for by a live
   plugin → absent, by an inactive one → present.
 
+- Acknowledgement: refused before 24 hours, then the stay leaves the list and the home count; deleting the stay deletes it.
+
 ### Client tests
 
-- The lines and their link; nothing when the list is empty. The hours field shown only when declared.
+- The lines and their link; « Vu » only when `canAcknowledge`; nothing when the list is empty. The hours field shown only when declared.
 
 ### Manual UI verification
 
@@ -124,4 +133,4 @@ the hours field is gone and « Expéditeur des e-mails » takes the full width.
 
 ## 9. Open questions
 
-**Resolved (2026-12-30):** no timer; dashboard line after one hour; both for every platform.
+**Resolved (2026-12-30):** no timer; dashboard line after one hour, that can be acknowledged after 24 hours; all for every platform.
