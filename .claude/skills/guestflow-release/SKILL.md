@@ -478,8 +478,8 @@ the next patch version: vX.Y.(Z+1), with the unpublished `## [X.Y.Z]` section re
 Nothing was published under the failed tag, so nothing is lost. (The proof-missing case above is the exception: a re-run, no new tag.)
 
 > **CHECK**: the workflow is green and `gh release list --limit 3` shows vX.Y.Z as `Draft`; its assets are the core archive
-> `guestflow-X.Y.Z.tar.gz`, `SHA256SUMS`, `guestflow-booking-<v>.zip` and one `<plugin>-<version>.tgz`
-> package per bundled plugin.
+> `guestflow-X.Y.Z.tar.gz`, `SHA256SUMS`, `guestflow-booking-<v>.zip`, `guestflow-core-kit.tgz` (what the plugins' `npm test` downloads) and
+> one `<plugin>-<version>.tgz` package per bundled plugin.
 
 ---
 
@@ -504,7 +504,7 @@ signs them, uploads `SHA256SUMS.sig` and publishes the draft. If it refuses, sto
 CI built.
 
 > **CHECK**: `gh release view vX.Y.Z` lists `SHA256SUMS.sig` on top of the assets
-> of step 7 (archive, `SHA256SUMS`, WordPress zip, plugin `.tgz` packages), is no longer a draft, and `node scripts/sign-release.mjs`
+> of step 7 (archive, `SHA256SUMS`, WordPress zip, core kit, plugin `.tgz` packages), is no longer a draft, and `node scripts/sign-release.mjs`
 > printed the sums it signed and « release published ».
 
 ---

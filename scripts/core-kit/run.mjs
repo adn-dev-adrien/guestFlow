@@ -13,11 +13,11 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { CONNECTOR, partsOf, readJson } from '../lib/pluginLockFiles.mjs';
 import { keepOnlyPlugins } from '../plugin-removal.mjs';
-import { clauseNames } from '../build-plugin-packages.mjs';
+import { classifyClientImport, clauseNames, rewriteServerRequires } from '../build-plugin-packages.mjs';
 import { coreRangeViolations, sdkVersionOf } from '../check-plugin-versions.mjs';
+import { modulesOf, readsOf } from '../lib/coreModuleReads.mjs';
 
 const KIT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
-const RELEASES = 'https://github.com/adn-dev-adrien/guestFlow/releases';
 const SKIPPED = new Set(['node_modules', '.git', 'dist', '.core']);
 const SOURCE = /\.[cm]?[jt]sx?$/;
 const TEST = /\.test\.[cm]?[jt]sx?$/;
@@ -25,13 +25,6 @@ const TEST = /\.test\.[cm]?[jt]sx?$/;
 const walk = (dir) => (fs.existsSync(dir) ? fs.readdirSync(dir, { withFileTypes: true }) : [])
   .filter((e) => !SKIPPED.has(e.name))
   .flatMap((e) => (e.isDirectory() ? walk(path.join(dir, e.name)) : [path.join(dir, e.name)]));
-
-/** Rule 4 — the URL of the latest release's kit when this one is older (`location`: where `releases/latest` redirects). */
-export function newerKitUrl(own, location) {
-  const latest = /\/tag\/v(\d+\.\d+\.\d+)$/.exec(location || '')?.[1];
-  if (!latest || latest.localeCompare(own, 'en', { numeric: true }) <= 0) return null;
-  return `${RELEASES}/download/v${latest}/guestflow-core-kit.tgz`;
-}
 
 /** The clone laid, alone, in `<clone>/.core/` with the core → { core, id, dirs }. */
 export function layPlugin({ kit, clone, deps }) {
@@ -73,46 +66,50 @@ export function contractProblems(core, id) {
   });
   const own = (dir) => walk(dir).filter((file) => SOURCE.test(file) && !TEST.test(file) && !/\/(tests|__tests__|apps)\//.test(file.slice(dir.length)));
 
+  const named = (file, message) => problems.push(`${path.relative(core, file)}: ${message}`);
+  // The package build refuses what leaves the plugin's folder and the SDK: its own two judges say it here, before a publication does.
+  const outside = (file, error) => named(file, error.replace(/^.*? (?=(?:requires|imports) )/, ''));
+
+  const dependencies = Object.keys(readJson(path.join(core, 'server/package.json')).dependencies || {});
   for (const file of own(serverDir)) {
-    // Comments name specs (`reservations.md`), not names of the contract.
-    const source = fs.readFileSync(file, 'utf8').replace(/\/\*[\s\S]*?\*\/|(^|\s)\/\/.*$/gm, '$1');
-    const asked = [];
-    for (const m of source.matchAll(/coreModule\('([^']+)'\)(?:\.(\w+))?/g)) asked.push([m[1], m[2]]);
-    for (const m of source.matchAll(/\{([^{}]*)\}\s*=\s*[\w.]*(?:require\([^)]*\)\.)?coreModule\('([^']+)'\)(?![.(\w])/g)) {
-      for (const part of m[1].split(',')) asked.push([m[2], part.split(/[:=]/)[0].trim()]);
-    }
-    for (const m of source.matchAll(/\b(?:const|let)\s+(\w+)\s*=\s*[\w.]*coreModule\('([^']+)'\)(?![.(\w])/g)) {
-      for (const use of source.matchAll(new RegExp(`(?<![\\w.])${m[1]}\\.(\\w+)`, 'g'))) asked.push([m[2], use[1]]);
-    }
-    for (const [module, name] of asked) {
-      if (!contract[module]) problems.push(`${path.relative(core, file)}: coreModule('${module}') is not in the contract`);
-      else if (name && !name.startsWith('...') && !contract[module].includes(name)) problems.push(`${path.relative(core, file)}: ${module}#${name} is not in the contract`);
-    }
+    const source = fs.readFileSync(file, 'utf8');
+    rewriteServerRequires(source, { file, pluginDir: serverDir, sdkDir: path.join(core, 'server/src/plugins/sdk'), dependencies }).errors.forEach((error) => outside(file, error));
+    for (const module of modulesOf(source)) if (!contract[module]) named(file, `coreModule('${module}') is not in the contract`);
+    for (const [, module, name] of readsOf(file, source)) if (contract[module] && !contract[module].includes(name)) named(file, `${module}#${name} is not in the contract`);
   }
 
-  const sdk = path.join(core, 'client/src/plugins/sdk');
-  for (const file of own(path.join(core, 'client/src/plugins', id))) {
-    for (const m of fs.readFileSync(file, 'utf8').matchAll(/^(?:import|export)\s+([^'";]*?)\s+from\s+['"]((?:\.\.\/)+sdk(?:\/[\w-]+)?)['"]/gm)) {
-      const target = path.resolve(path.dirname(file), m[2]);
-      const module = ['.js', '.jsx', '/index.js'].map((end) => `${target}${end}`).find((f) => fs.existsSync(f));
-      if (!module || !target.startsWith(sdk)) { problems.push(`${path.relative(core, file)}: ${m[2]} is not in the client SDK`); continue; }
-      const names = exportedNames(fs.readFileSync(module, 'utf8'));
+  const clientDir = path.join(core, 'client/src/plugins', id);
+  const sdkDir = path.join(core, 'client/src/plugins/sdk');
+  const sdkNames = (entry) => exportedNames(fs.readFileSync(path.join(sdkDir, `${entry}.js`), 'utf8'));
+  for (const file of own(clientDir)) {
+    const source = fs.readFileSync(file, 'utf8');
+    for (const m of source.matchAll(/^(?:import|export)\s+(?:([^'";]*?)\s+from\s+)?['"]([^'"]+)['"]|\bimport\(\s*['"]([^'"]+)['"]/gm)) {
+      const verdict = classifyClientImport(m[2] || m[3], file, { pluginDir: clientDir, sdkDir });
+      if (verdict.error) outside(file, verdict.error);
+      if (!m[1] || !verdict.external?.startsWith('guestflow/sdk')) continue;
+      const names = sdkNames(verdict.external.endsWith('/ui') ? 'ui' : 'index');
       for (const name of clauseNames(m[1])) {
-        if (name !== '*' && name !== 'default' && !names.has(name)) problems.push(`${path.relative(core, file)}: the client SDK exports no ${name}`);
+        if (name !== '*' && name !== 'default' && !names.has(name)) named(file, `the client SDK exports no ${name}`);
       }
     }
   }
   return [...new Set(problems)];
 }
 
-/** Rule 8 — the test files of the plugin with a relative import that leaves its folders and is not the SDK. */
+/** The relative paths a test file loads: import, require, `vi.mock` and its like, `require(path.join(__dirname, '..', 'x'))`. */
+function loadedPaths(source) {
+  const literal = [...source.matchAll(/(?:\brequire(?:\.resolve)?\(|\bimport\(|\bvi\.\w+\(|\bfrom|^import)\s*['"](\.\.?\/[^'"]+)['"]/gm)].map((m) => m[1]);
+  const joined = [...source.matchAll(/\brequire\(\s*path\.(?:join|resolve)\(\s*__dirname\s*,([^()]*)\)/g)].map((m) => m[1].split(',').map((part) => part.trim().replace(/^['"]|['"]$/g, '')).join('/'));
+  return [...literal, ...joined];
+}
+
+/** Rule 8 — the test files of the plugin loading a file that is neither theirs nor the SDK's. */
 export function reachingFiles(core, dirs) {
   const within = (file, dir) => file === dir || file.startsWith(`${dir}${path.sep}`);
   const allowed = [...dirs, path.join(core, 'server/src/plugins/sdk'), ...['', '/index', '/ui', '/testing'].map((end) => path.join(core, `client/src/plugins/sdk${end}`))];
   return dirs.flatMap(walk).filter((file) => TEST.test(file)).filter((file) => {
-    const source = fs.readFileSync(file, 'utf8');
-    return [...source.matchAll(/(?:\brequire\(|\bimport\(|\bfrom|^import)\s*['"](\.\.?\/[^'"]+)['"]/gm)].some((m) => {
-      const target = path.resolve(path.dirname(file), m[1]).replace(SOURCE, '');
+    return loadedPaths(fs.readFileSync(file, 'utf8')).some((request) => {
+      const target = path.resolve(path.dirname(file), request).replace(SOURCE, '');
       const sdkOnly = (dir) => (dir.includes(`client${path.sep}src${path.sep}plugins${path.sep}sdk`) ? target === dir : within(target, dir));
       return !allowed.some(sdkOnly);
     });
@@ -148,16 +145,18 @@ export function vitestCounts(report, sourceOf = (file) => fs.readFileSync(file, 
   return out;
 }
 
-const run = (command, args, cwd, env) => spawnSync(command, args, { cwd, stdio: 'inherit', env: { ...process.env, ...env } }).status;
+const run = (command, args, cwd) => spawnSync(command, args, { cwd, stdio: 'inherit' }).status;
 
 function serverSuite(core, dirs) {
   const server = path.join(core, 'server');
-  const files = dirs.filter((dir) => dir.startsWith(server)).flatMap(walk).filter((file) => TEST.test(file) && !file.includes(`${path.sep}apps${path.sep}`));
+  const files = dirs.filter((dir) => dir.startsWith(server))
+    .flatMap((dir) => walk(dir).filter((file) => TEST.test(file) && !path.relative(dir, file).startsWith(`apps${path.sep}`)));
   if (!files.length) return null;
   const tap = path.join(core, 'server.tap');
   const status = run(process.execPath, ['--test', '--test-concurrency=3', '--test-timeout=60000',
     '--require', './src/tests/setup/isolateDefaultDb.js', '--require', '../scripts/test-runner/test-exit-watchdog.cjs',
-    '--test-reporter=spec', '--test-reporter-destination=stdout', '--test-reporter=tap', `--test-reporter-destination=${tap}`, ...files], server);
+    '--test-reporter=spec', '--test-reporter-destination=stdout', '--test-reporter=tap', `--test-reporter-destination=${tap}`,
+    '--test-reporter=../scripts/test-runner/test-completeness-reporter.mjs', '--test-reporter-destination=stderr', ...files], server);
   return { status, counts: tapCounts(fs.existsSync(tap) ? fs.readFileSync(tap, 'utf8') : '') };
 }
 
@@ -208,24 +207,16 @@ export function runKit({ kit, clone, deps }) {
   console.log(`\n${id} · core ${version} · ${ok ? 'green' : 'RED'}`);
   console.log(`tests: ${sum('passed')} passed, ${sum('failed')} failed, ${sum('skipped')} skipped (${wanting.length} for want of another plugin)`);
   console.log(reach.line);
-  return ok ? 0 : 1;
+  if (!ok) return 1;
+  // Rule 2: a red run leaves the folder to look into; a green one leaves nothing (guest-app installs 600 MB there).
+  fs.rmSync(core, { recursive: true, force: true });
+  return 0;
 }
 
 /** Where npm put the dependencies: inside the package (shrinkwrap) or beside it. */
 const kitModules = () => path.dirname(path.dirname(createRequire(path.join(KIT, 'package.json')).resolve('vitest/package.json')));
 
-async function main(argv) {
-  const { version } = readJson(path.join(KIT, 'package.json'));
-  // npx keeps a tarball URL in its cache: ask which release is the latest (no token), and run its kit when it is newer.
-  if (!process.env.GF_CORE_KIT_PINNED) {
-    try {
-      const response = await fetch(`${RELEASES}/latest`, { method: 'HEAD', redirect: 'manual', signal: AbortSignal.timeout(10000) });
-      const url = newerKitUrl(version, response.headers.get('location'));
-      if (url) return run('npx', ['--yes', url, ...argv], process.cwd(), { GF_CORE_KIT_PINNED: '1' }) ?? 1;
-    } catch {
-      console.warn(`core kit: GitHub does not answer, testing with the kept kit ${version}`);
-    }
-  }
+function main(argv) {
   const modules = kitModules();
   return runKit({ kit: KIT, clone: path.resolve(argv[0] || '.'), deps: { server: modules, client: modules } });
 }
@@ -233,7 +224,7 @@ async function main(argv) {
 const invoked = () => { try { return fs.realpathSync(process.argv[1]); } catch { return null; } };
 if (process.argv[1] && invoked() === fs.realpathSync(fileURLToPath(import.meta.url))) {
   try {
-    process.exitCode = await main(process.argv.slice(2));
+    process.exitCode = main(process.argv.slice(2));
   } catch (error) {
     console.error(`core kit: ${error.message}`);
     process.exit(1);

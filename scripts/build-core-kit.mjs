@@ -38,6 +38,10 @@ export function kitDependencies(sides) {
   return Object.fromEntries(Object.entries(out).sort(([a], [b]) => a.localeCompare(b)));
 }
 
+export const sidesOf = (root) => ['server', 'client'].map((side) => ({
+  pkg: readJson(path.join(root, side, 'package.json')), lock: readJson(path.join(root, side, 'package-lock.json')),
+}));
+
 /** Lays the kit's content in `dir`; returns its package.json. */
 export function stageKit(dir, root = ROOT) {
   const tracked = execFileSync('git', ['ls-files', '-z', '--', 'server', 'client', 'scripts', '.nvmrc', 'e2e/projects.js'], { cwd: root, encoding: 'utf8' }).split('\0');
@@ -51,9 +55,7 @@ export function stageKit(dir, root = ROOT) {
     version: readJson(path.join(root, 'package.json')).version,
     license: 'UNLICENSED',
     bin: { 'guestflow-core-kit': 'scripts/core-kit/run.mjs' },
-    dependencies: kitDependencies(['server', 'client'].map((side) => ({
-      pkg: readJson(path.join(root, side, 'package.json')), lock: readJson(path.join(root, side, 'package-lock.json')),
-    }))),
+    dependencies: kitDependencies(sidesOf(root)),
   };
   fs.writeFileSync(path.join(dir, 'package.json'), `${JSON.stringify(pkg, null, 2)}\n`);
   return pkg;
@@ -67,7 +69,8 @@ function freeze(dir, pkg) {
     packages: { ...locks[0], ...locks[1], '': { name: pkg.name, version: pkg.version, dependencies: pkg.dependencies, bin: pkg.bin } },
   };
   fs.writeFileSync(path.join(dir, 'package-lock.json'), JSON.stringify(seed));
-  execFileSync('npm', ['install', '--package-lock-only', '--ignore-scripts', '--no-audit', '--no-fund'], { cwd: dir, stdio: 'inherit' });
+  // The one network step, run again once when the registry does not answer: a release builds the kit after its tag.
+  execFileSync(path.join(ROOT, 'scripts/ci-retry.sh'), ['npm', 'install', '--package-lock-only', '--ignore-scripts', '--no-audit', '--no-fund'], { cwd: dir, stdio: 'inherit' });
   execFileSync('npm', ['shrinkwrap'], { cwd: dir, stdio: 'inherit' });
 }
 

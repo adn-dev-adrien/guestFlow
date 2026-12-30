@@ -42,21 +42,23 @@ A simulator written by hand would be 150 modules to imitate and keep true. It wo
    It is made of the tracked files of `server/`, `client/` and `scripts/`, `.nvmrc` and `e2e/projects.js` (the runner reaches it through the
    scripts it reuses): a file not yet added to git is not in the kit.
 2. **It is an npm package**: its dependencies are those of the server and the client, at the versions GuestFlow locks, and its command runs a
-   plugin's tests. The kit is laid in a git-ignored folder of the plugin's clone, the plugin inside it, alone.
+   plugin's tests. The kit is laid in a git-ignored folder of the plugin's clone (`.core/`), the plugin inside it, alone. A green run removes the
+   folder; a red one leaves it to look into.
 3. **Each GuestFlow release publishes its kit** among its assets, named in the release's signed `SHA256SUMS`.
-4. **`npm test` uses the kit of the latest release**, whatever kit npm kept from a previous run. **`npm run plugin:test -- <clone>`**, run in a GuestFlow checkout,
+4. **`npm test` uses the kit of the latest release**: `npx` is given the address of the latest release's asset and asks for it again at each run (npm 11), so the
+   command needs the network. **`npm run plugin:test -- <clone>`**, run in a GuestFlow checkout,
    builds the kit from that checkout and tests the clone in it: for a change that needs a core not released yet, and until the first release that carries a kit.
 5. **A plugin's repository holds one file for this**, `package.json` with its `test` command. The web apps of `guest-app` run their own suites after it. The
    file does not enter the package an instance installs, and `fetch-plugins` does not lay it.
 
 ### 3.B What protects from bugs
 
-6. **The contract is judged first**: every core module and name the plugin calls exists in the kit, and its `sdk` range accepts it. A break is named, not
-   discovered through a failing test. The names are read from the plugin's code as written (`coreModule('x').name`, a destructuring, a constant
-   holding the module and `constant.name`); a name reached another way is left to the suites.
+6. **The contract is judged first**: every core module and name the plugin calls exists in the kit, its `sdk` range accepts it, and its shipped code loads
+   nothing but its own files, the SDK and the packages the core ships. A break is named, not discovered through a failing test nor at the publication: the
+   judges are those of the package build and of the SDK's census. A name reached in a form they do not read is left to the suites.
 7. **A test that needs another plugin is skipped in the kit, with its name**, and runs in GuestFlow. The run prints how many, and their names: the server tests skipped with a `requires <ids>` reason (`requirePlugins`,
    `skipWithout`), and the client tests skipped in a file that calls `lacksPlugins`. A bare `{ skip: !flag }` counts as skipped, without a name.
-8. **New tests stay inside the contract.** The number of test files reaching past it is written in `package.json`; `npm test` fails when it rises, and asks to
+8. **New tests stay inside the contract.** The number of test files that load a core file outside the SDK (import, `require`, `vi.mock`) is written in `package.json`; `npm test` fails when it rises, and asks to
    lower it when it falls.
 9. **GuestFlow keeps the whole proof**: `npm run verify` still lays the 23 plugins and runs everything, tests across plugins included, before a lock
    moves; publishing still tests the plugin in the released GuestFlow and in `master` (`plugin-repositories.md` rule 6).
@@ -95,7 +97,9 @@ None.
 | File | T/C | Responsibility |
 |---|---|---|
 | `scripts/build-core-kit.mjs` | C | Builds the kit from the tree (rules 1, 2) |
-| `scripts/core-kit/run.mjs` | C | The kit's command: takes the latest kit, lays the plugin, judges the contract, runs its suites, holds the count (rules 4, 6-8) |
+| `scripts/core-kit/run.mjs` | C | The kit's command: lays the plugin, judges the contract, runs its suites, holds the count (rules 2, 5-8) |
+| `scripts/lib/coreModuleReads.mjs` | C | The names a source reads from the core modules, moved out of the SDK's census so both judge with one reader (rule 6) |
+| `scripts/build-plugin-packages.mjs` | — | Its two judges of what shipped code may load are reused by the kit (rule 6) |
 | `scripts/plugin-removal.mjs` | T | Its « keep only these plugins » step is reused by the kit |
 | `package.json` | T | `plugin:test`: `scripts/build-core-kit.mjs --test <clone>` (rule 4) |
 | `server/src/tests/core-kit.unit.test.js` | C | The rules of this spec, on a fake tree |
@@ -112,8 +116,8 @@ None.
 
 ## 7. Test plan
 
-- `core-kit.unit.test.js` — the kit holds no plugin nor core test; an older kit gives way to the latest release's; a missing contract name is named; the count refuses a rise;
-  a test that needs another plugin is skipped and counted.
+- `core-kit.unit.test.js` — the kit holds no plugin nor core test; a missing contract name is named, whatever the form that reads it; shipped code loading the core directly
+  is refused; the count refuses a rise; a test that needs another plugin is skipped and counted; a test file that ends before its last test is a red run.
 - Real run: the 24 repositories green in the kit. 2026-12-30, before any repository change: 16 green, the other 8 red only on tests
   reading a file of another plugin, of the connector or of the control plane.
 

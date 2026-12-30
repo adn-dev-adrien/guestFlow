@@ -4,6 +4,8 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
+const { pathToFileURL } = require('url');
+const { spawnSync } = require('child_process');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
 const script = (name) => import(path.join(ROOT, 'scripts', name));
@@ -38,23 +40,22 @@ test('rule 2: the dependencies are those of the server and the client, at the lo
   assert.throws(() => kitDependencies([server, side({ express: '^4' }, {}, { express: '4.0.0' })]), /express/);
 });
 
-test('rule 4: an older kit gives way to the latest release, the same or a newer one stays', async () => {
-  const { newerKitUrl } = await script('core-kit/run.mjs');
-  const latest = 'https://github.com/adn-dev-adrien/guestFlow/releases/tag/v5.10.0';
-  assert.match(newerKitUrl('5.9.0', latest), /\/releases\/download\/v5\.10\.0\/guestflow-core-kit\.tgz$/);
-  assert.equal(newerKitUrl('5.10.0', latest), null);
-  assert.equal(newerKitUrl('6.0.0', latest), null);
-  assert.equal(newerKitUrl('5.9.0', null), null);
+test('rule 2: the server and the client of this tree lock no dependency at two versions', async () => {
+  const { kitDependencies, sidesOf } = await script('build-core-kit.mjs');
+  assert.ok(kitDependencies(sidesOf(ROOT)).express);
 });
 
-const kitTree = () => tree({
+const kitTree = (extra = {}) => tree({
   '.nvmrc': '24\n',
   'package.json': { version: '5.0.0' },
+  'server/package.json': { dependencies: { express: '^5' } },
   'server/src/plugins/index.js': "module.exports = [\n  require('./alpha'),\n  require('./beta'),\n];\n",
   'server/src/plugins/sdk/version.js': "const SDK_VERSION = '2.4.0';\n",
   'server/src/plugins/sdk/coreModules.json': { money: ['toCents'] },
   'client/src/plugins/index.js': "import alpha from './alpha';\nimport beta from './beta';\nconst PLUGIN_MODULES = [alpha, beta];\n",
   'client/src/plugins/sdk/index.js': "export { api } from './coreApi';\nexport const Toast = 1;\n",
+  'client/src/plugins/sdk/ui.js': 'export const Chart = 1;\n',
+  ...extra,
 });
 
 const cloneTree = (extra = {}) => tree({
@@ -97,9 +98,38 @@ test('rule 6: a plugin inside the contract has no problem; a missing module, nam
   assert.doesNotMatch(problems, /toCents|exports no api/);
 });
 
+test('rule 6: a name read through a getter, a default parameter or an injected property is judged too', async () => {
+  const { run, core, id } = await laid({
+    'server/lazy.js': "const money = () => sdk.coreModule('money');\nconst f = () => money().goneLazily;\n"
+      + "function g({ m = sdk.coreModule('money') } = {}) { return m.goneByDefault; }\n"
+      + "const deps = { cash: sdk.coreModule('money') };\nconst h = () => deps.cash.goneInjected;\n",
+  });
+  const problems = run.contractProblems(core, id).join('\n');
+  for (const name of ['goneLazily', 'goneByDefault', 'goneInjected']) assert.ok(problems.includes(`money#${name}`), name);
+});
+
+test('rule 6: shipped code that loads the core or an undeclared package directly is refused, as the package build refuses it', async () => {
+  const { run, core, id } = await laid({
+    'server/direct.js': "const settings = require('../../domains/settings/models/settingsModel');\nconst react = require('react');\nconst express = require('express');\n",
+    'client/direct.jsx': "import Dialog from '../../components/ConfirmDialog';\nimport { Chart, Gone } from '../sdk/ui';\nimport '@mui/material/Box';\nconst Lazy = () => import('../../pages/Home');\n",
+  });
+  assert.deepEqual(run.contractProblems(core, id), [
+    'server/src/plugins/alpha/direct.js: requires ../../domains/settings/models/settingsModel, outside its folder and the SDK',
+    'server/src/plugins/alpha/direct.js: requires the npm package react, which the core does not ship',
+    'client/src/plugins/alpha/direct.jsx: imports ../../components/ConfirmDialog, outside its folder and the SDK',
+    'client/src/plugins/alpha/direct.jsx: the client SDK exports no Gone',
+    'client/src/plugins/alpha/direct.jsx: imports ../../pages/Home, outside its folder and the SDK',
+  ]);
+});
+
 test('rule 8: the test files reaching past the contract are counted, and a rise is refused', async () => {
-  const { run, core, dirs } = await laid();
-  assert.deepEqual(run.reachingFiles(core, dirs).map((file) => path.basename(file)).sort(), ['outside.test.jsx', 'outside.unit.test.js']);
+  const { run, core, dirs } = await laid({
+    'client/__tests__/mocked.test.jsx': "vi.mock('../../../services/api');\n",
+    'server/tests/joined.unit.test.js': "const c = require(path.join(__dirname, '..', '..', '..', 'database'));\nconst d = require(path.join(__dirname, '..', 'index'));\n",
+    'server/tests/resolved.unit.test.js': "delete require.cache[require.resolve('../../../database')];\n",
+  });
+  assert.deepEqual(run.reachingFiles(core, dirs).map((file) => path.basename(file)).sort(),
+    ['joined.unit.test.js', 'mocked.test.jsx', 'outside.test.jsx', 'outside.unit.test.js', 'resolved.unit.test.js']);
   assert.equal(run.reachVerdict(3, 2).ok, false);
   assert.equal(run.reachVerdict(2, 2).ok, true);
   assert.match(run.reachVerdict(1, 2).line, /lower "coreReach" from 2 to 1/);
@@ -118,6 +148,34 @@ test('rule 7: the tests skipped for want of another plugin are named and counted
     ],
   };
   assert.deepEqual(vitestCounts(report, () => "test.skipIf(lacksPlugins(['beta']))"), { passed: 1, failed: 1, skipped: 1, wanting: ['with beta'] });
+});
+
+test('rules 2, 5: in a clone under any folder name, a file that ends before its last test is a red run; a green run leaves no folder', () => {
+  const real = (file) => fs.readFileSync(path.join(ROOT, file), 'utf8');
+  const kit = kitTree({
+    'server/src/tests/setup/isolateDefaultDb.js': '',
+    ...Object.fromEntries(['test-exit-watchdog.cjs', 'test-completeness-reporter.mjs'].map((name) => [`scripts/test-runner/${name}`, real(`scripts/test-runner/${name}`)])),
+  });
+  const clone = path.join(tree({}), 'apps', 'alpha');
+  const testFile = (middle) => `const test = require('node:test');\ntest('first', () => {});\n${middle}test('last', () => {});\n`;
+  const run = (middle) => {
+    fs.rmSync(clone, { recursive: true, force: true });
+    fs.cpSync(tree({
+      'manifest.json': { id: 'alpha', version: '1.0.0', guestflow: '>=5.0.0', sdk: '^2.0.0' }, 'server/index.js': '', 'client/index.js': '',
+      'server/tests/a.unit.test.js': testFile(middle),
+    }), clone, { recursive: true });
+    const { NODE_TEST_CONTEXT, ...env } = process.env; // a runner inside a runner reports to its parent instead of running
+    const code = `import { runKit } from ${JSON.stringify(pathToFileURL(path.join(ROOT, 'scripts/core-kit/run.mjs')))};
+      process.exitCode = runKit(${JSON.stringify({ kit, clone, deps: { server: kit, client: kit } })});`;
+    return spawnSync(process.execPath, ['--input-type=module', '-e', code], { env, encoding: 'utf8' });
+  };
+  const green = run('');
+  assert.equal(green.status, 0, green.stdout + green.stderr);
+  assert.match(green.stdout, /tests: 2 passed, 0 failed/);
+  assert.equal(fs.existsSync(path.join(clone, '.core')), false);
+  const cut = run("test('cut', () => { process.exit(0); });\n");
+  assert.equal(cut.status, 1, cut.stdout + cut.stderr);
+  assert.equal(fs.existsSync(path.join(clone, '.core')), true);
 });
 
 test('rule 3: the release builds the kit before its checksums, so SHA256SUMS names it', () => {
