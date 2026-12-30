@@ -4,6 +4,25 @@ All notable changes to GuestFlow are documented in this file. Format: [Keep a Ch
 
 ## [Unreleased]
 
+## [5.0.0] - 2026-12-30
+
+### Summary
+- Version majeure : les plugins et le connecteur du site quittent le cœur de GuestFlow. Réservations, paiements et réglages ne changent pas.
+- Mises à jour : une pastille et un seul panneau signalent celles de GuestFlow, des plugins et du connecteur du site, avec leurs nouveautés.
+- Page Plugins : chaque plugin installé est une tuile avec sa version et, s'il y en a une, « Mettre à jour » ; retour à la version précédente possible.
+- Accueil : une carte annonce les mises à jour de plugins ; « Plus tard » la met de côté.
+- Un plugin pourra être corrigé sans nouvelle version de GuestFlow, une fois l'adresse du registre ajoutée à la configuration du serveur.
+- Site internet : installer le connecteur 1.45.0 depuis WordPress › Extensions ; il recevra ensuite ses mises à jour sans attendre GuestFlow.
+
+### Added
+- **Updates in one place**: one top-bar pill and one « Mises à jour » panel for GuestFlow, the plugins and the site connector, a home card for plugin updates with « Plus tard », and each installed plugin shown as a tile with its version and « Mettre à jour ».
+- **A plugin can be updated without a GuestFlow release**: an instance whose server configuration names the plugin registry (`GUESTFLOW_REGISTRY_URL`, `GUESTFLOW_REGISTRY_PUBLIC_KEY`) reads its signed index and offers the versions published there. Without them, plugins move with GuestFlow releases, as before.
+- **One repository per plugin**: the 23 plugins leave this repository for `guestflow-plugin-<id>`. `scripts/plugins.lock.json` names the version of each one a GuestFlow release ships; `npm run install:all` lays them in place, and `npm run verify` refuses a tree that differs from the lock.
+- A GuestFlow release ships the published bytes of an already published plugin version, and an instance follows the package address the index names.
+
+### Changed
+- WordPress connector: it now has its own public repository (`guestflow-wordpress`) and is released on its own; GuestFlow tells the site the newest version from the signed registry or its last release. This release ships it one last time (1.45.0), which also accepts updates from the new repository.
+
 ## [4.42.0] - 2026-12-29
 
 ### Summary

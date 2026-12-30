@@ -24,7 +24,7 @@ test('switched off, the insurance, the Neat card and its push toggle go; switche
     expect((await (await request.get('/api/push/preferences')).json()).available).not.toContain('neat');
     expect((await request.get('/api/neat/settings')).status()).toBe(404);
     await page.goto('/parametres/plugins/neat');
-    await expect(page.getByRole('navigation', { name: 'Plugins installés' })).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByRole('heading', { level: 2, name: /Neat/ })).toBeVisible({ timeout: 15_000 });
     await expect(page.getByText(/Souscrit automatiquement la police Neat/)).toHaveCount(0);
   } finally {
     expect((await request.post('/api/plugins/neat/activate')).status()).toBe(200);
