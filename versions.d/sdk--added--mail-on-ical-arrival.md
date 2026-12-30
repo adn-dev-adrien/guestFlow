@@ -1,1 +1,0 @@
-- `ctx.staySpokenFor(fn)` added; `mailIntake.mount` takes `isPlatform` (mailbox read on `ical.imported` and while a fiche awaits its mail) and `intakesTable` models gain `tiedTo`.
