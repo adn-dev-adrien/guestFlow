@@ -10,7 +10,7 @@
  *   answer       null | 'waiting' | 'accepted'
  *   onAnswer     ('waiting' | 'accepted') => void
  *   onRefuse     () => void — « Non »
- *   disabled     boolean — the amount is being recomputed
+ *   disabled     boolean — the amount is being recomputed or could not be: « — », nothing to open
  */
 import React from 'react';
 import { Button, Stack, Typography } from '@mui/material';
@@ -25,6 +25,7 @@ export default function TapToPayBlock({ url, accountName, amount, answer = null,
     return (
       <Stack spacing={1} role="group" aria-label="Paiement accepté ?">
         <Typography variant="body1" sx={{ fontWeight: 700 }}>Paiement de {formatCurrency(amount)} accepté ?</Typography>
+        <Typography variant="body2" color="text.secondary">Compte {accountName}</Typography>
         <Stack direction="row" spacing={1}>
           <Button variant="outlined" sx={{ flex: 1, minHeight: 44 }} onClick={() => onAnswer('accepted')}>Oui</Button>
           <Button variant="outlined" color="inherit" sx={{ flex: 1, minHeight: 44 }} onClick={onRefuse}>Non</Button>
@@ -35,7 +36,7 @@ export default function TapToPayBlock({ url, accountName, amount, answer = null,
   return (
     <Stack spacing={1}>
       <Typography variant="body2" color="text.secondary">À encaisser sur le compte {accountName}</Typography>
-      <Typography variant="body1" sx={{ fontWeight: 700, fontSize: '1.75rem', fontVariantNumeric: 'tabular-nums' }}>{formatCurrency(amount)}</Typography>
+      <Typography variant="body1" sx={{ fontWeight: 700, fontSize: '1.75rem', fontVariantNumeric: 'tabular-nums' }}>{disabled ? '—' : formatCurrency(amount)}</Typography>
       {/* The question replaces the link only after the tap has navigated: a link removed during its own click opens nothing. */}
       <Button variant="outlined" fullWidth href={disabled ? undefined : url} disabled={disabled} sx={{ minHeight: 44 }} onClick={() => setTimeout(() => onAnswer('waiting'), 0)}>
         Ouvrir Tap to Pay

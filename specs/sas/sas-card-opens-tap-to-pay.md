@@ -44,12 +44,16 @@ From the SAS, reach Tap to Pay on the right Qonto organization in one tap, with 
 5. On return, the block asks « Paiement accepté ? »: « Oui » keeps « CB » and lets the operator validate; « Non » clears the choice (back to the
    default of the screen). Until it is answered, « Valider et terminer »
    is disabled.
+   Each settlement keeps its own answer: with two « CB » on screen, both questions must be answered.
 6. « Valider et terminer » stays the only commit, with today's payload. The operator can validate « CB » without ever opening Qonto (another terminal).
 7. The button is shown on an iPhone only (the only device measured). Elsewhere « CB » behaves as today.
 8. No Qonto connection, or an organization that cannot be read: no block, « CB » behaves as today, the SAS is never blocked.
 9. While the recap recomputes or after a failed recompute, the button is disabled: an outdated amount is never shown for collection.
 
 **Edge cases:**
+- A new Qonto authorisation → the kept organization is forgotten before the new tokens are stored, and an answer still in flight for the previous one is dropped.
+- The recompute failed or is running → the block shows « — » and no address.
+- The amount rises after « Oui » → the whole new amount is asked, not the difference: the operator already charged the first one.
 - The amount changes after Qonto was opened → the answer is dropped and the block returns to its first state with the new amount.
 - Qonto is not installed, or the address no longer works → nothing opens; amount and organization stay in sight and the operator opens Qonto by hand.
 - iOS reloads GuestFlow while Qonto is in front → to be measured on the device before release; the wizard must not lose its answers.

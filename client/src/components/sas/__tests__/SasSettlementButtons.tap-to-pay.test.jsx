@@ -31,6 +31,7 @@ test('amount, account and link, then the question and « Oui »', async () => {
   expect(link).toHaveAttribute('href', URL);
   fireEvent.click(link);
   expect(await screen.findByText(/Paiement de 47,50.€ accepté \?/)).toBeInTheDocument();
+  expect(screen.getByText('Compte ACME')).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Oui' }));
   expect(screen.getByText(/Paiement accepté · 47,50/)).toBeInTheDocument();
 });
@@ -44,8 +45,9 @@ test('« Non » returns the choice to the default of the screen', async () => {
   expect(screen.queryByText(/accepté/)).not.toBeInTheDocument();
 });
 
-test('no address to follow while the amount is recomputed', () => {
+test('neither amount nor address while the amount is recomputed or could not be', () => {
   render(<Harness disabled />);
+  expect(screen.queryByText(/47,50/)).not.toBeInTheDocument();
   expect(screen.queryByRole('link')).not.toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Ouvrir Tap to Pay' })).toBeDisabled();
 });
