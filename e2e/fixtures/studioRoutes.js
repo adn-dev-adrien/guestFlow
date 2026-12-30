@@ -30,6 +30,7 @@ module.exports = {
   settingsService: () => studioUrl('/etablissement/service'),
   settingsPlaces: () => studioUrl('/etablissement/pratique'),
   settingsApplication: () => studioUrl('/etablissement/application'),
+  settingsEstate: () => studioUrl('/etablissement/domaine'),
   settingsPhotos: () => studioUrl('/etablissement/photos'),
   // The former address of the bath's screens (« Réglages › Mon bain »): it redirects to the first bath's Modules.
   legacyBathSettings: () => studioUrl('/reglages/mon-bain'),

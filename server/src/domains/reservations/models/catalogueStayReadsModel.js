@@ -2,6 +2,9 @@
 // `reservations` port, wired by `db/bootstrap.js` (specs/tech/owner-read-views.md, rule 6). Same statements as the catalogue models ran,
 // the catalogue tables read through their views.
 
+const { dayReached } = require('../../pricing/utils/pricing/stayClock');
+const { todayIso } = require('../../../shared/localDate');
+
 function findBabyBedsOfStay(database, id) {
   return database.prepare('SELECT babyBeds FROM reservations WHERE id = ?').get(id);
 }
@@ -14,6 +17,12 @@ function findOptionLineOfStay(database, id, optionId) {
 function isUnpaidReservation(database, bookingId) {
   const row = database.prepare('SELECT kind, depositPaid, balancePaid, complementPaid, installmentsPaidAmount FROM reservations WHERE id = ?').get(Number(bookingId));
   return Boolean(row) && row.kind === 'reservation' && !row.depositPaid && !row.balancePaid && !row.complementPaid && !(Number(row.installmentsPaidAmount) > 0);
+}
+
+// A stored reservation (not a devis, which keeps its price lock) whose arrival day, as being saved, is still ahead.
+function isStoredReservationBeforeArrival(database, bookingId, startDate) {
+  const row = database.prepare('SELECT kind FROM reservations WHERE id = ?').get(Number(bookingId));
+  return Boolean(row) && row.kind === 'reservation' && !dayReached(startDate, todayIso());
 }
 
 function listClientIdsOfProperty(database, propertyId) {
@@ -77,6 +86,7 @@ module.exports = {
   findOptionLineOfStay,
   listClientIdsOfProperty,
   isUnpaidReservation,
+  isStoredReservationBeforeArrival,
   listStoredResourceLines,
   listSessionsOfStaysUsingResource,
   listStoredSessionsOfStay,

@@ -13,7 +13,8 @@ function isoAdd(iso, n) {
   d.setDate(d.getDate() + n);
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
-function todayIso() { return isoAdd(new Date().toISOString().slice(0, 10), 0); }
+// The local day, as the widget reads it: the UTC one is still yesterday between midnight and 1 am in Paris.
+function todayIso() { return new Date().toLocaleDateString('sv-SE'); }
 
 afterEach(() => { document.body.innerHTML = ''; delete window.GFBooking; });
 

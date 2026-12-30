@@ -23,7 +23,7 @@ const views = [
   {
     name: 'read_property_options',
     sql: `SELECT
-      propertyId, optionId
+      propertyId, optionId, alwaysVisible
       FROM property_options`,
   },
   {
@@ -59,7 +59,7 @@ const views = [
       breakfastTime, archivedAt, showsPlanningCard, cardRepeat, planningCardDate, planningCardTimes, scopeMigratedV2,
       countsAsBathMat, displayToClient, breakfastNotifyLeadMinutes, category, seedKey, alwaysVisible,
       isCancellationInsurance, countsAsBathrobe, stayWide, vatClass, sellableExternally, momentPricing, momentPrices,
-      momentClockResourceId
+      momentClockResourceId, purchaseReminder
       FROM options`,
   },
   {

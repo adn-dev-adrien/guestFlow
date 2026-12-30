@@ -12,6 +12,7 @@ import { Box, Button, Typography } from '@mui/material';
 import RoomServiceOutlinedIcon from '@mui/icons-material/RoomServiceOutlined';
 import { ARRIVAL_COPY, PlanningLine, useToast } from '../sdk';
 import guestAppApi from './guestAppApi';
+import ArticleOutlinedIcon from '@mui/icons-material/ArticleOutlined';
 
 export default function PlanningOrderCard({ entry, reload, onOpenReservation }) {
   const card = entry.item;
@@ -55,7 +56,7 @@ export default function PlanningOrderCard({ entry, reload, onOpenReservation }) 
             ))}
           </Box>
           {onOpenReservation && (
-            <Box sx={{ mt: 0.5, ml: -1 }}><Button size="small" color="inherit" onClick={() => onOpenReservation(card.reservationId)}>{ARRIVAL_COPY.openFiche}</Button></Box>
+            <Box sx={{ mt: 0.5 }}><Button size="small" variant="outlined" color="inherit" startIcon={<ArticleOutlinedIcon />} onClick={() => onOpenReservation(card.reservationId)}>{ARRIVAL_COPY.openFiche}</Button></Box>
           )}
         </>
       )}

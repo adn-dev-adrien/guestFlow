@@ -47,6 +47,14 @@ command, and bring a crashed/replaced Raspberry Pi back to that exact state with
    good.
 4. A backup contains, at minimum: `guestflow.db`, `.env.local`, `certs/`, `uploads/`,
    `manifest.txt`, `checksums.sha256`, `integrity_check.txt`.
+   It also takes `data/recipes/` (the tariff recipes, which live beside the database since 4.38.0
+   and are no longer shipped with the plugin after the following release) as `recipes/`; the restore
+   puts it back (added 2026-12-28).
+4bis. A file of `uploads/` unchanged since the previous backup is hard-linked to it
+   (`rsync --link-dest`), not copied again: a video is stored once, not once per backup
+   (`specs/guest-app/guest-app-estate-map.md` rule 27). Without a previous backup, everything is
+   copied (added 2026-12-29).
+   > **Sans test** — a shell script run by hand against production; the hard links were checked with macOS's rsync on local folders.
 5. The backup directory is created `0700` and `.env.local` / `server.key` are `0600`: a backup is a
    pile of production secrets in clear, and is treated as such.
 6. Backups are timestamped (`guestflow-YYYYMMDD-HHMMSS`) and never overwrite each other; a `latest`
@@ -82,6 +90,7 @@ command, and bring a crashed/replaced Raspberry Pi back to that exact state with
 - Pi unreachable / SSH key not set up → clear error, exit 1, no empty backup directory advertised.
 - No TLS cert on the Pi → skipped with a warning (a cert is regenerable, unlike data).
 - No `uploads/` directory → skipped with a warning.
+- No `data/recipes/` directory → skipped with a warning.
 - Pi replaced with a different LAN IP → `restore-to-pi.sh --skip-certs`, then regenerate the cert
   with `server/scripts/generate-self-signed-cert.sh` (the old cert's SANs no longer match).
 - App not deployed yet on a fresh Pi → restore still drops the data in `~/guestflow/data/`, skips

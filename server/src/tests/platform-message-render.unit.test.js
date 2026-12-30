@@ -70,7 +70,7 @@ test('the property’s real context: the stored J-7 template of a seeded propert
   assert.equal(off.text.split('\n')[0], 'Votre séjour au Gîte est confirmé');
   assert.match(off.text, /Voyageurs : \[Nombre de voyageurs\]/);
   assert.doesNotMatch(off.text, /\{\{|undefined/);
-  assert.ok(off.leftOut.includes('Montant du séjour'));
+  assert.ok(off.leftOut.includes('Montant du séjour, taxe de séjour incluse'));
   const seven = renderForListing({ ...args, stableKey: 'arrival_reminder_7d' });
   assert.match(seven.text, /^Plus qu'une semaine avant votre séjour au Gîte\n\nBonjour \[Prénom du voyageur\],/);
   assert.deepEqual(renderForListing({ ...args, stableKey: 'nope' }), { ok: false, reason: 'NO_TEMPLATE' });

@@ -66,6 +66,8 @@ const EXEMPT = {
     'POST /api/translations/import',
   ],
   'Runs a job or asks an outside service; never dialled from a baseline.': [
+    'POST /api/abritel-intake/run',
+    'POST /api/abritel-intake/test-mailbox',
     'POST /api/airbnb-intake/run',
     'POST /api/airbnb-intake/test-mailbox',
     'POST /api/email-texts/translate',
@@ -79,6 +81,7 @@ const EXEMPT = {
     'POST /api/google-vacation-rentals/check',
     'POST /api/google-vacation-rentals/push',
     'POST /api/meetch/reservations/:id/cancel',
+    'POST /api/meetch/reservations/:id/refundable-amount',
     'POST /api/meetch/reservations/:id/retry',
     'POST /api/meetch/test-connection',
     'POST /api/neat/reservations/:id/retry',
@@ -168,6 +171,7 @@ const EXEMPT = {
     'POST /api/guest-app/studio/demo-link/regenerate',
     'POST /api/guest-app/studio/lodgings/:propertyId/pages',
     'POST /api/guest-app/studio/lodgings/:propertyId/publish',
+    'POST /api/guest-app/estate-cards/import',
     'POST /api/guest-app/studio/media',
     'POST /api/guest-app/studio/pages/:id/blocks',
     'POST /api/guest-app/studio/pages/:id/duplicate',
@@ -274,6 +278,7 @@ const EXEMPT = {
     'PUT /api/plugins/promo-codes/:id',
   ],
   'Judged by plugin-property-identifiers (specs/plugins/plugins-list-detail.md rule 16: an unknown property is 404, a value the plugin refuses is 400 with its own message, an empty entry removes the identifier).': [
+    'PUT /api/abritel-intake/properties/:propertyId/identifier',
     'PUT /api/airbnb-intake/properties/:propertyId/identifier',
     'PUT /api/booking-intake/properties/:propertyId/identifier',
     'PUT /api/gdf-intake/properties/:propertyId/identifier',
@@ -284,6 +289,8 @@ const EXEMPT = {
   ],
   'Reads a body or delegates; not in the table yet, no defect known, no fix this round (2026-11-05).': [
     'PATCH /api/devis/:id/status',
+    'POST /api/abritel-intake/:intakeId/apply',
+    'POST /api/abritel-intake/:intakeId/dismiss',
     'POST /api/plugins/promo-codes/:id/uses/:useId/release',
     'POST /api/accounting/platform-accounts/refresh',
     'POST /api/airbnb-intake/:intakeId/apply',

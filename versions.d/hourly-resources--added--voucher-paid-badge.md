@@ -1,1 +1,0 @@
-- Une séance payée par bon cadeau affiche « Bon cadeau · montant » dans l'en-tête de sa fiche et sur sa ligne « Nouvelles réservations ».

@@ -18,6 +18,7 @@ test('rule 4: each contributing plugin declares a short tab label', () => {
     'gites-de-france-intake': 'Gîtes de France',
     'booking-intake': 'Booking',
     'airbnb-intake': 'Airbnb',
+    'abritel-intake': 'Abritel',
     'google-vacation-rentals': 'Google Vacation Rentals',
     'guest-app': 'Application clients',
     // specs/resources/resource-booking-pricing-and-invoicing.md rule 5 — « TVA des ventes hors séjour ».

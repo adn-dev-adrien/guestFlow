@@ -1,6 +1,7 @@
 // specs/guest-app/guest-app.md rules 11ter, 18, 49 — one renderer per block type, fed by props only (the studio preview renders
 // the same components); an unknown type draws nothing.
 import { fireEvent, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import BlockRenderer, { BlockList, RENDERERS } from '../components/BlockRenderer';
 
@@ -8,7 +9,7 @@ const IMAGE = { url: '/uploads/a-1600.webp', sizes: { 400: '/uploads/a-400.webp'
 
 describe('BlockRenderer', () => {
   it('rule 18: the closed list of block types, one renderer each', () => {
-    expect(Object.keys(RENDERERS).sort()).toEqual(['button', 'callout', 'contact', 'faq', 'gallery', 'hours', 'image', 'place', 'steps', 'text', 'wifi']);
+    expect(Object.keys(RENDERERS).sort()).toEqual(['beforeAfter', 'button', 'callout', 'contact', 'faq', 'gallery', 'hours', 'image', 'place', 'portraits', 'steps', 'text', 'timeline', 'video', 'wifi']);
   });
 
   it('text: the server\'s sanitised HTML, links kept', () => {
@@ -74,7 +75,21 @@ describe('BlockRenderer', () => {
   });
 
   it('an unknown type draws nothing', () => {
-    const { container } = render(<BlockRenderer block={{ type: 'video', url: 'x' }} />);
+    const { container } = render(<BlockRenderer block={{ type: 'hologram', url: 'x' }} />);
     expect(container).toBeEmptyDOMElement();
   });
 });
+
+describe('the blocks of « Le domaine », in the booklet too (specs/guest-app/guest-app-estate-map.md rules 9, 15, 16)', () => {
+  it('timeline: its photos open full screen as one set; video never starts by itself', async () => {
+    const user = userEvent.setup();
+    const steps = [{ date: 'Avant', title: 'La ferme', text: '', images: [IMAGE] }, { date: '2022', title: 'La dalle', text: '', images: [{ ...IMAGE, url: '/uploads/b.webp', alt: 'La dalle' }] }];
+    const { container } = render(<BlockList blocks={[{ type: 'timeline', steps }, { type: 'video', url: '/uploads/v.mp4', poster: IMAGE, caption: 'Le chantier' }]} />);
+    const video = container.querySelector('video');
+    expect(video).not.toHaveAttribute('autoplay');
+    expect(video).toHaveAttribute('poster', IMAGE.url);
+    await user.click(screen.getByRole('button', { name: 'Agrandir la photo La dalle' }));
+    expect(screen.getByRole('dialog', { name: 'Photos' }).querySelectorAll('figure')).toHaveLength(2);
+  });
+});
+

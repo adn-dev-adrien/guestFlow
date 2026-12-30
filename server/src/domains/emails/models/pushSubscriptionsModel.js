@@ -2,7 +2,7 @@
  * Push subscriptions + per-user push preferences (specs/guest-app/pwa-push-notifications.md §5).
  *
  * `push_subscriptions` holds one row per (user, device) browser subscription. `user_push_prefs` holds
- * the per-user toggles of the core channels (newReservation / arrivals / departures / breakfast);
+ * the per-user toggles of the core channels (newReservation / arrivals / departures / breakfast / purchaseReminder);
  * `user_push_channel_prefs` those of the channels plugins declare (specs/platforms/platform-settings-relay-and-review.md
  * rule 8), one row per (user, channel). Every toggle defaults ON while the user has no row yet.
  *
@@ -13,8 +13,8 @@ const db = require('../../../database');
 const { ADMIN } = require('../../settings/constants/roles');
 const { assertPublicHost } = require('../../../shared/safeFeedFetch');
 
-const PREF_KEYS = ['newReservation', 'arrivals', 'departures', 'breakfast'];
-const DEFAULT_PREFS = { newReservation: true, arrivals: true, departures: true, breakfast: true };
+const PREF_KEYS = ['newReservation', 'arrivals', 'departures', 'breakfast', 'purchaseReminder'];
+const DEFAULT_PREFS = { newReservation: true, arrivals: true, departures: true, breakfast: true, purchaseReminder: true };
 // A plugin channel key, as `ctx.pushChannel` accepts it.
 const CHANNEL_KEY = /^[a-z][a-z0-9-]{0,39}$/;
 // specs/guest-app/pwa-push-notifications.md rule 13 — a device receives guest data only while its owner is an
@@ -73,12 +73,13 @@ function createPushSubscriptionsModel(database) {
     removeByEndpoint: database.prepare('DELETE FROM push_subscriptions WHERE endpoint = ?'),
     listByUser: database.prepare(`SELECT s.id, s.endpoint, s.p256dh, s.auth FROM push_subscriptions s ${ELIGIBLE_OWNER} WHERE s.userId = ? ORDER BY s.id`),
     removeByUser: database.prepare('DELETE FROM push_subscriptions WHERE userId = ?'),
-    readPrefs: database.prepare('SELECT newReservation, arrivals, departures, breakfast FROM user_push_prefs WHERE userId = ?'),
+    readPrefs: database.prepare('SELECT newReservation, arrivals, departures, breakfast, purchaseReminder FROM user_push_prefs WHERE userId = ?'),
     upsertPrefs: database.prepare(`
-      INSERT INTO user_push_prefs (userId, newReservation, arrivals, departures, breakfast)
-      VALUES (?, ?, ?, ?, ?)
+      INSERT INTO user_push_prefs (userId, newReservation, arrivals, departures, breakfast, purchaseReminder)
+      VALUES (?, ?, ?, ?, ?, ?)
       ON CONFLICT(userId) DO UPDATE SET
-        newReservation = excluded.newReservation, arrivals = excluded.arrivals, departures = excluded.departures, breakfast = excluded.breakfast
+        newReservation = excluded.newReservation, arrivals = excluded.arrivals, departures = excluded.departures, breakfast = excluded.breakfast,
+        purchaseReminder = excluded.purchaseReminder
     `),
   };
   // Prepared on first use: a partial schema (unit tests of the core channels) has no channel table.
@@ -164,6 +165,7 @@ function createPushSubscriptionsModel(database) {
         arrivals: Number(row.arrivals) !== 0,
         departures: Number(row.departures) !== 0,
         breakfast: Number(row.breakfast) !== 0,
+        purchaseReminder: Number(row.purchaseReminder) !== 0,
       };
       const channels = channelKeys.filter(isChannelKey);
       return { ...core, ...Object.fromEntries(channels.map((key) => [key, readChannel(userId, key)])) };
@@ -177,7 +179,7 @@ function createPushSubscriptionsModel(database) {
       for (const k of Object.keys(current)) {
         if (patch[k] !== undefined) next[k] = Boolean(patch[k]);
       }
-      stmts.upsertPrefs.run(Number(userId), next.newReservation ? 1 : 0, next.arrivals ? 1 : 0, next.departures ? 1 : 0, next.breakfast ? 1 : 0);
+      stmts.upsertPrefs.run(Number(userId), next.newReservation ? 1 : 0, next.arrivals ? 1 : 0, next.departures ? 1 : 0, next.breakfast ? 1 : 0, next.purchaseReminder ? 1 : 0);
       channelKeys.filter(isChannelKey).forEach((key) => { if (patch[key] !== undefined) writeChannel(userId, key, next[key]); });
       return next;
     },

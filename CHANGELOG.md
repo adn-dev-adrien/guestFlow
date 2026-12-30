@@ -4,6 +4,119 @@ All notable changes to GuestFlow are documented in this file. Format: [Keep a Ch
 
 ## [Unreleased]
 
+## [4.42.0] - 2026-12-29
+
+### Summary
+- Appli séjour : carte satellite « Le domaine », visible dès la première fiche publiée ; dans le Studio, une fiche « À placer » se glisse sur la carte.
+- Nouveau plugin « Abritel » : le mail de réservation remplit la fiche (voyageur, e-mail relais, groupe, paiement) ; il est à activer et à régler.
+- Rappel d'achat : notification à 09:00, deux jours avant un repas ou une planche ; activé d'office pour les options « Restauration », à vérifier.
+- Assurance Meetch : tout le dossier est assuré, au prix exact de l'assureur ; commission dans l'export comptable et tuile « Assurance » du suivi financier.
+- Airbnb et Gîtes de France : des nuits annulées puis réservées à nouveau sont remplies avec le dernier voyageur, plus avec celui qui a annulé.
+- Appli séjour, « Couchages » : les lits sont centrés et alignés d'une chambre à l'autre, et le type de lit est écrit en entier.
+
+### Added
+- **Abritel booking mail fills the fiche** (spec `abritel-mail-intake.md`): new plugin `abritel-intake` reads Abritel's booking mail and fills the iCal fiche (guest, relay e-mail address, party, booking number, message, payment block).
+- Studio « Le domaine »: a card « À placer » can be dragged from the list and dropped on the map (mouse or finger); the page scrolls near its edges to reach the map on a phone.
+- Financial follow-up: an « Assurance » tile shows the commissions the insurer pays back over the period, with the detail per policy. Revenue is unchanged.
+- Guest app « Le domaine »: a satellite map of the estate in relief, with a card per point (texts, galleries, portraits, timeline, before / after, videos), some kept until the arrival day. Cards are made in the Studio or imported as a `.zip` recipe (`docs/estate-map-card-recipe.md`).
+- Guest app booklet: the blocks portraits, timeline, before / after and video; photos open full screen.
+- **Purchase reminder** (spec `option-purchase-reminder.md`, 2026-12-29): a push « À acheter pour … » at 09:00 two days before an option to be bought is due (a meal, the arrival of a stay holding a board, a bath session), one per booking and day. Switch « Rappel d'achat 2 jours avant » on each manual option; channel « Achats à prévoir » in the notification settings.
+
+### Changed
+- `scripts/backup-from-pi.sh` hard-links the uploads unchanged since the previous backup: a video is stored once.
+- **Meetch cancellation insurance aligned with the distribution contract:** the whole booking is insured (options and resources included, tourist tax and deposit excluded) and the guest pays exactly Meetch's premium (the resale margin is gone; the commission is booked in the accounting export, account 70820000 by default).
+- A policy is subscribed only once the guest's payment is received and reconciled with the bank; a changed amount is sent to Meetch, and the guest's line follows the stay after a payment.
+- On a cancelled stay, the amount left to refund can be sent to Meetch from the fiche; a new e-mail token gives the insurance notice.
+
+### Fixed
+- Guest app « Couchages » page and its Studio preview: beds are centred in their room and aligned from one room to the next, bunks included; the kind of bed is written in full under the bed.
+- Airbnb and Gîtes de France intakes: when nights are cancelled then booked again before the fiche exists, only the latest booking's mail fills it; the cancelled guest is no longer written on the new guest's stay.
+
+### Migration
+- Guest app: table `guest_estate_cards` and columns `guest_media.kind` / `posterMediaId`, added at boot; no existing row changes.
+- `options.purchaseReminder` is added and switched on, once, for the live manual options of the category « Restauration »; `user_push_prefs.purchaseReminder` (on) and the table `purchase_reminder_log` are added.
+
+## [4.41.0] - 2026-12-29
+
+### Summary
+- Studio, « Couchages » : le plan s'enregistre enfin ; le bouton « Enregistrer » restait grisé après une modification.
+- Studio, « Couchages » : aperçu de la page du voyageur à côté du formulaire, avec les lits à toucher ; rien n'y est enregistré.
+- Nouveau couchage : lits superposés à 3 couchages, comptés comme trois lits simples pour le linge.
+- Un logement à un seul étage : aucun nom d'étage n'est demandé, ni affiché dans l'appli séjour.
+- Appli séjour, de nuit : la pastille « À placer » de la page « Couchages » redevient lisible.
+
+### Added
+- **Plugin `guest-app`** — The Studio's « Couchages » screen previews the guest's page on the draft plan, at a real phone's width; beds can be tapped, nothing is saved.
+- **Plugin `guest-app`** — New bed type: the three-sleeper bunk (« Lits superposés à 3 couchages »), counted as one single per person.
+- **Plugin `guest-app`** — A lodging with a single floor no longer asks for, nor shows, a floor name.
+
+### Fixed
+- **Plugin `guest-app`** — The bed plan can be saved: « Enregistrer » stayed greyed out after a change on the Studio's « Couchages » screen.
+- **Plugin `guest-app`** — The « À placer » badge of the guest's « Couchages » page is readable at night, and the Studio's « Couchages » screen no longer overflows on a phone.
+
+## [4.40.0] - 2026-12-29
+
+### Summary
+- Rapprochement : l'acompte d'un devis réglé en plusieurs fois par lien de paiement est rapproché seul de l'échéance 1.
+- Exports comptables et synthèse : ce même acompte porte son identifiant de paiement et compte dans « Lien de paiement ».
+- E-mail J-7 : il demande de placer les couchages dans l'appli séjour avant J-3 et propose le lit bébé ; si c'est déjà fait, il le rappelle.
+- E-mail de confirmation par défaut : même demande en une ligne ; un modèle déjà enregistré n'est pas modifié.
+- Messages Airbnb programmés : même demande, sans date, pour les logements avec répartition des couchages ; ils sont à recopier.
+- Site de réservation : la ligne du bain invite à planifier la séance dans l'appli séjour.
+
+### Changed
+- Pre-arrival e-mails: the J-7 asks the guest to place the sleepers in the stay app before the last open day (D-3) and offers the baby cot there; once the plan is entered it is a reminder, never a second request. The default confirmation names the same deadline in one line (stored templates are not rewritten). Airbnb scheduled messages of a property with a bed plan carry the same request without a date.
+- Booking site: the hourly bath line now tells the visitor to schedule the slot in the stay app (link emailed at booking) instead of « À planifier avec l'hôte ».
+
+### Fixed
+- Bank reconciliation: the « Paiements en ligne » credit of a quote paid in several installments through its « Payer l'acompte » link is matched and confirmed by itself onto installment 1; the accounting exports carry its payment id and the synthesis counts it as « Lien de paiement ».
+
+## [4.39.0] - 2026-12-28
+
+### Summary
+- Paiements des fiches : une ligne par paiement, et sa couleur dit son état (bleu attendu en banque, vert rapproché, rouge en écart).
+- Accueil : section « Séjours en cours », carte « Commandes clients », et la prise VE quitte son menu pour l'accueil et la fiche du séjour.
+- Plateformes : chaque annonce groupée affiche la grille des prix à saisir sur les plateformes, avec la nouvelle recette « annexe-granja ».
+- Options : « Toujours visible » se règle par logement, et l'épingle actuelle est recopiée sur chaque logement au démarrage.
+- Le mail de confirmation donne le total taxe de séjour incluse, et les modèles enregistrés sont mis à jour au démarrage.
+- Appli séjour : la tuile du bain prévient des 5 h de chauffe, et une fiche payée par bon cadeau porte une pastille « Bon cadeau ».
+
+### Added
+- **Guest app — the bath card warns of the heat-up** (spec `guest-app-bath-home-scheduling.md` rule 26, 2026-12-28). While no session is placed, the home's bath card says « Le bain met 5 h à chauffer : réservez votre séance à l'avance. » from the resource's own « Montée en chauffe » (or « Prévenance client » when it is the longer of the two); guests used to think an hour's notice was enough. +3 server tests, +2 guest-app tests.
+- **Grouped listings: prices to type on the platforms** (spec `grouped-listing-price-grid.md`, 2026-12-27). Paramètres › Plateformes shows, for each grouped listing, the nightly price per sales channel and season of its lead property plus one length-of-stay discount table, composed from its properties' live tariffs at full capacity with their cleaning; « Marquer comme reporté » stores the grid and later differences are shown (old value struck, notice). A member's « Prix plateformes » card names the listing. New bundled tariff recipe `annexe-granja` (130 € then 90 €, cleaning 30 €, Airbnb chores 30 min). A fiche imported from a grouped listing carries each property's cleaning as offered, the listing price holding it. +16 server tests, +2 recipe tests, +8 client tests.
+- **Guest app — « Commandes clients » on the home, and the push opens the fiche** (spec `guest-app.md` rules 44, 44bis, 2026-12-28). The staff push of an order taken in « Mon séjour » now opens the stay's fiche, where the added lines stand; an order to refund and an order of an outside bath session still open *Commandes clients*. The home's « À traiter » box (admin) lists the orders that pushed during the last 24 hours, read-only, like « Nouvelles réservations ». +7 server tests, +2 client tests.
+- A stay or a bath session paid with a gift voucher shows a « Bon cadeau · 120 € » badge in its fiche header and on its « Nouvelles réservations » row; the session row's source no longer ends with « · Bon cadeau ».
+
+### Changed
+- Guest app: the home « Couchages » card leaves once the bed plan is closed (D-3), instead of staying with « La répartition est close ».
+- Booking widget: opened during a closed season, the calendar starts on the month of the first bookable arrival instead of showing « Prochaine disponibilité ».
+- Booking widget: the travellers block is unfolded again and sits after the calendar.
+- Home: a « Séjours en cours » section follows « Événements à venir » when a stay is in progress (one tile per stay, its departure day, a click opens the fiche); the « À traiter » box is no longer drawn when there is nothing to handle.
+- **Plugin `guest-app`** — The EV socket no longer has a page nor a menu entry: it is a « Prise VE » line of the home, shown when a stay can pay or a guest pays, and an icon of that stay's fiche; one dialog asks who pays and, when a charge can be taken back, from when. The staff push opens it (spec `guest-app-ev-charging.md` rules 4, 13b-13d).
+- Reservation fiche: the property's capacity in « Voyageurs » is now a small grey line at the foot of the card (« Jusqu'à 5 voyageurs · 1 bébé ») instead of a large « Capacité : … » beside the title, which read as the stay's party.
+- The start assistant's code loads only when the assistant opens, not with every page (about 3 kB less at start-up).
+- Options: « Toujours visible » is now set per property, in a column of the « Logements et prix » table (shown once the option has a category), instead of one checkbox for all properties. It applies to the site's booking drawer and to the reservation fiche. « Petit déjeuner » can stay unfolded on L'Estiva only.
+- The « Paiements » block of a fiche shows one line per payment, and its colour is its status: collected but not yet seen on the bank account is blue (« Perçu le 26/12 · CB — attendu en banque »), green once reconciled or as soon as it is collected when it never reaches the bank (cash, chèques-vacances, gift voucher), red on a bank gap. The source of the money is always named (card, cheque number, gift voucher with its reference, payment link).
+- A session fiche no longer lists « Paiement du … » under the buckets: a payment is told on the row it settled; one payment over two buckets is one row « Séance + complément d'arrivée », a bucket paid in several payments or in part has one row per payment then « — reste ».
+- The « Rapprochement bancaire » card of a stay shows only what asks for an action (a proposal to confirm, a gap, a penalty to declare) and disappears otherwise, except for its « Rattacher des virements » footer while a collected payment is still awaited on the bank account (or a read failed). Display only: no stored figure, export or journal changes.
+- A session payment higher than what its buckets now ask (a bucket lowered after it was paid) shows the difference as a « Trop-perçu » row, so the rows always add up to what was received.
+- Planning: « Ouvrir la fiche » and « Fiche client » in the arrival, departure, option, resource and order lines are outlined buttons with an icon (document, person), no longer bare text pulled into the margin.
+- Test suites: 90 E2E tests removed or moved (geometry, API-only and dated-review specs; one viewport per behaviour; list counts read from the API) and the two byte-for-byte golden suites replaced by invariants on totals.
+- `npm run verify` runs the smoke E2E with 4 workers on the Mac (`E2E_WORKERS=4`; `CI` alone stays one worker) and puts the smoke wall time and test count in the `local/verify` description.
+- `npm run verify` skips a unit step whose input subtrees a green run on this Mac already proved (7 days; `--no-cache` forces a full run), so a second proof after a test-only fix re-runs the E2E only.
+- New `prepush` gate `scripts/check-e2e-patterns.mjs`: no sleep, mouse wheel, measured geometry, CSS assertion, literal count of 10 or more, or screenshot outside `test-results/` in `e2e/`.
+- Unit tests no longer assert a tight wall-clock budget (250 ms on the heavy endpoints, 50 / 100 ms on the ReDoS checks): they keep their deterministic invariants and a one-second bound that only a real regression trips.
+
+### Fixed
+- `scripts/backup-from-pi.sh` takes `data/recipes/` (the tariff recipes copied beside the database in 4.38.0) and `scripts/restore-to-pi.sh` puts it back.
+- The reservation confirmation mail names the stay's total tourist tax included (« Montant total du séjour (taxe de séjour incluse) »), like the quote, deposit and balance mails; a stored confirmation still printing the price without the tax is updated at boot.
+- « Tout offrir » (SAS and fiche) now removes the people added after payment on a direct stay too: when the stay records no sold party, they are read from the complement's gap lines (tax gap ÷ rate × nights, « Voyageur supplémentaire » count), their tax line joins the gesture, and the per-person options they raised go back down with them, even on a started or past stay with the complement unpaid.
+
+### Migration
+- Stored `reservation_confirmation` templates whose amount line still prints `{{finalPrice}}` (« - Montant du séjour : {{finalPrice}} » / « - Stay amount: {{finalPrice}} ») get the tax-inclusive line `{{stayTotalWithTax}}` at boot; a rewritten line is left alone.
+- `ical_listings.reportedPrices` (TEXT, NULL) is added by an idempotent boot migration; no existing row changes.
+- `property_options.alwaysVisible` is added. At the first boot, every option pinned until now (`options.alwaysVisible = 1`, « Petit déjeuner » in production) has the flag copied onto all its property links, so nothing changes at install. `options.alwaysVisible` is no longer read or written; the column is dropped in a later release.
+
 ## [4.38.0] - 2026-12-27
 
 ### Summary

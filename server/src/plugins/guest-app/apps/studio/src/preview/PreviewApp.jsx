@@ -4,7 +4,7 @@
  * drift from what guests see. Nothing here fetches and nothing here is a sample: the stay or session on the card, the tiles, the tabs, the words are the model's.
  *
  * Models (`model.kind`): `home` (hero, the card — `StayCard` or `SessionCard` by `card.kind` — and the tiles), `page` (a booklet page), `shop` (the catalogue),
- * `smartHome` (the « Domotique » page: `data` is the server's payload, drawn by the guest page's own body).
+ * `smartHome` (the « Domotique » page: `data` is the server's payload, drawn by the guest page's own body), `bedPlan` (the guest's « Couchages » editor, every save inert), `estate` (a card of the estate map).
  *
  * Rule 23: the message carries the Studio build's id; a frame of another build reloads itself (once per id) before drawing.
  */
@@ -26,6 +26,7 @@ import AppBar from '@guest/components/AppBar';
 import ProductCard from '@guest/components/ProductCard';
 import { BlockList } from '@guest/components/BlockRenderer';
 import { SmartHomeBody } from '@guest/pages/HomeAutomationPage';
+import { BedPlanEditor } from '@guest/pages/BedPlanPage';
 import defaultHero from '@guest-public/img/hero-domaine.jpg';
 
 export const MESSAGE_SOURCE = 'guestflow-studio';
@@ -34,6 +35,7 @@ export const BUILD_ID = typeof __STUDIO_BUILD_ID__ === 'string' ? __STUDIO_BUILD
 const RELOADED_KEY = 'guestflow-studio-preview-reloaded';
 
 const noop = () => {};
+const noSave = async () => {};
 
 /** The frame's own page; `reload` is what rule 23 does with a message of another build. */
 export const frame = { reload: () => window.location.reload() };
@@ -115,8 +117,47 @@ function SmartHome({ model }) {
   );
 }
 
+/** The guest's own editor, restarted from free beds when the plan changes, on the floor that changed; a language or day / night change keeps the taps. */
+function BedPlan({ model }) {
+  const floors = model.data ? model.data.floors : [];
+  const key = JSON.stringify(floors);
+  const [seen, setSeen] = useState({ key, floors, start: 0 });
+  if (seen.key !== key) {
+    const changed = floors.findIndex((f, i) => JSON.stringify(f) !== JSON.stringify(seen.floors[i]));
+    // A floor just added wins: naming the second one also names the first (rule 42).
+    const added = floors.length > seen.floors.length;
+    setSeen({ key, floors, start: changed >= 0 && !added ? changed : Math.max(0, floors.length - 1) });
+  }
+  if (!model.data) return <div className="scroll"><p className="pv-empty">{model.emptyLabel}</p></div>;
+  return (
+    <BedPlanEditor
+      key={key}
+      data={model.data}
+      startFloor={seen.start}
+      draftKey={null}
+      save={noSave}
+      reload={noop}
+      restart={noop}
+      onMoreTravellers={noop}
+      suggestFn={async () => model.data.suggestion}
+    />
+  );
+}
+
+/** A card of the estate as its sheet shows it, fully raised (guest-app-estate-map rule 23). */
+function Estate({ model }) {
+  const { card } = model;
+  return (
+    <div className="scroll">
+      <div className="est-head" style={{ paddingTop: 20 }}><div className="est-title"><div><h2>{card.title}</h2>{card.teaser ? <p>{card.teaser}</p> : null}</div></div></div>
+      {card.cover && card.cover.url ? <img className="est-cover" src={card.cover.url} alt={card.cover.alt || ''} /> : null}
+      <div className="est-body"><BlockList blocks={card.blocks} onNavigate={noop} onCopy={noop} /></div>
+    </div>
+  );
+}
+
 const SCREENS = {
-  home: Home, page: Page, shop: Shop, smartHome: SmartHome,
+  home: Home, page: Page, shop: Shop, smartHome: SmartHome, bedPlan: BedPlan, estate: Estate,
 };
 
 export default function PreviewApp() {
@@ -153,7 +194,7 @@ export default function PreviewApp() {
             <ToastProvider>
               <div className={`app${register === 'night' ? ' night' : ''}`} style={vars} lang={lang}>
                 <div className="shell"><main className="main">{Screen ? <Screen model={model} t={t} /> : null}</main></div>
-                {model ? (
+                {model && model.tabs.length ? (
                   <nav className="tabbar" aria-label={t('nav.label')}>
                     {model.tabs.map((tab) => (
                       <span key={tab.key} className="tab" aria-current={model.activeTab === tab.key ? 'page' : undefined}><Icon name={tab.icon} />{tab.label}</span>

@@ -6,7 +6,6 @@
 
 const types = require('./fieldTypes');
 const { screensOf } = require('./placeScreens');
-const { adminView } = require('./fieldTypes/media');
 const { createPreviewModels } = require('./previewModels');
 const {
   getPath, invalid, refuse, setPath, textOf,
@@ -14,7 +13,7 @@ const {
 
 const GROUP_TITLES = Object.freeze({ places: 'Lieux', settings: 'Réglages' });
 const OUT_OF_APP = 'Hors application';
-const MEDIA_TYPES = new Set(['media', 'shopItems', 'bookletPages']);
+const MEDIA_TYPES = new Set(['media', 'shopItems', 'bookletPages', 'estateMap']);
 
 // §4.1 — the booklet's tables scope a place by a number: a lodging is its property id, a bath is `-resourceId`; the engine derives it from `(type, id)`.
 const SCOPE_SIGN = Object.freeze({ lodging: 1, bath: -1 });
@@ -186,7 +185,7 @@ function createStudioEngine(deps) {
         key: a.key, label: a.label, icon: a.icon, color: a.color || 'default', tooltip: resolve(a.tooltip, frame) || a.label, disabled: Boolean(a.disabled && a.disabled(frame)), confirm: a.confirm || null,
       })),
       sections,
-      ...(hasMedia ? { media: models.media().list().map(adminView) } : {}),
+      ...(hasMedia ? { media: models.media().list().map(models.media().adminView) } : {}),
       subject: { type: subject.type, id: instance.id, slug: subject.slug },
     };
   }
@@ -321,6 +320,7 @@ function createStudioEngine(deps) {
     if (tpl.preview === 'home') model = previews.home(frame, effective, lang);
     else if (tpl.preview === 'page') model = await previews.page(frame, focus, lang);
     else if (tpl.preview === 'shop') model = await previews.shop(frame, Array.isArray(frame.draft.items) ? frame.draft.items : null, lang);
+    else if (tpl.preview === 'bedPlan') model = previews.bedPlan(frame, effective, lang);
     else model = await previews.smartHome(frame, Array.isArray(frame.draft.blocks) ? frame.draft.blocks : null, lang);
     return { model };
   }

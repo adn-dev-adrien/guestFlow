@@ -30,12 +30,16 @@ const VALID = {
   faq: { items: [{ question: fr('Où sont les draps ?'), answer: fr('Dans l’armoire.') }] },
   button: { label: fr('Voir le départ'), target: { kind: 'page', slug: 'depart' } },
   hours: { title: fr('Boulangerie'), rows: [{ label: fr('Lundi'), value: fr('7 h – 12 h') }] },
+  portraits: { items: [{ mediaId: 1, name: 'Vanille', line: fr('La doyenne'), text: { fr: 'Elle aime le pain.', en: 'She loves bread.' } }] },
+  timeline: { steps: [{ date: fr('Printemps 2022'), title: fr('La toiture'), text: fr('Tuiles neuves.'), mediaIds: [1, 2] }] },
+  beforeAfter: { beforeId: 1, afterId: 2, caption: fr('La façade') },
+  video: { mediaId: 7, posterId: 1, caption: fr('La tonte') },
 };
 
 test('rule 18: the closed list, each type with a valid sample', () => {
   assert.deepEqual([...BLOCK_TYPES].sort(), Object.keys(VALID).sort());
   Object.entries(VALID).forEach(([type, data]) => ok(type, data));
-  refused('video', { url: 'https://x.test' }, 'not in the list');
+  refused('carousel', { url: 'https://x.test' }, 'not in the list');
   refused('text', { html: fr('x'), color: 'red' }, 'an unknown key');
   refused('text', null, 'no data');
 });

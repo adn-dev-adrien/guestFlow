@@ -231,7 +231,7 @@ const clientGroups = {
   ],
   dashboard: [
     `${C}/pages/Dashboard.jsx`,
-    `${C}/components/{Attention*,Insight*,attentionSubjects,DaySummaryStrip,OnSiteStaysList,DashboardKeyFigures,HeaderPill,StatusCard,Today*,StandaloneSalesTodayCard,PaymentsReceivedAlert,Update*Alert,Vat*Alert,FinanceDataChecksCard,EmailPendingAlert,EmailReadinessAlert,TwoFactorNudgeCard}.{js,jsx}`,
+    `${C}/components/{Attention*,Insight*,attentionSubjects,DaySummaryStrip,OnSiteStaysList,StaysInProgressList,DashboardKeyFigures,HeaderPill,StatusCard,Today*,StandaloneSalesTodayCard,PaymentsReceivedAlert,Update*Alert,Vat*Alert,FinanceDataChecksCard,EmailPendingAlert,EmailReadinessAlert,TwoFactorNudgeCard}.{js,jsx}`,
     `${C}/hooks/useAttention.js`,
   ],
   auth: [
@@ -262,6 +262,7 @@ const orderedClient = groups(['auth', 'shell', 'settings', 'devis', 'dashboard',
 /* ---- Server plugins: one component per plugin (server code, and its management UI in client/src/plugins/<id>). */
 
 const pluginDefs = [
+  ['abritel-intake', 'Abritel intake', 'Reads Abritel booking e-mails and fills the reservation fiche.'],
   ['accounting-export', 'Accounting export', 'Journal and sales exports for the accountant, per period.'],
   ['airbnb-intake', 'Airbnb intake', 'Reads Airbnb notification e-mails and proposes the reservation fiche.'],
   ['booking-intake', 'Booking.com intake', 'Reads Booking.com notification e-mails and proposes the reservation fiche.'],
@@ -422,7 +423,7 @@ export const tableOwners = Object.fromEntries([
   ...owners('devis', ['devis_payment_events', 'devis_number_retired']),
   ...owners('payments', ['payment_allocations', 'payment_allocations_dirty', 'vat_external_rates']),
   ...owners('finance', ['receipt_line_splits', 'refund_obligations', 'reservation_platform_penalties', 'vat_periods']),
-  ...owners('emails', ['email_mentions', 'email_mention_options', 'guest_email_sends', 'notification_digest_items', 'notification_digest_windows', 'stay_texts', 'stay_text_flags', 'suggested_articles', 'user_push_channel_prefs']),
+  ...owners('emails', ['email_mentions', 'email_mention_options', 'guest_email_sends', 'notification_digest_items', 'notification_digest_windows', 'stay_texts', 'stay_text_flags', 'suggested_articles', 'user_push_channel_prefs', 'purchase_reminder_log']),
 ]);
 
 /**

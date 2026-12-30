@@ -356,6 +356,7 @@ function createContext(id, {
     },
     // SDK 2.94.0 — the guest's link carrying a confirmation code, handed out as `ctx.core.stayCodeLink()`; one per instance:
     //   urlFor(propertyId, code) → `https://<guest host>/a/<code>`, or '' while the guest host is not set or the property is not in the guest app.
+    //   hasBedPlan?(propertyId) → whether the property has a bed plan the guest fills in the app (the platform messages then ask for the beds without a date); optional.
     stayCodeLink(provider) {
       STAY_CODE_LINK_MEMBERS.forEach((m) => {
         if (provider == null || typeof provider[m] !== 'function') throw new Error(`${prefix} stay code link lacks "${m}"`);
@@ -565,6 +566,13 @@ function createContext(id, {
       if (record.dayEvents) throw new Error(`${prefix} dayEvents is already declared`);
       record.dayEvents = source;
     },
+    // specs/options/option-purchase-reminder.md rule 5 — ({ from, to }) → [{ key, optionId, quantity, date, client, place, url }]: the option lines of the
+    // plugin's sessions dated in `[from, to]`, to be bought. `key` identifies the booking. Synchronous, reads the plugin's own tables.
+    optionPurchases(source) {
+      if (typeof source !== 'function') throw new Error(`${prefix} optionPurchases needs a function`);
+      if (record.optionPurchases) throw new Error(`${prefix} optionPurchases is already declared`);
+      record.optionPurchases = source;
+    },
     // SDK 2.56.0 (specs/linen/bathrobe-stay-option.md rule 18) — ({ from, to }) → [{ date, units, optionId, reservationId }] — `reservationId` names the stay of a hosted session (null for an outside customer's) — the pieces of a per-person equipment article (the bathrobe) that the plugin's
     // live sessions hand out on each day of `[from, to]` (inclusive), whoever the customer is. Synchronous, reads the plugin's own tables; the laundry reads it and names no resource.
     equipmentHandouts(list) {
@@ -597,6 +605,17 @@ function createContext(id, {
       if (typeof provider !== 'function') throw new Error(`${prefix} ledgerBankTranches needs a function`);
       if (record.ledgerBankTranches) throw new Error(`${prefix} ledgerBankTranches is already declared`);
       record.ledgerBankTranches = provider;
+    },
+    // specs/payments/payment-row-status.md rule 17 — ({ reservationId }) → { rows: { [ledgerKey]: { state: 'awaited' | 'done' | 'gap', label?, tone? } } } | null: what the bank says of a paid row of the
+    // payments ledger — « attendu en banque » (`awaited`), reconciled (`done`, `label` « Rapproché le 27/12 »), or a gap to resolve (`gap`, `label` its words, `tone` `gap` | `warning`). The core colours the row with it;
+    // a row the plugin does not name is collected and stays green. Synchronous, reads the plugin's own tables.
+    // `watches(dayIso) → boolean` (rule 9) says whether the plugin follows the money of that day on the bank (live, connected, from its start date): a collected payment of an unwatched day is green, never « attendu en banque ».
+    ledgerBankStates(provider, { watches } = {}) {
+      if (typeof provider !== 'function') throw new Error(`${prefix} ledgerBankStates needs a function`);
+      if (watches !== undefined && typeof watches !== 'function') throw new Error(`${prefix} ledgerBankStates watches needs a function`);
+      if (record.ledgerBankStates) throw new Error(`${prefix} ledgerBankStates is already declared`);
+      record.ledgerBankStates = provider;
+      record.ledgerBankWatches = watches || null;
     },
     // SDK 2.29.0 (rule 23) — ({ recent }) → [item]: the sums the plugin expects on the bank account (or, with `recent`,
     // received in the last 30 days), for « Versements à venir ». Synchronous.
@@ -663,10 +682,12 @@ function createContext(id, {
     },
     // SDK 2.29.0 (rule 28) — ({ from, to }) → { entries, unattached, clearing }: the entries of a provider's own
     // journal for the accounting export, the bank credits it could not attach, and its clearing account's balance.
-    journalEntries(provider) {
+    // `kinds`: the entry kinds the core may ask for alone (specs/accounting/finance-insurance-commission.md rule 6).
+    journalEntries(provider, { kinds = [] } = {}) {
       if (typeof provider !== 'function') throw new Error(`${prefix} journalEntries needs a function`);
       if (record.journalEntries) throw new Error(`${prefix} journalEntries is already declared`);
       record.journalEntries = provider;
+      record.journalKinds = kinds;
     },
     // A commit hook for one of the plugin's arrival SAS steps (rule 6).
     sasCommit(hook) {

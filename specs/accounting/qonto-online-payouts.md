@@ -54,6 +54,8 @@ the links it carries (and confirmed by itself when there is no doubt), and the i
    receipt (the shape a link without a split already takes on a fiche), with `expectedDate` = the Paris day after the payment and
    no tranche words. A sale outside a stay (rule 32 of mollie-rolling-reserve) gets the same single receipt, keyed
    `sale:<sale key>:link-<id>` (no `#immediat` / `#retenue` suffix), named « <sale label> (lien <id>) · paiement en ligne ».
+   The « Payer l'acompte » link of a devis (`installment-deposit`, no installment id, kept on the devis) is the receipt of
+   **installment 1** of the stay it created _(fixed 2026-12-29: it was expected as a transfer, so its credit found no payment)_.
 5. **Late after 5 days.** A Qonto-acquired receipt with no bank line 5 days after its expected date is « en retard », like any receipt.
    Once received, its credit landing in the month after the payment (paid on the 30th, credited on the 1st) is no « date à
    corriger »: the payment day is the true one, as for a Mollie tranche.
@@ -206,6 +208,8 @@ except the constant under test), each rule cited:
 - rule 1: a link paid the day before the constant keeps its split; one paid on it gets none;
 - rule 3: cleanup drops the Qonto split without Mollie payment or bank line, keeps the one with either; idempotent;
 - rule 4: a sale link and a stay balance link each yield one full receipt expected D+1;
+- rules 4 and 9, the Acompte link of a devis: `server/src/plugins/online-payment/tests/reconciliation-installment-deposit-link.unit.test.js` (3 tests:
+  credit confirmed alone onto installment 1, provider payment id in the exports, « Lien de paiement » in the synthesis);
 - rule 6: classify on `card_acquirer_online_payout`, on the reference alone, and not on `Paiements-En-Personne-…`;
 - rules 7-8: one exact → sûr; two of the same amount → oldest, probable; the only sum → sûr, two possible sums → probable; out of window → none;
 - rule 9: a sûr one-to-one proposal is auto-confirmed;

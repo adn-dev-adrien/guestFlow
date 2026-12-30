@@ -8,7 +8,7 @@ const { testDb, insertRow } = require('./testDb');
 // specs/tech/test-suite-diet.md rule 6 — moved here from the E2E `dashboard/next-arrival` (API-only).
 // specs/planning/dashboard-planning-scroll.md rules 5-6 and specs/planning/dashboard-upcoming-events.md rule 12 — GET /api/planning/today
 // answers the events of the day in one payload (moved from the E2E `dashboard/next-arrival`).
-test('rules 5-6 — the home gets `today`, `events`, `daySummary` and `nextArrival` in one payload', () => {
+test('rules 5-6 — the home gets `today`, `events`, `daySummary`, `inProgress` and `nextArrival` in one payload', () => {
   const db = testDb();
   insertRow(db, 'clients', { id: 1, firstName: 'Jean', lastName: 'Dupont' });
   insertRow(db, 'properties', { id: 1, name: 'Gite' });
@@ -21,7 +21,7 @@ test('rules 5-6 — the home gets `today`, `events`, `daySummary` and `nextArriv
   });
   let body = null;
   controller.today({ user: { roles: ['admin'] }, query: {} }, { json: (b) => { body = b; } });
-  assert.deepEqual(Object.keys(body).sort(), ['daySummary', 'events', 'nextArrival', 'today']);
+  assert.deepEqual(Object.keys(body).sort(), ['daySummary', 'events', 'inProgress', 'nextArrival', 'today']);
   assert.ok(Array.isArray(body.events));
   assert.equal(body.nextArrival.date, '2026-11-06'); // date-literal-ok: the controller is given its own day
 });

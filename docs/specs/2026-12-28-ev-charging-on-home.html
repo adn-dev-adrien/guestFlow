@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prise VE : du menu au Tableau de bord</title>
+<style>
+:root{--paper:#F8F5EF;--card:#fff;--ink:#27251F;--mut:#6E6A5E;--fir:#2F5D46;--firD:#214131;--tint:rgba(47,93,70,.08);--line:rgba(60,54,36,.14);--ok:#2F6B43;--okS:#E6F0E8;--warn:#75560F;--warnS:#F6EEDB;
+--serif:"Source Serif 4",Georgia,serif;--sans:Inter,-apple-system,"Segoe UI",Roboto,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:#EDE8DD;color:var(--ink);font:15px/1.5 var(--sans)}
+main{max-width:1200px;margin:0 auto;padding:24px 16px 48px}
+h1{font:600 28px/1.2 var(--serif);margin:0 0 6px}h2{font:600 19px/1.25 var(--serif);margin:0 0 8px}
+.lead{color:var(--mut);margin:0 0 20px;max-width:72ch}
+.cols{display:grid;gap:24px;grid-template-columns:minmax(0,1fr)}@media(min-width:940px){.cols{grid-template-columns:390px minmax(0,1fr)}}
+button{font:inherit;color:inherit;cursor:pointer}button:focus-visible,label:has(input:focus-visible){outline:2px solid var(--fir);outline-offset:2px}
+.phone{width:100%;max-width:390px;height:740px;margin:0 auto;border:9px solid #23221d;border-radius:34px;background:var(--paper);overflow:hidden;position:relative}
+.scr{height:100%;overflow:auto}
+.top{background:#fff;border-bottom:1px solid var(--line);height:54px;display:flex;align-items:center;gap:12px;padding:0 14px;font:600 19px/1 var(--serif);position:sticky;top:0;z-index:1}
+.top .sp{flex:1}.ico{width:44px;height:44px;border:0;background:none;border-radius:50%;display:grid;place-items:center;color:var(--fir)}
+.in{padding:14px 12px}
+.strip{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.fig,.tile,.ev{background:var(--card);border-radius:14px;box-shadow:0 3px 16px rgba(60,54,36,.09)}
+.fig{padding:9px 14px}.fig small{color:var(--mut);display:block;font-size:12px}.fig b{font-size:22px;font-variant-numeric:tabular-nums}
+.ev{padding:12px 14px;margin-bottom:14px}
+.ev .h{display:flex;gap:10px;align-items:flex-start}.ev svg{flex:none;color:var(--mut);margin-top:1px}.ev.on svg{color:var(--ok)}
+.ev .t{min-width:0;flex:1}.ev .t span{display:block;color:var(--mut);font-size:13.5px;font-variant-numeric:tabular-nums}.ev .t b{display:block;overflow-wrap:anywhere}
+.lnk{border:0;background:none;color:var(--fir);font-weight:500;min-height:44px;padding:0 8px;margin:-6px -8px -6px 0;border-radius:14px}.lnk:hover{background:var(--tint)}
+.sec{font:600 19px/1.2 var(--serif);margin:4px 0 8px}
+.tile{padding:12px 14px;margin-bottom:8px;display:flex;gap:12px}.tile time{font-weight:700;font-variant-numeric:tabular-nums}.tile span{color:var(--mut);font-size:13.5px;display:block}
+.dlg{position:absolute;inset:0;background:#fff;display:flex;flex-direction:column;z-index:3}
+.dlg header{padding:16px 18px 6px;font:600 20px/1.25 var(--serif)}.dlg .bd{flex:1;overflow:auto;padding:4px 18px}
+.dlg footer{padding:12px 18px 18px;display:grid;gap:8px}
+.now{color:var(--mut);font-size:14px;margin:0 0 10px;font-variant-numeric:tabular-nums}
+fieldset{border:0;margin:0 0 14px;padding:0}legend{font-weight:600;padding:0;margin-bottom:6px}
+.r{display:flex;gap:10px;align-items:center;min-height:52px;border:1px solid var(--line);border-radius:14px;padding:8px 12px;margin-bottom:8px;cursor:pointer}
+.r input{accent-color:var(--fir);width:19px;height:19px;flex:none;margin:0}.r:has(input:checked){border-color:var(--fir);background:var(--tint)}
+.r small{display:block;color:var(--mut);font-variant-numeric:tabular-nums}
+.btn{min-height:46px;border-radius:14px;border:0;background:none;font-weight:500}.btn.p{background:var(--fir);color:#fff}.btn.p:disabled{background:#DDD9CF;color:#777367;cursor:default}
+.toast{position:absolute;left:12px;right:12px;bottom:14px;background:var(--okS);color:var(--ok);border-radius:14px;padding:12px 14px;font-weight:500;z-index:4}
+.push{background:#23221d;color:#fff;border:0;border-radius:16px;padding:10px 14px;text-align:left;width:100%;margin-bottom:12px;font-size:14px}.push b{display:block}
+.panel{background:#FFFDF9;border-radius:14px;border:1px solid var(--line);padding:16px 18px;margin-bottom:16px}
+.seg{display:flex;flex-wrap:wrap;gap:8px}.seg button{border:1px solid var(--line);background:#fff;border-radius:99px;min-height:40px;padding:0 14px}.seg button[aria-pressed=true]{background:var(--fir);color:#fff;border-color:var(--fir)}
+.panel ul{margin:0;padding-left:20px}.panel li{margin:5px 0}
+.panel .r{align-items:flex-start;background:#fff}.panel .r:has(input:checked){background:var(--tint)}.panel .r input{margin-top:2px}
+pre{white-space:pre-wrap;font:13.5px/1.5 ui-monospace,monospace;background:var(--paper);border-radius:10px;padding:12px;margin:0 0 10px}
+.empty{color:var(--mut);font-size:13.5px}
+</style>
+</head>
+<body><main>
+<h1>Prise VE : du menu au Tableau de bord</h1>
+<p class="lead">Plus de page ni d'entrée dans le bandeau de gauche. La prise devient une ligne du Tableau de bord, présente seulement quand elle sert, et un seul panneau répond à la question « Qui paie la recharge ? ».</p>
+<div class="cols">
+<div><div class="phone" id="phone"></div></div>
+<div>
+<section class="panel"><h2>Essayer une situation</h2><div class="seg" id="sit"></div></section>
+<section class="panel"><h2>Ce qui change</h2><ul>
+<li><b>Menu de gauche</b> : l'entrée « Prise VE » et sa page disparaissent.</li>
+<li><b>Notification</b> « Recharge VE démarrée » : ouvre le Tableau de bord, panneau déjà ouvert.</li>
+<li><b>Un seul choix</b> au lieu de deux listes de boutons presque identiques. Si une recharge est en cours, une seconde question demande à partir de quand le changement compte.</li>
+<li><b>Inchangés</b> : le calcul, la note du client, « Arrêter et facturer » au départ, l'application client.</li></ul></section>
+<section class="panel"><h2>À décider</h2>
+<fieldset><legend>1. Où trouver la prise</legend>
+<label class="r"><input type="radio" name="place" value="both" checked><span>Tableau de bord + fiche du séjour (recommandé)<small>La fiche d'un séjour en cours a aussi l'icône de recharge, avec ce séjour déjà choisi.</small></span></label>
+<label class="r"><input type="radio" name="place" value="home"><span>Tableau de bord seul<small>Un seul endroit.</small></span></label>
+<label class="r"><input type="radio" name="place" value="fiche"><span>Fiche du séjour seule<small>Le rôle Accueil n'ouvre pas les fiches : il perdrait la prise.</small></span></label></fieldset>
+<fieldset><legend>2. Quand la ligne s'affiche sur le Tableau de bord</legend>
+<label class="r"><input type="radio" name="when" value="stay" checked><span>Dès qu'un séjour en cours peut payer (recommandé)<small>Un client demande à recharger : la prise est déjà sous les yeux.</small></span></label>
+<label class="r"><input type="radio" name="when" value="paying"><span>Seulement quand un client paie<small>Plus discret, mais la première activation passe alors par la fiche.</small></span></label></fieldset>
+<pre id="sum"></pre><button class="btn p" id="copy" style="padding:0 20px">Copier</button></section>
+</div></div></main>
+<script>
+const SIT={idle:"Un client demande à recharger",charging:"Un client recharge",mine:"Notification : c'est ma voiture",silent:"La maison ne répond pas",empty:"Aucun séjour en cours"};
+const STAYS=[['jean','Jean Martin','Le Gîte'],['lea','Léa Bernard','La Cabane']];
+const S={sit:'idle',screen:'home',dlg:false,payer:null,pick:null,from:null,toast:''};
+const val=n=>document.querySelector(`input[name=${n}]:checked`).value;
+const EV='<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M4 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M3 21h12M14 12h2a2 2 0 0 1 2 2v3a1.5 1.5 0 0 0 3 0V9l-3-3"/><path d="M9.5 7 7.5 11h3l-2 4"/></svg>';
+const who=k=>{const s=STAYS.find(x=>x[0]===k);return s?`${s[1]} · ${s[2]}`:'Votre véhicule'};
+const charging=()=>['charging','mine'].includes(S.sit)&&S.payer;
+function reset(sit){Object.assign(S,{sit,screen:'home',dlg:false,payer:['charging','mine','silent'].includes(sit)?'jean':null,pick:null,from:null,toast:''});render()}
+function line(){
+ if(val('place')==='fiche'||S.sit==='empty'||(val('when')==='paying'&&!S.payer))return'';
+ const silent=S.sit==='silent';
+ const info=S.payer?`${charging()?'12,3 kWh · 4,31 € · En charge · 7,2 kW':silent?'12,3 kWh · 4,31 € · Sans nouvelle depuis 20 h 50':'0,0 kWh · 0,00 € · Pas de charge en cours'}`:'Pas de charge en cours';
+ return `<section class="ev ${charging()?'on':''}" aria-label="Prise VE"><div class="h">${EV}<div class="t"><span>Prise VE</span><b>${who(S.payer)}</b><span>${info}</span></div><button class="lnk" data-a="open">${S.payer?'Changer':'Facturer un séjour'}</button></div></section>`}
+function dlg(){
+ if(!S.dlg)return'';const silent=S.sit==='silent';
+ const opts=[[null,'Votre véhicule','Rien n\'est facturé'],...STAYS.map(s=>[s[0],s[1],s[2]])].filter(o=>!silent||o[0]===null||o[0]===S.payer);
+ const changed=S.pick!==S.payer,ask=changed&&charging();
+ const label=!changed?'Enregistrer':S.pick?`Facturer à ${who(S.pick).split(' · ')[0]}`:'Arrêter la facturation';
+ return `<div class="dlg" role="dialog" aria-label="Prise VE"><header>Prise VE</header><div class="bd"><p class="now">${charging()?'En charge · 7,2 kW · 0,35 € le kWh':'Pas de charge en cours · 0,35 € le kWh'}</p>
+ ${silent?'<p class="now" style="background:var(--warnS);color:var(--warn);padding:10px 12px;border-radius:10px">La maison ne répond pas : impossible de relever le compteur.</p>':''}
+ <fieldset><legend>Qui paie la recharge ?</legend>${opts.map(o=>`<label class="r"><input type="radio" name="pick" value="${o[0]||''}" ${S.pick===o[0]?'checked':''}><span>${o[1]}<small>${o[2]}${o[0]&&o[0]===S.payer?' · 12,3 kWh · 4,31 €':''}</small></span></label>`).join('')}</fieldset>
+ ${ask?`<fieldset><legend>À partir de quand ?</legend><label class="r"><input type="radio" name="from" value="plug" ${S.from==='plug'?'checked':''}><span>Depuis le branchement, 18 h 42<small>Jean Martin ne paie rien de cette recharge</small></span></label><label class="r"><input type="radio" name="from" value="now" ${S.from==='now'?'checked':''}><span>À partir de maintenant<small>Jean Martin garde ses 12,3 kWh · 4,31 €</small></span></label></fieldset>`:''}
+ </div><footer><button class="btn" data-a="close">Annuler</button><button class="btn p" data-a="save" ${!changed||(ask&&!S.from)?'disabled':''}>${label}</button></footer></div>`}
+function render(){
+ document.getElementById('sit').innerHTML=Object.entries(SIT).map(([k,v])=>`<button aria-pressed="${S.sit===k}" data-s="${k}">${v}</button>`).join('');
+ const empty=S.sit==='empty',fiche=S.screen==='fiche';
+ const home=`<div class="top">Tableau de bord</div><div class="in">${S.sit==='mine'&&S.payer?'<button class="push" data-a="open"><b>Recharge VE démarrée</b>Facturée à Jean Martin · Le Gîte</button>':''}
+ <div class="strip"><div class="fig"><small>Arrivées</small><b>1</b></div><div class="fig"><small>Départs</small><b>0</b></div><div class="fig"><small>Séjours en cours</small><b>${empty?0:2}</b></div><div class="fig"><small>Sur place</small><b>${empty?0:6}</b></div></div>
+ ${line()}<div class="sec">Événements à venir</div><div class="tile"><time>16:00</time><div><b>Paul Roux</b><span>Le Lodge · arrivée</span></div></div>
+ ${empty||val('place')==='home'?'':'<button class="lnk" style="margin:0" data-a="fiche">Voir la fiche de Jean Martin</button>'}</div>`;
+ const f=`<div class="top"><button class="ico" aria-label="Retour" data-a="home">←</button>Jean Martin<span class="sp"></span><button class="ico" aria-label="Prise VE" title="Prise VE" data-a="openJean">${EV}</button></div><div class="in"><div class="tile"><div><b>Séjour</b><span>Le Gîte · du 26 au 30 décembre</span></div></div><div class="tile"><div><b>Client</b><span>Jean Martin · 2 personnes</span></div></div></div>`;
+ document.getElementById('phone').innerHTML=`<div class="scr">${fiche?f:home}</div>${dlg()}${S.toast?`<div class="toast" role="status">${S.toast}</div>`:''}`;
+ const t=n=>document.querySelector(`input[name=${n}]:checked`).closest('label').querySelector('span').firstChild.textContent.replace(' (recommandé)','');
+ document.getElementById('sum').textContent=`Prise VE, mes choix\n1. Où : ${t('place')}\n2. Affichage : ${t('when')}`}
+document.addEventListener('click',e=>{
+ const s=e.target.closest('[data-s]');if(s)return reset(s.dataset.s);
+ const a=e.target.closest('[data-a]');if(!a)return;const k=a.dataset.a;S.toast='';
+ if(k==='open')Object.assign(S,{dlg:true,pick:S.payer,from:null});
+ if(k==='openJean')Object.assign(S,{dlg:true,pick:S.sit==='silent'?S.payer:'jean',from:null});
+ if(k==='close')S.dlg=false;if(k==='fiche'||k==='home')S.screen=k;
+ if(k==='save'){const old=S.payer,kept=charging()&&S.from==='now';S.payer=S.pick;S.dlg=false;S.toast=old?(kept||S.sit==='silent'?'Facturé · 12,3 kWh · 4,31 €':'Rien consommé'):`Recharge facturée à ${who(S.payer)}`;}
+ render()});
+document.addEventListener('change',e=>{const n=e.target.name;if(n==='pick'){S.pick=e.target.value||null;S.from=null}if(n==='from')S.from=e.target.value;if(n==='place'&&e.target.value==='fiche')S.screen='fiche';else if(n==='place')S.screen='home';render();
+ if(n==='pick'||n==='from'){const el=document.querySelector(`#phone input[name=${n}]:checked`);if(el)el.focus()}});
+document.getElementById('copy').addEventListener('click',async e=>{try{await navigator.clipboard.writeText(document.getElementById('sum').textContent);e.target.textContent='Copié'}catch{e.target.textContent='Sélectionner le texte ci-dessus'}});
+reset('idle');
+</script></body></html>

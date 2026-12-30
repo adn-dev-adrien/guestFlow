@@ -39,6 +39,13 @@ const PLUGIN_ROUTES = {
     'POST /public/v1/home/series',
     'PUT /public/v1/home/catalog',
   ],
+  'abritel-intake': [
+    'POST /api/abritel-intake/:intakeId/apply',
+    'POST /api/abritel-intake/:intakeId/dismiss',
+    'POST /api/abritel-intake/run',
+    'POST /api/abritel-intake/test-mailbox',
+    'PUT /api/abritel-intake/properties/:propertyId/identifier',
+  ],
   'gites-de-france-intake': [
     'POST /api/gdf-intake/:intakeId/apply',
     'POST /api/gdf-intake/:intakeId/dismiss',
@@ -52,6 +59,7 @@ const PLUGIN_ROUTES = {
     'DELETE /api/guest-app/studio/pages/:id',
     'DELETE /api/guest-app/studio/pages/:id/bath-placements/:resourceId',
     'DELETE /api/guest-app/studio/pages/:id/placements/:propertyId',
+    'POST /api/guest-app/estate-cards/import',
     'POST /api/guest-app/lodgings/:propertyId/home/preview',
     'POST /api/guest-app/lodgings/:propertyId/regenerate-qr',
     'POST /api/guest-app/orders/:id/amend',
@@ -168,6 +176,7 @@ const PLUGIN_ROUTES = {
   ],
   'meetch': [
     'POST /api/meetch/reservations/:id/cancel',
+    'POST /api/meetch/reservations/:id/refundable-amount',
     'POST /api/meetch/reservations/:id/retry',
     'POST /api/meetch/test-connection',
     'PUT /api/meetch/product',

@@ -2,15 +2,16 @@
  * OptionPropertyTable — « Logements et prix » of the option editor (specs/options/options-resources-ux.md
  * rule 14): one line per property with « Proposée » (the option's scope), « Prix » (the per-property
  * price; blank = the base price, shown as placeholder; 0 = free), « Inclus » (added to new reservations)
- * and « Offert » (included at 0 €, only once « Inclus »).
+ * and « Offert » (included at 0 €, only once « Inclus »), then « Toujours visible » (the option stays above the fold of its category on that
+ * property, specs/options/option-pin-per-property.md rule 2) — only when the option has a category.
  *
- * Turning « Proposée » off greys the line and clears its price and its default. A free option has no « Prix »
+ * Turning « Proposée » off greys the line and clears its price, its default and its pin. A free option has no « Prix »
  * column, so a refusal keyed on a row's price (`propertyPrices.<id>`) prints under that row instead; an option with auto-timed pricing has no « Inclus » / « Offert »; a progressive one shows its
  * tier editor under the table (tiers are global). On `xs` each property becomes a block with
  * label / control lines instead of a table that would scroll.
  *
  * Props:
- *   form        the option form (propertyIds, propertyPrices, propertyDefaults, priceType, price, autoEnabled)
+ *   form        the option form (propertyIds, propertyPrices, propertyDefaults, pinnedPropertyIds, category, priceType, price, autoEnabled)
  *   setForm     (form) => void
  *   properties  Array<{ id, name }>
  *   errors?     { [`propertyPrices.<id>`]: message }
@@ -38,6 +39,8 @@ export default function OptionPropertyTable({ form, setForm, properties, errors 
   const proposed = new Set((form.propertyIds || []).map(Number));
   const prices = form.propertyPrices || {};
   const defaults = form.propertyDefaults || {};
+  const showPin = Boolean(String(form.category || '').trim());
+  const pinned = new Set((form.pinnedPropertyIds || []).map(Number));
   const base = form.price;
 
   const setProposed = (pid, on) => {
@@ -48,8 +51,9 @@ export default function OptionPropertyTable({ form, setForm, properties, errors 
       delete nextDefaults[pid];
       delete nextPrices[pid];
     }
-    setForm({ ...form, propertyIds: ids, propertyDefaults: nextDefaults, propertyPrices: nextPrices });
+    setForm({ ...form, propertyIds: ids, propertyDefaults: nextDefaults, propertyPrices: nextPrices, pinnedPropertyIds: on ? [...pinned] : [...pinned].filter((id) => id !== Number(pid)) });
   };
+  const setPinned = (pid, on) => setForm({ ...form, pinnedPropertyIds: on ? [...new Set([...pinned, Number(pid)])] : [...pinned].filter((id) => id !== Number(pid)) });
   const setPrice = (pid, text) => setForm({ ...form, propertyPrices: { ...prices, [pid]: text } });
   const setIncluded = (pid, on) => {
     const next = { ...defaults };
@@ -65,9 +69,9 @@ export default function OptionPropertyTable({ form, setForm, properties, errors 
 
   const columns = {
     xs: '1fr',
-    sm: ['minmax(0,1.4fr)', '84px', showPrice ? 'minmax(96px,1fr)' : '', showDefaults ? '70px 70px' : ''].filter(Boolean).join(' '),
+    sm: ['minmax(0,1.4fr)', '84px', showPrice ? 'minmax(96px,1fr)' : '', showDefaults ? '70px 70px' : '', showPin ? '70px' : ''].filter(Boolean).join(' '),
   };
-  const labels = ['Logement', 'Proposée', ...(showPrice ? ['Prix'] : []), ...(showDefaults ? ['Inclus', 'Offert'] : [])];
+  const labels = ['Logement', 'Proposée', ...(showPrice ? ['Prix'] : []), ...(showDefaults ? ['Inclus', 'Offert'] : []), ...(showPin ? ['Toujours visible'] : [])];
   const header = (
     <Box sx={{ display: { xs: 'none', sm: 'grid' }, gridTemplateColumns: columns, gap: 1, px: 0.5, pb: 0.5, borderBottom: '1px solid', borderColor: 'divider' }}>
       {labels.map((label, i) => (
@@ -126,6 +130,11 @@ export default function OptionPropertyTable({ form, setForm, properties, errors 
                   <Switch checked={Boolean(d && d.offered)} disabled={!on || !included} onChange={(e) => setOffered(pid, e.target.checked)} slotProps={{ input: { 'aria-label': `Offert · ${property.name}` } }} />
                 </Labelled>
               </>
+            )}
+            {showPin && (
+              <Labelled label="Toujours visible">
+                <Switch checked={pinned.has(Number(pid))} disabled={!on} onChange={(e) => setPinned(pid, e.target.checked)} slotProps={{ input: { 'aria-label': `Toujours visible · ${property.name}` } }} />
+              </Labelled>
             )}
             {!showPrice && error && (
               <FormHelperText error sx={{ gridColumn: '1 / -1', mx: 0 }}>{error}</FormHelperText>

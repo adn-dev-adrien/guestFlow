@@ -237,7 +237,7 @@ function createFicheModel({
       options: view ? optionsOf(row, view.lines) : [],
       summary: view ? summaryOf(row, view, coverageOf(view, saleId, booking || current)) : null,
       ledger: view ? buildVisitLedger({
-        booking: row, document: { totals: view.totals, document: view.document }, payments, buckets: view.buckets, canAct: !row.noShowAt, reconciliationOf, paymentLink: view.paymentLink,
+        booking: row, document: { totals: view.totals, document: view.document }, payments, allocations: saleId ? core().paidByOf(saleId) : [], buckets: view.buckets, canAct: !row.noShowAt, reconciliationOf, paymentLink: view.paymentLink,
       }) : null,
       paymentLink: view ? view.paymentLink : null,
       deferComplementToEnd: Number(row.arrivalDeferred) === 1,

@@ -160,6 +160,8 @@ None.
 
 ## 6. UI / UX
 
+- The links of an open line (« Ouvrir la fiche », « Ouvrir la préparation », « Fiche client ») are small outlined neutral buttons (`variant="outlined" color="inherit"`) with a start icon — `ArticleOutlinedIcon` for a fiche or a preparation, `PersonOutlineIcon` for the client — aligned with the line's text (no negative margin) (2026-12-28).
+
 Interactive mock-up: section « Planning et calendrier » of `docs/rapports/2026-12-18-etude-ergonomie.html`
 (views, filter, role, computer and phone). `DESIGN.md` « Before the PR » applies.
 

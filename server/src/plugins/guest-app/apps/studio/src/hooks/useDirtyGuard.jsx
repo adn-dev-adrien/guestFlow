@@ -27,12 +27,14 @@ export function DirtyGuardProvider({ children }) {
     return () => window.removeEventListener('beforeunload', warn);
   }, []);
 
-  const go = useCallback((to) => {
-    if (dirty.current) setPending({ to });
-    else navigate(to);
-  }, [navigate]);
+  /** Runs `action` at once, or after the operator accepts to lose the unsaved changes. */
+  const guarded = useCallback((action) => {
+    if (dirty.current) setPending({ action });
+    else action();
+  }, []);
+  const go = useCallback((to) => guarded(() => { dirty.current = false; navigate(to); }), [guarded, navigate]);
 
-  const value = useMemo(() => ({ dirty, go }), [go]);
+  const value = useMemo(() => ({ dirty, go, guarded }), [go, guarded]);
   return (
     <GuardContext.Provider value={value}>
       {children}
@@ -44,7 +46,7 @@ export function DirtyGuardProvider({ children }) {
         cancelLabel="Rester"
         confirmColor="error"
         onClose={() => setPending(null)}
-        onConfirm={() => { dirty.current = false; const { to } = pending; setPending(null); navigate(to); }}
+        onConfirm={() => { const { action } = pending; setPending(null); action(); }}
       />
     </GuardContext.Provider>
   );
@@ -64,3 +66,11 @@ export function useGuardedNavigate() {
   const navigate = useNavigate();
   return guard ? guard.go : navigate;
 }
+
+/** The same guard for leaving a part of a screen (another card of the estate map). */
+export function useGuardedAction() {
+  const guard = useContext(GuardContext);
+  return guard ? guard.guarded : runNow;
+}
+
+const runNow = (action) => action();

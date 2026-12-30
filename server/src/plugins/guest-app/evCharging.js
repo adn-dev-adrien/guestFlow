@@ -232,18 +232,48 @@ function createEvCharging({
     });
   }
 
+  /** Rule 13d — the instant a take-back starts from: the plug-in, or the current payer's own start when it is later. */
+  const takeBackFrom = (session, current) => (session.startedAt > current.startedAt ? session.startedAt : current.startedAt);
+
+  /** Rule 11 — what the change did, in one line: towards a guest, who pays now, then what the previous payer was left with. */
+  function changeMessage(target, current, outcome) {
+    if (target === null) return outcome.summary;
+    const billedTo = `La recharge est facturée à ${stayLabel(target).guestName}`;
+    if (!current || !(outcome.billed || outcome.flag)) return billedTo;
+    const left = outcome.billed ? `facturé ${kwhLabel(outcome.line.energyKwh, 'fr')} · ${eur(outcome.line.amountCents, 'fr')}` : 'recharge arrêtée';
+    return `${billedTo} · ${stayLabel(current.reservationId).guestName} : ${left}`;
+  }
+
+  /** Rule 13c — the take-back as the dialog offers it: its real start, named for what it is. */
+  function sessionView(session, payer) {
+    const since = takeBackFrom(session, { startedAt: payer.since });
+    const sinceLabel = atLabel(since, 'fr');
+    return {
+      since,
+      sinceLabel,
+      fromLabel: since === session.startedAt ? `Depuis le branchement, ${sinceLabel}` : `Depuis le début de la facturation de ${payer.guestName}, ${sinceLabel}`,
+      movable: session.movable,
+    };
+  }
+
   /**
    * Rules 5-7, 11, 13c-13d — who the socket bills from now on. `reservationId` null = the owner's own vehicle. `fromSession` takes the plug-in session back
    * (its start index, bounded by the moment the current payer became the payer). The close, the sale, the line and the next charge are ONE unit: a crash never
-   * leaves a sold line with an open charge. → `{ ok: true, billed, line?, flag?, notes, summary }` or `{ ok: false, status, code, message }`.
+   * leaves a sold line with an open charge. → `{ ok: true, billed, line?, flag?, notes, summary, message }` or `{ ok: false, status, code, message }`.
    * Towards « Votre véhicule » it always succeeds, whatever the house says (the charge then closes with what it has: last index, or none).
    */
-  function setPayer({ reservationId = null, fromSession = false, by = null }) {
+  function setPayer({
+    reservationId = null, fromSession = false, expectedPayerId, by = null,
+  }) {
     const state = socket();
     const session = charges.session();
     const current = charges.current();
     const target = reservationId === null || reservationId === undefined ? null : Number(reservationId);
     if ((current ? current.reservationId : null) === target) return { ok: true, billed: false, unchanged: true };
+    // Rule 6a — the operator answered about the payer on their screen: another device moved it since, nothing is done.
+    if (expectedPayerId !== undefined && (current ? current.reservationId : null) !== expectedPayerId) {
+      return fail(409, 'EV_PAYER_CHANGED', 'Le payeur a changé entre-temps : choisir à nouveau.');
+    }
     if (target !== null) {
       if (!state) return fail(409, 'EV_NOT_CONFIGURED', 'La recharge VE n’est pas réglée (Studio › Établissement › Recharge VE).');
       if (!candidates().some((c) => c.reservationId === target)) {
@@ -255,7 +285,7 @@ function createEvCharging({
 
     let at = null;
     if (fromSession) {
-      at = { index: Math.max(session.startIndex, current.startIndex), readAt: session.startedAt > current.startedAt ? session.startedAt : current.startedAt };
+      at = { index: Math.max(session.startIndex, current.startIndex), readAt: takeBackFrom(session, current) };
     } else if (state && state.energy) {
       at = { index: state.energy.index, readAt: state.energy.readAt };
     }
@@ -283,7 +313,7 @@ function createEvCharging({
           charges.markPushed(now().toISOString());
         }
       }
-      return outcome;
+      return { ...outcome, message: changeMessage(target, current, outcome) };
     });
   }
 
@@ -353,7 +383,7 @@ function createEvCharging({
       },
       payer,
       candidates: candidates(),
-      session: session && payer ? { since: session.startedAt, sinceLabel: session.startLabel, movable: session.movable } : null,
+      session: session && payer ? sessionView(session, payer) : null,
       refusal: state.silent ? { code: 'EV_HOUSE_SILENT', message: 'La maison ne répond pas : impossible de relever le compteur.' } : null,
     };
   }

@@ -6,7 +6,7 @@
 
 /** The types whose value the bar's Save writes. */
 const DRAFT_TYPES = new Set([
-  'switch', 'text', 'bilingualText', 'url', 'number', 'choice', 'checkboxes', 'media', 'position', 'rows', 'moduleList', 'weeklyHours', 'dateExceptions', 'shopItems', 'homeBlocks',
+  'switch', 'text', 'bilingualText', 'url', 'number', 'choice', 'checkboxes', 'media', 'position', 'rows', 'moduleList', 'weeklyHours', 'dateExceptions', 'shopItems', 'homeBlocks', 'bedPlan',
 ]);
 
 export const allFields = (screen) => screen.sections.flatMap((section) => section.fields);

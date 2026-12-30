@@ -100,7 +100,7 @@ function toPublicOption(row, lang = 'fr', translate = null) {
     // Grouping label (specs/options/option-categories.md §3 rule 15). '' = ungrouped = rendered in the
     // widget's flat list; a non-empty label folds it into a collapsible section.
     category: String(row.category || '').trim(),
-    // Pinned outside its category's collapse even when the visitor hasn't picked it (rule 9bis).
+    // Pinned outside its category's collapse even when the visitor hasn't picked it (rule 9bis) — the property's flag, filled by `listForProperty`.
     alwaysVisible: Number(row.alwaysVisible || 0) === 1,
     // THE cancellation insurance (specs/payments/cancellation-insurance.md §3.2 rule 11). The site keys on
     // this flag — never on a title — and renders it in its own block, not in the supplements list.

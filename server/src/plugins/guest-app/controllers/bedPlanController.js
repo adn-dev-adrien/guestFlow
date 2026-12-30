@@ -72,22 +72,22 @@ function buildBedPlanController({
     }, lang);
   }
 
+  /**
+   * specs/emails/pre-arrival-app-entries.md rule 1 — what the pre-arrival e-mails say of a stay's bed plan: `toFill` (offered, not frozen, someone or a cot still to place), `done`
+   * (everyone placed), or null; with the last open day.
+   */
+  function emailStateOf(stay) {
+    const ctx = contextOf({ stay, mode: 'preArrival' });
+    if (!ctx || ctx.frozen) return null;
+    const { assignment } = standingOf(ctx);
+    const complete = assignment && sum(assignment.beds) === ctx.travellers && sum(assignment.cots) === bedPlan.cotsToPlace(ctx.plan, ctx.babyBeds);
+    return { state: complete ? 'done' : 'toFill', deadline: bedPlan.lastOpenDay(stay.startDate) };
+  }
+
   function viewOf(ctx, lang) {
     const { assignment, planChanged } = standingOf(ctx);
     return {
-      floors: ctx.plan.floors.map((f) => ({
-        id: f.id,
-        name: f.name,
-        rooms: f.rooms.map((r) => ({
-          id: r.id,
-          name: r.name,
-          cots: r.cots,
-          note: r.note || null,
-          beds: r.beds.map((b) => ({
-            id: b.id, type: b.type, extra: b.type === 'extra' || b.extra === true, places: bedPlan.PLACES[b.type], note: b.note || null,
-          })),
-        })),
-      })),
+      floors: bedPlan.floorsView(ctx.plan),
       travellers: ctx.travellers,
       babies: Number(ctx.stay.babies || 0),
       babyBeds: ctx.babyBeds,
@@ -205,7 +205,7 @@ function buildBedPlanController({
   }
 
   return {
-    cardOf, read, suggest, write, staffRead,
+    cardOf, emailStateOf, read, suggest, write, staffRead,
   };
 }
 

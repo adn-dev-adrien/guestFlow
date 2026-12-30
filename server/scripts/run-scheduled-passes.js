@@ -2,7 +2,7 @@
 /**
  * run-scheduled-passes.js — one run of every pass the server schedules, for the removal matrix
  * (specs/plugins/plugin-removal-resilience.md rules 9, 17). Boots the plugins the way `index.js` does, then
- * runs, once and in turn: the core passes (iCal sync, arrival/departure and breakfast pushes, email
+ * runs, once and in turn: the core passes (iCal sync, arrival/departure, breakfast and purchase pushes, email
  * auto-send, digests) and the job of every live plugin. A pass that throws is reported; none stops
  * the others.
  *
@@ -33,6 +33,7 @@ async function main() {
     ['ical-sync', () => scheduled.performAutoSync()],
     ['arrival-departure-push', () => scheduled.runArrivalDeparturePushPass('boot')],
     ['breakfast-push', () => scheduled.runBreakfastPushPass('boot')],
+    ['purchase-reminder-push', () => scheduled.runPurchaseReminderPushPass()],
     ['email-auto-send', () => emailAutoSend.runPass('removal')],
     ['digests', () => notificationService.flushDueDigests()],
     ...registry.all()

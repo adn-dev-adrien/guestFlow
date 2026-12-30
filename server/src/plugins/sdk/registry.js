@@ -108,6 +108,8 @@ function emptyRecord(id) {
     dayArrivals: null,
     // specs/planning/dashboard-upcoming-events.md rule 6 (SDK 2.65.0) — `({ from, to, reception }) => [{ key, date, time, kind, done, place, slotKey?, item }]`: what happens to a guest that is not a stay, for the home's « Événements à venir ».
     dayEvents: null,
+    // specs/options/option-purchase-reminder.md — `({ from, to }) => [{ key, optionId, quantity, date, client, place, url }]`: the option lines the plugin's sessions hold.
+    optionPurchases: null,
     // specs/linen/bathrobe-stay-option.md rule 18 (SDK 2.56.0) — `({ from, to }) => [{ date, units, optionId }]`: the pieces of per-person equipment the plugin's sessions hand out each day.
     equipmentHandouts: null,
     // specs/guest-app/guest-app-home-automation.md §4.1 (SDK 2.28.0) — what the house sends (declared by the Sowel connector)
@@ -117,10 +119,15 @@ function emptyRecord(id) {
     // specs/payments/mollie-rolling-reserve-and-incoming-payments.md rules 18, 23, 28 (SDK 2.29.0) — the bank tranches a plugin
     // adds to the payments ledger, the sums it expects on the bank, and the journal entries it books.
     ledgerBankTranches: null,
+    // specs/payments/payment-row-status.md rule 17 — `({ reservationId }) => { rows: { [ledgerKey]: { state, label?, tone? } } }`: what the bank says of the paid rows of the payments ledger.
+    ledgerBankStates: null,
+    // Rule 9 — `(dayIso) => boolean`, declared with `ledgerBankStates`: whether the plugin follows the bank on that day.
+    ledgerBankWatches: null,
     ledgerInvoices: null,
     confirmationAttachments: null,
     incomingPayments: null,
     journalEntries: null,
+    journalKinds: [],
     // specs/accounting/finance-internal-cash-and-plugin-activity.md rule 8 (SDK 2.60.0) — `({ from, to, today }) => [card]`: the activity cards a plugin adds beside the logements in the Suivi financier.
     financeActivity: null,
     // specs/clients/client-purchases-and-merge.md rule 17 — `({ clientId, email, emails }) => [entry]`: the purchases of a client the plugin holds; `({ fromId, toId }) => { moved: { label: count } }`: its rows moved to the kept client of a merge.

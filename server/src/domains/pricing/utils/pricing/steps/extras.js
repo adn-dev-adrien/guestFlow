@@ -456,7 +456,7 @@ const step = {
             ...splitForLine({
               totalCents: toCents(priced.offeredFigures.totalPrice),
               premiumCents: stayLine ? (cancellationInsuranceSplit == null ? null : toCents(cancellationInsuranceSplit.premium)) : processorPremiumCentsOf(lineProperty),
-              locked,
+              locked: locked && locked.followsProcessor ? undefined : locked,
               split: cancellationInsuranceSplit,
             }),
           } : {}),

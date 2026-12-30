@@ -20,6 +20,7 @@ module.exports = [
   require('./gites-de-france-intake'),
   require('./booking-intake'),
   require('./airbnb-intake'),
+  require('./abritel-intake'),
   require('./google-vacation-rentals'),
   require('./guest-app'),
   require('./gift-vouchers'),

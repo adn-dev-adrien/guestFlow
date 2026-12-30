@@ -30,7 +30,7 @@ export function deriveFicheView(ctx) {
     shownQuote, storedHeadline, storedSummary, editLock, isClosedFiche, refundedLoweredKeys, getDateRangeConflictInfo,
     initialPricingContextRef, windowToday, minNightsState, getTimeConflictState, stayDefaultCheckIn,
     stayDefaultCheckOut, quantityPersons, quantityNights, availableResources, frozenResources, showError,
-    setDevisValidity, devisValidity, downSm, saveBlocked, setMidStayNoteOpen, isPlatformReservation, barActions,
+    setDevisValidity, devisValidity, downSm, saveBlocked, setMidStayNoteOpen, isPlatformReservation, shownBarActions,
     setBarDialogKey, setEmailSendOpen, setRestoring, setSettingAside, setConfirmSetAside, setCancelDialogOpen,
     handleDeleteReservation,
   } = ctx;
@@ -360,7 +360,7 @@ export function deriveFicheView(ctx) {
           ariaDisabled: Boolean(convertToDevisBlockedReason),
         })] : []),
     ...(!isDevisMode && reservationId
-      ? barActions.map((c) => {
+      ? shownBarActions.map((c) => {
         const BarIcon = c.Icon;
         return {
           icon: <BarIcon />, tooltip: c.tooltip, color: 'info', onClick: () => setBarDialogKey(c.key),

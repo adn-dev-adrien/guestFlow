@@ -108,14 +108,14 @@ test('rule 12 — the quote shows the amount after the dates, and the preview is
   const db = quoteDb({ percent: 4 });
   offerMeetch(db);
   const preview = (await publicQuote(db, { ...STAY, options: [] })).body.data;
-  assert.equal(preview.cancellationInsurance.amount, 19.5, '15 € premium + 1,5 points of 300 €');
-  assert.equal(preview.cancellationInsurance.priceLabel, '6,5 % du montant du séjour');
+  assert.equal(preview.cancellationInsurance.amount, 15, 'Meetch\'s premium, nothing on top');
+  assert.equal(preview.cancellationInsurance.priceLabel, '5 % du montant du séjour');
   assert.equal(preview.cancellationInsurance.documentsUrl, NOTICE);
   assert.equal(preview.optionsTotal, 0);
   const taken = (await publicQuote(db, { ...STAY, options: [{ optionId: 42, quantity: 1 }] })).body.data;
   assert.equal(taken.cancellationInsurance.selected, true);
-  assert.equal(taken.options.find((o) => o.optionId === 42).total, 19.5, 'the line the fiche will carry');
-  assert.equal(taken.totalStayPrice, 319.5);
+  assert.equal(taken.options.find((o) => o.optionId === 42).total, 15, 'the line the fiche will carry');
+  assert.equal(taken.totalStayPrice, 315);
   db.close();
 });
 

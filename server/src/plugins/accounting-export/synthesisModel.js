@@ -81,7 +81,7 @@ function createSynthesisModel(database, deps = {}) {
         const paid = paidLinksOf(Number(entry.reservationId));
         if (entry.kind === 'installment' && entry.installment) {
           const id = installmentIdOf(Number(entry.reservationId), entry.installment.number);
-          return paid.some((l) => l.type === 'installment' && Number(l.installmentId) === id) ? 'paymentLink' : 'recorded';
+          return paid.some((l) => (l.type === 'installment' && Number(l.installmentId) === id) || (l.type === 'installment-deposit' && Number(entry.installment.number) === 1)) ? 'paymentLink' : 'recorded';
         }
         const types = LINK_TYPES_OF[entry.kind];
         return types && paid.some((l) => types.includes(l.type)) ? 'paymentLink' : 'recorded';

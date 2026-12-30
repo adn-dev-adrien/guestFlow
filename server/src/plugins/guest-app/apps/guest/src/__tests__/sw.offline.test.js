@@ -158,6 +158,17 @@ describe('service worker — offline « Pratique » (local amenities rule 9)', (
 // specs/guest-app/guest-app.md rule 21 (amended 2026-12-09) — the shell is not all refreshed the same way: the hashed
 // `/assets/*` are cache-first (a name is a content), the same-name `/fonts`, `/img` and `/icons` files are stale-while-revalidate,
 // so a release that changes `/img/hero-domaine.jpg` or an icon reaches a device that cached it, without a VERSION bump.
+describe('service worker — offline « Le domaine » (guest-app-estate-map rule 12)', () => {
+  it('keeps the cards and their photos, never a video', async () => {
+    const sw = boot();
+    await sw.dispatch('/public/v1/guest/estate?lang=fr');
+    sw.net.online = false;
+    expect((await sw.dispatch('/public/v1/guest/estate?lang=fr')).status).toBe(200);
+    expect(await sw.dispatch('/uploads/guest-app/chantier.mp4')).toBeNull();
+    expect(await sw.dispatch('/uploads/guest-app/chantier.MOV')).toBeNull();
+  });
+});
+
 describe('service worker — the same-name shell files are revalidated (rule 21)', () => {
   const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 

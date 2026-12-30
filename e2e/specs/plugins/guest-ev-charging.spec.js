@@ -1,7 +1,7 @@
 // @ts-check
-// specs/guest-app/guest-app-ev-charging.md rules 4, 5, 9, 12, 14-15 — the garage socket billed to a stay, end to end, without the signed Sowel route: the
+// specs/guest-app/guest-app-ev-charging.md rules 4, 5, 9, 12, 13b, 14-15 — the garage socket billed to a stay, end to end, without the signed Sowel route: the
 // socket, its readings and the connector's last poll are seeded in the database (what the connector would have stored), the stay is in residence through the API.
-// The operator bills the stay from « Prise VE », the index goes up, the guest reads kWh and amount, the departure SAS stops and bills the charge, walks to the
+// The operator opens the home through the push's address, bills the stay from its « Prise VE » line, the index goes up, the guest reads kWh and amount, the departure SAS stops and bills the charge, walks to the
 // recap, and the line is on the guest's « Ma note ».
 //
 // The socket and its price are the estate's single global settings: the spec runs alone in its file, in order, and puts back what it changed.
@@ -76,14 +76,23 @@ test.afterAll(async () => {
   if (stay) setReservationDates(stay.reservationId, isoDay(-12), isoDay(-10));
 });
 
-test('the operator bills the stay from « Prise VE », the guest follows kWh and amount, the departure SAS bills the charge, « Ma note » carries the line', async ({ page }) => {
+test('the operator bills the stay from the home’s « Prise VE » line, the guest follows kWh and amount, the departure SAS bills the charge, « Ma note » carries the line', async ({ page }) => {
   test.setTimeout(90_000);
 
-  await page.goto('/recharge-ve');
-  // One button « Facturer à … » when this stay is the only one in residence, a row of the list when another spec's stay is too.
-  await page.getByRole('button', { name: new RegExp(`Eve ${LAST_NAME} · ${stay.propertyName}$`) }).click();
-  // The payer card shows the charge once the server holds it (0,0 kWh so far): the index is raised only after that.
-  await expect(page.getByText(/^0,0 kWh · /)).toBeVisible();
+  // The address the staff push opens: the dialog is there, and leaving it drops the parameter.
+  await page.goto('/?prise-ve=1');
+  const dialog = page.getByRole('dialog', { name: 'Prise VE' });
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole('button', { name: 'Annuler' }).click();
+  await expect(page).not.toHaveURL(/prise-ve/);
+
+  const line = page.getByRole('region', { name: 'Prise VE' });
+  await line.getByRole('button', { name: 'Facturer un séjour' }).click();
+  await dialog.getByRole('radio', { name: new RegExp(`Eve ${LAST_NAME}.*${stay.propertyName}`) }).check();
+  await dialog.getByRole('button', { name: `Facturer à Eve ${LAST_NAME}` }).click();
+  await expect(dialog).toBeHidden();
+  // The line shows the charge once the server holds it (0,0 kWh so far): the index is raised only after that.
+  await expect(line).toContainText('0,0 kWh · ');
 
   // The car charged 23,4 kWh since the switch.
   seedEvSocket({ equipmentId: SOCKET, energy: 123.4, vehicle: 'charging' });

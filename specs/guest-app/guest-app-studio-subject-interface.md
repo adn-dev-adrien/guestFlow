@@ -173,7 +173,8 @@ phone preview from the information GuestFlow returns. The Studio holds no subjec
       tiles: [{ key, label, icon, external }], tabs: [{ key, label, icon }] }`;
     - `page`: `{ eyebrow, page (resolved blocks), nextTitle, tabs }`;
     - `shop`: `{ title, categories: [{ name, items: [{ title, priceLabel, priceUnitLabel, included, imageUrl, soldOut }] }], tabs }`;
-    - `smartHome`: today's server payload, unchanged.
+    - `smartHome`: today's server payload, unchanged;
+    - `bedPlan`: the guest's « Couchages » page on the draft's plan (`guest-app-party-and-beds.md` rule 39).
     The previous model stays drawn while the next one is computed; a refused draft keeps the last good model with
     the badge « Aperçu figé : corriger les champs signalés » (today's Domotique behaviour, now everywhere).
 20. **The tiles are the guests' tiles.** The `home` model's tiles are computed by the same server functions as
@@ -270,7 +271,7 @@ phone preview from the information GuestFlow returns. The Studio holds no subjec
 | hourly-resources | `server/src/plugins/hourly-resources/index.js`, `server/src/plugins/hourly-resources/manifest.json` | T | Declares it; version bump, French changelog |
 | guest-app | `server/src/plugins/guest-app/studio/engine.js` | C | Builds subjects list, screens and sections from declarations + guest-app's own screens (rule 4); dispatches save, preview, ops, actions |
 | guest-app | `server/src/plugins/guest-app/studio/fieldTypes/*.js` | C | One module per type: descriptor shape, value read/write, validation, operations (composite types wrap today's controllers' logic) |
-| guest-app | `server/src/plugins/guest-app/studio/previewModels.js` | C | The four preview models from a draft (rule 19), tiles through `tileEntries` / `shownModules` (rule 20) |
+| guest-app | `server/src/plugins/guest-app/studio/previewModels.js` | C | The five preview models from a draft (rule 19), tiles through `tileEntries` / `shownModules` (rule 20) |
 | guest-app | `server/src/plugins/guest-app/studio/establishmentSubject.js` | C | The establishment declaration and its `store` over settings and tables |
 | guest-app | `server/src/plugins/guest-app/studio/placeScreens.js` | C | Modules, « Application » section, Livret, Boutique, Domotique screens offered to place subjects |
 | guest-app | `server/src/plugins/guest-app/controllers/studioSubjectsController.js` | C | The generic routes (4.3), thin |
@@ -292,7 +293,7 @@ phone preview from the information GuestFlow returns. The Studio holds no subjec
 | components | `server/src/plugins/guest-app/apps/studio/src/components/FieldRenderer.jsx` | C | `type` → renderer; unknown type → read-only notice |
 | components | `server/src/plugins/guest-app/apps/studio/src/components/fields/*.jsx` | C | One renderer per type of rule 7 (simple ones new; composite ones move today's `PagesList`, `PageEditor`, `BlockEditor`, item cards, `PlaceDialog`, media grid, `DemoLinkSection`, Domotique blocks into renderers fed by descriptors) |
 | components | `server/src/plugins/guest-app/apps/studio/src/components/PhonePreview.jsx` | T | Posts the model + build id (rule 23) |
-| preview | `server/src/plugins/guest-app/apps/studio/src/preview/PreviewApp.jsx` | T | One `home` / `page` / `shop` / `smartHome` drawing from the models; card slot by `card.kind`; no sample data |
+| preview | `server/src/plugins/guest-app/apps/studio/src/preview/PreviewApp.jsx` | T | One `home` / `page` / `shop` / `smartHome` / `bedPlan` drawing from the models; card slot by `card.kind`; no sample data |
 | services | `server/src/plugins/guest-app/apps/studio/src/services/api.js` | T | Only the generic routes |
 | hooks | `server/src/plugins/guest-app/apps/studio/src/hooks/useScreenDraft.js` | C | Draft, dirty, debounced preview post |
 | components | `server/src/plugins/guest-app/apps/studio/src/components/PlaceList.jsx`, `server/src/plugins/guest-app/apps/studio/src/components/StudioIcon.jsx` | C | « Lieux » (rule 15) and the closed icon set (rule 14), by the names the server sends |
@@ -480,7 +481,7 @@ one renderer per type in `components/fields/` (rule 7), `PhonePreview` and `Prev
   library adds « Envoyer une photo » to it (`ctx.setBarActions`). Declared actions go to `actionsBefore`; `disabled` is drawn as `ariaDisabled`, as « Publier » was.
 - **Refusals** (rule 11). A sentence is drawn under its field and nowhere else: the alert carries the server's message only when no drawn field owns its path, otherwise « Corrigez les champs signalés. » (a sentence
   repeated twice on the page would also be twice in a screen reader's reading). An edit clears its field's refusal. The Domotique screen keeps showing the refusals as soon as the draft is refused
-  (today's behaviour, pinned by the former tests): for a `smartHome` preview the preview's errors are drawn inline too; elsewhere a refused preview only freezes (« Aperçu figé : corriger les champs signalés »).
+  (today's behaviour, pinned by the former tests): for a `smartHome` or `bedPlan` preview the preview's errors are drawn inline too; elsewhere a refused preview only freezes (« Aperçu figé : corriger les champs signalés »).
 - **Saving.** The payload is the drafted fields of the screen (every type but the composites that write through their operations). The composite types that read another scope or refresh a list use the operations;
   after a save the hours go back to the scope that was being edited (`restoreAfterSave`), as the page stayed on it.
 - **Photos.** The library comes with the screen (`media`); the upload is the `upload` operation of the first `media` / `mediaLibrary` field of the screen, else the `heroMediaId` field every place has (a field key is unique within a subject).

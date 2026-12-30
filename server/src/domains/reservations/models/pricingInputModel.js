@@ -174,6 +174,8 @@ function stayWideOf(db, composedStay, optionProperties, optionsByProperty, { boo
       optionProgressiveTiers: asJson(option.optionProgressiveTiers),
       freeUnits: option.freeUnits || 0,
       stayWide: 1,
+      // Bought for the whole stay, outside any property: nothing is pinned there (specs/options/option-pin-per-property.md rule 5).
+      alwaysVisible: 0,
     });
   });
   const visible = [...shown.values()].filter(isClientVisibleOption);

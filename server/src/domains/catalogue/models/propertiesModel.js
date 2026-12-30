@@ -1180,11 +1180,13 @@ function createPropertiesModel(database) {
 
     setOptions(propertyId, optionIds = []) {
       const deleteAll = database.prepare('DELETE FROM property_options WHERE propertyId = ?');
-      const insert = database.prepare('INSERT INTO property_options (propertyId, optionId) VALUES (?, ?)');
+      const insert = database.prepare('INSERT INTO property_options (propertyId, optionId, alwaysVisible) VALUES (?, ?, ?)');
+      // Rewriting the links keeps the per-property pins of the options still linked (specs/options/option-pin-per-property.md rule 1).
+      const pinned = new Set(database.prepare('SELECT optionId FROM property_options WHERE propertyId = ? AND alwaysVisible = 1').all(propertyId).map((r) => r.optionId));
       database.transaction(() => {
         deleteAll.run(propertyId);
         for (const oid of (optionIds || [])) {
-          insert.run(propertyId, oid);
+          insert.run(propertyId, oid, pinned.has(Number(oid)) ? 1 : 0);
         }
       })();
       return { ok: true };

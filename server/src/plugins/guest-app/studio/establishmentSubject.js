@@ -1,6 +1,6 @@
 /**
- * The establishment — the settings every lodging shares, as one singleton Studio subject (specs/guest-app/guest-app-studio-subject-interface.md rules 3, 26): its five screens
- * Service, Pratique, Application and Photos, and its own `store` over the plugin settings (appName, guestHost, soliomapUrl, soliomapEmbed, maxOrderTotal, fulfilment,
+ * The establishment — the settings every lodging shares, as one singleton Studio subject (specs/guest-app/guest-app-studio-subject-interface.md rules 3, 26): its screens
+ * Service, Pratique, Le domaine, Application, Recharge VE and Photos, and its own `store` over the plugin settings (appName, guestHost, soliomapUrl, soliomapEmbed, maxOrderTotal, fulfilment,
  * pickupPlace). The estate's position and the destination of « Venir au domaine » are GuestFlow's (Réglages › Établissement), not this subject's (specs/guest-app/guest-app-establishment-contacts-and-directions.md rules 9-10). No data moves: the tables of the service hours, the places, the photos and the demo link are read by their field types.
  */
 
@@ -144,6 +144,14 @@ function createEstablishmentSubject({ settingsStore, evChargeActive = () => fals
             fields: [{ key: 'places', type: 'places', label: 'Lieux autour du domaine' }],
           },
         ],
+      },
+      {
+        key: 'domaine',
+        title: 'Le domaine',
+        icon: 'estate',
+        save: 'bar',
+        savedMessage: 'Enregistré.',
+        sections: [{ key: 'estate', title: null, fields: [{ key: 'estateMap', type: 'estateMap', label: 'Fiches du domaine' }] }],
       },
       {
         key: 'application',

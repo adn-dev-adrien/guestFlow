@@ -128,7 +128,7 @@ test('rule 15 — a refused token is worded; a token without the access_ prefix 
 test('rule 14 — the plugin declares what the core reads: ledger tranches, incoming payments, journal entries, two attention subjects', () => {
   const { ctx, declared: provided } = capturingCtx();
   mountReconciliation(ctx, { store: {} });
-  ['ledgerBankTranches', 'incomingPayments', 'journalEntries'].forEach((name) => assert.equal(typeof provided[name], 'function', name));
+  ['ledgerBankTranches', 'ledgerBankStates', 'incomingPayments', 'journalEntries'].forEach((name) => assert.equal(typeof provided[name], 'function', name));
   assert.deepEqual(ctx.attentions.map((a) => a.key), ['bank-reconciliation', 'mollie-reserve-late']);
   assert.deepEqual(ctx.migrationList.map((m) => m.name), ['reconciliation_v1', 'reconciliation_v2', 'reconciliation_v3', 'reconciliation_v3b', 'reconciliation_v4', 'reconciliation_v5', 'reconciliation_v6', 'reconciliation_v7', 'reconciliation_v8', 'reconciliation_v9', 'reconciliation_v10', 'reconciliation_v11']);
 });

@@ -26,6 +26,7 @@ const GIFT_VOUCHERS = 'gift-vouchers';
 const DOMAIN_PRIVATIZATION = 'domain-privatization';
 const PROMO_CODES = 'promo-codes';
 const STAY_INVOICES = 'stay-invoices';
+const ABRITEL_INTAKE = 'abritel-intake';
 
 // specs/plugins/plugins-phase-4-registry.md rule 2 — each plugin's manifest is its single description; this
 // list only fixes the order the Plugins page shows them in. A version installed from the registry
@@ -33,7 +34,7 @@ const STAY_INVOICES = 'stay-invoices';
 const CATALOG_ORDER = [
   HOURLY_RESOURCES, LINEN, WEBSITE_BOOKING, GATE_ACCESS, NEAT, ONLINE_PAYMENT,
   GOOGLE_CALENDAR, ACCOUNTING_EXPORT, SAS, TARIFF_RECIPES, SCHOOL_HOLIDAYS, WEATHER_ALERTS,
-  GITES_DE_FRANCE_INTAKE, BOOKING_INTAKE, AIRBNB_INTAKE, GOOGLE_VACATION_RENTALS, GUEST_APP, GIFT_VOUCHERS,
+  GITES_DE_FRANCE_INTAKE, BOOKING_INTAKE, AIRBNB_INTAKE, ABRITEL_INTAKE, GOOGLE_VACATION_RENTALS, GUEST_APP, GIFT_VOUCHERS,
   DOMAIN_PRIVATIZATION, PROMO_CODES, STAY_INVOICES, MEETCH,
 ];
 
@@ -56,7 +57,7 @@ const PLUGIN_IDS = Object.freeze(PLUGIN_CATALOG.map((p) => p.id));
 
 // specs/plugins/plugins-phase-0-foundation.md rule 10 — what an existing database gets installed and active:
 // the twelve features that were core before phase 0, so nothing disappears. A plugin added since
-// (the three intakes) is a new opt-in and is never installed by the seed.
+// (the platform intakes) is a new opt-in and is never installed by the seed.
 const SEEDED_ON_EXISTING_IDS = Object.freeze([
   HOURLY_RESOURCES, LINEN, WEBSITE_BOOKING, GATE_ACCESS, NEAT, ONLINE_PAYMENT,
   GOOGLE_CALENDAR, ACCOUNTING_EXPORT, SAS, TARIFF_RECIPES, SCHOOL_HOLIDAYS, WEATHER_ALERTS,
@@ -76,7 +77,6 @@ const PLUGIN_PAGES = Object.freeze({
   '/school-holidays': [SCHOOL_HOLIDAYS],
   '/parametres/recettes': [TARIFF_RECIPES],
   '/commandes-app': [GUEST_APP],
-  '/recharge-ve': [GUEST_APP],
   '/bons-cadeaux': [GIFT_VOUCHERS],
   '/parametres/bons-cadeaux': [GIFT_VOUCHERS],
   '/codes-promo': [PROMO_CODES],
@@ -108,7 +108,7 @@ const OWN_SETTINGS_PAGES = Object.freeze({
 const SURFACE_PATHS = Object.freeze({
   [GIFT_VOUCHERS]: { 'La page « Bons cadeaux »': '/bons-cadeaux' },
   [PROMO_CODES]: { 'La page Codes promo': '/codes-promo' },
-  [GUEST_APP]: { 'La page « Commandes clients » et ses cartes du planning': '/commandes-app', 'La page « Prise VE »': '/recharge-ve' },
+  [GUEST_APP]: { 'La page « Commandes clients » et ses cartes du planning': '/commandes-app' },
   [ACCOUNTING_EXPORT]: { 'Suivi financier › Comptabilité et Plateformes comptables': '/comptabilite' },
   [HOURLY_RESOURCES]: { 'Calendrier › Ressources': '/resource-planning' },
   [ONLINE_PAYMENT]: {
@@ -133,6 +133,7 @@ const PLUGIN_SETTINGS_PLACES = Object.freeze(Object.fromEntries(CATALOG_ORDER.ma
 // release does not ship it and no row remembers it (tests/plugin-page-owner keeps it in step with the
 // manifests).
 const PLUGIN_DISPLAY_NAMES = Object.freeze({
+  'abritel-intake': 'Saisie Abritel',
   'accounting-export': 'Export comptable',
   'airbnb-intake': 'Saisie Airbnb',
   'domain-privatization': 'Privatisation du domaine',

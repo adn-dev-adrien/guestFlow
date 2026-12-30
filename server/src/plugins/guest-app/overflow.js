@@ -23,7 +23,10 @@ function buildOverflow({
     if (!lodging) return null;
     const capacity = sdk.coreModule('reservationsModel').getPropertyCapacity(named.propertyId) || {};
     const beds = {};
-    bedPlan.bedsOf(lodgings().bedPlanOf(named.propertyId)).forEach((bed) => { beds[bed.type] = (beds[bed.type] || 0) + 1; });
+    bedPlan.bedsOf(lodgings().bedPlanOf(named.propertyId)).forEach((bed) => {
+      const type = bed.type === 'bunk3' ? 'bunk' : bed.type;
+      beds[type] = (beds[type] || 0) + 1;
+    });
     return {
       propertyId: named.propertyId, name: lodging.name, description: named.description, maxGuests: Number(capacity.maxGuests || 0), beds,
     };

@@ -40,13 +40,13 @@ test('rule 7: isDirectStay is true for direct and « vente directe » platforms,
 });
 
 test('rule 7: the seeded confirmation shows the amount to a direct stay and hides it from a platform stay', () => {
-  for (const [body, label] of [[CONFIRMATION_BODY, 'Montant du séjour'], [CONFIRMATION_BODY_EN, 'Stay amount']]) {
+  for (const [body, label] of [[CONFIRMATION_BODY, 'Montant total du séjour (taxe de séjour incluse)'], [CONFIRMATION_BODY_EN, 'Total stay amount (tourist tax included)']]) {
     const render = (platform) => {
       const ctx = flagsOf(platform);
-      ctx.vars.finalPrice = '480 €';
+      ctx.vars.stayTotalWithTax = '480 €';
       return renderTemplate({ subject: '', body }, ctx).body;
     };
-    assert.match(render('direct'), new RegExp(`${label} : 480 €|${label}: 480 €`));
+    assert.match(render('direct'), new RegExp(`${label.replace(/[()]/g, '\\$&')} ?: 480 €`));
     assert.ok(!render('Booking').includes(label), label);
     assert.ok(!/\n\n\n/.test(render('Booking')), 'no blank line left behind');
   }

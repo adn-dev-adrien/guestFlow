@@ -10,7 +10,7 @@ export function warmBooklet(index, lang) {
   index.pages.forEach((p, i) => {
     setTimeout(() => {
       api.bookletPage(p.slug).then((page) => {
-        const urls = [page.cover, ...(page.blocks || []).flatMap((b) => [b.image, ...(b.items || []).map((x) => x.image), ...(b.steps || []).map((x) => x.image)])]
+        const urls = [page.cover, ...(page.blocks || []).flatMap((b) => [b.image, b.before, b.after, b.poster, ...(b.items || []).map((x) => x.image), ...(b.steps || []).flatMap((x) => [x.image, ...(x.images || [])])])]
           .filter(Boolean).map((m) => (m.sizes && (m.sizes[800] || m.sizes[400])) || m.url);
         urls.forEach((url) => { const img = new Image(); img.src = url; });
       }).catch(() => {});

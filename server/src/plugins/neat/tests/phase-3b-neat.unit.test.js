@@ -159,7 +159,7 @@ test('rule 13 — the push toggle « Souscriptions Neat » is available only whi
   boot(db, { active: false });
   const off = fakeRes();
   controller.getPreferences({ user: { id: 1 } }, off);
-  assert.deepEqual(off.body.available, ['newReservation', 'arrivals', 'departures', 'breakfast']);
+  assert.deepEqual(off.body.available, ['newReservation', 'arrivals', 'departures', 'breakfast', 'purchaseReminder']);
 });
 
 test('rule 14 — erasing warns about the active subscriptions first, then erases; a reinstall starts empty', async () => {

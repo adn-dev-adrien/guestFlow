@@ -3,7 +3,7 @@
  *
  *   GET /public/v1/guest/ev-charging       the stay's view: price, the charge in progress, the finished ones
  *   GET /api/guest-app/ev-charging         the operator's view: the payer now, who may be billed, the plug-in session
- *   PUT /api/guest-app/ev-charging/payer   `{ reservationId | null, fromSession? }` — rules 5-11, 13c; answers `{ billed, line?, flag?, notes, summary }`
+ *   PUT /api/guest-app/ev-charging/payer   `{ reservationId | null, fromSession?, expectedPayerId? }` — rules 5-11, 13c; answers `{ billed, line?, flag?, notes, summary, message }`
  */
 
 const sdk = require('../../sdk');
@@ -24,10 +24,12 @@ function buildEvChargingController({ evCharging, evSessions }) {
   };
 
   const setPayer = (req, res) => {
-    const { reservationId = null, fromSession = false } = req.body || {};
-    const validId = reservationId === null || (Number.isInteger(reservationId) && reservationId > 0);
-    if (!validId || typeof fromSession !== 'boolean') return res.status(400).json({ error: 'Payeur invalide.', code: 'INVALID_PAYER' });
-    const outcome = evCharging().setPayer({ reservationId, fromSession, by: req.user ? req.user.id : null });
+    const { reservationId = null, fromSession = false, expectedPayerId } = req.body || {};
+    const isPayer = (id) => id === null || (Number.isInteger(id) && id > 0);
+    if (!isPayer(reservationId) || (expectedPayerId !== undefined && !isPayer(expectedPayerId)) || typeof fromSession !== 'boolean') return res.status(400).json({ error: 'Payeur invalide.', code: 'INVALID_PAYER' });
+    const outcome = evCharging().setPayer({
+      reservationId, fromSession, expectedPayerId, by: req.user ? req.user.id : null,
+    });
     if (!outcome.ok) return res.status(outcome.status).json({ error: outcome.message, code: outcome.code });
     evSessions().observe();
     return res.json({
@@ -36,6 +38,7 @@ function buildEvChargingController({ evCharging, evSessions }) {
       ...(outcome.flag ? { flag: outcome.flag } : {}),
       notes: outcome.notes || [],
       summary: outcome.summary || null,
+      message: outcome.message || null,
     });
   };
 

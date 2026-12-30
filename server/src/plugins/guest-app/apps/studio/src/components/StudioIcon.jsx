@@ -27,6 +27,7 @@ import PhotoLibraryOutlinedIcon from '@mui/icons-material/PhotoLibraryOutlined';
 import PublicIcon from '@mui/icons-material/Public';
 import SyncIcon from '@mui/icons-material/Sync';
 import BedOutlinedIcon from '@mui/icons-material/BedOutlined';
+import MapOutlinedIcon from '@mui/icons-material/MapOutlined';
 
 const GLYPHS = {
   gate: FenceIcon,
@@ -49,6 +50,7 @@ const GLYPHS = {
   application: SettingsOutlinedIcon,
   photos: PhotoLibraryOutlinedIcon,
   bed: BedOutlinedIcon,
+  estate: MapOutlinedIcon,
 };
 
 /** A page's action buttons draw the verbs the guest app's names stand for: `check` publishes, `ext` synchronises. */

@@ -144,9 +144,16 @@ export function FinanceCard({
   const { values, patch, dirty } = form;
   const panels = usePaymentLedgerPanels();
   const { booking, ledger } = fiche;
-  // Rule 36 — one row per bucket (the server's), then the payments the document holds. A bucket typed on this screen shows its typed total until it is saved.
-  const bucketRows = useMemo(() => ledger.rows.map((row) => {
-    let next = dirty ? { ...row, action: null } : row;
+  // One row per payment received and per bucket still owed (the server's, payment-row-status rules 1-5). A bucket typed on this screen shows its typed total until it is saved.
+  const rows = useMemo(() => ledger.rows.map((row) => {
+    let next = row.action && row.action.kind === 'modify' && (!editable || dirty) ? { ...row, action: null } : row;
+    if (dirty) {
+      next = {
+        ...next,
+        action: null,
+        split: next.split ? { ...next.split, settlements: next.split.settlements.map((s) => ({ ...s, edit: null })) } : next.split,
+      };
+    }
     const typed = values.ledger[row.key];
     if (typed != null && next.amountEdit) {
       next = { ...next, amount: euros(typed), amountCents: typed, amountEdit: { ...next.amountEdit, adjusted: true, help: FROZEN_HELP[row.key] || FROZEN_HELP.end } };
@@ -156,19 +163,7 @@ export function FinanceCard({
       next = { ...next, amountEdit: { ...next.amountEdit, reset: { label: AUTO_LABEL(formatCurrency(euros(next.amountEdit.autoCents))), patch } } };
     }
     return next;
-  }), [ledger.rows, dirty, values.ledger]);
-  const paymentRows = useMemo(() => ledger.payments.map((row) => {
-    let next = row.action && row.action.kind === 'modify' && (!editable || dirty) ? { ...row, action: null } : row;
-    if (dirty) {
-      next = {
-        ...next,
-        action: null,
-        split: next.split ? { ...next.split, settlements: next.split.settlements.map((s) => ({ ...s, edit: null })) } : next.split,
-      };
-    }
-    return next;
-  }), [ledger.payments, dirty, editable]);
-  const rows = useMemo(() => [...bucketRows, ...paymentRows], [bucketRows, paymentRows]);
+  }), [ledger.rows, dirty, editable, values.ledger]);
   const closing = { label: ledger.remaining.label, amount: ledger.remaining.settled ? null : ledger.remaining.amount, tone: ledger.remaining.tone };
   const session = summary && summary.session;
   const sessionCents = session ? session.brutCents : null;

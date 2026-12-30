@@ -1,4 +1,4 @@
-# Meetch cancellation insurance — priced at Meetch's rate plus a resale margin, subscribed once the stay is paid
+# Meetch cancellation insurance — priced at Meetch's premium, subscribed once the payment is reconciled
 
 | Field | Value |
 |---|---|
@@ -44,8 +44,8 @@ What the documentation states and this spec uses:
 ## 2. Goal
 
 A guest can take the Meetch Premium cancellation insurance on the website or have it added on the reservation
-fiche; the operator sets his resale margin once, sees the total percentage billed to the guest, and the policy
-is subscribed at Meetch without any manual step once the stay is paid.
+fiche; the guest pays exactly Meetch's premium, the operator sees the commission it earns him, and the policy
+is subscribed at Meetch without any manual step once the guest's payment is received and reconciled with the bank (§3.6).
 
 ## 3. Functional rules
 
@@ -65,17 +65,17 @@ is subscribed at Meetch without any manual step once the stay is paid.
    | `productionApiBase` | production base URL, as given by Meetch | `https://…`, no trailing slash stored; required to select `production` |
    | `productId` / `productLabel` | the product sold, picked from `GET /products` | must be in the list just fetched |
    | `meetchRatePercent` / `meetchRateCheckedAt` | Meetch's rate, **measured** (rule 5), not typed | read-only |
-   | `marginPoints` | resale margin, in **points of the insured amount** | number, 0 ≤ m ≤ 20, at most 2 decimals; a French comma (« 1,5 ») is normalised to a dot by the server; empty = pricing inactive |
+   | `commissionPercent` | Meetch's commission, % of the premium excluding tax; booked by rule 39 | number, 0 to 100, at most 2 decimals; a French comma is normalised to a dot by the server; optional |
+   | `meetchRateTaxes` | taxes of the premium measured with the rate (rule 5) | read-only |
    | `documentsUrl` | link to the information notice / IPID given by Meetch | `https://…`; required for the insurance to be offered on the website |
 
    The pre-production base is the documented constant; an environment variable `MEETCH_API_BASE` overrides both
    bases (local stand-in, tests).
-3. **Inert until configured.** Pricing is active only with `apiKey`, `productId`, a measured rate and a
-   `marginPoints`. Until then: `isReady()` is false, no call leaves the server, nothing is subscribed, and the
+3. **Inert until configured.** Pricing is active only with `apiKey`, `productId` and a measured rate. Until then: `isReady()` is false, no call leaves the server, nothing is subscribed, and the
    plugin card says « identifiants manquants » (setup status). The insurance option then behaves as it does
    today with an unready processor (static tariff of Réglages › Options, hidden while that tariff is 0).
-   Pricing and the offer need the margin and the notice link; **subscribing policies already sold needs only the
-   connection** (key, product, a resolvable base): a missing margin or link never stops the pass.
+   Pricing and the offer need the notice link; **subscribing policies already sold needs only the
+   connection** (key, product, a resolvable base): a missing link never stops the pass.
 4. **« Tester la connexion »** calls `GET /products` with the typed (or stored) key and environment and lists
    the products (title, insurer, policy number). 401/403 → « Clé refusée par Meetch. » (answered `422`, never `401`: the app logs the operator out on a `401` of its own API); timeout or network →
    « Meetch ne répond pas. » (`502`). Deleted products (`deleted: true`) are not listed. A typed address passes the
@@ -85,13 +85,12 @@ is subscribed at Meetch without any manual step once the stay is paid.
    support session like `PUT /meetch/settings`.
 5. **The rate is measured, never typed.** When a product is selected (and on every « Tester la connexion »
    while one is selected), the server calls `pricing/compute` for a reference amount of 1 000 € and stores
-   `meetchRatePercent = price / 10` (2 decimals) with the date. It is the figure the card displays; the amount
+   `meetchRatePercent = price / 10` (2 decimals) with the date and the `taxes` of the same answer (`meetchRateTaxes`). It is the figure the card displays; the amount
    actually billed always comes from `pricing/compute` on the real insured amount (rule 8), so a banded grid is
    priced right even though one rate is displayed.
-6. **The card shows the total percentage billed to the guest**, computed by the server and returned by
-   `GET /api/meetch/settings`: `totalPercent = meetchRatePercent + marginPoints` (2 decimals), with a worked
-   example for a 1 000 € accommodation (`billed`, `premium`, `margin`). While the operator types a margin, the card
-   previews the sum locally; the saved figures are the server's.
+6. **The card shows what the guest pays and what comes back**, computed by the server and returned by
+   `GET /api/meetch/settings`: `meetchRatePercent` and a worked example for 1 000 € (`billed`, `commission`, rule 32;
+   `commission` is null while no `commissionPercent` or no measured taxes).
 7. **Switching environment** keeps both environments' subscriptions apart (rule 13): a pre-production policy
    never counts as cover in production. A save that changes the environment, the key or the production address
    clears the product and its measured rate (`productId`, `productLabel`, `meetchRatePercent`,
@@ -99,20 +98,17 @@ is subscribed at Meetch without any manual step once the stay is paid.
 
 ### 3.2 Guest price
 
-8. **Insured amount** = the **accommodation amount only** (`accommodationAmount` of the core's stay snapshot,
-   the base of `percent_of_stay`): no option, no tourist tax (operator's decision, 2026-12-18). It is what is
-   sent to Meetch as `order_amount`.
-9. **Guest price** = `round2(premium + insuredAmount × marginPoints / 100)`, where `premium` is the `price`
-   Meetch's `pricing/compute` answers for the insured amount. Cents, no rounding up to the euro: the displayed
-   percentage must be true. An insured amount of 0 gives 0 without any call.
+8. **Insured amount**: the whole booking, rule 31. It is what is sent to Meetch as `order_amount`.
+9. **Guest price** = Meetch's `pricing/compute` `price` for the insured amount (rule 32), to the cent. An insured
+   amount of 0 gives 0 without any call.
 10. **Resolution** follows the Neat ladder unchanged: previews (`priceLive`) read `meetch_price_cache`
     (fresh for 24 h, keyed by environment, product and insured amount in cents) → live call (5 s budget) →
-    stale cache → `null` (the static tariff applies). Saves (`priceSync`) read the cache only. An outage
+    stale cache → the measured rate (rule 5; the contract's rate is flat). Saves (`priceSync`) read the cache, then the measured rate, without any
+    call: the guest's line never stays behind the premium the pass declares. An outage
     (timeout, network, 429, 5xx) opens a 60 s breaker; a 4xx on one amount does not.
-11. **The sold line is frozen** by the core from the first payment (core rule 8): a later change of margin or of Meetch's rate reprices no
-    stored line. _(Amended 2026-12-26, loop dec3 insurance-2: before any payment — an installment included — the line follows the stay while the
-    cache prices it, because Meetch bills the real amount.)_
-12. **Before the dates are picked**, the public block reads « 6,5 % du montant du séjour » (the total
+11. **The sold line follows the stay until the arrival day, payment or not** (rule 33), while the cache prices it; core rule 8's freeze at the
+    first payment remains Neat's.
+12. **Before the dates are picked**, the public block reads « 5,5 % du montant du séjour » (Meetch's
     percentage) instead of « Tarif calculé pour vos dates de séjour », and carries a link « Notice
     d'information » to `documentsUrl`. Both come from an optional `offer()` on the processor (§4.1). With no
     `documentsUrl` the plugin is not ready for the website: `offer()` returns `null` and `isReady()` false.
@@ -125,8 +121,7 @@ is subscribed at Meetch without any manual step once the stay is paid.
 14. **A stay qualifies** when all hold: it is a **direct-channel** reservation (`platformNameFormat.isDirectChannel`:
     a platform stay is never subscribed), not a devis, not cancelled, it carries the insurance line (an
     **« offert » line at 0 € is still subscribed**, the operator pays the premium; a line priced 0 € WITHOUT « offert »,
-    left by a pricing fallback — Meetch down, cold cache — is not a sale and is not subscribed), its arrival is in the future, and it is **engaged** — its first payment is received (deposit
-    paid, or balance paid when no deposit is due, or **an installment of a plan paid** — `installmentsPaidAmount` > 0, a plan books neither flag; same definition as `neat` 1.3.7, amended loop dec3 money-1).
+    left by a pricing fallback — Meetch down, cold cache — is not a sale and is not subscribed), its arrival is in the future, and its **money is in hand** (rule 38).
 15. **The subscription sent** (`POST /subscriptions`):
 
     | Meetch field | Value |
@@ -136,14 +131,14 @@ is subscribed at Meetch without any manual step once the stay is paid.
     | `order_date` | when the insurance line was sold (reservation creation), ISO 8601 with offset |
     | `currency` | `EUR` |
     | `preferred_locale` | `fr_FR`, or `en_US` for an English-speaking client |
-    | `order_amount` | insured amount (rule 8) at subscription time |
+    | `order_amount` | insured amount (rule 31) at subscription time |
     | `insurance_amount` | Meetch's premium for that amount (`pricing/compute`, live — never the cache) |
     | `buyer_firstname`, `buyer_lastname`, `buyer_email` | the client's (required) |
     | `buyer_phone`, `buyer_address`, `buyer_zipcode`, `buyer_city` | the client's when known (the client has no country: `buyer_country` is not sent) |
-    | `items[0]` | `number` = reservation number, `label` and `event_name` = property name, `price` = insured amount, `insurance_amount` = premium, `event_date_start` / `event_date_end` = arrival / departure, `event_country` = `FR`, `holder_name` = client name, `quantity` = 1 |
+    | `items[0]` | `number` = reservation number, `label` and `event_name` = property name, `price` = insured amount, `insurance_amount` = premium, `event_date_start` / `event_date_end` = arrival / departure, `event_country` = `FR`, `holder_name` = client name, `holder_email` = the client's, `additional_data.insured_count` = travellers (rule 35), `quantity` = 1 |
 
-    `insurance_amount` is **Meetch's premium, not the guest price**: the margin is the operator's and Meetch
-    validates the premium against its grid (error 10200). Open question Q2.
+    `insurance_amount` is Meetch's premium, which is also what the buyer pays (rule 32); Meetch validates it against
+    its grid (error 10200).
 16. **Outcome.** 200 → `active`, with Meetch's `reference`, the premium and the billed amount stored. A missing
     client e-mail or name → `failed` with kind `data` (« E-mail du client manquant. ») without any call. A
     duplicate `order_reference` → the job looks the subscription up (`GET /subscriptions?order_reference=`) and
@@ -159,11 +154,9 @@ is subscribed at Meetch without any manual step once the stay is paid.
 18. **Dates changed on an active subscription** → `PUT /subscriptions/{reference}` with the full item and its
     new `event_date_start` / `event_date_end`. Failure → the fiche shows « Dates non transmises à Meetch » with
     « Réessayer maintenant ».
-19. **Insured amount changed on an active subscription** → nothing is sent (the documentation does not say how
-    a premium change is transmitted); the fiche shows « Montant du séjour modifié depuis la souscription » with
-    both amounts, for a manual adjustment at Meetch. Open question Q3.
-20. **Stay cancelled** → nothing is sent: the policy is what the guest then claims on. **Insurance line removed
-    while `active`** → the fiche warns « Ligne retirée, police Meetch toujours active ».
+19. **Insured amount changed on an active subscription** → sent, rule 33.
+20. **Stay cancelled** → the policy stays active and the amount left to refund can be declared (rule 34).
+    **Insurance line removed while `active`** → the fiche warns « Ligne retirée, police Meetch toujours active ».
 21. **« Annuler chez Meetch »** is a confirmed manual act (`DELETE /subscriptions/{reference}`), for a booking
     error or a full refund by the operator; → `cancelled`. Disabled on a locked fiche, like « Réessayer
     maintenant »: server side, a stay whose arrival is today or past answers `409`.
@@ -171,11 +164,11 @@ is subscribed at Meetch without any manual step once the stay is paid.
 ### 3.4 Reservation fiche and website
 
 22. **The fiche's insurance tile** is the core's; under it the plugin draws its status: a badge (« Meetch :
-    souscrite » / « en attente » / « en échec » / « annulée »), the line « Prime Meetch 50,00 € · marge
-    15,00 € · 6,5 % de l'hébergement », Meetch's reference when active, and the actions of rules 16, 18, 21.
+    souscrite » / « en attente » / « en échec » / « annulée »), the line « Prime Meetch 55,00 € · 5,5 % du
+    séjour », Meetch's reference when active, and the actions of rules 16, 18, 21.
     The block exists for **direct-channel stays only** (rule 14). A direct stay that carries the line but has no
-    job yet (connection configured, stay not started) shows `pending` with « Souscription au premier paiement
-    reçu. »; a line priced 0 € without « offert » shows « Assurance à 0 € : non souscrite » (warning `zero_amount`,
+    job yet (connection configured, stay not started) shows `pending` with « Souscription après paiement et
+    rapprochement. », or « Paiement reçu, souscription après rapprochement. » (rule 38); a line priced 0 € without « offert » shows « Assurance à 0 € : non souscrite » (warning `zero_amount`,
     status `not_subscribed`).
 23. **Taken on the website = selected on the fiche.** Already guaranteed by core rule 20 (the answer « Oui »
     is an option line of the booking request); this spec adds the test that proves it with the Meetch processor
@@ -183,9 +176,9 @@ is subscribed at Meetch without any manual step once the stay is paid.
 24. **Website funnel**: unchanged except rule 12 (percentage label, notice link, opened in a new tab,
     `rel="noopener"`), in French and English.
 
-26. **Insured amount after discounts** *(2026-12-26, loop dec3 insurance-1, owner's decision)*: rule 8's accommodation is what the guest really pays for it
-    after every discount and promo code, the insurance line excluded (core rule 30, `quote.cancellationInsuredAmount`; the quote-time snapshot hands the processor that same net figure, so the guest line is exactly `round(base × (rate + margin))`). `order_amount` and the premium
-    (`pricing/compute`) are asked on it; `billedAmount` is the guest's net line, so the fiche's margin and percentage are true. Neat reads the same amount.
+26. **Insured amount after discounts** *(2026-12-26, loop dec3 insurance-1)*: what is insured is what the guest really pays after every discount and promo
+    code, the insurance line excluded. Since §3.6 the base is the whole booking (`quote.cancellationInsuredBookingAmount`, rule 31) for Meetch; Neat keeps
+    the accommodation (`quote.cancellationInsuredAmount`). `billedAmount` is the guest's net line.
 27. **Paid but started** *(2026-12-26, insurance-3)*: a direct stay whose insurance line was paid (money engaged) but that has no job once its arrival day is
     reached — the pass never subscribes a started stay (rule 14), a `failed` job is dropped — shows status `not_subscribed` with the warning
     `paid_not_subscribed`, « Assurance payée, non souscrite. », so the operator refunds the line. Only a line sold while Meetch was live counts (its `soldAt`, else the stay's creation, no earlier than the first trace of Meetch in the plugin's own tables: first job or earliest cached premium): a stay insured under Neat or before Meetch was connected raises no alarm. Limit: no connection date is stored and a refreshed premium moves its cache date forward, so a stay sold between the real connection and that first trace is not flagged.
@@ -194,8 +187,126 @@ is subscribed at Meetch without any manual step once the stay is paid.
 29. **A refund of the insurance line leaves the policy active** *(2026-12-26, insurance-6, accepted)*: refunding the line has no link with « Annuler chez
     Meetch » (rule 21, a manual act); the operator cancels the policy himself when the refund is meant to end the cover.
     > **Sans test** — accepted behaviour: the absence of a link between a refund and the policy is not a rule a test can assert.
-30. **« TVA de la marge » and the premium split** *(2026-12-26, insurance-8; specs/payments/cancellation-insurance.md rule 36)*: the processor's answer carries Meetch's own premium (`cancellationInsurancePremium`, from `pricing/compute`, cache included) and the plugin setting `marginVatRate` (« Prix facturé au client › TVA de la marge », 20 % by default; `PUT /api/meetch/settings` refuses a rate outside 0-99,99, 2 decimals, 422 `marginVatRate`). The premium is exempt, the margin carries the rate. Tests: `server/src/plugins/meetch/tests/meetch-margin-vat-rate.unit.test.js`, `client/src/plugins/meetch/__tests__/SettingsMeetchSection.margin-vat-rate.test.jsx`.
+30. **The line's split** *(2026-12-26, insurance-8; specs/payments/cancellation-insurance.md rule 36)*: the processor's answer carries the premium
+    (`cancellationInsurancePremium`) equal to the price and a margin VAT rate of 0: the whole line is Meetch's premium, exempt, nothing is taxed
+    as a margin (rule 32). The « TVA de la marge » setting is removed.
 
+### 3.6 Amendment — alignment with the distribution contract (Approved 2026-12-29)
+
+> **Status of this section: Approved** (operator's choices of 2026-12-29 on the mock-up). Where it replaces a rule above, it wins. Source: the
+> distribution contract received on 2026-12-29 (product « Meetch 5,5 », insurer CMAM), its financial appendix, and
+> <https://docs.meetch.io/openapi.yaml> re-read the same day. The general terms / notice were **not** attached.
+
+31. **Insured amount = the whole booking** (replaces rule 8 and the base of rule 26). The contract sets the premium at 5.5 % of the
+    « montant TTC du dossier de réservation »: accommodation, options and resources, net of every discount, the insurance line excluded. The
+    tourist tax (operator's choice A) and the refundable deposit are left out. The guest line, `items[0].price` and the premium share this one base.
+    The `percent_of_stay` base of a static, processor-less option does not move.
+32. **Commission, not a mark-up** (replaces rules 2, 6 and 9 for the margin). The contract pays the distributor 30 % of the premium
+    excluding tax. The guest pays exactly Meetch's premium: `marginPoints` and `marginVatRate` leave the settings and the card. A new setting
+    `commissionPercent` (0 to 100, 2 decimals, optional) only feeds the read-out: `commission = (price - taxes) x commissionPercent / 100`, both
+    figures from `pricing/compute`. For 1 000 EUR: 55.00 paid by the guest, about 15.14 of commission at 30 % and a 9 % insurance tax.
+    With no margin, `insurance_amount` is what the buyer paid, as the API defines it (closes Q2). A split already stored on a line is never re-cut.
+33. **A changed amount is sent** (replaces rule 19, closes Q3). The contract requires modifications to be declared and the API documents
+    `PUT /subscriptions/{reference}` for it. While the stay has not started, an active policy whose insured amount differs from the one sent gets a
+    `PUT` with the full item (new `price`, new `insurance_amount` from a live `pricing/compute`), on the same pass and back-off as the dates.
+    **The guest's line follows** (operator's choice B; amends core rule 8 for a processor that asks for it, Neat keeps its freeze): until the arrival day it is
+    repriced with its split even after a payment, the difference going to what the guest still owes; when it falls below what was paid, the
+    fiche shows the amount to refund and the operator refunds it through the ordinary refund dialog. Nothing is refunded automatically.
+    Only a line sold at the premium (split without margin) follows once paid; one sold with a margin, or before the split, keeps what was agreed.
+    A policy adopted after a lost answer (rule 16) is sent the full item at the next pass.
+34. **A cancelled stay is declared** (replaces « nothing is sent » in rule 20). The policy stays active. The amount left to refund = what the guest
+    paid for the insured base less what was refunded to him, sent with `cancellation_date` to `PUT /subscriptions/{reference}/refundable-amount`,
+    and proposed again when a later refund changes it (Meetch keeps the latest). **Never automatic** (operator's choice C): the fiche of the cancelled stay shows
+    the amount and « Transmettre à Meetch », sent after a click; the server recomputes the amount, it never trusts the client's.
+35. **Declared persons.** The contract asks for the insured's name and address and the number and names of the insured. The item carries the booker as
+    `holder_name` / `holder_email` and the number of travellers in `additional_data.insured_count`; `quantity` stays 1 (it would multiply the price).
+    A missing postal address does not block the policy: the fiche warns « Adresse du client manquante ». Other travellers' names are not collected
+    unless Meetch asks for them.
+36. **Notice handed over the day of the subscription.** The plugin declares an e-mail token « Notice assurance annulation » (`ctx.emailContext`),
+    filled with `documentsUrl` only for a direct stay carrying the insurance line, so the confirmation gives the notice to a guest who booked by phone too.
+37. **No « Premium » wording.** The product without supporting documents is reserved to Gites de France (operator, 2026-12-29). The card and the
+    manifest name the selected product as Meetch returns it; no text promises a refund without justification.
+
+38. **Subscribed only once the money is in hand** *(operator, 2026-12-29; replaces « engaged » of rule 14 and « first payment » wherever the
+    subscription timing is meant)*. Purpose: the operator never owes Meetch a premium for a guest who has not paid.
+    - A stay qualifies when its receipts really in hand, less the refunds, add up to at least the guest's insurance line (an « offert » line, 0 €,
+      still needs a receipt). In hand: a card, payment link, cheque or transfer once **reconciled** with its bank credit (ledger state `done`;
+      `awaited` and `gap` do not count; the reading is the online-payment plugin's `ledgerBankStates`, the one the fiche's ledger shows); cash,
+      caisse interne, chèques-vacances, « autre » and prepaid instruments as soon as received, since they never reach the bank and the ledger
+      treats them as collected (`server/src/domains/payments/utils/moneyInHand.js`, core module `moneyInHand`).
+    - **The insurance line itself is paid.** While the plan still has a payment to come, the money in hand is enough. Once the plan is fully paid, the
+      line must be covered by what its receipts captured on it, or nothing may be left unpaid at arrival and every receipt must be in hand: a line
+      added to a stay already paid waits for its own payment. A line given back to the guest is never subscribed.
+    - A bank gap that is only a date to correct (credit matched to the cent, in another month) counts as reconciled; an amount gap does not.
+    - Without the bank reading (online payment not installed or not connected, or a receipt dated before the reconciliation start date), a bank
+      method never qualifies.
+    - The 5-minute pass picks a stay up once reconciled. A reconciliation undone before the subscription drops the pending job; undone after, the
+      policy stays active and nothing is sent.
+    - An increased premium is `PUT` only when the money in hand covers it and the guest's line carries it (5 cents of rounding apart; an offered line
+      is the operator's gift), else the fiche says « l'assurance facturée au client ne couvre pas la nouvelle prime »; meanwhile the dates still go, with the amount Meetch holds, and the
+      fiche says why.
+    - Fiche: paid but not reconciled « Paiement reçu, souscription après rapprochement. »; unpaid « Souscription après paiement et
+      rapprochement. ».
+    - Arrival within 2 days with the insurance paid but not reconciled: one push « Souscriptions Meetch », once per stay
+      (`meetch_reminders`). The `paid_not_subscribed` warning from the arrival day stays.
+    - « Réessayer maintenant » never bypasses this.
+39. **The commission is booked** *(operator, 2026-12-29; replaces « read-out only » of rule 32)*. A production policy earns
+    `(premium - its taxes) x commissionPercent / 100`, to the cent, both figures from the live `pricing/compute` it was declared with.
+    - **Entry.** Its own balanced entry in the sales journal: debit the account of the premiums owed to the insurer (plan role `insurancePremiumAccount`,
+      `46720000`), credit the new plan role `insuranceCommissionAccount` (« Commissions d'assurance », default `70820000`, editable), no VAT (insurance
+      intermediation, art. 261 C 2° CGI). It books the same whether Meetch deducts the commission from its invoice or pays it apart: in the
+      first case the invoice is settled for less, in the second the transfer received closes the account.
+    - **Date.** The day the policy is subscribed. A premium that changes, or a policy cancelled at Meetch, writes one more entry for the difference (sides
+      swapped when it goes down), dated the day it is seen: nothing already exported moves. A cancelled *stay* changes nothing, its policy stays active.
+    - **Rate.** The rate of a policy is the one in force at its first entry; a new rate applies to later policies. Without a rate, or when Meetch
+      states no tax, nothing is booked until both are known: each pass asks the missing tax again until the stay ends, keeps it when the premium is
+      still the one declared, and logs it otherwise. A rate of 0 books nothing and fixes no rate.
+    - Pre-production books nothing. An « offert » line earns the commission too. Deleting the stay keeps its entries.
+    - It is revenue in the synthesis (0 % row), never a collection, and carries the reference `COMA<id>-<YYMM>` in the sales connector.
+    - Deactivating or uninstalling the plugin takes its entries out of the export; the uninstall dialog says so. After an
+      uninstall that erases the data, a policy still to come is found again at Meetch and booked again at that day's date.
+    - A policy cancelled at Meetch after its stay was deleted here is not reversed: cancel the policy first.
+    - Out of scope: Meetch's invoice and its payment, booked by the accountant. The Suivi financier shows the commissions (`specs/accounting/finance-insurance-commission.md`).
+
+**Architecture of the amendment** (one new route: `POST /api/meetch/reservations/:id/refundable-amount`, no body, answers `{ meetch: block }`; 409 when the stay is not cancelled or the policy not active, 502 when Meetch refuses)
+
+| File | T/C | Responsibility |
+|---|---|---|
+| `server/src/domains/pricing/utils/pricing/compose.js` | T | Exposes the insured booking amount (rule 31) |
+| `server/src/domains/catalogue/utils/quotePostProcessors.js` | T | Hands that amount to the processor; caption « du séjour » |
+| `server/src/plugins/meetch/pricing.js`, `server/src/plugins/meetch/settingsStore.js`, `server/src/plugins/meetch/controller.js` | T | Margin removed, commission read-out |
+| `server/src/plugins/meetch/subscriptionPayload.js`, `server/src/plugins/meetch/subscriptionRunner.js` | T | Rules 31, 33, 34, 35 |
+| `server/src/plugins/meetch/client.js`, `server/src/plugins/meetch/subscriptionsModel.js`, `server/src/plugins/meetch/migrations.js` | T | `sendRefundableAmount`; last refundable amount sent, stored on the job |
+| `server/src/plugins/meetch/index.js`, `server/src/plugins/meetch/manifest.json`, `server/src/plugins/meetch/routes.js` | T | E-mail token; description without « Premium »; new route |
+| `server/src/plugins/meetch/emailContext.js`, `server/src/plugins/meetch/refundable.js`, `server/src/plugins/meetch/funding.js` | C | Rules 36, 34 and 38 |
+| `server/src/plugins/meetch/commissions.js` | C | Rule 39: the commission movements and their journal entries |
+| `server/src/plugins/accounting-export/controller.js`, `server/src/plugins/accounting-export/accountPlan.js`, `server/src/plugins/accounting-export/salesOfMonth.js` | T | Rule 39: the entry in the journal's stream, the plan role |
+| `server/src/domains/finance/utils/accounting/journalLines.js`, `server/src/domains/finance/utils/accounting/exporters/csvJournal.js`, `server/src/domains/finance/utils/accounting/exporters/salesJson.js` | T | Rule 39: its two lines, label and card |
+| `server/src/plugins/online-payment/reconciliation/salesExport.js` | T | Rule 39: its reference in the sales connector |
+| `client/src/plugins/accounting-export/AccountingPage.jsx`, `client/src/plugins/accounting-export/accountGroups.js` | T | Rule 39: the card's name and caption, the account field |
+| `server/src/domains/payments/utils/moneyInHand.js` | C | Rule 38: the money of a stay really held, core module `moneyInHand` |
+| `server/src/domains/payments/utils/pluginLedgerTranches.js` | T | The bank reading, shared with the ledger |
+| `server/src/domains/pricing/utils/pricing/articles/index.js`, `server/src/domains/pricing/utils/pricing/steps/extras.js` | T | Rule 33: a followed line is priced anew |
+| `server/src/domains/reservations/models/catalogueStayReadsModel.js`, `server/src/domains/catalogue/ports/reservations.js`, `server/src/db/bootstrap.js` | T | A stored reservation, as opposed to a devis |
+| `server/src/plugins/sdk/index.js` | T | Core modules `moneyInHand`, `refundRegister` |
+| `client/src/pages/reservation/buildFicheSections.jsx`, `client/src/services/pluginsApi.js` | T | Actions of a closed fiche; the new call |
+| `client/src/plugins/meetch/SettingsMeetchSection.jsx`, `client/src/plugins/meetch/MeetchInsuranceStatus.jsx` | T | §6 of the mock-up |
+
+To check while implementing: `neat` reads the same snapshot and must keep its accommodation base.
+
+**Data impact:** the plugin was neither installed nor configured in production on 2026-12-29: no subscription, no stored split.
+
+**UI:** `docs/specs/2026-12-29-meetch-contract-alignment.html`; on `xs` the fields and actions stack full width, as today.
+
+**E-mail variables:** `cancellationInsuranceNoticeUrl` (« Notice assurance annulation »), flag `hasCancellationInsuranceNotice`.
+
+**Tests:** `meetch-money-in-hand`, `meetch-line-paid`, `meetch-following-line`, `meetch-amount-update`, `meetch-refundable-amount`, `meetch-declared-persons-notice`, `meetch-commission` (`.unit.test.js`) under `server/src/plugins/meetch/tests/`; the two client suites updated for the margin's removal; Neat's price unchanged.
+
+**Resolved (2026-12-29, operator):** A — tourist tax out of the insured amount. B — the guest's line follows the stay after a payment. C — the amount
+left to refund is sent after confirmation on the fiche.
+
+**Waiting for Meetch:** general terms and notice, exact scope of the « dossier TTC », commission deducted from the invoice or paid apart, names of every
+traveller or not, key, product and production address. **Out of scope until then:** the wording of the site's terms of sale.
 
 ### 3.5 Removal
 
@@ -209,7 +320,7 @@ is subscribed at Meetch without any manual step once the stay is paid.
 - Key valid but no product on the account → the card says « Aucun produit sur ce compte Meetch. » and pricing
   stays inactive.
 - Margin 0 → allowed: the guest pays Meetch's premium; total = Meetch's rate.
-- `pricing/compute` answers a non-number or a negative → treated as a refusal (no cache write, static tariff).
+- `pricing/compute` answers a non-number or a negative → treated as a refusal (no cache write, the measured rate prices the line).
 - Product removed at Meetch (60101) → pricing falls back; the card shows the error at the next test.
 - Reservation engaged before the plugin was configured → picked up by the next pass if its arrival is still
   ahead.
@@ -224,9 +335,7 @@ is subscribed at Meetch without any manual step once the stay is paid.
 
 ## 4. Architecture
 
-Fat backend: every amount, percentage and label is computed by the plugin's server side. The single
-client-side computation is the live preview of `meetchRatePercent + marginPoints` while the operator types
-(rule 6), replaced by the server's figures on save.
+Fat backend: every amount, percentage and label is computed by the plugin's server side.
 
 `docs/architecture/model.mjs` is updated: the new files join a `meetch` plugin component.
 
@@ -239,7 +348,7 @@ client-side computation is the live preview of `meetchRatePercent + marginPoints
 | plugin | `server/src/plugins/meetch/settingsStore.js` | C | Declared keys, `config()`, `upsert()` |
 | plugin | `server/src/plugins/meetch/migrations.js` | C | `meetch_subscriptions`, `meetch_price_cache` |
 | plugin | `server/src/plugins/meetch/client.js` | C | HTTP client: bearer auth, base per environment, 5 s timeout, `listProducts`, `computePricing`, `createSubscription`, `findByOrderReference`, `updateSubscription`, `cancelSubscription`; errors carry `status` and Meetch's code |
-| plugin | `server/src/plugins/meetch/pricing.js` | C | `guestPrice`, `totalPercent`, cache ladder, breaker, the processor (`isReady`, `priceSync`, `priceLive`, `offer`) |
+| plugin | `server/src/plugins/meetch/pricing.js` | C | `commissionExample`, cache ladder, breaker, the processor (`isReady`, `priceSync`, `priceLive`, `offer`) |
 | plugin | `server/src/plugins/meetch/subscriptionPayload.js` | C | Pure: reservation + client → Meetch subscription body; data refusals |
 | plugin | `server/src/plugins/meetch/subscriptionRunner.js` | C | Scan, qualify, subscribe, adopt, back-off, date update |
 | plugin | `server/src/plugins/meetch/subscriptionsModel.js` | C | SQL of the two tables; reads of core data through the published read views |
@@ -293,19 +402,20 @@ Admin, session auth, admin role (deny-by-default guard).
 
 | Method | Endpoint | Request body | Response | Notes |
 |---|---|---|---|---|
-| GET | `/api/meetch/settings` | — | `{ environment, hasApiKey, productionApiBase, productId, productLabel, meetchRatePercent, meetchRateCheckedAt, marginPoints, totalPercent, example: { accommodation, billed, premium, margin }, documentsUrl, ready, otherInsurancePlugin, counters }` | never the key |
-| PUT | `/api/meetch/settings` | `{ environment?, apiKey?, productionApiBase?, marginPoints?, documentsUrl? }` | same as GET | 422 `VALIDATION_FAILED` with `field` |
+| GET | `/api/meetch/settings` | — | `{ environment, hasApiKey, productionApiBase, productId, productLabel, meetchRatePercent, meetchRateCheckedAt, commissionPercent, example: { accommodation, billed, commission }, documentsUrl, ready, otherInsurancePlugin, counters }` | never the key |
+| PUT | `/api/meetch/settings` | `{ environment?, apiKey?, productionApiBase?, commissionPercent?, documentsUrl? }` | same as GET | 422 `VALIDATION_FAILED` with `field` |
 | POST | `/api/meetch/test-connection` | `{ apiKey?, environment?, productionApiBase? }` | `{ ok, products: [{ id, title, insurer, policyNumber }], message? }` | typed values win over stored ones; refreshes the rate when a product is selected; `422` key refused, `502` no answer |
 | PUT | `/api/meetch/product` | `{ productId }` | same as GET settings | measures the rate (rule 5); 422 when unknown |
 | POST | `/api/meetch/reservations/:id/retry` | — | `{ meetch: block }` | 409 on a locked fiche |
 | POST | `/api/meetch/reservations/:id/cancel` | — | `{ meetch: block }` | 409 on a locked fiche or when not `active` |
+| POST | `/api/meetch/reservations/:id/refundable-amount` | — | `{ meetch: block }` | rule 34; 409 when not cancelled or not `active`, 502 when Meetch refuses; allowed on a locked fiche |
 
 Public API: `cancellationInsurance` (options and quote) gains `documentsUrl` (string or null) and, with an
 offer, `priceType: "percent_of_stay"`, `percent` and the percentage `priceLabel`.
 
-Fiche block `pluginBlocks.meetch`: `{ status, reference, premiumAmount, billedAmount, marginAmount,
-totalPercent, insuredAmount, currentInsuredAmount, lastError, caption, warning }` (`status` ∈ `pending`, `active`, `failed`,
-`cancelled`, `not_subscribed`; `warning` ∈ `line_removed_active`, `amount_changed`, `dates_not_sent`, `zero_amount`, null;
+Fiche block `pluginBlocks.meetch`: `{ status, reference, premiumAmount, billedAmount,
+totalPercent, insuredAmount, currentInsuredAmount, lastError, caption, warning, addressWarning, refundableAmount?, refundableSentAmount? }` (`status` ∈ `pending`, `active`, `failed`,
+`cancelled`, `not_subscribed`; `warning` ∈ `line_removed_active`, `amount_changed`, `amount_not_sent`, `amount_waiting_payment`, `amount_line_behind`, `dates_not_sent`, `zero_amount`, `paid_not_subscribed`, null;
 `caption` is the server's text of a pending stay without a job), or null for a platform stay, or when the stay carries no
 insurance line and no job (or the connection is not configured).
 
@@ -327,6 +437,7 @@ CREATE TABLE meetch_subscriptions (
   sentStartDate TEXT, sentEndDate TEXT,
   attempts INTEGER NOT NULL DEFAULT 0, nextAttemptAt TEXT,
   lastError TEXT, errorKind TEXT, lastNotifiedAt TEXT,
+  sentRefundableAmount REAL, sentRefundableAt TEXT, -- added by contract_alignment_v1
   createdAt TEXT NOT NULL DEFAULT (datetime('now')), updatedAt TEXT NOT NULL DEFAULT (datetime('now')),
   UNIQUE (reservationId, environment)
 );
@@ -335,7 +446,15 @@ CREATE TABLE meetch_price_cache (
   premium REAL NOT NULL, fetchedAt TEXT NOT NULL,
   PRIMARY KEY (environment, productId, amountCents)
 );
+CREATE TABLE meetch_reminders ( -- contract_alignment_v1, rule 38
+  reservationId INTEGER NOT NULL REFERENCES reservations(id) ON DELETE CASCADE,
+  environment TEXT NOT NULL, notifiedAt TEXT NOT NULL,
+  PRIMARY KEY (reservationId, environment)
+);
 ```
+
+Rule 39 (`commissions_v1`): `meetch_subscriptions.premiumTaxes REAL`, and `meetch_commissions` (`reservationId`, `meetchReference`, `date`,
+`amountCents` signed, `ratePercent`), without a foreign key so that a deleted stay never takes an entry out of the books.
 
 The API key is a `secret` plugin setting (AES-256-GCM through the settings layer, like Neat's client secret).
 
@@ -343,7 +462,7 @@ The API key is a `secret` plugin setting (AES-256-GCM through the settings layer
 
 ## 6. UI / UX
 
-Interactive mock-up: `docs/specs/2026-12-18-meetch-cancellation-insurance.html`.
+Interactive mock-ups: `docs/specs/2026-12-18-meetch-cancellation-insurance.html`, then `docs/specs/2026-12-29-meetch-contract-alignment.html` (§3.6), which wins.
 
 ### 6.1 Paramètres › Intégrations › Meetch
 
@@ -353,10 +472,9 @@ One card, top to bottom:
    once stored), « Adresse de l'API de production » (shown for Production only), button « Tester la connexion ».
 2. **Formule** — the products returned by the test, as a radio list (title · insurer · policy number). Hidden
    until a connection succeeded.
-3. **Prix facturé au client** — « Marge de revente (points) », and the read-out:
-   « Meetch 5 % + marge 1,5 = **6,5 % de l'hébergement** », then « Hébergement de 1 000 € : 65,00 € facturés, 50,00 €
-   reversés à Meetch, 15,00 € de marge ». Without a measured rate: « Taux Meetch inconnu : tester la
-   connexion. »
+3. **Prix et commission** — « Commission Meetch (% de la prime HT) », and the read-out: « **5,5 % du séjour** payés par
+   le client », then « Pour 1 000 € assurés : 55,00 € payés par le client, environ 15,14 € de commission. ». Without a
+   measured rate: « Taux Meetch inconnu : choisir la formule après un test de connexion. »
 4. **Documents** — « Lien de la notice d'information ».
 
 Errors sit under their field; a refused product choice (no key, key refused, Meetch down, unknown product) keeps
@@ -372,7 +490,7 @@ Meetch de <client> ? Le client ne sera plus couvert. »
 
 ### 6.3 Website
 
-The existing block; under the description a link « Notice d'information »; before the dates « 6,5 % du montant
+The existing block; under the description a link « Notice d'information »; before the dates « 5,5 % du montant
 du séjour ». Mobile unchanged (the link wraps under the description).
 
 ### 6.4 Sticky action bar
@@ -383,8 +501,7 @@ No new page: the Meetch tab lives in the Intégrations page and uses its existin
 
 ### Server unit tests (new files under `server/src/plugins/meetch/tests/`) — 60 tests + 2 files of loop dec3 insurance
 
-- `meetch-guest-pricing.unit.test.js` (8) — rule 9 (cents, margin 0, amount 0, absent margin), rules 5–6
-  (`totalPercent`, example), rule 10 (fresh cache, live, stale cache, breaker only on outage).
+- `meetch-guest-pricing.unit.test.js` — rule 9 (amount 0), rule 32 (commission example), rule 10 (fresh cache, live, stale cache, breaker only on outage).
 - `meetch-client.unit.test.js` (7) — bearer header, base per environment and `MEETCH_API_BASE`, timeout, error
   mapping.
 - `meetch-subscription-payload.unit.test.js` (6) — rule 15 field by field, locale, data refusals.
@@ -392,7 +509,7 @@ No new page: the Meetch tab lives in the Intégrations page and uses its existin
   17, 18, 19, 20.
 - `meetch-controller.unit.test.js` (10) — rules 2, 4, 21, the 409 on a locked fiche, the key never returned.
 - `meetch-controller-guards.unit.test.js` (5) — the connection test (https address, stored key only to its own
-  address, support session), a new connection forgets the product, the comma margin.
+  address, support session), a new connection forgets the product, the comma commission.
 - `meetch-subscription-runner-guards.unit.test.js` (5) — rule 3 (connection only), rule 14 (0 € line), rule 16
   (failed lookup keeps the error), rule 22 (pending and « non souscrite » blocks).
 - `meetch-registry-coexistence.unit.test.js` (2) — real loader: Meetch prices next to a registered but not installed
@@ -417,10 +534,10 @@ No new page: the Meetch tab lives in the Intégrations page and uses its existin
 
 ### Manual UI verification (`npm run dev`, against a local stand-in of the Meetch API)
 
-- Configure the card, pick the product, set a margin: the total percentage and the example follow.
+- Configure the card, pick the product, set the commission: the rate and the example follow.
 - Website funnel: label before dates, amount after dates, notice link, « Oui » → fiche created with the line
   selected.
-- Mark the stay paid: badge goes « en attente » → « souscrite ».
+- Mark the stay paid, then reconcile it: badge goes « en attente » → « souscrite ». Cancel the stay: « Transmettre à Meetch ».
 - **Mobile (390 px)**: the card, the fiche status and the funnel block.
 
 **Not testable yet:** a real exchange with Meetch's pre-production (no credentials). To run before any
@@ -428,26 +545,20 @@ production use.
 
 ## 8. Out of scope
 
-- Claims, refunds and Meetch webhooks (`claim.*`, refundable amount): handled between the guest, Meetch and the
-  Meetch dashboard.
+- Claims and Meetch webhooks (`claim.*`): handled between the guest, Meetch and the Meetch dashboard.
 - The certificate link on the fiche (Meetch e-mails it to the guest).
-- Automatic transmission of an amount change (rule 19).
 - The « Multirisque » formula as a second choice for the guest: one product is sold.
 - Removing the `neat` plugin from the repository.
 - Accounting of the premium owed to Meetch *(amended 2026-12-26 by specs/payments/cancellation-insurance.md rule 36: the premium of the line is cut out of the
-  revenue, exempt, and booked on a third-party account of the plan; the supplier invoice itself stays out of scope)*.
+  revenue, exempt, and booked on a third-party account of the plan; the commission by rule 39; the supplier invoice itself stays out of scope)*.
 
 ## 9. Open questions
 
 **Resolved (2026-12-18, operator's choices on the mock-up):** the site shows the total percentage before the
 dates (rule 12); the insured amount is the accommodation only (rule 8); the subscription is automatic at the
-first payment received (rule 14); the margin is expressed in points added to Meetch's rate (rule 2).
+first payment received (rule 14, replaced by rule 38); the margin in points (removed by §3.6). Q2 and Q3 are closed by rules 32 and 33.
 
 - **Q1 — Production host.** Not documented; the operator types what Meetch gives him (rule 2).
-- **Q2 — Does Meetch accept a resale above its premium**, and is `insurance_amount` then the premium (assumed,
-  rule 15) or the guest price? To confirm with Meetch at contract signature; the distribution contract may
-  forbid a mark-up.
-- **Q3 — How a premium change is transmitted** when the stay amount changes after subscription (rule 19).
 - **Q4 — Multi-organisation keys**: the header name is inconsistent in the documentation (`Organization-Id` /
   `Organization`); not sent. Only matters if Meetch issues a key attached to several organisations.
 - **Q5 — Eligibility** (maximum delay between booking and subscription — error 10900 —, maximum amount,

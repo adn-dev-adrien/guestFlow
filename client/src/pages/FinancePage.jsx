@@ -31,7 +31,7 @@ import FinanceDataChecksCard from '../components/FinanceDataChecksCard';
 import StandaloneSaleDialog from '../components/StandaloneSaleDialog';
 import StandaloneSalesTodayCard from '../components/StandaloneSalesTodayCard';
 import { seriesColor } from '../utils/chartColors';
-import { formatCurrencyRounded, plural } from '../utils/formatters';
+import { formatCurrency, formatCurrencyRounded, plural } from '../utils/formatters';
 import { financeApi } from '../services/financeApi';
 import { reservationsApi } from '../services/reservationsApi';
 import useLatestRequest from '../hooks/useLatestRequest';
@@ -69,6 +69,8 @@ const TILES = [
   // specs/accounting/finance-channels-and-stays.md rule 7 — the count alone: the title says what it counts.
   { key: 'stays', label: 'Séjours', dot: 'info.main', read: (t) => [String(t.count), `${t.upcoming} à venir`] },
   { key: 'properties', label: 'Logements', dot: 'primary.main', read: (t) => (t.count === 1 && t.name ? [formatCurrencyRounded(t.revenue), t.name] : [String(t.count), t.leader ? `en tête : ${t.leader}` : '']) },
+  // specs/accounting/finance-insurance-commission.md rule 2 — what the insurance sales earn, already inside the revenue.
+  { key: 'insurance', label: 'Assurance', dot: 'primary.main', read: (t) => [formatCurrency(t.amount), t.count ? plural(t.count, 'assurance') : (t.lines ? 'commission reprise' : 'aucune assurance')] },
   { key: 'channels', label: 'Canaux', dot: 'chart.channels', read: (t) => [formatCurrencyRounded(t.commission), 'de commissions'] },
 ];
 

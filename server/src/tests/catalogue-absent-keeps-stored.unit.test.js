@@ -60,7 +60,7 @@ function panelPayload(item, edit = {}) {
     cardRepeat: form.cardRepeat === 'multiple_per_day' ? 'multiple_per_day' : 'once_per_day',
     planningCardTimes: ['09:00'],
     category: form.category || '',
-    alwaysVisible: Boolean(form.alwaysVisible),
+    pinnedPropertyIds: form.pinnedPropertyIds || [],
     isCancellationInsurance: Boolean(form.isCancellationInsurance),
   };
 }

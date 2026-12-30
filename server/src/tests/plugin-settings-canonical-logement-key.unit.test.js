@@ -16,7 +16,7 @@ let active;
 test.before(async () => {
   app = await startApp();
   admin = await app.login('admin@shape.test');
-  active = await app.activatePlugins(admin, ['website-booking', 'google-vacation-rentals', 'airbnb-intake', 'gites-de-france-intake', 'booking-intake']);
+  active = await app.activatePlugins(admin, ['website-booking', 'google-vacation-rentals', 'airbnb-intake', 'gites-de-france-intake', 'abritel-intake', 'booking-intake']);
 });
 test.after(async () => { if (app) await app.stop(); });
 
@@ -26,6 +26,7 @@ const stored = (id, key) => (app.readDb('SELECT value FROM plugin_settings WHERE
 const MAPS = [
   ['airbnb-intake', 'listings', '12345678'],
   ['gites-de-france-intake', 'giteNumbers', '1234'],
+  ['abritel-intake', 'listingNumbers', '2577203'],
   ['booking-intake', 'hotelIds', '14407976'],
 ];
 

@@ -164,6 +164,7 @@ export function buildFicheSections(ctx) {
     pluginLineContext: {
       reservationId: editingReservationId,
       locked: Boolean(isReservationLocked),
+      closedActionsHost: isClosedFiche ? refundHost : null,
       guestName: `${selectedClient?.firstName || ''} ${selectedClient?.lastName || ''}`.trim(),
     },
   };

@@ -17,6 +17,7 @@
  * - specs/sas/offer-whole-complement.md §5: `reservations.complementOfferedGaps` is added.
  * - specs/platforms/grouped-platform-listings.md §4.1: `ical_sources.listingId` is added and the unique index of the sources takes it.
  * - specs/platforms/grouped-listing-price-grid.md §5: `ical_listings.reportedPrices` is added, NULL on every listing.
+ * - specs/options/option-pin-per-property.md rule 6: `property_options.alwaysVisible` is added and copied from the options pinned until now.
  * - specs/emails/site-quote-email.md rule 14h: the recap's « Montant total du séjour » of the quote and payment mails includes the tourist tax.
  */
 
@@ -37,6 +38,8 @@ function run(db) {
   require('../settingsFewerFieldsMigration').run(db);
   if (require('../quoteChoicesLinkPlacementMigration').runQuoteChoicesLinkPlacementMigration(db).updated) console.log('[migration:quote-choices-link-placement] site_quote updated');
   if (require('../voucherLinkValidityMigration').run(db).updated) console.log('[migration:voucher-link-validity] voucher_payment_link updated');
+  require('../optionPinPerPropertyMigration').run(db);
+  require('../purchaseReminderMigration').run(db);
   const quoteTotal = require('../quoteTotalWithTouristTaxMigration').run(db).updated;
   if (quoteTotal) console.log(`[migration:quote-total-with-tourist-tax] ${quoteTotal} template(s) updated`);
 }

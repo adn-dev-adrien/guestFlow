@@ -46,6 +46,26 @@ From the guest app, the guest sees the party of the stay, adds travellers for th
 13. The « Couchages » card and page exist only when the lodging has a plan **and** the reservation carries a bed linen option (an option with `countsAsBedLinen`). Otherwise there is no card, no page (`/couchages` answers `BEDS_NOT_OFFERED`) and everything stays as today. A linen option removed after a validation hides the card; the stored assignment is ignored (the counters were already emptied by the linen rule).
 14. La Granja's plan (to enter at install): 1er étage — Chambre Marron (double; 1 cot), Chambre Verte (double + bunk; 2 cots), Chambre Rose (double + single; 1 cot). Grenier — Chambre du grenier (double; 0 cot), Dortoir (3 singles + 2 extra; 0 cot).
 
+> **Approved 2026-12-29** (rules 39-43; mock-up `docs/specs/2026-12-29-studio-bed-plan-preview.html`, drawn before rule 42: Adrien chose the full plan, free beds, the real phone width, and three single beds for the bunk).
+
+39. **The « Couchages » screen has the phone preview** of the other Studio screens: the guest's « Couchages » page itself (`BedPlanEditor`), redrawn from the draft (300 ms) with FR/EN and day/night. The preview answers no request but its model: beds, cots, floor tabs and « Proposer une répartition » work on the phone (the last one from the model's `suggestion`), « Valider » and « Plus de voyageurs que prévu ? » do nothing, nothing is stored (session storage included).
+    - Travellers simulated: the places of every bed of the plan, extra beds included, and every cot, so each bed declared is visible at once.
+    - The page opens with free beds. A change of the plan starts it again from free beds, on the floor that changed (on the new one when a floor was added); a change of language or day/night keeps the taps.
+    - The frame draws this page at 390 px wide, scaled to the phone, so that beds wrap as on a real phone. The other previews keep their size.
+    - A refused draft (a floor or room without a name) keeps the last good drawing, with « Aperçu figé : corriger les champs signalés » (`specs/guest-app/guest-app-studio-subject-interface.md` rule 19), and the missing names are shown under their fields at once. A plan without any bed says « Sans couchage déclaré, le voyageur ne voit pas cette page. »
+    - The overflow lodging (section D) is not drawn.
+40. **New bed type `bunk3`, « Lits superposés à 3 couchages »** (3 places): three single beds one above the other, drawn as three stacked levels. It joins the closed catalogue of rule 12 for every lodging; `bunk` (2 places) is unchanged and no stored plan moves.
+    - Tap cycle (rule 17): free → 3 (or the travellers left, when fewer) → 2 → 1 → free.
+    - Linen (rule 12): one single per person, like `bunk`.
+    - Suggestion (rule 22): after the doubles, before the 2-place bunks. It may be flagged « d'appoint » like any type.
+41. The page's help line reads « … des superposés, une ou plusieurs » and the « lit du haut, à partir de 6 ans » note shows for both bunk types. Room lines (rule 30) read « superposés 3 couchages ×n »; the overflow sentence (rule 33) counts them with the bunks.
+42. **No floor until a second one is added** (amends rule 11). An empty plan offers « Ajouter une chambre »; the rooms go in a first floor the server stores without a name. While the plan has a single floor, the Studio shows neither its name field nor its « Retirer l'étage » button, and the guest app shows no floor. « Ajouter un étage » appears once a room exists; with two floors or more every floor's name is asked and required, and the guest gets one tab per floor. Back to one floor, the field disappears again (a name already typed stays stored, never shown). A single floor left without a room is no plan: the plan is emptied.
+43. **The plan is saved by the screen's bar** like any field: a change enables « Enregistrer » and « Annuler », leaving the page with a change asks first. (Fixed 2026-12-29: `bedPlan` was missing from the Studio's drafted types, so no plan could be saved.) A test compares the Studio's drafted types with the server's `saveable` types, so a new type cannot be forgotten again.
+
+> **Approved 2026-12-29** (rule 44; mock-up `docs/specs/2026-12-29-bed-plan-alignment.html`).
+
+44. **The beds of a room are centred in its width and stand on one line**, bunks included, and on the same line as those of the room beside it, whatever a two-line room name or an annotation takes: title, beds and annotations of two neighbouring rooms share their rows. Beds that do not fit wrap below, centred too. The kind of a bed (« superposés », « appoint », « bébé ») is written in full under the bed, never on it, so it stays readable once the bed is taken. Same drawing in the guest app and in the Studio's preview.
+
 ### C. Bed assignment (« Couchages »)
 
 15. Under rule 13, the home shows a « Couchages » card from the reservation's confirmation until the freeze (rule 23): « Qui dort où ? Placez vos 8 voyageurs, les lits seront faits pour vous. Avant le 24 décembre. » → « Répartir les couchages ». Once validated: « ✓ 8 voyageurs répartis dans 4 chambres » → « Voir ou modifier ».
@@ -63,8 +83,8 @@ From the guest app, the guest sees the party of the stay, adds travellers for th
 
    > **Sans test** — withdrawn rule, nothing to build.
 26. A validated plan whose message is new or changed sends a push on `guest-party`: « La Granja · couchages : « Mamie se lève tôt » ». A plan validated without a message sends none.
-27. **Freeze at D-3 — beds only**: the assignment is open until 23:59 (Europe/Paris) of the day three days before the arrival (arrival 27 → until the 24th). After that the page is read-only (« Figé depuis le 24 décembre : les lits sont en préparation. ») and the home card says « La répartition est close ». The server refuses late writes with `BEDS_FROZEN`. The addition of travellers is not frozen (rule 2bis).
-28. Travellers added after a validation **keep the assignment already made**: only the travellers still missing are to place. The plan opens with a counter « À placer : 3 voyageurs · 1 lit bébé » (« ✓ Tout le monde est placé » once done), « Proposer une répartition pour les voyageurs restants » fills only the free beds, and the counters keep their last values until the new validation. Before the freeze the card says « 3 voyageurs à placer » → « Compléter la répartition ». After the freeze the card stays closed and the staff is warned by the addition's push (rule 2bis).
+27. **Freeze at D-3 — beds only**: the assignment is open until 23:59 (Europe/Paris) of the day three days before the arrival (arrival 27 → until the 24th). After that the page is read-only (« Figé depuis le 24 décembre : les lits sont en préparation. ») and the home card is gone, whether the travellers were placed or not (amended 2026-12-28: a closed card offers nothing to do). The server refuses late writes with `BEDS_FROZEN`. The addition of travellers is not frozen (rule 2bis).
+28. Travellers added after a validation **keep the assignment already made**: only the travellers still missing are to place. The plan opens with a counter « À placer : 3 voyageurs · 1 lit bébé » (« ✓ Tout le monde est placé » once done), « Proposer une répartition pour les voyageurs restants » fills only the free beds, and the counters keep their last values until the new validation. Before the freeze the card says « 3 voyageurs à placer » → « Compléter la répartition ». After the freeze there is no card (rule 27) and the staff is warned by the addition's push (rule 2bis).
 29. A plan changed in the Studio after a validation (a bed removed or retyped): the stored assignment no longer matches; the counters keep their values, the card asks to redo the assignment, the old one is discarded at the next validation.
 30. The fiche shows, in the bed linen card, a read-only « Couchages (appli séjour) » block: one line per room (« Chambre Verte : lit double ×2, superposés ×2, lit bébé ×1 »), the guest's message and the validation date. The operator may still edit the counters by hand; a later guest validation overwrites them again.
 31. The demo mode (`specs/guest-app/guest-app-demo-mode.md`) shows both pages; booking and validating are simulated, nothing written.
@@ -152,6 +172,31 @@ Consumed: `PaymentChoice`, `QuantityStepper`, `Segmented`, `ErrorAlert`, `newKey
 Studio (`server/src/plugins/guest-app/apps/studio/src/`): `server/src/plugins/guest-app/apps/studio/src/components/fields/BedPlanField.jsx` — floors → rooms → beds editor (add, retype, flag « appoint », remove, cots stepper).
 
 GuestFlow client: `client/src/plugins/guest-app/BedPlanFicheBlock.jsx` — rule 30's block, contributed to a new slot `reservation.linenBeds` rendered by `client/src/components/reservation/OptionRow.jsx` (T) under the linen counters; `client/src/plugins/guest-app/index.js` (T) declares it.
+
+**Rules 39-43 (2026-12-29):**
+
+| Layer | File | T/C | Responsibility |
+|---|---|---|---|
+| core Studio subject | `server/src/studio/lodgingSubject.js` | T | Declares `preview: 'bedPlan'` on the « Couchages » screen |
+| plugin utils | `server/src/plugins/guest-app/bedPlan.js` | T | Floor name required from two floors only (rule 42); type `bunk3` (places, linen counts, suggestion rank); the plan as the guest reads it, shared by the guest API and the preview |
+| plugin controllers | `server/src/plugins/guest-app/controllers/bedPlanController.js` | T | Uses that shared view |
+| Studio | `server/src/plugins/guest-app/studio/previewModels.js` | T | `bedPlan` model: `{ kind, data, emptyLabel, tabs, activeTab, caption }`, `data` shaped like `GET /beds`, ids by position so a redraw is stable |
+| Studio | `server/src/plugins/guest-app/studio/engine.js` | T | Dispatches `preview: 'bedPlan'` |
+| Studio | `server/src/plugins/guest-app/studio/fieldTypes/bedPlan.js` | T | Label of `bunk3` |
+| plugin utils | `server/src/plugins/guest-app/bedPlanWords.js` | T | Words of `bunk3`, fr/en |
+| plugin utils | `server/src/plugins/guest-app/overflow.js` | T | Counts `bunk3` with the bunks of the overflow sentence |
+| guest pages | `server/src/plugins/guest-app/apps/guest/src/pages/BedPlanPage.jsx` | T | Exports `BedPlanEditor` (`startFloor`, `onMoreTravellers`); tap cycle of any bunk |
+| guest components | `server/src/plugins/guest-app/apps/guest/src/components/BedPlanFloor.jsx`, `server/src/plugins/guest-app/apps/guest/src/styles.css` | T | Draws `bunk3` |
+| Studio app | `server/src/plugins/guest-app/apps/studio/src/preview/PreviewApp.jsx` | T | `bedPlan` screen: the guest editor with inert saves |
+| Studio app | `server/src/plugins/guest-app/apps/studio/src/components/PhonePreview.jsx` | T | 390 px wide, scaled, for this kind |
+| Studio app | `server/src/plugins/guest-app/apps/studio/src/components/fields/BedPlanField.jsx` | T | Rooms without a floor while there is one floor (rule 42) |
+| Studio app | `server/src/plugins/guest-app/apps/studio/src/utils/screenValues.js` | T | `bedPlan` drafted, compared and saved (rule 43) |
+
+Components: consumed `BedPlanEditor`, `PhonePreview`, `StudioPage`; created none. No source file added, no schema change; stored plans stay valid.
+
+Tests (+11): server +7 — `server/src/plugins/guest-app/tests/guest-app-bed-plan-three-sleeper.unit.test.js` (4: `bunk3` counts for 1/2/3 persons and refusal of 4, suggestion, fiche line, floor name asked from two floors) and `server/src/plugins/guest-app/tests/studio-bed-plan-preview.unit.test.js` (3: the `bedPlan` model, empty plan and refused draft, drafted types against saveable types). Client +4 — guest `server/src/plugins/guest-app/apps/guest/src/__tests__/BedPlanPage.three-sleeper.test.jsx` (tap cycle 3→2→1→0); Studio `server/src/plugins/guest-app/apps/studio/src/__tests__/SubjectScreen.bed-plan-save.test.jsx` (Save enabled, plan in the payload), `server/src/plugins/guest-app/apps/studio/src/__tests__/BedPlanField.single-floor.test.jsx` (no floor name with one floor, asked with two), `server/src/plugins/guest-app/apps/studio/src/__tests__/PreviewApp.bed-plan.test.jsx` (draws the model, « Valider » sends nothing, the floor that changed is shown). Manual — Studio at 375, 900 and 1280 px, FR/EN, day/night.
+
+Rule 44 (+1): guest `server/src/plugins/guest-app/apps/guest/src/__tests__/BedPlanFloor.bed-kind.test.jsx`; centring and alignment are measured in a browser, not in jsdom.
 
 ### 4.3 API contract (guest session auth, like the other guest routes)
 

@@ -240,6 +240,8 @@ Optional: a plugin that declares nothing reads « Actif ».
     | `dashboard.alerts.urgent` | Dashboard alert stack, under the payment deadlines | gate-access (keys) |
     | `dashboard.alerts` | Dashboard alert stack, under the new iCal reservations | tariff-recipes (runs) |
     | `reservation.cards` | reservation page, after the finance section | gate-access, guest-app (« Lien Mon séjour ») |
+    | `reservation.barActions` | icons of the fiche's page bar, each opening its `Dialog` (`reservationId`, `onClose`, `heldReason`: why nothing may be written now, `onChanged`: re-read the fiche). With `load(reservationId)` the icon shows only while it answers truthy, and hides when it fails (2026-12-28) | guest-app (QR Mon séjour, Prise VE) |
+    | `dashboard.status` | home, under the day strip, for admin and reception, whatever the day lists do (2026-12-28) | guest-app (Prise VE) |
     | `options.fields`, `resources.fields` | option and resource editors; with `section: { title }` a section of its own, saved after the core row (rule 49) | hourly-resources (`resources.fields`), guest-app |
     | `nav.items` | the side menu's top level, after the entry named by `after` (rule 49) | guest-app (Commandes clients) |
     | `offers.menu` | the « Offres » group of the side menu: `{ key, path, label, order }`, ranked by `order`; the group is shown iff one entry passes `canSeeRoute` (SDK 2.79.0, specs/plugins/offers-menu.md) | gift-vouchers, promo-codes |
@@ -643,8 +645,8 @@ Optional: a plugin that declares nothing reads « Actif ».
     tells the core what is still to arrive on the bank.** `ctx.ledgerBankTranches(({ reservationId }) → { rows: { [ledgerKey]:
     [tranche] }, schedule } | null)` adds dated tranches under a paid row of the payments ledger and a recap line to the
     money summary; `ctx.incomingPayments(({ recent }) → [item])` feeds « Versements à venir »; `ctx.journalEntries(({ from, to })
-    → { entries, unattached, clearing })` feeds the accounting export, which reads it through `coreModule('journalEntries')`
-    (`list`). One declaration per plugin each, synchronous, read only while the plugin is live; a provider that throws is
+    → { entries, unattached, clearing }, { kinds })` (`kinds`: what the core may ask alone, `finance-insurance-commission` rule 6) feeds the accounting export, which reads it through `coreModule('journalEntries')`
+    (`list`); an entry of kind `insuranceCommission` (`{ id, date, amountCents signed, reference, reservationId, client }`) is booked in the sales journal. One declaration per plugin each, synchronous, read only while the plugin is live; a provider that throws is
     logged and skipped. A plugin that calls them asks for `sdk` `^2.29.0` (the hardening floor list holds it); `online-payment`
     1.8.0 and `accounting-export` 1.3.0 range `^2.29.0`; `coreModuleHistory.json` records 2.29.0 (`journalEntries`). Tests:
     `plugin-core-hardening-floor.unit.test.js`, `incoming-payments.unit.test.js`, `mollie-ledger-tranches.unit.test.js`,
@@ -1028,6 +1030,10 @@ Optional: a plugin that declares nothing reads « Actif ».
   shows the error and the admin reconnects.
 
 ---
+
+72. **`ctx.optionPurchases(source)` — the option lines a plugin's sessions hold** (2026-12-29, Adrien; `specs/options/option-purchase-reminder.md` rules 5-6).
+    `source({ from, to }) → [{ key, optionId, quantity, date, client, place, url }]`, synchronous, reading the plugin's own tables; `key` identifies the booking.
+    One declaration per plugin. `core.optionPurchases` reads every live plugin's, tagging each line with `source`; a throwing source is logged and skipped.
 
 ### Review fixes (2026-10-04)
 

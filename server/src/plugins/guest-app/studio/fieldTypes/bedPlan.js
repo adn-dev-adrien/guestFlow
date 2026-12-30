@@ -7,7 +7,7 @@
 const { LIMITS, PLACES, TYPES, validatePlan } = require('../../bedPlan');
 
 const TYPE_LABELS = Object.freeze({
-  double: 'Lit double', single: 'Lit simple', bunk: 'Lits superposés', extra: 'Lit d’appoint',
+  double: 'Lit double', single: 'Lit simple', bunk: 'Lits superposés', bunk3: 'Lits superposés à 3 couchages', extra: 'Lit d’appoint',
 });
 
 module.exports = {

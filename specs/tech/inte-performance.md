@@ -139,6 +139,10 @@ the same kind fails CI instead of reaching Adrien.
    `settingsKeywordsOf`, with every email name) live in `constants/settingsKeywords.js`, read by the summary page only; and the
    SDK exports `customWindowError` from `utils/periodWindow.js`, not from the `PeriodSelector` component. Measured 314.1 kB
    gzip with the « Offres » group, 1.2 kB under the budget, which stays at 315 336.
+   _Reading of 2026-12-28 (fix/confirmation-total-with-tax):_ master stood 38 bytes over (315.4 kB, measured with the Node of
+   `.nvmrc`: Node 22's gzip weighs about 0.7 kB less), the margin eaten by small additions. The start assistant
+   (`client/src/pages/OnboardingPage.jsx`, shown once on a fresh install) was imported by `client/src/App.jsx` and so paid by
+   every page; it is now a `lazyPage` like the routes. Measured 312.3 kB gzip, the budget unchanged.
 5. **The heavy endpoints do not grow with the data.** On a fixture of 2 000 reservations and 1 500
    clients, `GET /api/email-texts`, `POST /api/emails/preview`, `GET /api/dashboard/attention`,
    `GET /api/platforms/settings`, `GET /api/email-templates?view=timeline` and `GET /api/emails/pending`

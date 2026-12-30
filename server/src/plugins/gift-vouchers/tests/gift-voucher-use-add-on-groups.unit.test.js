@@ -32,7 +32,7 @@ test('rule 46 — the opening answer groups the offered add-ons: ungrouped first
   assert.equal(out.ok, true, JSON.stringify(out));
   const code = sdk.coreModule('encryption').safeDecrypt(api.vouchers.find(out.voucherId).codeEncrypted).value;
   const { data } = api.useService.open({ code, visitor: { ip: '10.0.0.9' } });
-  assert.deepEqual(data.addOns.map((a) => [a.articleRef, a.category, a.alwaysVisible]), [[refs[0], 'Boissons', false], [refs[1], 'Restauration', true], [refs[2], '', false]]);
+  assert.deepEqual(data.addOns.map((a) => [a.articleRef, a.category, a.alwaysVisible]), [[refs[0], 'Boissons', false], [refs[1], 'Restauration', false], [refs[2], '', false]]);
   assert.deepEqual(data.addOnGroups, [
     { category: '', articleRefs: [refs[2]] },
     { category: 'Boissons', articleRefs: [refs[0]] },

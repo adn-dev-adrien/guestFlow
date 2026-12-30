@@ -2,6 +2,7 @@ import { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import { DATA_CHANGED_EVENT } from '../../constants/appEvents';
 import { versionAfterOwnWrite } from '../../utils/ficheVersion';
 import { EMPTY_CLIENT } from '../../utils/clientDraft';
+import useShownBarActions from './useShownBarActions';
 import { useSlot } from '../../plugins/sdk/useSlot';
 import { catalogueApi } from '../../services/catalogueApi';
 import { expandOptionGroups } from '../../utils/optionGroups';
@@ -112,6 +113,8 @@ export function useFicheState(ctx) {
   // specs/sas/arrival-sas-rework.md rule 19 — icons plugins put in the page bar, each opening a dialog of its own (the stay's « Mon séjour » QR).
   const barActions = useSlot('reservation.barActions');
   const [barDialogKey, setBarDialogKey] = useState(null);
+  // Probed again after a re-read of the fiche and when a bar dialog opens or closes.
+  const shownBarActions = useShownBarActions(barActions, reservationId, `${reloadToken}:${barDialogKey}`);
   // The last caution the composition wrote (an edited caution is never overwritten).
   const cautionAutoRef = useRef(null);
   const urlComposition = searchParams.get('composition');
@@ -434,7 +437,7 @@ export function useFicheState(ctx) {
     saveInFlightRef, setSaving, setRefundsVersion, setRefundDialogOpen, setHistoryLoading, setHistoryEntries,
     historyOpen, historyEntries, setHistoryOpen, notFound, initError, onlinePayment, storedLedger,
     convertToDevisLockedReason, storedHeadline, storedSummary, editLock, refundedLoweredKeys, minNightsState,
-    frozenResources, setMidStayNoteOpen, barActions, setBarDialogKey, setEmailSendOpen, setRestoring, setSettingAside,
+    frozenResources, setMidStayNoteOpen, barActions, shownBarActions, setBarDialogKey, setEmailSendOpen, setRestoring, setSettingAside,
     setConfirmSetAside, propertyOptionGroups, miniCalendarStart, refundHost, midStayNoteOpen, refundRegister,
     refundDialogOpen, installmentPlan, quotePaymentOffer, storedDepositDisabledLockedReason, generalDepositOff,
     taxInComplementLockedReason, midStayNoteLocks, midStayNoteCheques, pluginBlocks, setPluginBlock, propertyChoices,

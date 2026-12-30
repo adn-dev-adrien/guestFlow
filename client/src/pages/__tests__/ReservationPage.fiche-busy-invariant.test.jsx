@@ -170,7 +170,9 @@ const OUTSIDE_POLICY = [
   [/onStay=|onDiscard=/, 'leave dialog'],
   [/onSaveAndQuit=/, 'held (saveDisabledReason while saveBlocked)'],
   [/onClose=\{\(\) => setEmailSendOpen|onMoneyChanged=|onSent=/, 'email dialog (no stay write)'],
-  [/onClose=\{\(\) => setBarDialogKey/, 'plugin bar dialog (no stay write)'],
+  // specs/plugins/plugins-phase-1-sdk.md rule 13 — a plugin dialog that writes the stay is told to hold (heldReason: unsaved, or saveBlocked); closing writes nothing.
+  [/onClose=\{\(\) => setBarDialogKey/, 'plugin bar dialog close (no stay write)'],
+  [/onChanged=\{rereadFiche\}/, 'plugin bar dialog write (held by heldReason while dirty or saveBlocked), then a quiet re-read'],
   [/onClose=\{\(\) => setCancelDialogOpen|onConfirm=\{handleCancelReservation\}/, 'cancel dialog (opener held)'],
   // specs/reservations/manual-price-on-placement-change.md rules 12-13 — sets the draft's manual price or puts its placement back; no stay write.
   [/onConfirm=\{handleManualPriceReviewConfirm\}|onCancel=\{handleManualPriceReviewCancel\}/, 'manual price review (local draft edit)'],

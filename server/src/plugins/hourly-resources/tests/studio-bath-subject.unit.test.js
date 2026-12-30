@@ -48,9 +48,9 @@ test('rule 21: the card is a session whose sample states the facts — the words
   assert.equal(card.sample('99').resourceName, '', 'a resource that is gone has no name to say');
 });
 
-test('rule 3: the modules offered are the bath set, « Ma séance » locked, four of them making a tile; the capability is the booklet alone', () => {
+test('rule 3: the modules offered are the bath set, « Ma séance » locked, five of them making a tile; the capability is the booklet alone', () => {
   const { modules, capabilities } = subjectOn(dbWith([]));
-  assert.deepEqual(modules, { offered: ['session', 'gate', 'shop', 'comeToEstate', 'booklet', 'orders', 'contacts'], locked: ['session'], tiles: ['gate', 'shop', 'booklet', 'contacts'] });
+  assert.deepEqual(modules, { offered: ['session', 'gate', 'shop', 'comeToEstate', 'booklet', 'estate', 'orders', 'contacts'], locked: ['session'], tiles: ['gate', 'shop', 'booklet', 'estate', 'contacts'] });
   assert.deepEqual(capabilities, ['booklet']);
 });
 

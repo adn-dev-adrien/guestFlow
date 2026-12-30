@@ -100,4 +100,17 @@ function fixText({ state, receipt, gapCents, receivedCents, expectedBankCents, l
 
 const isGap = (state) => GAP_STATES.includes(state);
 
-module.exports = { stateOfReceipt, trancheDaysLate, fixText, isGap, GAP_STATES, TONES, euros, shortDate };
+/**
+ * specs/payments/payment-row-status.md rules 6-11 — what a receipt tells the paid row of its due: `done` (reconciled, with the day of the credit when it has one), `gap` (the state's own words,
+ * `warning` for a date to correct), else `awaited` — the money is collected, the account has not shown it yet (nothing seen, a proposal to confirm, a part of it).
+ */
+function bankStateOf({ state, stateLabel, bank = [] }) {
+  if (state === 'reconciled') {
+    const last = bank.length ? bank[bank.length - 1].dateLabel : null;
+    return { state: 'done', label: last ? `Rapproché le ${last}` : 'Rapproché' };
+  }
+  if (isGap(state)) return { state: 'gap', label: stateLabel, tone: state === 'date_gap' ? 'warning' : 'gap' };
+  return { state: 'awaited', label: 'attendu en banque' };
+}
+
+module.exports = { stateOfReceipt, trancheDaysLate, fixText, isGap, bankStateOf, GAP_STATES, TONES, euros, shortDate };

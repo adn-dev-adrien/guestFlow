@@ -60,10 +60,10 @@ test('rule 36 — what a bucket is paid: payments are the document\'s and fill t
   await sale(id, { options: [{ articleRef: optionRef(f.lemonade), quantity: 1 }, { articleRef: optionRef(f.beer), quantity: 1 }] });
   await f.callPage('pay', { id, body: { paidAt: DAY, tenders: f.card(5400), shortfall: { kind: 'due' } } });
   const page = await fiche(id);
-  assert.deepEqual(page.ledger.rows.map((r) => [r.key, r.state, r.paidCents, r.remainingCents]), [['seance', 'paid', 5000, 0], ['arrival', 'paid', 400, 0], ['end', 'due', 0, 650]]);
-  assert.equal(page.ledger.payments.length, 1);
+  assert.deepEqual(page.ledger.rows.map((r) => [r.key, r.state, r.paidCents, r.remainingCents]), [['seance+arrival', 'paid', 5400, 0], ['end', 'due', 0, 650]], 'one payment settled two buckets: one row');
+  assert.equal(page.ledger.rows[0].label, 'Séance + complément d’arrivée');
   await f.callPage('pay', { id, body: { paidAt: DAY, tenders: f.cash(650), shortfall: null } });
-  assert.deepEqual((await fiche(id)).ledger.rows.map((r) => r.state), ['paid', 'paid', 'paid']);
+  assert.deepEqual((await fiche(id)).ledger.rows.map((r) => r.state), ['paid', 'paid']);
 });
 
 test('rule 36 — a line is filed by the source it was sold with: the arrival and end sources, every other source being the booking\'s', () => {

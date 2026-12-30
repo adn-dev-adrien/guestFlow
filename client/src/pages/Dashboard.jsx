@@ -20,6 +20,7 @@ import { reservationsApi } from '../services/reservationsApi';
 import useServerToday from '../hooks/useServerToday';
 import NextArrivalBlock from '../components/NextArrivalBlock';
 import UpcomingEventsList from '../components/UpcomingEventsList';
+import StaysInProgressList from '../components/StaysInProgressList';
 import SasLaunchButton from '../components/SasLaunchButton';
 import StayEventBody, { bedsLabel } from '../components/StayEventBody';
 import DaySummaryStrip from '../components/DaySummaryStrip';
@@ -50,6 +51,7 @@ export default function Dashboard() {
   const eventKinds = useSlot('dashboard.events');
   const [events, setEvents] = useState([]);
   const [nextArrival, setNextArrival] = useState(null);
+  const [inProgress, setInProgress] = useState([]);
   const [daySummary, setDaySummary] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
@@ -101,6 +103,7 @@ export default function Dashboard() {
       if (!isCurrent()) return;
       setEvents(data.events);
       setNextArrival(data.nextArrival);
+      setInProgress(data.inProgress || []);
       setDaySummary(data.daySummary || []);
       setLoadError(false);
     } catch (e) {
@@ -163,6 +166,8 @@ export default function Dashboard() {
           deadlines stay unfolded above it; everything else waits in « À traiter » below it. Under the page bar, the day in four
           counts (reception too) and the month's two figures (an admin read: any other role makes no request) — specs/planning/dashboard-day-strip-and-key-figures.md. */}
       {!loadError && !loading && <DaySummaryStrip summary={daySummary} onOpenStay={(id) => openReservation({ id })} />}
+      {/* What a plugin keeps in sight for the whole team, reception included, whatever the day lists do (specs/plugins/plugins-phase-1-sdk.md rule 13). */}
+      <Slot name="dashboard.status" />
       {showAttention && <DashboardKeyFigures />}
       {showAttention && <AttentionPinned subjects={attention.pinned} />}
       {/* Plugin packages older than SDK 1.4.0 keep their own alert (rule 22). */}
@@ -191,6 +196,7 @@ export default function Dashboard() {
                 />
               )}
             />
+            <StaysInProgressList stays={inProgress} onOpen={receptionMode ? undefined : openReservation} />
           </Stack>
 
           <Slot

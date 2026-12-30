@@ -53,7 +53,7 @@ function createItemsModel(db) {
     })();
   }
 
-  const mediaExists = (mediaId) => Boolean(db.prepare('SELECT 1 FROM guest_media WHERE id = ?').get(Number(mediaId)));
+  const mediaExists = (mediaId) => Boolean(db.prepare("SELECT 1 FROM guest_media WHERE id = ? AND kind = 'image'").get(Number(mediaId)));
 
   /**
    * Rule 24 — the lodging's catalogue exactly as the engine prices it (effective per-property price, free

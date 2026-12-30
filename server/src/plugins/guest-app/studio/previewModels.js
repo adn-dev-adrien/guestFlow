@@ -1,15 +1,17 @@
 /**
- * The four preview models (specs/guest-app/guest-app-studio-subject-interface.md rules 19-22): what GuestFlow answers to the Studio for the draft of a screen — information,
+ * The five preview models (specs/guest-app/guest-app-studio-subject-interface.md rules 19-22): what GuestFlow answers to the Studio for the draft of a screen — information,
  * never markup. The Studio draws them with the guest app's own components.
  *
  *   home      `{ kind, appName, brand, hero, eyebrow, greeting, card: { kind, …sample }, tiles: [{ key, label, icon, external }], tabs, activeTab, emptyLabel, caption }`
  *   page      `{ kind, eyebrow, page, nextTitle, tabs, activeTab, emptyLabel, hiddenNote, caption }`
  *   shop      `{ kind, title, categories: [{ name, items }], tabs, activeTab, emptyLabel, caption }`
  *   smartHome `{ kind, title, eyebrow, hero, data, tabs, activeTab, caption }`
+ *   bedPlan   `{ kind, data, emptyLabel, tabs, activeTab, caption }` (`data`: `GET /beds` on the draft's plan, null when it has no bed)
  *
  * The tiles are the guests' tiles (rule 20): the very functions `/me` uses — `tileEntries` for a stay, `shownModules` for a session — on the draft's modules and the subject's facts.
  */
 
+const bedPlanRules = require('../bedPlan');
 const stayModules = require('../modules');
 const bathModules = require('../bathModules');
 const labels = require('../orderLabels');
@@ -33,11 +35,13 @@ const CAPTIONS = Object.freeze({
   page: 'Le brouillon enregistré, avec les vrais composants de l’app.',
   shop: 'Ce que verront les clients après « Enregistrer ».',
   smartHome: 'Les vraies mesures, avec les réglages en cours.',
+  bedPlan: 'Tous les couchages du plan, lits d’appoint compris. Rien n’est enregistré ici.',
 });
 const EMPTY = Object.freeze({
   tiles: (one) => ({ fr: `Aucune tuile sur l’accueil de ce ${one}.`, en: 'No tile on this home.' }),
   page: { fr: 'Aucune page choisie.', en: 'No page chosen.' },
   shop: { fr: 'Rien n’est encore vendu ici.', en: 'Nothing sold here yet.' },
+  bedPlan: { fr: 'Sans couchage déclaré, le voyageur ne voit pas cette page.', en: 'With no bed declared, guests do not see this page.' },
 });
 const SHOP_TITLE = Object.freeze({ fr: 'La boutique', en: 'The shop' });
 const OTHERS = Object.freeze({ fr: 'Autres', en: 'Others' });
@@ -206,8 +210,43 @@ function createPreviewModels({
     };
   }
 
+  /** guest-app-party-and-beds rule 39 — the guest's « Couchages » page on the draft's plan, for as many travellers as it has places and cots. */
+  function bedPlan(frame, effective, lang) {
+    const draft = effective.bedPlan;
+    let data = null;
+    if (bedPlanRules.hasBeds(draft)) {
+      // Ids by position: a new item gets a random one at each validation, which would redraw the preview at every keystroke.
+      const plan = {
+        floors: draft.floors.map((f, fi) => ({
+          ...f, id: `f${fi}`, rooms: f.rooms.map((r, ri) => ({ ...r, id: `f${fi}-r${ri}`, beds: r.beds.map((b, bi) => ({ ...b, id: `f${fi}-r${ri}-b${bi}` })) })),
+        })),
+      };
+      const travellers = bedPlanRules.bedsOf(plan).reduce((a, b) => a + b.places, 0);
+      const cots = bedPlanRules.roomsOf(plan).reduce((a, r) => a + r.cots, 0);
+      data = {
+        floors: bedPlanRules.floorsView(plan),
+        travellers,
+        babies: cots,
+        babyBeds: cots,
+        cotsToPlace: cots,
+        cotsSurplusSentence: null,
+        assignment: null,
+        planChanged: false,
+        suggestion: bedPlanRules.suggest(plan, travellers, cots),
+        doubleHoldsOne: bedPlanRules.doubleHoldsOne(travellers),
+        frozen: false,
+        frozenSentence: null,
+        deadline: null,
+        hint: '',
+      };
+    }
+    return {
+      kind: 'bedPlan', data, emptyLabel: pick(EMPTY.bedPlan, lang), tabs: savedTabs(frame, lang), activeTab: 'home', caption: CAPTIONS.bedPlan,
+    };
+  }
+
   return {
-    home, page, shop, smartHome,
+    bedPlan, home, page, shop, smartHome,
   };
 }
 

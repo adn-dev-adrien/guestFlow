@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Paiements : une ligne par paiement, la couleur dit le statut</title>
+<style>
+:root{
+  --fir:#2F5D46;--fir-d:#214131;--paper:#F8F5EF;--white:#fff;--ink:#27251F;--muted:#6E6A5E;--div:rgba(60,54,36,.1);
+  --ok:#3E7D54;--ok-s:#E6EFE7;--ok-t:#2F6A43;--wa:#8F6A1D;--wa-s:#F6EDD7;--wa-t:#6F5112;
+  --er:#A8433A;--er-s:#F7E8E5;--in:#31556E;--in-s:#E4EDF3;--ne-s:#EEEBE4;
+  --shadow:0 3px 16px rgba(60,54,36,.09);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Inter","Segoe UI",sans-serif}
+main{max-width:900px;margin:0 auto;padding:24px 16px 80px}
+h1,h2{font-family:"Source Serif 4",Georgia,serif;font-weight:600;line-height:1.25}
+h1{font-size:1.5rem;margin:0 0 8px}
+h2{font-size:1.25rem;margin:36px 0 12px}
+h3{font-size:1rem;margin:0 0 8px}
+p{margin:0 0 12px}
+.lede{color:var(--muted);margin-bottom:20px}
+.card{background:var(--white);border-radius:14px;box-shadow:var(--shadow);padding:20px;margin-bottom:16px}
+.grid2{display:grid;gap:16px;grid-template-columns:1fr 1fr}
+@media (max-width:700px){.grid2{grid-template-columns:1fr}.card{padding:14px}}
+ul.tight{margin:0;padding-left:20px}ul.tight li{margin:4px 0}
+.k{font-weight:600}
+/* segmented */
+.seg{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+.seg button{min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--div);background:var(--white);color:var(--ink);font:inherit;font-size:.9rem;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--fir);border-color:var(--fir);color:#fff;font-weight:600}
+.seg button:focus-visible,.btn:focus-visible,.q label:focus-within{outline:2px solid var(--fir);outline-offset:2px}
+/* ledger */
+.ledger{container-type:inline-size}
+.lt{font-weight:600;margin:0 0 4px}
+.row{border-top:1px solid var(--div);padding:10px 0}
+.row:first-of-type{border-top:0}
+.rg{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"label amount" "state action";gap:6px 10px;align-items:center}
+@container (min-width:600px){.rg{grid-template-columns:minmax(0,1fr) 110px minmax(0,250px) 120px;grid-template-areas:"label amount state action"}}
+.lab{grid-area:label;font-weight:500}
+.amt{grid-area:amount;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+.st{grid-area:state}
+.act{grid-area:action;justify-self:end}
+.badge{display:inline-block;padding:3px 10px;border-radius:999px;font-size:.8rem;font-weight:600;line-height:1.4}
+.t-done{background:var(--ok-s);color:var(--ok-t)}.t-due{background:var(--wa-s);color:var(--wa-t)}
+.t-late,.t-gap{background:var(--er-s);color:var(--er)}.t-pending{background:var(--in-s);color:var(--in)}
+.t-muted{background:var(--ne-s);color:var(--muted)}
+.det{color:var(--muted);font-size:.8125rem;margin-top:4px;font-variant-numeric:tabular-nums}
+.btn{min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--fir);background:var(--white);color:var(--fir);font:inherit;font-size:.9rem;cursor:pointer}
+.btn.fill{background:var(--fir);color:#fff}
+.btn.text{border:0;background:none;padding:0 8px;min-height:36px}
+.close{display:flex;justify-content:space-between;gap:10px;border-top:2px solid var(--div);padding-top:10px;margin-top:4px;font-weight:600}
+.close .v{font-variant-numeric:tabular-nums}
+.c-done{color:var(--ok-t)}.c-due{color:var(--wa-t)}.c-pending{color:var(--in)}
+.before .lt{color:var(--muted)}
+.tag{display:inline-block;font-size:.72rem;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);margin-bottom:8px}
+.recon{margin-top:12px;border:1px solid var(--div);border-radius:14px;padding:12px}
+.recon .lt{font-size:.95rem}
+.sim{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px;padding-top:12px;border-top:1px dashed var(--div)}
+.sim span{color:var(--muted);font-size:.85rem;margin-right:4px}
+select{min-height:44px;border-radius:10px;border:1px solid rgba(0,0,0,.23);padding:0 10px;font:inherit;background:#fff}
+/* ladder */
+table.lad{width:100%;border-collapse:collapse;font-size:.9rem}
+table.lad td{padding:8px 6px;border-top:1px solid var(--div);vertical-align:top}
+/* questions */
+.q{margin-bottom:18px}
+.q p.qq{font-weight:600;margin-bottom:8px}
+.q label{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--div);border-radius:12px;margin-bottom:6px;cursor:pointer;background:#fff}
+.q label:has(input:checked){border-color:var(--fir);background:#EEF3EF}
+.q input{margin-top:4px;accent-color:var(--fir)}
+.q small{display:block;color:var(--muted)}
+textarea{width:100%;min-height:120px;border-radius:12px;border:1px solid var(--div);padding:10px;font:13px/1.45 ui-monospace,Menlo,monospace;background:#fff}
+.copied{color:var(--ok-t);font-weight:600;margin-left:10px}
+@media (prefers-reduced-motion:no-preference){.badge{transition:background-color .25s,color .25s}}
+</style>
+</head>
+<body>
+<main>
+<span class="tag">Spec à valider · 28/12/2026</span>
+<h1>Paiements : une ligne par paiement, la couleur dit le statut</h1>
+<p class="lede">Fiche de séance (bain nordique, toute ressource horaire) et fiche de séjour. Spec complète : <code>specs/payments/payment-row-status.md</code>.</p>
+
+<h2>Résumé</h2>
+<div class="grid2">
+  <div class="card">
+    <h3>Le constat</h3>
+    <ul class="tight">
+      <li><span class="k">Séance</span> : une ligne par échéance (« Séance ») <em>et</em> une ligne par encaissement (« Paiement du 26/12 »). Un seul paiement = deux lignes vertes.</li>
+      <li><span class="k">Séjour</span> : la ligne passe au vert dès qu'elle est marquée perçue, même si l'argent n'est pas arrivé en banque ; la carte « Rapprochement bancaire » en dessous reliste les mêmes échéances.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h3>Ce qu'on propose</h3>
+    <ul class="tight">
+      <li>Une ligne par échéance. Le paiement reçu (date, moyens, « Modifier ») s'affiche <span class="k">sur sa ligne</span>.</li>
+      <li>Couleur : <span class="badge t-due">à percevoir</span> → <span class="badge t-pending">perçu, attendu en banque</span> → <span class="badge t-done">rapproché</span>, <span class="badge t-late">en retard / écart</span> en rouge.</li>
+      <li>Séjour : la carte de rapprochement ne montre plus que ce qui demande une action.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h3>Ce qu'on ne fait pas</h3>
+    <ul class="tight">
+      <li>Aucun changement de calcul, d'enregistrement ou de rapprochement d'un paiement.</li>
+      <li>Page « Rapprochement bancaire », « Échéances » de l'accueil, bons cadeaux, ventes boutique : inchangés.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h3>Risque</h3>
+    <ul class="tight">
+      <li>Séance : un paiement qui couvre deux échéances, ou une échéance payée en deux fois, demande de répartir les encaissements par échéance (calcul déjà fait côté serveur, à exposer).</li>
+      <li>Sans Qonto connecté, rien ne peut être « attendu en banque » : on reste au vert comme aujourd'hui.</li>
+    </ul>
+  </div>
+</div>
+
+<h2>À manipuler</h2>
+<div class="card">
+  <div class="seg" role="group" aria-label="Cas" id="cases"></div>
+  <div class="seg" role="group" aria-label="Vue" id="views">
+    <button data-v="before" aria-pressed="false">Aujourd'hui</button>
+    <button data-v="after" aria-pressed="true">Proposé</button>
+  </div>
+  <div id="stage"></div>
+</div>
+
+<h2>L'échelle des couleurs</h2>
+<div class="card">
+<table class="lad">
+<tr><td><span class="badge t-muted">Rien à percevoir</span></td><td>Pas de montant, ou attend une autre étape (caution après réception).</td></tr>
+<tr><td><span class="badge t-due">À percevoir jusqu'au 03/01</span></td><td>Dû, pas encore encaissé.</td></tr>
+<tr><td><span class="badge t-late">En retard depuis le 20/12</span></td><td>Date passée, rien encaissé.</td></tr>
+<tr><td><span class="badge t-pending">Perçu le 26/12 · CB — attendu en banque</span></td><td>Encaissé dans GuestFlow ; l'argent (CB, virement, lien, versement plateforme, chèque daté) n'est pas encore vu sur le compte.</td></tr>
+<tr><td><span class="badge t-done">Rapproché le 27/12 · CB</span></td><td>Vu sur le compte. Ou moyen qui ne passe jamais par la banque (espèces, chèque-vacances, bon cadeau) : vert dès l'encaissement.</td></tr>
+<tr><td><span class="badge t-gap">Perçu le 20/12 · rien sur le compte</span></td><td>Écart signalé par le rapprochement (montant, rien reçu, date).</td></tr>
+</table>
+</div>
+
+<h2>Arbitrages</h2>
+<div class="card" id="questions"></div>
+<div class="card">
+  <h3>Résumé de vos choix</h3>
+  <textarea id="summary" readonly aria-label="Résumé des choix"></textarea>
+  <p style="margin-top:10px"><button class="btn fill" id="copy">Copier</button><span id="copied" class="copied" hidden>Copié</span></p>
+  <p class="lede" style="margin:0">Collez ce résumé dans la conversation.</p>
+</div>
+</main>
+
+<script>
+const eur = (c) => (c / 100).toLocaleString('fr-FR', { minimumFractionDigits: 2 }) + ' €';
+const BANK = { cb: 'CB', virement: 'virement', lien: 'lien de paiement', especes: 'espèces', ancv: 'chèque-vacances' };
+const NONBANK = new Set(['especes', 'ancv']);
+const state = { caseKey: 'bain', view: 'after', answers: {}, cases: {} };
+
+// Each case: dues (label, cents, dueLabel, late?) + payments recorded, each { dues:[i..], cents, method, date, bank: 'awaited'|'done' }
+const CASES = {
+  bain: { title: 'Bain, paiement simple', kind: 'session',
+    dues: [{ label: 'Séance', cents: 5000, dueLabel: 'À payer à l’arrivée' }],
+    payments: [{ dues: [0], cents: 5000, method: 'cb', date: '26/12', bank: 'awaited' }] },
+  bainCompl: { title: 'Bain + complément', kind: 'session',
+    dues: [{ label: 'Séance', cents: 5000, dueLabel: 'À payer à l’arrivée' }, { label: 'Complément de fin de séance', cents: 1800, dueLabel: 'À payer en fin de séance' }],
+    payments: [{ dues: [0], cents: 5000, method: 'cb', date: '26/12', bank: 'done', bankDate: '27/12' }] },
+  bainDeux: { title: 'Un paiement pour deux échéances', kind: 'session',
+    dues: [{ label: 'Séance', cents: 5000, dueLabel: 'À payer à l’arrivée' }, { label: 'Complément d’arrivée', cents: 1200, dueLabel: 'À payer à l’arrivée' }],
+    payments: [{ dues: [0, 1], cents: 6200, method: 'cb', date: '26/12', bank: 'awaited' }] },
+  sejour3: { title: 'Séjour en 3 fois', kind: 'stay',
+    dues: [{ label: 'Échéance 1/3 · acompte', cents: 24000, dueLabel: 'À percevoir jusqu’au 05/12' }, { label: 'Échéance 2/3', cents: 24000, dueLabel: 'À percevoir jusqu’au 05/01' }, { label: 'Échéance 3/3 · solde', cents: 24000, dueLabel: 'À percevoir jusqu’au 05/02' }],
+    payments: [{ dues: [0], cents: 24000, method: 'virement', date: '04/12', bank: 'done', bankDate: '05/12' }, { dues: [1], cents: 24000, method: 'lien', date: '26/12', bank: 'awaited' }] },
+  sejourRetard: { title: 'Séjour : retard et écart', kind: 'stay',
+    dues: [{ label: 'Acompte', cents: 15000, dueLabel: 'À percevoir jusqu’au 01/12' }, { label: 'Solde', cents: 35000, dueLabel: 'À percevoir jusqu’au 20/12', late: 'En retard depuis le 20/12' }, { label: 'Complément d’arrivée', cents: 2400, dueLabel: 'À payer à l’arrivée' }],
+    payments: [{ dues: [0], cents: 15000, method: 'virement', date: '28/11', bank: 'gap', gapLabel: 'rien sur le compte' }] },
+};
+const clone = (o) => JSON.parse(JSON.stringify(o));
+Object.keys(CASES).forEach((k) => { state.cases[k] = clone(CASES[k]); });
+
+function statusOf(p, qonto) {
+  const via = BANK[p.method];
+  if (NONBANK.has(p.method) || !qonto) return { tone: 'done', label: `Perçu le ${p.date} · ${via}` };
+  if (p.bank === 'gap') return { tone: 'gap', label: `Perçu le ${p.date} · ${p.gapLabel}` };
+  if (p.bank === 'done') return { tone: 'done', label: `Rapproché le ${p.bankDate} · ${via}` };
+  const word = state.answers.q4 === 'b' ? 'à rapprocher' : 'attendu en banque';
+  return { tone: 'pending', label: `Perçu le ${p.date} · ${via} — ${word}` };
+}
+
+function row({ label, cents, tone, badge, detail, action, fill }) {
+  return `<div class="row"><div class="rg"><div class="lab">${label}</div><div class="amt">${cents == null ? '—' : eur(cents)}</div>
+  <div class="st"><span class="badge t-${tone}">${badge}</span></div>
+  <div class="act">${action ? `<button class="btn${fill ? ' fill' : ''}" data-act="${action.act}" data-i="${action.i}">${action.label}</button>` : ''}</div></div>
+  ${detail ? `<div class="det">${detail}</div>` : ''}</div>`;
+}
+
+function renderAfter(c) {
+  const qonto = state.qonto !== false;
+  const out = [];
+  const paidDue = new Set();
+  let firstDue = true;
+  c.payments.forEach((p, pi) => {
+    const s = statusOf(p, qonto);
+    const labels = p.dues.map((d) => c.dues[d].label);
+    p.dues.forEach((d) => paidDue.add(d));
+    const merged = labels.length > 1;
+    if (merged && state.answers.q1 === 'b') {
+      p.dues.forEach((d) => out.push(row({ label: c.dues[d].label, cents: c.dues[d].cents, tone: s.tone, badge: s.label,
+        detail: `Part d’un paiement de ${eur(p.cents)} · CB ${eur(p.cents)}` })));
+    } else {
+      out.push(row({ label: merged ? labels[0] + ' + ' + labels.slice(1).map((l) => l.charAt(0).toLowerCase() + l.slice(1)).join(' + ') : labels[0],
+        cents: p.cents, tone: s.tone, badge: s.label,
+        detail: `${BANK[p.method]} ${eur(p.cents)}${s.tone === 'pending' ? ' · <button class="btn text" data-act="reconcile" data-i="' + pi + '">Simuler le rapprochement</button>' : ''}${c.kind === 'session' && s.tone !== 'done' ? ' · Modifier' : ''}` }));
+    }
+  });
+  c.dues.forEach((d, i) => {
+    if (paidDue.has(i)) return;
+    out.push(row({ label: d.label, cents: d.cents, tone: d.late ? 'late' : 'due', badge: d.late || d.dueLabel,
+      action: { act: 'collect', i, label: 'Encaisser' }, fill: firstDue }));
+    firstDue = false;
+  });
+  const owed = c.dues.reduce((s, d, i) => s + (paidDue.has(i) ? 0 : d.cents), 0);
+  const awaited = c.payments.filter((p) => statusOf(p, qonto).tone === 'pending').reduce((s, p) => s + p.cents, 0);
+  const close = owed > 0
+    ? `<div class="close"><span class="c-due">Reste à percevoir</span><span class="v c-due">${eur(owed)}</span></div>`
+    : awaited > 0
+      ? `<div class="close"><span class="c-pending">Tout est perçu · ${eur(awaited)} attendu en banque</span></div>`
+      : `<div class="close"><span class="c-done">Tout est perçu</span></div>`;
+  let recon = '';
+  if (c.kind === 'stay') {
+    const gaps = c.payments.filter((p) => p.bank === 'gap');
+    if (state.answers.q2 === 'b') {
+      recon = `<div class="recon"><div class="lt">Rapprochement bancaire</div>${c.payments.map((p) => `<div class="det">${c.dues[p.dues[0]].label} · ${eur(p.cents)} · ${statusOf(p, qonto).label}</div>`).join('')}</div>`;
+    } else if (gaps.length && qonto) {
+      recon = `<div class="recon"><div class="lt">Rapprochement bancaire · à traiter</div>${gaps.map((p) => `<div class="det">${c.dues[p.dues[0]].label} ${eur(p.cents)} saisi le ${p.date}, rien sur le compte <button class="btn text">Rattacher un virement</button></div>`).join('')}</div>`;
+    }
+  }
+  return `<div class="ledger"><div class="lt">Paiements</div>${out.join('')}${close}${recon}</div>`;
+}
+
+function renderBefore(c) {
+  const out = [];
+  const paid = new Set(); c.payments.forEach((p) => p.dues.forEach((d) => paid.add(d)));
+  c.dues.forEach((d, i) => {
+    if (paid.has(i)) {
+      const p = c.payments.find((x) => x.dues.includes(i));
+      out.push(row({ label: d.label, cents: d.cents, tone: 'done', badge: c.kind === 'session' ? 'Perçu' : `Perçu le ${p.date} · ${BANK[p.method]}` }));
+    } else out.push(row({ label: d.label, cents: d.cents, tone: d.late ? 'late' : 'due', badge: d.late || d.dueLabel, action: { act: 'none', i, label: 'Encaisser' } }));
+  });
+  if (c.kind === 'session') {
+    c.payments.forEach((p) => {
+      const r = p.method in BANK && !NONBANK.has(p.method) ? (p.bank === 'done' ? 'Rapproché' : 'À rapprocher') : '';
+      out.push(row({ label: `Paiement du ${p.date}`, cents: p.cents, tone: 'done', badge: `Perçu le ${p.date} · ${BANK[p.method]}`, detail: r ? `<span class="badge ${p.bank === 'done' ? 't-done' : 't-due'}">${r}</span>` : '', action: { act: 'none', i: 0, label: 'Modifier' } }));
+    });
+  }
+  const owed = c.dues.reduce((s, d, i) => s + (paid.has(i) ? 0 : d.cents), 0);
+  let recon = '';
+  if (c.kind === 'stay') recon = `<div class="recon"><div class="lt">Rapprochement bancaire</div>${c.payments.map((p) => `<div class="det">${c.dues[p.dues[0]].label} · ${eur(p.cents)} · ${p.bank === 'done' ? 'Rapproché' : p.bank === 'gap' ? 'Saisi, rien sur le compte' : 'Attendu'}</div>`).join('')}</div>`;
+  return `<div class="ledger before"><div class="lt">Paiements</div>${out.join('')}<div class="close"><span class="${owed ? 'c-due' : 'c-done'}">${owed ? 'Reste à percevoir' : 'Tout est perçu'}</span><span class="v">${owed ? eur(owed) : ''}</span></div>${recon}</div>`;
+}
+
+function render() {
+  const c = state.cases[state.caseKey];
+  const sim = state.view === 'after' ? `<div class="sim"><span>Moyen pour « Encaisser » :</span>
+    <select id="method" aria-label="Moyen de paiement">${Object.entries(BANK).map(([k, v]) => `<option value="${k}"${k === (state.method || 'cb') ? ' selected' : ''}>${v}</option>`).join('')}</select>
+    <label style="display:flex;gap:6px;align-items:center;min-height:44px"><input type="checkbox" id="qonto"${state.qonto !== false ? ' checked' : ''}> Rapprochement bancaire actif</label>
+    <button class="btn text" id="reset">Réinitialiser</button></div>` : '';
+  document.getElementById('stage').innerHTML = (state.view === 'after' ? renderAfter(c) : renderBefore(c)) + sim;
+}
+
+document.getElementById('cases').innerHTML = Object.entries(CASES).map(([k, c]) => `<button data-c="${k}" aria-pressed="${k === state.caseKey}">${c.title}</button>`).join('');
+document.getElementById('cases').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; state.caseKey = b.dataset.c; document.querySelectorAll('#cases button').forEach((x) => x.setAttribute('aria-pressed', x === b)); render(); });
+document.getElementById('views').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; state.view = b.dataset.v; document.querySelectorAll('#views button').forEach((x) => x.setAttribute('aria-pressed', x === b)); render(); });
+document.getElementById('stage').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-act]'); if (!b) { if (e.target.id === 'reset') { state.cases[state.caseKey] = clone(CASES[state.caseKey]); render(); } return; }
+  const c = state.cases[state.caseKey]; const i = Number(b.dataset.i);
+  if (b.dataset.act === 'collect') { c.payments.push({ dues: [i], cents: c.dues[i].cents, method: state.method || 'cb', date: '28/12', bank: 'awaited' }); render(); }
+  if (b.dataset.act === 'reconcile') { c.payments[i].bank = 'done'; c.payments[i].bankDate = '29/12'; render(); }
+});
+document.getElementById('stage').addEventListener('change', (e) => {
+  if (e.target.id === 'method') state.method = e.target.value;
+  if (e.target.id === 'qonto') { state.qonto = e.target.checked; render(); }
+});
+
+const QUESTIONS = [
+  { id: 'q1', text: 'Q1 — Séance : un paiement qui règle deux échéances d’un coup (Séance + complément)', opts: [
+    { v: 'a', l: 'Une seule ligne « Séance + complément d’arrivée » (recommandé)', d: 'Une ligne = un paiement, montant du paiement. Voir le cas « Un paiement pour deux échéances ».' },
+    { v: 'b', l: 'La ligne de chaque échéance, avec le même statut', d: 'Deux lignes, chacune à son montant ; le détail dit « part d’un paiement de 62 € ».' } ] },
+  { id: 'q2', text: 'Q2 — Séjour : la carte « Rapprochement bancaire » sous les paiements', opts: [
+    { v: 'a', l: 'Seulement ce qui demande une action (recommandé)', d: 'Écart, proposition à confirmer, virement à rattacher ; sinon la carte disparaît. Le statut est sur la ligne.' },
+    { v: 'b', l: 'Inchangée', d: 'Elle continue de relister chaque échéance avec son état.' } ] },
+  { id: 'q3', text: 'Q3 — Espèces, chèque-vacances, bon cadeau (jamais vus en banque)', opts: [
+    { v: 'a', l: 'Vert dès l’encaissement (recommandé)', d: 'Rien à attendre : « Perçu le 26/12 · espèces ».' },
+    { v: 'b', l: 'Une couleur à part « en caisse »', d: 'Distingue l’argent physique, au prix d’un statut de plus.' } ] },
+  { id: 'q4', text: 'Q4 — Mots du statut bleu', opts: [
+    { v: 'a', l: '« attendu en banque » (recommandé)', d: 'Dit où est l’argent, sans jargon.' },
+    { v: 'b', l: '« à rapprocher »', d: 'Le mot de la page Rapprochement ; plus technique.' } ] },
+];
+document.getElementById('questions').innerHTML = QUESTIONS.map((q) => `<fieldset class="q" style="border:0;padding:0;margin:0 0 18px"><legend class="qq" style="font-weight:600;margin-bottom:8px">${q.text}</legend>${q.opts.map((o, k) => `<label><input type="radio" name="${q.id}" value="${o.v}"${k === 0 ? ' checked' : ''}><span>${o.l}<small>${o.d}</small></span></label>`).join('')}</fieldset>`).join('');
+QUESTIONS.forEach((q) => { state.answers[q.id] = 'a'; });
+function summary() {
+  const lines = QUESTIONS.map((q) => { const o = q.opts.find((x) => x.v === state.answers[q.id]); return `${q.text.split(' — ')[0]} : ${o.l.replace(' (recommandé)', '')}`; });
+  document.getElementById('summary').value = 'Spec payment-row-status — mes choix :\n' + lines.join('\n');
+}
+document.getElementById('questions').addEventListener('change', (e) => { state.answers[e.target.name] = e.target.value; summary(); render(); });
+document.getElementById('copy').addEventListener('click', async () => {
+  const t = document.getElementById('summary'); try { await navigator.clipboard.writeText(t.value); } catch { t.select(); document.execCommand('copy'); }
+  const c = document.getElementById('copied'); c.hidden = false; setTimeout(() => { c.hidden = true; }, 2000);
+});
+summary(); render();
+</script>
+</body>
+</html>

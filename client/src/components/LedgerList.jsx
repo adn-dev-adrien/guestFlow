@@ -10,7 +10,7 @@
  *                      reason as a caption under it,
  *                      amountEdit?: { editable, mode, reason } }]   (required)
  *   closing:         { label, amount|null, tone? } — the closing line (« Reste à percevoir » 614,40 € /
- *                    « Tout est perçu », amount null)
+ *                    « Tout est perçu », amount null; tone `pending` = « … attendu en banque », in the info colour)
  *   formatAmount:    (number) → string                                   (required)
  *   onAction:        (row) → void — the row's single action
  *   onAmountClick:   (row) → void — the amount affordance (an editable or a locked amount)
@@ -89,7 +89,8 @@ function AmountCell({ row, formatAmount, onAmountClick, readOnly }) {
   );
 }
 
-const TONE_TO_STATUS = { due: 'warning', late: 'error', done: 'success', warning: 'warning', info: 'info', muted: 'neutral' };
+// `pending`: collected, not yet seen on the bank account; `gap`: the account disagrees (specs/payments/payment-row-status.md rule 6).
+const TONE_TO_STATUS = { due: 'warning', late: 'error', done: 'success', warning: 'warning', info: 'info', pending: 'info', gap: 'error', muted: 'neutral' };
 
 export default function LedgerList({
   rows = [], closing = null, formatAmount, onAction, onAmountClick,
@@ -171,7 +172,7 @@ export default function LedgerList({
           sx={{
             display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 1.25,
             borderTop: '2px solid', borderColor: 'divider', pt: 1.25, mt: 0.25,
-            color: closing.tone === 'muted' ? 'text.secondary' : (closing.amount == null ? 'success.text' : 'text.primary'),
+            color: closing.tone === 'muted' ? 'text.secondary' : closing.tone === 'pending' ? 'info.text' : (closing.amount == null ? 'success.text' : 'text.primary'),
           }}
           data-testid="ledger-closing"
         >

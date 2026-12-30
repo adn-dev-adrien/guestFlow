@@ -236,8 +236,10 @@ Avant                                   Après
   `5 voyageurs · 1 bébé`).
 
 **Fiche réservation — `GuestsBedsSection.jsx`**
-- The `(max N)` hint leaves the "Adultes" label and becomes a section-level caption next to
-  « Voyageurs » : `Capacité : 5 voyageurs · 1 bébé`, hidden when `maxGuests` is 0/not configured.
+- The `(max N)` hint leaves the "Adultes" label and becomes a section-level caption: `Jusqu'à 5
+  voyageurs · 1 bébé`, hidden when `maxGuests` is 0/not configured. It is a muted `caption` at the
+  **foot** of the card, under the counters or the read-only composition — never beside the title,
+  where a body-size « Capacité : 6 voyageurs » read as this stay's party (2026-12-28).
 - The four counters (Adultes / Enfants / Ados / Bébés) stay. `Adultes`, `Enfants`, `Ados` all turn
   red together when the total is breached (they share one rule now); `Bébés` keeps its own error.
 - Over-capacity line under the counters:
@@ -287,7 +289,7 @@ delete, `ReservationPage` its full bar). No action added or removed by this spec
       `maxChildren` dropped.
 - [x] API: **1 adulte + 1 enfant** on the lodge → created (the production bug is gone);
       4+1+1 → `400 … (voyageurs: 6/5)`; 2 bébés → `400 … (bébés: 2/1)`.
-- [x] Fiche réservation: caption `Capacité : 5 voyageurs · 1 bébé`; 1 adulte + 1 enfant → no red
+- [x] Fiche réservation: caption `Jusqu'à 5 voyageurs · 1 bébé` at the card's foot; 1 adulte + 1 enfant → no red
       field, no warning; 6 adultes + 1 enfant → Adultes/Enfants/Ados red together, Bébés neutral,
       `Capacité dépassée : 7/5 voyageurs.`
 - [x] Fiche logement: `Max voyageurs 5` / `Max bébés 1`, `Max adultes` and `Max enfants` gone.

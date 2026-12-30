@@ -26,6 +26,9 @@ function createPlanningDaysModel(database) {
   const inHouseStaysStmt = database.prepare(`
     SELECT r.id AS reservationId, c.firstName, c.lastName, r.icalOriginalSummary, p.name AS propertyName, ${party} AS guests
     ${inHouse} ORDER BY r.id`);
+  const inProgressStmt = database.prepare(`
+    SELECT r.id AS id ${from} AND r.startDate < ? AND r.endDate > ?
+    ORDER BY r.endDate, r.id`);
   const nextArrivalDayStmt = database.prepare(`SELECT MIN(r.startDate) AS day ${from} AND r.startDate > ?`);
 
   return {
@@ -37,6 +40,8 @@ function createPlanningDaysModel(database) {
     inHouseOn: (date) => inHouseStmt.get(date, date),
     /** `[{ reservationId, firstName, lastName, icalOriginalSummary, propertyName, guests }]` — the very stays `inHouseOn` adds up. */
     inHouseStaysOn: (date) => inHouseStaysStmt.all(date, date),
+    /** `[{ id }]` of the stays begun before `date` and leaving after it (specs/planning/dashboard-day-strip-and-key-figures.md rule 14). */
+    inProgressOn: (date) => inProgressStmt.all(date, date),
     /** How many logements the house has. */
     propertyCount: () => database.prepare('SELECT COUNT(*) AS n FROM read_properties').get().n,
     /** The first day after `date` on which a stay starts, or `null`. */

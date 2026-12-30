@@ -57,4 +57,7 @@ export const api = {
   runAction: (subject, screen, action, body = {}) => request(`${at(subject)}/screens/${enc(screen)}/actions/${enc(action)}`, { method: 'POST', body }),
   /** A composite field's operation (rule 8): JSON, or a `FormData` for an upload. */
   op: (subject, field, op, body = {}) => request(`${at(subject)}/fields/${enc(field)}/ops/${enc(op)}`, { method: 'POST', body }),
+  /** specs/guest-app/guest-app-estate-map.md rule 29 — a card's recipe (`.zip`): its refusals are `errors: [{ field, message }]`. */
+  importEstateCard: (form) => request('/estate-cards/import', { method: 'POST', body: form }),
+  estateRecipeUrl: (id) => `${BASE}/estate-cards/${enc(id)}/recipe`,
 };

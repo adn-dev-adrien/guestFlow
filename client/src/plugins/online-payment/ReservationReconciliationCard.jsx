@@ -1,16 +1,19 @@
 /**
  * ReservationReconciliationCard — « Rapprochement bancaire » of the fiche, right under the payments
- * ledger (specs/accounting/qonto-bank-reconciliation.md rules 25–27, 33, 39).
+ * ledger (specs/accounting/qonto-bank-reconciliation.md rules 25–27, 39; specs/payments/payment-row-status.md rule 13).
  *
  * It draws `pluginBlocks['online-payment']` as the server shaped it (built from stored credits only, never
- * a Qonto call) and nothing when the block is absent (out of scope, Qonto not connected). Confirming a
+ * a Qonto call): only the lines that ask for an action — a proposal to confirm, a gap, a penalty to declare; the
+ * state of every other échéance is the colour of its row in the ledger. With no line to act on but a collected échéance still awaited (or a failed read),
+ * the block carries no line and the card draws its footer and the read error only. Nothing when the block is absent
+ * (nothing to act on, nothing awaited, out of scope, Qonto not connected). Confirming a
  * proposal marks the échéance received on the fiche, so every write reloads the fiche's finance.
  *
  * Props: reservationId, cardSx, contentSx (the fiche's section rhythm), pluginBlocks, reloadFinance, formDirty
  */
 import React, { useCallback, useState } from 'react';
 import { Box, Button, Card, CardContent, Stack, Typography } from '@mui/material';
-import { StatusBadge, PlatformPenaltyDialog } from '../sdk';
+import { PlatformPenaltyDialog } from '../sdk';
 import ReconciliationLine from './ReconciliationLine';
 import LinkTransactionDialog from './LinkTransactionDialog';
 import SplitSharesDialog from './SplitSharesDialog';
@@ -21,15 +24,13 @@ const UNSAVED = 'Enregistrer ou annuler les modifications avant de rapprocher.';
 
 export default function ReservationReconciliationCard({ cardSx, contentSx, pluginBlocks, reloadFinance, formDirty = false }) {
   const block = pluginBlocks ? pluginBlocks['online-payment'] : null;
-  const [expanded, setExpanded] = useState(false);
   const [linking, setLinking] = useState(false);
   const [sharesItem, setSharesItem] = useState(null);
   const [penaltyItem, setPenaltyItem] = useState(null);
   const reload = useCallback(async () => { if (reloadFinance) await reloadFinance(); }, [reloadFinance]);
   const actions = useReconciliationActions({ onChanged: reload });
 
-  if (!block || !block.lines || block.lines.length === 0) return null;
-  const folded = block.allReconciled && !expanded;
+  if (!block) return null;
   const failure = readFailureLabel(block.lastError);
 
   const submitLink = async (pairs) => {
@@ -52,43 +53,28 @@ export default function ReservationReconciliationCard({ cardSx, contentSx, plugi
           </Box>
         </Stack>
 
-        {folded ? (
-          <Stack direction="row" sx={{ mt: 1.5, justifyContent: 'space-between', alignItems: 'center' }}>
-            <Stack direction="row" sx={{ gap: 1, alignItems: 'center' }}>
-              <StatusBadge status="success" label="Rapproché" />
-              <Typography variant="body2">Tout est rapproché.</Typography>
-            </Stack>
-            <Button variant="text" onClick={() => setExpanded(true)} sx={{ minHeight: 44, textTransform: 'none' }}>Voir le détail</Button>
-          </Stack>
-        ) : (
-          <>
-            <Box sx={{ mt: 0.5 }}>
-              {block.lines.map((item) => (
-                <ReconciliationLine
-                  key={item.key}
-                  item={item}
-                  busy={actions.busy === item.key}
-                  blocked={formDirty ? UNSAVED : ''}
-                  onConfirm={actions.confirm}
-                  onDiscard={actions.discard}
-                  onUndo={actions.undo}
-                  onShares={setSharesItem}
-                  onDeclarePenalty={setPenaltyItem}
-                />
-              ))}
-            </Box>
-            <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ gap: 1, borderTop: 1, borderColor: 'divider', mt: 0.5, pt: 1.25, justifyContent: 'space-between', alignItems: { sm: 'center' } }}>
-              <Typography variant="body2" color="text.secondary">Un virement manque ou est mal proposé ?</Typography>
-              <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
-                {block.allReconciled && <Button variant="text" onClick={() => setExpanded(false)} sx={{ minHeight: 44, textTransform: 'none' }}>Replier</Button>}
-                <Button variant="outlined" disabled={formDirty} onClick={() => setLinking(true)} sx={{ minHeight: 44, textTransform: 'none' }}>Rattacher des virements</Button>
-              </Stack>
-            </Stack>
-          </>
-        )}
+        <Box sx={{ mt: 0.5 }}>
+          {(block.lines || []).map((item) => (
+            <ReconciliationLine
+              key={item.key}
+              item={item}
+              busy={actions.busy === item.key}
+              blocked={formDirty ? UNSAVED : ''}
+              onConfirm={actions.confirm}
+              onDiscard={actions.discard}
+              onUndo={actions.undo}
+              onShares={setSharesItem}
+              onDeclarePenalty={setPenaltyItem}
+            />
+          ))}
+        </Box>
+        <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ gap: 1, borderTop: 1, borderColor: 'divider', mt: 0.5, pt: 1.25, justifyContent: 'space-between', alignItems: { sm: 'center' } }}>
+          <Typography variant="body2" color="text.secondary">Un virement manque ou est mal proposé ?</Typography>
+          <Button variant="outlined" disabled={formDirty} onClick={() => setLinking(true)} sx={{ minHeight: 44, textTransform: 'none' }}>Rattacher des virements</Button>
+        </Stack>
       </CardContent>
       <LinkTransactionDialog
-        open={linking} onClose={() => setLinking(false)} reservationId={block.lines[0].reservation.id}
+        open={linking} onClose={() => setLinking(false)} reservationId={block.reservationId}
         busy={actions.busy === 'manual'} onSubmit={submitLink}
       />
       {penaltyItem && (

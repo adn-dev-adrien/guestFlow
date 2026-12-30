@@ -30,6 +30,9 @@ function buildBabyBedController() {
     return babyBedOffer.offerOf(factsOf(guest), lang);
   }
 
+  /** specs/emails/pre-arrival-app-entries.md rule 3 — the app offers a cot to this stay now (the home card's own rule). */
+  const offeredTo = (stay) => Boolean(babyBedOffer.ceilingOf(factsOf({ stay, mode: 'preArrival' })));
+
   const closed = (res) => fail(res, refusal(409, 'OFFER_CLOSED', 'stayNotWritable'));
 
   function book(req, res) {
@@ -54,7 +57,7 @@ function buildBabyBedController() {
     });
   }
 
-  return { offerOf, book };
+  return { offerOf, offeredTo, book };
 }
 
 module.exports = { buildBabyBedController, HISTORY_LABEL };

@@ -1,7 +1,7 @@
 {
   "id": "guest-app",
   "name": "Application clients",
-  "version": "1.32.0",
+  "version": "1.36.0",
   "description": "L’application « Mon séjour » des clients : livret d’accueil, portail, Soliomap et boutique du séjour.",
   "icon": "door",
   "group": "stay",
@@ -12,7 +12,7 @@
     "La carte « Votre arrivée » de l’accueil et sa fenêtre de choix de l’heure",
     "La carte « Venir au domaine » de l’accueil",
     "La page « Commandes clients » et ses cartes du planning",
-    "La page « Prise VE »",
+    "La ligne « Prise VE » du Tableau de bord",
     "L’API publique de l’application clients",
     "L’étape « Mon séjour » du sas d’arrivée",
     "L’étape « Commandes Mon séjour » du sas d’arrivée",
@@ -23,7 +23,7 @@
   ],
   "requires": [],
   "guestflow": ">=3.10.0",
-  "sdk": "^2.97.0",
+  "sdk": "^2.100.0",
   "changelog": {
     "1.27.1": [
       "Aucun changement visible : rangement interne.",
@@ -519,6 +519,36 @@
       "L'application nomme l'établissement du serveur (fin de séjour, partage, remerciements « Mon bain », carte d'installation), plus « Domaine Solio » en dur.",
       "Studio : entre 600 et 899 px, le titre de l’écran n’est plus affiché deux fois.",
       "Demande le SDK 2.97.0 de GuestFlow."
+    ],
+    "1.33.0": [
+      "The home's bath card warns of the heat-up and asks to book ahead (`guest-app-bath-home-scheduling.md` rule 26).",
+      "Les commandes des 24 dernières heures s'affichent sur l'accueil, et la notification ouvre la fiche du séjour.",
+      "The home « Couchages » card is hidden once the bed plan is closed.",
+      "La page « Prise VE » et son entrée de menu disparaissent : la prise est une ligne du Tableau de bord, et une icône de la fiche d’un séjour qui peut payer.",
+      "Une seule fenêtre « Qui paie la recharge ? » ; quand une recharge peut être reprise, elle demande à partir de quand le changement compte.",
+      "La notification « Recharge VE démarrée » ouvre le Tableau de bord avec la fenêtre.",
+      "Planning: the « Ouvrir la fiche » button is outlined with an icon, like the other card actions (`planning-two-views.md` §6).",
+      "Demande le SDK 2.98.0 de GuestFlow."
+    ],
+    "1.34.0": [
+      "Les e-mails d'avant l'arrivée (J-7, confirmation) annoncent les couchages et le lit bébé à saisir dans l'application séjour, et rappellent la répartition déjà faite.",
+      "Demande le SDK 2.99.0 de GuestFlow."
+    ],
+    "1.35.0": [
+      "Studio : aperçu de la page « Couchages » du voyageur.",
+      "Nouveau couchage : lits superposés à 3 couchages.",
+      "Le nom d’étage n’est demandé qu’à partir de deux étages.",
+      "Studio : le plan des couchages s’enregistre.",
+      "Demande le SDK 2.99.0 de GuestFlow."
+    ],
+    "1.36.0": [
+      "Le domaine : une fiche « À placer » se glisse depuis la liste jusqu'à son emplacement sur la carte.",
+      "Le domaine : une carte satellite en relief dans l'appli séjour, avec des fiches à toucher (animaux, lieux, histoire des travaux) en textes, photos, portraits, avant / après et vidéos.",
+      "Studio, Réglages › Le domaine : fiches créées, placées et rangées sur la carte, visibles tout de suite ou à partir du jour d'arrivée ; import et export d'une fiche en .zip.",
+      "Livret : quatre nouveaux blocs, Portraits, Chronologie, Avant / après et Vidéo ; les photos s'ouvrent en plein écran.",
+      "Photothèque : plusieurs photos envoyées à la fois, allégées avant l'envoi, et vidéos MP4 ou MOV (H.264).",
+      "Page « Couchages » : les lits sont centrés dans chaque chambre et alignés d'une chambre à l'autre ; le type de lit s'affiche en entier sous le lit.",
+      "Demande le SDK 2.100.0 de GuestFlow."
     ]
   }
 }

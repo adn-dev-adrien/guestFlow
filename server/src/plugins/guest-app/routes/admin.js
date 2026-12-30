@@ -3,7 +3,7 @@
 const express = require('express');
 
 function buildAdminRouter({
-  lodgings, items, serviceHours, studio, studioSettings, stayLinks, orders, home, places, arrivalTime, arrivalSignal, bedPlan, bathAdmin, subjects, evCharge,
+  lodgings, items, serviceHours, studio, studioSettings, stayLinks, orders, home, places, arrivalTime, arrivalSignal, bedPlan, bathAdmin, subjects, evCharge, estate,
 }) {
   const router = express.Router();
   router.get('/lodgings/:propertyId', lodgings.read);
@@ -36,6 +36,8 @@ function buildAdminRouter({
   router.put('/items/:kind/:id', items.write);
   router.get('/stock', items.stockList);
   router.get('/orders', orders.list);
+  // Rule 44bis — the home's card of the orders of the last 24 hours (admin only: the reception's list is not widened).
+  router.get('/orders/recent', orders.recent);
   router.post('/orders/:id/delivered', orders.delivered);
   router.post('/orders/:id/amend', orders.amend);
   router.post('/orders/:id/cancel', orders.cancel);
@@ -48,6 +50,10 @@ function buildAdminRouter({
   router.post('/places', places.create);
   router.put('/places/:id', places.update);
   router.delete('/places/:id', places.remove);
+
+  // specs/guest-app/guest-app-estate-map.md §4.3 — the recipes of the cards.
+  router.post('/estate-cards/import', estate.receiveRecipe, estate.importRecipe);
+  router.get('/estate-cards/:id/recipe', estate.exportRecipe);
 
   // specs/guest-app/guest-app-bath-session-access.md rules 12, 20 — the bath spaces of the Studio, and each one's own booklet (scope `-resourceId`).
   router.get('/bath-spaces', bathAdmin.list);

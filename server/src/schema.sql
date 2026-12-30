@@ -274,7 +274,7 @@ CREATE TABLE IF NOT EXISTS options (
     priceType TEXT NOT NULL DEFAULT 'per_stay',
     price REAL NOT NULL DEFAULT 0,
     createdAt TEXT DEFAULT (datetime('now'))
-  , autoOptionType TEXT, autoEnabled INTEGER NOT NULL DEFAULT 0, autoPricingMode TEXT NOT NULL DEFAULT 'fixed', autoFullNightThreshold TEXT, optionProgressiveTiers TEXT NOT NULL DEFAULT '[]', countsAsBedLinen INTEGER NOT NULL DEFAULT 0, countsAsBathroomLinen INTEGER NOT NULL DEFAULT 0, linenIncludesSingle INTEGER NOT NULL DEFAULT 1, linenIncludesDouble INTEGER NOT NULL DEFAULT 1, linenIncludesBaby INTEGER NOT NULL DEFAULT 1, towelLargePerPerson INTEGER NOT NULL DEFAULT 1, towelMediumPerPerson INTEGER NOT NULL DEFAULT 0, towelSmallPerPerson INTEGER NOT NULL DEFAULT 1, breakfastTime TEXT DEFAULT '09:00', archivedAt TEXT, showsPlanningCard INTEGER NOT NULL DEFAULT 0, cardRepeat TEXT NOT NULL DEFAULT 'once', planningCardDate TEXT, planningCardTimes TEXT, scopeMigratedV2 INTEGER NOT NULL DEFAULT 0, countsAsBathMat INTEGER NOT NULL DEFAULT 0, displayToClient INTEGER NOT NULL DEFAULT 1, breakfastNotifyLeadMinutes INTEGER NOT NULL DEFAULT 30, category TEXT NOT NULL DEFAULT '', seedKey TEXT NOT NULL DEFAULT '', alwaysVisible INTEGER NOT NULL DEFAULT 0, isCancellationInsurance INTEGER NOT NULL DEFAULT 0, countsAsBathrobe INTEGER NOT NULL DEFAULT 0, stayWide INTEGER NOT NULL DEFAULT 0, vatClass TEXT, sellableExternally INTEGER NOT NULL DEFAULT 0, momentPricing INTEGER NOT NULL DEFAULT 0, momentPrices TEXT, momentClockResourceId INTEGER);
+  , autoOptionType TEXT, autoEnabled INTEGER NOT NULL DEFAULT 0, autoPricingMode TEXT NOT NULL DEFAULT 'fixed', autoFullNightThreshold TEXT, optionProgressiveTiers TEXT NOT NULL DEFAULT '[]', countsAsBedLinen INTEGER NOT NULL DEFAULT 0, countsAsBathroomLinen INTEGER NOT NULL DEFAULT 0, linenIncludesSingle INTEGER NOT NULL DEFAULT 1, linenIncludesDouble INTEGER NOT NULL DEFAULT 1, linenIncludesBaby INTEGER NOT NULL DEFAULT 1, towelLargePerPerson INTEGER NOT NULL DEFAULT 1, towelMediumPerPerson INTEGER NOT NULL DEFAULT 0, towelSmallPerPerson INTEGER NOT NULL DEFAULT 1, breakfastTime TEXT DEFAULT '09:00', archivedAt TEXT, showsPlanningCard INTEGER NOT NULL DEFAULT 0, cardRepeat TEXT NOT NULL DEFAULT 'once', planningCardDate TEXT, planningCardTimes TEXT, scopeMigratedV2 INTEGER NOT NULL DEFAULT 0, countsAsBathMat INTEGER NOT NULL DEFAULT 0, displayToClient INTEGER NOT NULL DEFAULT 1, breakfastNotifyLeadMinutes INTEGER NOT NULL DEFAULT 30, category TEXT NOT NULL DEFAULT '', seedKey TEXT NOT NULL DEFAULT '', alwaysVisible INTEGER NOT NULL DEFAULT 0, isCancellationInsurance INTEGER NOT NULL DEFAULT 0, countsAsBathrobe INTEGER NOT NULL DEFAULT 0, stayWide INTEGER NOT NULL DEFAULT 0, vatClass TEXT, sellableExternally INTEGER NOT NULL DEFAULT 0, momentPricing INTEGER NOT NULL DEFAULT 0, momentPrices TEXT, momentClockResourceId INTEGER, purchaseReminder INTEGER NOT NULL DEFAULT 0);
 
 CREATE TABLE IF NOT EXISTS "payment_links" (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -390,6 +390,7 @@ CREATE TABLE IF NOT EXISTS property_option_bath_mats (
 CREATE TABLE IF NOT EXISTS property_options (
     propertyId INTEGER NOT NULL,
     optionId INTEGER NOT NULL,
+    alwaysVisible INTEGER NOT NULL DEFAULT 0,
     PRIMARY KEY (propertyId, optionId),
     FOREIGN KEY (propertyId) REFERENCES properties(id) ON DELETE CASCADE,
     FOREIGN KEY (optionId) REFERENCES options(id) ON DELETE CASCADE
@@ -643,7 +644,17 @@ CREATE TABLE IF NOT EXISTS user_push_prefs (
     departures INTEGER NOT NULL DEFAULT 1,
     breakfast INTEGER NOT NULL DEFAULT 1,
     neat INTEGER NOT NULL DEFAULT 1,
+    purchaseReminder INTEGER NOT NULL DEFAULT 1,
     FOREIGN KEY (userId) REFERENCES users(id) ON DELETE CASCADE
+  );
+
+CREATE TABLE IF NOT EXISTS purchase_reminder_log (
+    source TEXT NOT NULL,
+    sourceId INTEGER NOT NULL,
+    optionId INTEGER NOT NULL,
+    date TEXT NOT NULL,
+    sentAt TEXT NOT NULL DEFAULT (datetime('now')),
+    UNIQUE (source, sourceId, optionId, date)
   );
 
 CREATE TABLE IF NOT EXISTS user_roles (

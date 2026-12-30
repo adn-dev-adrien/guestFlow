@@ -1,7 +1,7 @@
 {
   "id": "hourly-resources",
   "name": "Ressources à l’heure",
-  "version": "1.49.0",
+  "version": "1.51.0",
   "description": "Louer un équipement par créneau : bain nordique, sauna.",
   "icon": "hot-tub",
   "group": "stay",
@@ -19,7 +19,7 @@
   ],
   "requires": [],
   "guestflow": ">=3.18.0",
-  "sdk": "^2.97.0",
+  "sdk": "^2.100.0",
   "changelog": {
     "1.43.0": [
       "Les options à quatre prix (journée ou soirée, semaine ou week-end) suivent les horaires du bain : le début de la soirée et la fenêtre de week-end de la ressource, la fenêtre de week-end propre à chaque séance déjà vendue faisant foi.",
@@ -610,6 +610,17 @@
       "« E-mail non envoyé » remplace « Mail non envoyé ».",
       "Les titres de groupes de suppléments (« Boissons », « Restauration ») se disent en anglais sur une page anglaise, comme ceux des options des logements.",
       "Demande le SDK 2.97.0 de GuestFlow."
+    ],
+    "1.50.0": [
+      "Une séance payée par bon cadeau affiche « Bon cadeau · montant » dans l'en-tête de sa fiche et sur sa ligne « Nouvelles réservations ».",
+      "La fiche d'une séance montre une ligne par paiement, dont la couleur dit l'état (attendu en banque, rapproché).",
+      "Planning: the « Ouvrir la fiche » button is outlined with an icon, like the other card actions (`planning-two-views.md` §6).",
+      "Demande le SDK 2.98.0 de GuestFlow."
+    ],
+    "1.51.0": [
+      "Appli « Mon bain » : le module Le domaine se règle pour chaque espace.",
+      "Les options des séances réservées hors séjour entrent dans le rappel d'achat envoyé deux jours avant.",
+      "Demande le SDK 2.100.0 de GuestFlow."
     ]
   }
 }

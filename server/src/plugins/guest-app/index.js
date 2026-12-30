@@ -33,6 +33,7 @@ const createMediaModel = require('./models/mediaModel');
 const createStockModel = require('./models/stockModel');
 const createHomeBlocksModel = require('./models/homeBlocksModel');
 const createPlacesModel = require('./models/placesModel');
+const createEstateCardsModel = require('./models/estateCardsModel');
 const createNotePaymentsModel = require('./models/notePaymentsModel');
 const createEvChargesModel = require('./models/evChargesModel');
 const { alertPush } = require('./stock');
@@ -59,12 +60,13 @@ const { buildOrdersController, ORDER_SOURCE, ORDER_REFUND_LABELS } = require('./
 const { buildArrivalTimeController, PUSH_CHANNEL } = require('./controllers/arrivalTimeController');
 const { buildArrivalSignalController } = require('./controllers/arrivalSignalController');
 const { buildBabyBedController } = require('./controllers/babyBedController');
+const bedPlan = require('./bedPlan');
 const { buildBedPlanController } = require('./controllers/bedPlanController');
 const { buildOverflowBedsController } = require('./controllers/overflowBedsController');
 const { buildPartyController } = require('./controllers/partyController');
 const bedPlanWords = require('./bedPlanWords');
 const arrivalSignalWords = require('./arrivalSignal');
-const { buildOrdersAdminController } = require('./controllers/ordersAdminController');
+const { buildOrdersAdminController, summarizeRecent } = require('./controllers/ordersAdminController');
 const { buildArrivalOrdersController } = require('./controllers/arrivalOrdersController');
 const { buildNoteController, NOTE_SOURCE, NOTE_REFUND_LABELS } = require('./controllers/noteController');
 const { buildServiceHoursController } = require('./controllers/serviceHoursController');
@@ -73,6 +75,7 @@ const { buildStudioController } = require('./controllers/studioController');
 const { buildStudioSettingsController } = require('./controllers/studioSettingsController');
 const { buildHomeController } = require('./controllers/homeController');
 const { buildPlacesController } = require('./controllers/placesController');
+const { buildEstateCardsController } = require('./controllers/estateCardsController');
 const { buildStudioSubjectsController } = require('./controllers/studioSubjectsController');
 const { createStudioEngine } = require('./studio/engine');
 const { createEstablishmentSubject } = require('./studio/establishmentSubject');
@@ -205,6 +208,8 @@ function buildGuestApi({
   const stock = once(() => createStockModel(db()));
   const homeBlocks = once(() => createHomeBlocksModel(db()));
   const placesModel = once(() => createPlacesModel(db()));
+  const estateCards = once(() => createEstateCardsModel(db()));
+  const onlineEstateCards = () => estateCards().countPublished();
   const notePayments = once(() => createNotePaymentsModel(db()));
   const evCharges = once(() => createEvChargesModel(db()));
   const fulfilment = () => settings.fulfilmentOf((key) => settingsStore().get(key));
@@ -331,7 +336,7 @@ function buildGuestApi({
   const bath = buildBathSessionController({
     sessions, sessionLinks, bathSpaces, orders, items, serviceHours, guestSession, access: bookingAccess, payments, push, guestHost, maxOrderTotal, settingsStore, now, appName,
     mediaPath: (mediaId) => lodgings().mediaPath(mediaId), translator, db, ...(suggestions ? { suggestions } : {}),
-    demoOrders, demoCommands, demoBlock, destination: destinationNow, arrivalSignalOf: arrivalSignal.viewOf,
+    onlineEstateCards, demoOrders, demoCommands, demoBlock, destination: destinationNow, arrivalSignalOf: arrivalSignal.viewOf,
   });
   const shop = buildShopController({
     items, stayLines, orders, serviceHours, stock, scheduler, translator, now, fulfilment, orderCollection: collectionOf, demoPricing,
@@ -355,6 +360,12 @@ function buildGuestApi({
     const baths = sold.filter((s) => s.kind === 'resource' && s.hourly);
     const bath = baths.some((s) => shop.includedHoursLeft(extras, s.row.id) > 0 || (s.freeMinutes && s.freeMinutes.left > 0));
     return { shop: true, bath, gate };
+  }
+
+  /** specs/emails/pre-arrival-app-entries.md rules 1, 3 — what the stay still has to enter in the app, for the pre-arrival e-mails. */
+  function emailEntries(reservationId) {
+    const stay = stays().byId(reservationId);
+    return stay ? { bedPlan: bedPlanApi.emailStateOf(stay), cotInApp: babyBed.offeredTo(stay) } : { bedPlan: null, cotInApp: false };
   }
 
   /** specs/guest-app/guest-app-come-to-estate.md — `/me`'s « Venir au domaine » card, or null: a live stay in its window, a destination set; a demo shows it before the arrival. */
@@ -405,6 +416,7 @@ function buildGuestApi({
     pending,
     shareUrl: (stayId) => { const host = guestHost(); return host ? stayLinkUrl(host, stayLinks().ensure(stayId, now()).token) : null; },
     publishedPlaces: places.publishedCount,
+    onlineEstateCards,
     ...(readGateUrl ? { readGateUrl } : {}),
     ...(readGateStart ? { readGateStart } : {}),
   });
@@ -455,6 +467,10 @@ function buildGuestApi({
     booklet, media, soldKeysOf: shop.soldKeysOf, shownKeys: (lodging, mode, guest) => (lodging.kind === 'bath' ? [] : controller.shownKeys(lodging, mode, guest)),
     publishedPlacesIn: (category) => placesModel().countPublishedIn(category),
   });
+  const estate = buildEstateCardsController({
+    cards: estateCards, media, resolver, shownKeysOf: controller.shownKeysOf, uploadsDir, now, transaction: (run) => db().transaction(run)(),
+    estatePosition: () => establishmentFacts.destinationOf(db()).position,
+  });
   const lodgingsController = buildLodgingsController({
     lodgings, booklet, appName, guestHost, now,
   });
@@ -481,13 +497,14 @@ function buildGuestApi({
       lodgings, bathSpaces, subjectValues, booklet, media, items, homeBlocks, serviceHours,
     },
     controllers: {
-      studio: studioController, studioSettings: studioSettingsController, items: itemsController, home, places, lodgings: lodgingsController,
+      studio: studioController, studioSettings: studioSettingsController, items: itemsController, home, places, lodgings: lodgingsController, estate,
     },
     // The inputs of a module's prerequisite (rule 20): the very facts `/me` and « Mon bain » judge, here on the draft's values.
     factsOf: (kind, id, values) => (kind === 'session'
       ? bath.factsOf({ resourceId: Number(id), contacts: establishmentFacts.guestContactsOf(db()) }, now())
       : controller.factsOf({ propertyId: Number(id), wifi: values.wifi || {}, contacts: establishmentFacts.guestContactsOf(db()) })),
   });
+  const ordersAdmin = buildOrdersAdminController({ orders, stays, lodgings, now, settleGoneSessions: cancelOrdersOfGoneSessions, bookingOf: (bookingId) => { const offer = bookingAccess(); return offer ? offer.sessionOf(bookingId) : null; } });
   return {
     // specs/pricing/hourly-absences.md rule 16 — the orders to deliver inside an absence being entered.
     absenceImpact: (range) => absenceImpact.impactOf(range, {
@@ -498,7 +515,7 @@ function buildGuestApi({
     publicRouter: buildPublicRouter({
       controller, shop, orders: orderBook, arrivalTime, booklet: buildBookletController({ resolver, guestSession, lodgings }), guestSession, limiters, appName,
       manifestModules: () => lodgings().listEnabled().flatMap((l) => stayModules.readModules(l.modules).filter((m) => m.on).map((m) => m.key)),
-      home, places, note, bath, arrivalSignal, babyBed, bedPlan: bedPlanRoutes, party, stayCode, evCharge,
+      home, places, note, bath, arrivalSignal, babyBed, bedPlan: bedPlanRoutes, party, stayCode, evCharge, estate,
     }),
     adminRouter: buildAdminRouter({
       lodgings: lodgingsController,
@@ -508,8 +525,8 @@ function buildGuestApi({
       studio: studioController,
       bathAdmin,
       stayLinks: links,
-      orders: { ...buildOrdersAdminController({ orders, stays, lodgings, now, settleGoneSessions: cancelOrdersOfGoneSessions, bookingOf: (bookingId) => { const offer = bookingAccess(); return offer ? offer.sessionOf(bookingId) : null; } }), amend: arrivalOrders.amend, cancel: arrivalOrders.cancel },
-      home, places, arrivalTime, arrivalSignal, bedPlan: bedPlanRoutes, evCharge,
+      orders: { ...ordersAdmin, amend: arrivalOrders.amend, cancel: arrivalOrders.cancel },
+      home, places, arrivalTime, arrivalSignal, bedPlan: bedPlanRoutes, evCharge, estate,
       subjects: buildStudioSubjectsController({ engine: studioEngine }),
     }),
     // specs/guest-app/guest-app-home-automation.md rule 4 — what the house is asked to send.
@@ -546,9 +563,12 @@ function buildGuestApi({
     expireOrders: orderBook.expireDue,
     // Rule 71 — what the arrival SAS names of the stay's app orders. Rule 72 — a stay that is gone cancels its orders. Rules 70, 89 — what the J-7 and J-2 e-mails may promise.
     ordersAtArrival: arrivalOrders.dataFor,
+    recentOrders: ordersAdmin.recent,
     cancelOrdersOf,
     cancelOrdersOfGoneSessions,
     emailFacts,
+    emailEntries,
+    hasBedPlan: (propertyId) => bedPlan.hasBeds(lodgings().bedPlanOf(Number(propertyId))),
     // specs/guest-app/guest-app-come-to-estate.md rule 14 — the J-2 e-mail's route line needs a destination to open on.
     // Rule 13 — and the stay's lodging must show the card.
     estateRouteFor: (reservationId) => {
@@ -603,6 +623,8 @@ function register(ctx) {
   ctx.stayCodeLink({
     urlFor: (propertyId, code) => (guestHost() && api.lodgingEnabled(propertyId) ? `https://${guestHost()}/a/${code}` : ''),
     hostSet: () => Boolean(guestHost()),
+    // specs/emails/pre-arrival-app-entries.md rule 6 — the lodging has a bed plan in the Studio: its Airbnb messages ask for the beds without a date.
+    hasBedPlan: (propertyId) => api.lodgingEnabled(propertyId) && api.hasBedPlan(propertyId),
   });
   ctx.absenceImpact(api.absenceImpact);
   ctx.absenceWording(require('./absenceWording'));
@@ -649,6 +671,8 @@ function register(ctx) {
     handler: hosting.adminOnly(hosting.staticApp({ dir: studioDist, base: '/studio', csp: () => hosting.studioCsp() })),
   });
   ctx.mount('/api/guest-app', api.adminRouter);
+  // Rule 44bis — the orders of the last 24 hours, a subject of the home beside « Nouvelles réservations » (information, never pinned).
+  ctx.attention({ key: 'guest-orders-recent', rank: 14, handler: (req, res) => api.recentOrders(req, res), summarize: summarizeRecent });
   // specs/guest-app/guest-app-bath-session-access.md rule 4 — the fiche « Passage »'s « Lien Mon bain », under the bookings' own path.
   ctx.route('get', '/api/resource-bookings/:id/guest-link', (req, res, next) => api.bathAdmin.read(req, res, next));
   ctx.route('post', '/api/resource-bookings/:id/guest-link', (req, res, next) => api.bathAdmin.regenerate(req, res, next));
@@ -682,7 +706,7 @@ function register(ctx) {
     { method: 'GET', re: /^\/guest-app\/planning\/order-cards$/ },
     // Rule 37quater — the reservation editor's « Stock : épuisé » warning.
     { method: 'GET', re: /^\/guest-app\/stock$/ },
-    // specs/guest-app/guest-app-ev-charging.md rule 4 — the « Recharge VE » page is the reception's too: who the garage socket bills.
+    // specs/guest-app/guest-app-ev-charging.md rule 4 — the « Prise VE » line of the home is the reception's too: who the garage socket bills.
     { method: 'GET', re: /^\/guest-app\/ev-charging$/ },
     { method: 'PUT', re: /^\/guest-app\/ev-charging\/payer$/ },
   ]);
@@ -704,9 +728,10 @@ function register(ctx) {
     build: (reservationId) => {
       const stayUrl = api.stayAppUrl(reservationId);
       const facts = stayUrl ? api.emailFacts(reservationId) : {};
+      const entries = stayUrl ? api.emailEntries(reservationId) : {};
       return stayAppEmail.stayAppEmailContext({
         stayUrl, gateUrl: gate.keyUrlOf(reservationId), shop: facts.shop, bath: facts.bath, gate: facts.gate,
-        destination: api.estateRouteFor(reservationId),
+        destination: api.estateRouteFor(reservationId), bedPlan: entries.bedPlan, cotInApp: entries.cotInApp,
       });
     },
   });
@@ -754,6 +779,13 @@ function register(ctx) {
   });
 
   ctx.jobs.every({
+    name: 'stale-uploads',
+    intervalMs: DAY_MS,
+    bootDelayMs: 210 * 1000,
+    run: async () => { mediaFiles.removeStaleUploads(coreUploadsDir(), Date.now() - DAY_MS); },
+  });
+
+  ctx.jobs.every({
     name: 'session-purge',
     intervalMs: DAY_MS,
     bootDelayMs: 200 * 1000,
@@ -770,8 +802,13 @@ function register(ctx) {
       // Rule 59 — the booklet work the erase drops, and the photos it deletes from the disk.
       const pages = count('guest_booklet_pages');
       if (pages) lines.push({ label: pages > 1 ? `${pages} pages de livret` : '1 page de livret', count: pages });
-      const photos = count('guest_media');
+      const cards = count('guest_estate_cards');
+      if (cards) lines.push({ label: cards > 1 ? `${cards} fiches du domaine` : '1 fiche du domaine', count: cards });
+      const mediaCount = (kind) => db.prepare('SELECT COUNT(*) AS n FROM guest_media WHERE kind = ?').get(kind).n;
+      const photos = mediaCount('image');
       if (photos) lines.push({ label: photos > 1 ? `${photos} photos` : '1 photo', count: photos });
+      const videos = mediaCount('video');
+      if (videos) lines.push({ label: videos > 1 ? `${videos} vidéos` : '1 vidéo', count: videos });
       const orders = count('guest_orders');
       if (orders) lines.push({ label: orders > 1 ? `${orders} commandes clients` : '1 commande client', count: orders });
       const sessions = count('guest_sessions');

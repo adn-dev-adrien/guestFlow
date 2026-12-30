@@ -8,7 +8,7 @@
 const registry = require('../plugins/sdk/registry');
 const lodgingInstancesModel = require('../domains/catalogue/models/lodgingInstancesModel');
 
-const MODULES = Object.freeze(['gate', 'wifi', 'shop', 'bath', 'soliomap', 'places', 'comeToEstate', 'booklet', 'orders', 'contacts', 'home', 'evCharging']);
+const MODULES = Object.freeze(['gate', 'wifi', 'shop', 'bath', 'soliomap', 'places', 'estate', 'comeToEstate', 'booklet', 'orders', 'contacts', 'home', 'evCharging']);
 const NOT_TILES = ['orders', 'comeToEstate'];
 
 const stringField = (key, label, extra = {}) => ({
@@ -50,6 +50,7 @@ function createLodgingSubject({ db }) {
       title: 'Couchages',
       icon: 'bed',
       save: 'bar',
+      preview: 'bedPlan',
       sections: [{
         key: 'couchages',
         title: null,

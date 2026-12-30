@@ -117,7 +117,13 @@ function buildController({
         properties: injectedDaysModel.propertyCount(),
         stays: reception ? undefined : labelStays(injectedDaysModel.inHouseStaysOn(current)),
       });
-      return res.json({ today: current, events: arranged, daySummary: summary, nextArrival });
+      // Rule 14 — the stays begun before today and leaving after it, the soonest departure first; today's arrivals are in `events`.
+      const inProgress = cardsOf(stays(injectedDaysModel.inProgressOn(current).map((row) => row.id), read)).cards.map((reservation) => ({
+        key: `stay-${reservation.cardKey || reservation.id}`,
+        untilLabel: `jusqu'au ${frenchDayLabel(reservation.endDate, current)}`,
+        reservation,
+      }));
+      return res.json({ today: current, events: arranged, daySummary: summary, inProgress, nextArrival });
     },
 
     /**

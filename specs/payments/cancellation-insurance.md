@@ -127,8 +127,8 @@ site the visitor must say **oui** or **non** before paying: the choice can no lo
    never re-prices an insurance already agreed and paid. _(Amended 2026-12-26, loop dec3 insurance-2: **while no money is
    engaged** — no acompte, solde, complement or installment paid, a stored reservation — and a ready processor prices the line, it follows the
    stay: the insurer bills the real amount, so a stay edited between the sale and the first payment reprices the line (the engine input drops the
-   insurance lock in `quotePostProcessors.rerun`). The first payment freezes it; a cold cache keeps the stored line; a devis keeps its lock.)_
-   _"No money engaged" is « any payment received » in two places that must agree: `isUnpaidReservation` (core, `catalogueStayReadsModel.js`, what the engine reads) and the plugins' `MONEY_ENGAGED` (Meetch and Neat scans, each in its own SQL over the read views); two definitions exist because core cannot import a plugin and a plugin may not import a core model, so each keeps its own copy, and a change to one is made in the other._
+   insurance lock in `quotePostProcessors.rerun`). The first payment freezes it, **unless the processor declares `followsPaidStay`** (Meetch, meetch rule 33): its line then follows until the arrival day, its difference going to what the guest still owes; a cold cache keeps the stored line; a devis keeps its lock.)_
+   _"No money engaged" is « any payment received » in two places that must agree: `isUnpaidReservation` (core, `catalogueStayReadsModel.js`, what the engine reads) and Neat's `MONEY_ENGAGED` (its scan, in its own SQL over the read views): core cannot import a plugin and a plugin may not import a core model, so each keeps its own copy, and a change to one is made in the other. Meetch no longer keeps a copy to qualify a stay: it reads the money in hand (meetch rule 38)._
 9. **« Offert » unchanged.** A `percent_of_stay` line can be offered like any other: the line total
    is 0 and the real amount is kept for a lossless un-offering.
 10. **VAT unchanged**: the single global rate ([single-vat-rate.md](../accounting/single-vat-rate.md)) applies, as
@@ -282,6 +282,8 @@ site the visitor must say **oui** or **non** before paying: the choice can no lo
     so the processor is asked on `cancellationInsuredAmount` (`quotePostProcessors.buildQuoteSnapshot`) and the guest line is exactly its price,
     to the cent: 1 000 € under a 50 % code → base 500 → 32,50 at 5 % + 1,5 pt. Without a ready processor the line stays a covered line (devis-discount-line
     rule 2). On a composed stay the net line total sums the line of every property.)_
+    _(2026-12-29, meetch rule 31: a processor declaring `insuresBooking` insures the whole booking instead, `cancellationInsuredBookingAmount`: accommodation, options and resources net of every discount, without the insurance line, tourist tax nor deposit; its caption reads « du séjour ». Neat keeps the accommodation.)_
+
 31. **No insurance line from the arrival day** *(2026-12-26, loop dec3 insurance-3)*: a policy is bought before the arrival, so a public quote or booking request
     whose arrival is today or earlier drops the line sent by a stale page (`dropInsuranceFromArrivalDay`), whatever the catalogue's question said.
 

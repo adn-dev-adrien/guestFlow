@@ -7,7 +7,7 @@ import SasEvChargeStep from '../SasEvChargeStep';
 
 vi.mock('../guestAppApi', () => ({ default: { setEvPayer: vi.fn() } }));
 
-const data = { evCharge: { energyLabel: '12,3 kWh', amountLabel: '4,31 €', sinceLabel: 'depuis 14 h 02', priceLabel: '0,35 € / kWh' } };
+const data = { evCharge: { reservationId: 7, energyLabel: '12,3 kWh', amountLabel: '4,31 €', sinceLabel: 'depuis 14 h 02', priceLabel: '0,35 € / kWh' } };
 
 it('stops the charge for the stay, keeps its summary for the rest of the dialog, then reads the SAS again', async () => {
   guestAppApi.setEvPayer.mockResolvedValue({ summary: 'Facturé · 12,3 kWh · 4,31 €', notes: [] });
@@ -17,7 +17,7 @@ it('stops the charge for the stay, keeps its summary for the rest of the dialog,
   expect(screen.getByText('Charge en cours · 12,3 kWh · 4,31 €')).toBeInTheDocument();
   await userEvent.click(screen.getByRole('button', { name: 'Arrêter et facturer' }));
   await waitFor(() => expect(onRefresh).toHaveBeenCalled());
-  expect(guestAppApi.setEvPayer).toHaveBeenCalledWith(null);
+  expect(guestAppApi.setEvPayer).toHaveBeenCalledWith(null, { expectedPayerId: 7 });
   expect(onChange).toHaveBeenCalledWith({ done: { summary: 'Facturé · 12,3 kWh · 4,31 €', notes: [] } });
 });
 
@@ -39,4 +39,12 @@ it('a failure is shown and nothing is refreshed', async () => {
   await userEvent.click(screen.getByRole('button', { name: 'Arrêter et facturer' }));
   expect(await screen.findByText('La maison ne répond pas.')).toBeInTheDocument();
   expect(onRefresh).not.toHaveBeenCalled();
+});
+
+it('another stay pays by now: the refusal is said and the SAS data is read again, so the step leaves', async () => {
+  guestAppApi.setEvPayer.mockRejectedValue(Object.assign(new Error('Le payeur a changé entre-temps : choisir à nouveau.'), { code: 'EV_PAYER_CHANGED' }));
+  const onRefresh = vi.fn();
+  render(<SasEvChargeStep data={data} onRefresh={onRefresh} />);
+  await userEvent.click(screen.getByRole('button', { name: 'Arrêter et facturer' }));
+  await waitFor(() => expect(onRefresh).toHaveBeenCalledTimes(1));
 });

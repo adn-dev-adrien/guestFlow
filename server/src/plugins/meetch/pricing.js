@@ -1,10 +1,10 @@
 /**
  * Meetch-derived guest pricing, declared to the core as its quote post-processor
- * (specs/plugins/meetch-cancellation-insurance.md §3.2; contract: specs/plugins/plugins-phase-3b-neat.md rules 1-7).
+ * (specs/plugins/meetch-cancellation-insurance.md §3.2 and §3.6; contract: specs/plugins/plugins-phase-3b-neat.md rules 1-7).
  *
- * Guest price = round2(premium + insuredAmount × marginPoints / 100), the premium being Meetch's own
- * `pricing/compute` answer for the insured amount (the accommodation only). Cents, no rounding up: the displayed
- * percentage must be true. Resolution ladder: fresh cache (24 h) → live (5 s budget) → stale cache → null.
+ * The guest pays exactly Meetch's `pricing/compute` answer for the insured amount, the whole booking (rules 31-32): no
+ * margin of ours. The operator's income is Meetch's commission, only read out on the card. Resolution ladder: fresh
+ * cache (24 h) → live (5 s budget) → stale cache → null.
  */
 
 const CACHE_FRESH_MS = 24 * 60 * 60 * 1000;
@@ -20,35 +20,15 @@ function resetPriceBreaker() { breakerOpenUntil.clear(); }
 
 const sdk = require('../sdk');
 const { resolveBase } = require('./client');
-const { DEFAULT_MARGIN_VAT_RATE } = require('./settingsStore');
 
 const { roundMoney: round2, toCents: cents } = sdk.coreModule('money');
 
-function validMargin(m) {
-  return m !== null && m !== undefined && m !== '' && Number.isFinite(Number(m)) && Number(m) >= 0 && Number(m) <= 20;
-}
-
-/** Cents-accurate guest price, or null when the margin is absent or an input is not an amount. */
-function guestPrice(premium, insuredAmount, marginPoints) {
-  if (!validMargin(marginPoints)) return null;
-  const p = Number(premium);
-  const a = Number(insuredAmount);
-  if (!Number.isFinite(p) || p < 0 || !Number.isFinite(a) || a < 0) return null;
-  return round2(p + (a * Number(marginPoints)) / 100);
-}
-
-/** Total percentage billed to the guest, or null while the rate is unmeasured or the margin absent. */
-function totalPercent(ratePercent, marginPoints) {
-  if (ratePercent === null || ratePercent === undefined || !validMargin(marginPoints)) return null;
-  return round2(Number(ratePercent) + Number(marginPoints));
-}
-
-/** The worked example of the card: a 1 000 € accommodation. */
-function workedExample(ratePercent, marginPoints, accommodation = 1000) {
-  if (totalPercent(ratePercent, marginPoints) === null) return null;
-  const premium = round2((accommodation * ratePercent) / 100);
-  const margin = round2((accommodation * marginPoints) / 100);
-  return { accommodation, billed: round2(premium + margin), premium, margin };
+// What a 1 000 € booking costs the guest, and the commission Meetch pays on it (rule 32); null while the rate is unmeasured.
+function commissionExample({ ratePercent, rateTaxes, commissionPercent } = {}, accommodation = 1000) {
+  if (ratePercent === null || ratePercent === undefined) return null;
+  const billed = round2((accommodation * ratePercent) / 100);
+  const known = commissionPercent !== null && commissionPercent !== undefined && rateTaxes !== null && rateTaxes !== undefined;
+  return { accommodation, billed, commission: known ? round2(((billed - rateTaxes) * commissionPercent) / 100) : null };
 }
 
 // Subscribing policies already sold needs the connection only (rule 3), not the pricing settings.
@@ -56,10 +36,10 @@ function connectionReady(cfg) {
   return Boolean(cfg && cfg.apiKey && cfg.productId && resolveBase(cfg));
 }
 
-// Guest pricing needs the whole connection AND a measured rate AND a margin AND the notice link.
+// Guest pricing needs the whole connection AND a measured rate AND the notice link.
 function pricingReady(cfg) {
   return Boolean(cfg && cfg.apiKey && cfg.productId && cfg.ratePercent !== null && cfg.ratePercent !== undefined
-    && validMargin(cfg.marginPoints) && /^https:\/\//i.test(cfg.documentsUrl || '')
+    && /^https:\/\//i.test(cfg.documentsUrl || '')
     && (cfg.environment !== 'production' || cfg.productionApiBase || process.env.MEETCH_API_BASE));
 }
 
@@ -68,10 +48,7 @@ async function resolveLive({ cfg, cacheModel, getClient, now, logger }, insured)
   const nowMs = now().getTime();
   const cached = cacheModel.getCachedPremium(cfg.environment, cfg.productId, amountCents);
   const age = cached ? nowMs - new Date(cached.fetchedAt).getTime() : Infinity;
-  const finish = (premium) => {
-    const price = guestPrice(premium, insured, cfg.marginPoints);
-    return price === null ? null : { price, premium: round2(premium) };
-  };
+  const finish = (premium) => (Number.isFinite(Number(premium)) && Number(premium) >= 0 ? round2(premium) : null);
   if (cached && age < CACHE_FRESH_MS) return finish(cached.premium);
 
   const breakerKey = `${cfg.environment}:${cfg.productId}`;
@@ -83,7 +60,7 @@ async function resolveLive({ cfg, cacheModel, getClient, now, logger }, insured)
     return finish(price);
   } catch (err) {
     if (isOutage(err)) breakerOpenUntil.set(breakerKey, nowMs + BREAKER_MS);
-    logger.warn(`[meetch] price failed (${err.message}); ${cached ? 'serving stale cache' : 'falling back to static tariff'}`);
+    logger.warn(`[meetch] price failed (${err.message}); ${cached ? 'serving stale cache' : 'using the measured rate'}`);
     return cached ? finish(cached.premium) : null;
   }
 }
@@ -93,44 +70,47 @@ async function resolveLive({ cfg, cacheModel, getClient, now, logger }, insured)
  * cache (previews), `offer` is what the public block shows before the dates (`{ percent, documentsUrl }`).
  */
 function createInsuranceProcessor({ settings, cacheModel, buildClient, now = () => new Date(), logger = console }) {
+  // The contract's rate is flat: with no answer in the cache, the measured rate prices the line, so a save never leaves the
+  // guest's line behind the premium the pass then declares (rule 33).
+  const atMeasuredRate = (cfg, insured) => round2((insured * Number(cfg.ratePercent)) / 100);
   const ready = () => pricingReady(settings.config());
-  const insuredOf = (snapshot) => Number(snapshot && snapshot.accommodationAmount) || 0;
-  // specs/payments/cancellation-insurance.md rule 36 — the price and its split: Meetch's premium, and the VAT rate of our margin (the plugin's setting).
-  const answer = (priced, cfg) => (priced === null ? null : {
-    cancellationInsurancePrice: priced.price,
-    cancellationInsurancePremium: Math.min(priced.premium, priced.price),
-    cancellationInsuranceMarginVatRate: Number.isFinite(Number(cfg.marginVatRate)) ? Number(cfg.marginVatRate) : DEFAULT_MARGIN_VAT_RATE,
+  const insuredOf = (snapshot) => Number(snapshot && snapshot.bookingAmount) || 0;
+  // specs/payments/cancellation-insurance.md rule 36 — the price and its split: all premium, nothing of ours to tax.
+  const answer = (premium) => (premium === null ? null : {
+    cancellationInsurancePrice: premium, cancellationInsurancePremium: premium, cancellationInsuranceMarginVatRate: 0,
   });
   return {
     id: 'meetch',
+    // Rules 31 and 33: the whole booking is insured, and the guest's line follows it after a payment.
+    insuresBooking: true,
+    followsPaidStay: true,
     isReady: ready,
     priceSync(snapshot) {
       const cfg = settings.config();
       if (!pricingReady(cfg)) return null;
       const insured = insuredOf(snapshot);
-      if (insured <= 0) return answer({ price: 0, premium: 0 }, cfg);
+      if (insured <= 0) return answer(0);
       const cached = cacheModel().getCachedPremium(cfg.environment, cfg.productId, cents(insured));
-      const price = cached ? guestPrice(cached.premium, insured, cfg.marginPoints) : null;
-      return price === null ? null : answer({ price, premium: round2(cached.premium) }, cfg);
+      return answer(cached ? round2(cached.premium) : atMeasuredRate(cfg, insured));
     },
     async priceLive(snapshot) {
       const cfg = settings.config();
       if (!pricingReady(cfg)) return null;
       const insured = insuredOf(snapshot);
-      if (insured <= 0) return answer({ price: 0, premium: 0 }, cfg);
+      if (insured <= 0) return answer(0);
       // Built only when the cache cannot answer.
       const getClient = () => buildClient({ environment: cfg.environment, apiKey: cfg.apiKey, productionApiBase: cfg.productionApiBase });
-      return answer(await resolveLive({ cfg, cacheModel: cacheModel(), getClient, now, logger }, insured), cfg);
+      return answer(await resolveLive({ cfg, cacheModel: cacheModel(), getClient, now, logger }, insured) ?? atMeasuredRate(cfg, insured));
     },
     offer() {
       const cfg = settings.config();
       if (!pricingReady(cfg)) return null;
-      return { percent: totalPercent(cfg.ratePercent, cfg.marginPoints), documentsUrl: cfg.documentsUrl };
+      return { percent: cfg.ratePercent, documentsUrl: cfg.documentsUrl };
     },
   };
 }
 
 module.exports = {
-  round2, guestPrice, totalPercent, workedExample, validMargin, pricingReady, connectionReady, createInsuranceProcessor,
+  round2, commissionExample, pricingReady, connectionReady, createInsuranceProcessor,
   CACHE_FRESH_MS, BREAKER_MS, resetPriceBreaker,
 };

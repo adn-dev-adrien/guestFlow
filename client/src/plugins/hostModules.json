@@ -71,6 +71,9 @@
   "guestflow/sdk": "*",
   "guestflow/sdk/ui": "*",
   "react": "*",
+  "react-dom": [
+    "createPortal"
+  ],
   "react-router": [
     "Link",
     "Navigate",

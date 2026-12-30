@@ -8,14 +8,14 @@ import { makeMockContext } from '../../../components/reservation/__tests__/mockR
 import DialogProvider from '../../../components/DialogProvider';
 
 vi.mock('../../../hooks/usePlugins', () => ({ usePlugin: () => true }));
-vi.mock('../../../services/pluginsApi', () => ({ pluginsApi: { retryMeetchSubscription: vi.fn(), cancelMeetchSubscription: vi.fn() } }));
+vi.mock('../../../services/pluginsApi', () => ({ pluginsApi: { retryMeetchSubscription: vi.fn(), cancelMeetchSubscription: vi.fn(), sendMeetchRefundableAmount: vi.fn() } }));
 
 import { pluginsApi } from '../../../services/pluginsApi';
 
 const INSURANCE = { id: 42, title: 'Assurance annulation', price: 3, priceType: 'per_night', isCancellationInsurance: 1 };
 
 const ACTIVE = {
-  status: 'active', reference: 'MT123', premiumAmount: 50, billedAmount: 65, marginAmount: 15, totalPercent: 6.5,
+  status: 'active', reference: 'MT123', premiumAmount: 50, billedAmount: 55, totalPercent: 5.5,
   insuredAmount: 1000, currentInsuredAmount: null, lastError: null, warning: null,
 };
 
@@ -43,10 +43,10 @@ test('no block: nothing is drawn', async () => {
   expect(screen.queryByText(/Meetch/)).not.toBeInTheDocument();
 });
 
-test('active: badge, caption with premium, margin and percentage, reference, cancel action', async () => {
+test('active: badge, caption with premium and percentage, reference, cancel action', async () => {
   renderExtras({ meetch: ACTIVE });
   expect(await screen.findByText('Meetch : souscrite')).toBeInTheDocument();
-  expect(screen.getByText(/Prime Meetch 50,00\s*€ · marge 15,00\s*€ · 6,5 % de l’hébergement/)).toBeInTheDocument();
+  expect(screen.getByText(/Prime Meetch 50,00\s*€ · 5,5 % du séjour$/)).toBeInTheDocument();
   expect(screen.getByText('Référence MT123')).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Annuler chez Meetch' })).toBeEnabled();
   expect(screen.queryByRole('button', { name: 'Réessayer maintenant' })).not.toBeInTheDocument();
@@ -105,4 +105,31 @@ test('cancel asks first, then calls the endpoint', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Annuler la police' }));
   await waitFor(() => expect(pluginsApi.cancelMeetchSubscription).toHaveBeenCalledWith(71));
   await waitFor(() => expect(context.setPluginBlock).toHaveBeenCalledWith('meetch', { ...ACTIVE, status: 'cancelled' }));
+});
+
+test('cancelled stay: the amount left is shown, sent on click only, and the policy is not cancelled from here', async () => {
+  const block = { ...ACTIVE, refundableAmount: 300, refundableSentAmount: null };
+  const context = renderExtras({ meetch: block, locked: true });
+  expect(await screen.findByText(/séjour annulé, 300,00\s*€ restant à rembourser/)).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Annuler chez Meetch' })).not.toBeInTheDocument();
+  expect(pluginsApi.sendMeetchRefundableAmount).not.toHaveBeenCalled();
+  pluginsApi.sendMeetchRefundableAmount.mockResolvedValue({ meetch: { ...block, refundableSentAmount: 300 } });
+  fireEvent.click(screen.getByRole('button', { name: 'Transmettre à Meetch' }));
+  await waitFor(() => expect(context.setPluginBlock).toHaveBeenCalledWith('meetch', { ...block, refundableSentAmount: 300 }));
+});
+
+test('a later refund proposes the amount again; a sent one has no button', async () => {
+  renderExtras({ meetch: { ...ACTIVE, refundableAmount: 200, refundableSentAmount: 300 } });
+  expect(await screen.findByRole('button', { name: 'Transmettre à Meetch' })).toBeEnabled();
+});
+
+test('waiting increase and missing address are both said', async () => {
+  renderExtras({ meetch: { ...ACTIVE, warning: 'amount_waiting_payment', currentInsuredAmount: 1200, addressWarning: 'Adresse du client manquante' } });
+  expect(await screen.findByText(/envoi à Meetch après paiement et rapprochement/)).toBeInTheDocument();
+  expect(screen.getByText('Adresse du client manquante')).toBeInTheDocument();
+});
+
+test('an increase the guest is not billed for is said not sent', async () => {
+  renderExtras({ meetch: { ...ACTIVE, warning: 'amount_line_behind', currentInsuredAmount: 1200 } });
+  expect(await screen.findByText(/l’assurance facturée au client ne couvre pas la nouvelle prime/)).toBeInTheDocument();
 });

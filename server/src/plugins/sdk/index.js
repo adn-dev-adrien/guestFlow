@@ -58,6 +58,8 @@ const CORE_MODULES = Object.freeze({
   blockedDates: '../../domains/reservations/utils/blockedDates', // availability, shared with the public payment
   changeover: '../../domains/pricing/utils/changeover', // arrival/departure weekdays, for the site's next bookable night (SDK 1.3.0)
   mealPortions: '../../domains/catalogue/utils/mealPortions', // per-person card options and their caps
+  moneyInHand: '../../domains/payments/utils/moneyInHand', // meetch — what a stay's receipts really hold: reconciled, or never due at the bank (SDK next)
+  refundRegister: '../../domains/finance/controllers/refundsController', // meetch — `buildRegister(reservationId)`: what each line of a stay can still give back (SDK next)
   quotePostProcessors: '../../domains/catalogue/utils/quotePostProcessors', // the insurance price a plugin sets on a quote (phase 3b rule 2)
   insuranceOffer: '../../domains/reservations/utils/insuranceOffer', // no insurance on the site while no plugin offers it (phase 3b rule 6)
   resourceOffer: '../../domains/catalogue/utils/resourceOffer', // nothing sold by the hour on the site while no plugin offers it (phase 3c rule 18)

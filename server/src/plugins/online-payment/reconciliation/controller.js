@@ -7,7 +7,7 @@
  */
 
 const { buildProposals, classify, normalize, DEFAULT_PATTERNS, DEFAULT_BATCH_PLATFORMS } = require('./matcher');
-const { stateOfReceipt, trancheDaysLate, fixText, isGap, euros } = require('./receiptStates');
+const { stateOfReceipt, trancheDaysLate, fixText, isGap, bankStateOf, euros } = require('./receiptStates');
 const {
   expectedReceipts, expectedReceiptsOfReservation, RESERVATION_SQL, RESERVATION_ANY_SQL, installmentsReader, settlementsReader, incomingRows, linkedRowReceipts, trancheReceipts, baseKeyOf, reservationBrief,
 } = require('./expectedReceipts');
@@ -19,9 +19,10 @@ const { allocateFifo, summarize, validatePairs } = require('./allocation');
 const { runAutoConfirm } = require('./autoConfirm');
 const { decorateRows } = require('./deadlineDecorator');
 const { settlementReferenceOf, isMollieCredit, normalizeReference } = require('./mollieSettlements');
-const { addDays: addDaysIso, splitIdOf, PAID_LINK_FILTER, splitFromSettlement } = require('./molliePaymentSplits');
+const { addDays: addDaysIso, splitIdOf, PAID_LINK_FILTER, splitFromSettlement, paysInstallment } = require('./molliePaymentSplits');
 const { trancheView, scheduleView, TRANCHE_LABELS, immediateShareLabel, percentLabel } = require('./mollieTranches');
 const { mollieJournal } = require('./mollieJournal');
+const { bankRowsOf, createFicheMemo } = require('./ledgerBankStates');
 const { randomUUID } = require('crypto');
 const sdk = require('../../sdk');
 
@@ -243,6 +244,11 @@ function createReconciliationController({ db, settings, transactions, model, wri
     };
   }
 
+  const ficheData = createFicheMemo(() => compute(), (id) => JSON.stringify([
+    db.prepare('SELECT (SELECT COUNT(*) || \':\' || COALESCE(MAX(id), 0) FROM bank_reconciliation_lines) AS lines, (SELECT COUNT(*) || \':\' || COALESCE(MAX(fetchedAt), \'\') FROM bank_transactions) AS credits').get(),
+    db.prepare('SELECT * FROM read_reservations WHERE id = ?').get(id), core.listLinks(id), installmentsReader(db, core.listInstallments)(id), settlementsReader(db).settlementsOf(id),
+  ]));
+
   /** One full pass over stored data: receipts, credits, proposals, states. Never calls Qonto. */
   function compute() {
     const today = core.todayIso();
@@ -368,7 +374,7 @@ function createReconciliationController({ db, settings, transactions, model, wri
         }) : [],
         canUndo: lines.length > 0,
         // The provider cannot reopen a payment link it closed: « Défaire » on an installment says so first (rule 33).
-        undoWarning: lines.length > 0 && r.installmentId && core.listLinks(r.reservationId).some((l) => l.type === 'installment' && Number(l.installmentId) === Number(r.installmentId))
+        undoWarning: lines.length > 0 && r.installmentId && core.listLinks(r.reservationId).some((l) => paysInstallment(l, { id: r.installmentId, number: r.ledgerKey.split('-')[1] }))
           ? 'Le lien de paiement de cette échéance reste annulé ; en envoyer un nouveau depuis la fiche.' : null,
         // Rule 24 — a platform credit below the expected payout: the gap can be declared as a penalty.
         declarePenalty: (st.state === 'amount_gap' || st.state === 'partial') && r.channel.startsWith('platform:') && r.ledgerKey === 'balance' && r.payoutRecorded && st.gapCents < 0
@@ -1302,20 +1308,42 @@ function createReconciliationController({ db, settings, transactions, model, wri
       }
     },
 
-    /** The fiche's `reconciliation` block (rules 25–27), from stored data only. */
+    /**
+     * The fiche's `reconciliation` block (rules 25–27), from stored data only: only the lines that ask for an action — a proposal to confirm or set aside, a gap to resolve, a penalty to declare
+     * (payment-row-status rule 13). The state of a line that asks nothing is on its row of the ledger (`ledgerBankStates`); no line to act on, no block.
+     */
     buildFicheBlock(reservation) {
       if (!connected() || !reservation || !reservation.id) return null;
       if (!day(settings.get('reconciliationStartDate'))) return null;
-      const data = compute();
-      const mine = data.items.filter((i) => i.reservation.id === Number(reservation.id));
-      if (mine.length === 0) return null;
+      const mine = ficheData(Number(reservation.id)).items.filter((i) => i.reservation.id === Number(reservation.id));
+      const acting = mine.filter((i) => i.proposal || i.isGap || i.declarePenalty);
+      const error = lastError();
+      // Nothing to act on but a collected due the account has not shown (or a failed read): the card keeps its footer, « Rattacher des virements ».
+      const watching = mine.some((i) => i.paid) && (error || mine.some((i) => i.paid && !i.ledgerKey.endsWith('#retenue') && bankStateOf(i).state === 'awaited'));
+      if (acting.length === 0 && !watching) return null;
       return {
+        reservationId: Number(reservation.id),
         lastReadAt: settings.get('reconciliationLastReadAt') || null,
-        lastError: lastError(),
-        allReconciled: mine.every((i) => i.state === 'reconciled'),
-        lines: mine,
-        unclaimedCount: data.counts.unmatched,
+        lastError: error,
+        lines: acting,
+        canLink: true,
+        unclaimedCount: ficheData(Number(reservation.id)).counts.unmatched,
       };
+    },
+
+    /** payment-row-status rules 6-11 — what the bank says of each paid row of a stay's ledger, by `ledgerKey`, the least advanced receipt of a row winning; a cash row has no receipt. */
+    ledgerBankStates(reservationId) {
+      if (!connected() || !day(settings.get('reconciliationStartDate'))) return null;
+      const id = Number(reservationId);
+      const mine = ficheData(id).items.filter((i) => i.reservation.id === id);
+      const rows = bankRowsOf(mine, settlementsReader(db).settlementsOf(id), installmentsReader(db, core.listInstallments)(id));
+      return Object.keys(rows).length ? { rows } : null;
+    },
+
+    /** payment-row-status rule 9 — whether the bank is followed on that day: connected, and from the reconciliation start date. */
+    watchesDay(dayIso) {
+      const start = day(settings.get('reconciliationStartDate'));
+      return connected() && Boolean(start) && Boolean(day(dayIso)) && day(dayIso) >= start;
     },
 
     /** Rule 31 — a penalty declared or removed: a platform balance its lines now cover is marked received. */
