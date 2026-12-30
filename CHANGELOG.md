@@ -11,7 +11,7 @@ All notable changes to GuestFlow are documented in this file. Format: [Keep a Ch
 - Accueil : « À traiter » passe juste sous les chiffres clés ; « Paiements reçus » ne garde que les paiements de réservations plus anciennes.
 - Airbnb, Abritel, Gîtes de France : la boîte mail est lue dès qu'une réservation arrive par le calendrier, et non plus toutes les trois heures.
 - « Réservations à compléter » : une réservation du calendrier restée vide plus d'une heure est signalée sur l'accueil, toutes plateformes.
-- Après l'installation, mettre à jour les plugins signalés, surtout les saisies Airbnb, Abritel, Booking et Gîtes de France.
+- Après l'installation, mettre à jour tous les plugins signalés : les quatre saisies de plateformes en ont besoin, les autres sont reconstruits.
 - Composants techniques mis à jour ; les titres sont légèrement plus resserrés, rien d'autre ne change à l'écran.
 
 ### Added
@@ -21,7 +21,7 @@ All notable changes to GuestFlow are documented in this file. Format: [Keep a Ch
 
 ### Changed
 - Home: a booking is announced once, in « Nouvelles réservations », with what it brings in (« Total perçu ») and one status. « Devis confirmés » is removed, « Paiements reçus » only lists payments on older bookings, and « À traiter » sits right under the key figures.
-- **Dependency updates** — the pending Dependabot batch in one change: `nodemailer` 11, `helmet` 9, `@fontsource/inter` and `@fontsource/source-serif-4` 6, `es-toolkit` 1.54, the minor updates of the root, server, client and control-plane packages, and the three GitHub Pages actions. The serif titles are set slightly tighter by the new font files; nothing else changes on screen.
+- **Dependency updates** — the pending Dependabot batch in one change: `nodemailer` 11, `helmet` 9, `@fontsource/inter` and `@fontsource/source-serif-4` 6, `es-toolkit` 1.54, the minor updates of the root, server, client and control-plane packages, and the three GitHub Pages actions. The serif titles are set slightly tighter by the new font files; nothing else changes on screen. The plugins with an interface are rebuilt with the new tools and take a new patch version.
 - **Publishing a plugin opens no pull request in GuestFlow** — its `scripts/plugins.lock.json` entry waits in the release queue and joins the next release PR (`specs/plugins/plugin-repositories.md` rule 5b).
 - **Agent skills — plugins are edited in their own repository**: `tariff-recipe` writes a recipe in the clone of the plugin, no longer in the copy laid in GuestFlow; `guestflow-flaky-test` says where a plugin's test is fixed.
 
