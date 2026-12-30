@@ -68,7 +68,9 @@ Plugins page without a GuestFlow release.
    tag (its first commit when it has none; a shallow clone is refused), a test date the calendar will pass and a schema probe: the gates `verify` cannot run on
    a moved plugin. `publish` builds the clean tip of the clone's `origin/main`, in a clean GuestFlow tree (the lock of a previous publication aside) at `origin/master`
    (`--core-ref <ref>` names another branch, for the integration branch only); the release `v<version>` is one of the plugin's repository.
-   It then writes the new version, commit and SHA-256 in `scripts/plugins.lock.json`, to commit in GuestFlow.
+   It then writes the new version, commit and SHA-256 in `scripts/plugins.lock.json`.
+   _(2026-12-30, owner)_ Publishing a plugin opens no pull request in GuestFlow: an instance reads the registry, not the lock. The entry waits in
+   the release queue and joins the next release PR; until then GuestFlow's own tests run with the previous version.
 6. **It is tested inside GuestFlow.** There is no separate SDK package: the plugin's check lays its working tree over a
    checkout of GuestFlow, then runs the plugin's suites and the core tests that name it. It runs against the
    **released version production runs** and against `master`; both must pass to publish.
