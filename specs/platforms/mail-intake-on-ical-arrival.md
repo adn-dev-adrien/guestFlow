@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Approved |
+| **Status** | Implemented |
 | **Branch** | `feature/mail-intake-on-ical-arrival` |
 | **Created** | 2026-12-30 |
 | **Author** | Adrien |
