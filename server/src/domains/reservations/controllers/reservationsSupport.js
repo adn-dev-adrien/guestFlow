@@ -386,11 +386,12 @@ class CreationRefused extends Error {
     this.refusal = refusal;
   }
 }
-function storedHeadlineOf(row) {
+// `refunded`: the stay's book refunds when the caller already read them in a batch.
+function storedHeadlineOf(row, refunded) {
   if (!row) return null;
   const { quoteHeadline, storedNetTotal, storedWithheldTax } = require('../../pricing/utils/quoteHeadline');
   let refundsBookTtc = 0;
-  try { refundsBookTtc = Number(financePort.refundTotalsByReservation(Number(row.id)).book || 0); } catch { refundsBookTtc = 0; }
+  try { refundsBookTtc = Number(refunded ?? financePort.refundTotalsByReservation(Number(row.id)).book ?? 0); } catch { refundsBookTtc = 0; }
   const midStay = storedMidStayLines(row.endOfStayComplementDetail).reduce((sum, l) => sum + (Number(l.amount) || 0), 0);
   return quoteHeadline({
     finalPrice: row.finalPrice,

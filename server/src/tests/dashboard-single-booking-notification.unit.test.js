@@ -44,6 +44,7 @@ test('rule 18 — the amount is the fiche\'s « Total perçu », direct and plat
   const direct = f.createStay();
   const platform = f.createStay({ platform: 'Booking', customPrice: 400 });
   f.db.prepare('UPDATE reservations SET platformCommissionAmount = 45 WHERE id IN (?, ?)').run(direct, platform);
+  f.db.prepare("INSERT INTO reservation_refunds (reservationId, refundDate, method, totalTtc) VALUES (?, ?, 'transfer', 20)").run(direct, f.inDays(0));
   const rows = new Map(cardOf().map((row) => [row.reservationId, row]));
   const directHead = storedHeadlineOf(reservationsModel.getRow(direct));
   const platformHead = storedHeadlineOf(reservationsModel.getRow(platform));

@@ -27,9 +27,11 @@ function buildController({
   listNewBookings = (window) => require('../../reservations/utils/newBookings').list(window),
   // voucher-paid-badge rule 4 — the prepaid tenders of the listed stays (one statement), badged by `prepaidBadges`.
   prepaidTendersOf = (ids) => require('../../payments/models/paymentSettlementsModel').buildModel(require('../../../database')).prepaidTendersOf(ids),
-  // dashboard-ical-new-reservations rule 18 — the stored row of a listed stay, and the fiche's own headline of it.
-  stayRowOf = (id) => injectedReservationsModel.getRow?.(id),
-  headlineOf = (row) => require('../../reservations/controllers/reservationsSupport').storedHeadlineOf(row),
+  // dashboard-ical-new-reservations rule 18 — the stored rows and book refunds of the listed stays (one statement each:
+  // the home's statements never grow with the bookings), and the fiche's own headline of a row.
+  stayRowsOf = (ids) => injectedReservationsModel.getRows?.(ids) || [],
+  refundsOf = (ids) => require('../../finance/models/refundsModel').totalsByReservationIds(ids),
+  headlineOf = (row, refunded) => require('../../reservations/controllers/reservationsSupport').storedHeadlineOf(row, refunded),
   icalDateDriftModel: injectedIcalDateDriftModel = icalDateDriftModel,
   icalCancellationModel: injectedIcalCancellationModel = icalCancellationModel,
   emitPluginEvent = defaultEmitPluginEvent,
@@ -72,12 +74,11 @@ function buildController({
       : { ...row, canCancel: false, retainedDepositAmount: 0, keptFromGuest: 0 };
   };
   // One stay that fails to compute is drawn without its amount; it never breaks the card.
-  const moneyOf = (id) => {
+  const moneyOf = (row, refunds) => {
     try {
-      const row = stayRowOf(id);
-      return row ? newBookingStatus(row, headlineOf(row)) : {};
+      return row ? newBookingStatus(row, headlineOf(row, refunds[row.id]?.book || 0)) : {};
     } catch (err) {
-      console.error(`[newReservations] stay ${id}:`, err && err.message);
+      console.error(`[newReservations] stay ${row.id}:`, err && err.message);
       return {};
     }
   };
@@ -214,9 +215,12 @@ function buildController({
      */
     newReservations(req, res) {
       const listed = injectedReservationsModel.listNewReservations();
-      const tenders = prepaidTendersOf(listed.map((stay) => stay.reservationId));
+      const ids = listed.map((stay) => stay.reservationId);
+      const tenders = prepaidTendersOf(ids);
+      const rows = new Map(stayRowsOf(ids).map((row) => [row.id, row]));
+      const refunds = refundsOf(ids);
       const stays = listed.map((stay) => ({
-        ...stay, ...moneyOf(stay.reservationId), prepaid: prepaidBadges(tenders.get(Number(stay.reservationId))),
+        ...stay, ...moneyOf(rows.get(stay.reservationId), refunds), prepaid: prepaidBadges(tenders.get(Number(stay.reservationId))),
       }));
       const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString().slice(0, 19).replace('T', ' ');
       const alerts = [...stays, ...listNewBookings({ since })].sort(

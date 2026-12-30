@@ -202,7 +202,8 @@ Row shaping: `clientName = "${firstName} ${lastName}".trim() || '#'+reservationI
 |---|---|---|---|
 | controllers | `server/src/domains/dashboard/controllers/dashboardController.js` | T | `newReservations` adds `amountLabel` and `status` to each stay (rules 18-19); `paymentsReceived` drops the stays it lists (rule 17); `devisConfirmed` removed. |
 | utils | `server/src/domains/dashboard/utils/newBookingStatus.js` | C | Pure: stored row + its headline → `{ amountLabel, status: { tone, label } }`. |
-| controllers | `server/src/domains/reservations/controllers/reservationsSupport.js` | REUSE | `storedHeadlineOf(row)`, the fiche's figure. |
+| controllers | `server/src/domains/reservations/controllers/reservationsSupport.js` | T | `storedHeadlineOf(row, refunded?)`, the fiche's figure; takes refunds already read in a batch. |
+| models | `server/src/domains/reservations/models/reservationsListsModel.js`, `server/src/domains/finance/models/refundsModel.js` | T / REUSE | `getRows(ids)` and `totalsByReservationIds(ids)`: one statement each, so the home's statements do not grow with the bookings. |
 | utils | `server/src/domains/pricing/utils/reservationSettlement.js` | REUSE | `remainingToPay(row)`. |
 | routes, utils | `server/src/domains/dashboard/routes/dashboard.js`, `server/src/domains/dashboard/utils/dashboardAttention.js` | T | Subject and endpoint `devis-confirmed` removed. |
 | utils, models | `server/src/domains/devis/utils/devisPaymentsHome.js`, `server/src/domains/devis/models/devisPaymentEventsModel.js` | T | `confirmedCard` and `listConfirmed` removed; the event is still recorded. |
