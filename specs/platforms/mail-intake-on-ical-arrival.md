@@ -41,6 +41,7 @@ empty for more than an hour without the home saying so.
 4. The setting « Relève toutes les (heures) » (`pollEveryHours`) leaves the three plugins. « Relever maintenant » stays.
 5. Matching, automatic filling, sender check and payment block are unchanged. A reading still looks at the last 30 days, so a mail that
    came before its calendar entry is found.
+   > **Sans test** — nothing of the reading changes here: the plugins' own suites and `sdk-mail-intake-base` hold it.
 6. A plugin version that does not name its platform to the base keeps its timer and its setting: a GuestFlow update never leaves an
    installed plugin without any reading.
 
