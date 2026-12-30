@@ -101,8 +101,8 @@ The page bar is unchanged.
 
 ## 7. Test plan
 
-- Server: stays equal the count's people; order; name fallbacks; composed stay in one entry; leaving today out; nothing for reception;
-  a real privatization listed once as « Domaine entier » (`server/src/plugins/domain-privatization/tests/domain-privatization-on-site-stay.unit.test.js`).
+- Server: stays equal the count's people; order; name fallbacks; composed stay in one entry; leaving today out; nothing for reception
+  (`server/src/tests/day-summary-on-site-stays.unit.test.js`).
 - Client: `DaySummaryStrip.on-site.test.jsx` — 0, 1 and several stays, fold, row click, no `stays`; the phone height reaches the
   scroller on the home only (`client/src/pages/__tests__/Dashboard.phone-calendar.test.jsx`); from the home, the only stay opens with the way back
   (`client/src/pages/__tests__/Dashboard.on-site-stay.test.jsx`).

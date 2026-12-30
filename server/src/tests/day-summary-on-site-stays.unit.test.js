@@ -4,6 +4,8 @@ process.env.NODE_ENV = 'test';
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const registry = require('../plugins/sdk/registry');
+const { createContext } = require('../plugins/sdk/createContext');
 const { testDb, insertRow, property, client } = require('./testDb');
 const planningDaysModel = require('../domains/calendar/models/planningDaysModel');
 const { buildController } = require('../domains/calendar/controllers/planningController');
@@ -32,14 +34,13 @@ function fixture() {
   return db;
 }
 
-function today(db, { roles = ['admin'], labelStays } = {}) {
+function today(db, { roles = ['admin'] } = {}) {
   const controller = buildController({
     planningDaysModel: planningDaysModel.create(db),
     detailOf: () => null,
     today: () => TODAY,
     dayEventsOfPlugins: () => [],
     isSasLive: () => false,
-    ...(labelStays && { labelStays }),
   });
   let body = null;
   controller.today({ user: { roles }, query: {} }, { json: (b) => { body = b; } });
@@ -57,10 +58,15 @@ test('rule 4 — the stays are those the count adds up, ordered by logement then
   assert.equal(guests.count, guests.stays.reduce((sum, s) => sum + s.guests, 0));
 });
 
-test('rule 4 — a composed stay is one entry, named as its composer does and ordered under that name', () => {
-  const guests = today(fixture(), {
-    labelStays: (rows) => rows.map((row) => (row.reservationId === 1 ? { ...row, propertyName: 'Domaine entier' } : row)),
+test('rule 4 — a composed stay is one entry, named as its composer does and ordered under that name', (t) => {
+  const ID = 'fake-composer';
+  registry.configure({ isActive: (id) => id === ID, allows: () => true });
+  createContext(ID, { db: null }).stayComposer({
+    compose: () => null,
+    displayOf: (_db, ids) => new Map(ids.includes(1) ? [[1, { propertyLabel: 'Domaine entier' }]] : []),
   });
+  t.after(() => { registry.discard(ID); registry.reset(); });
+  const guests = today(fixture());
   assert.deepEqual(guests.stays.map((s) => [s.reservationId, s.propertyName]), [[1, 'Domaine entier'], [2, 'Estiva'], [3, 'Granja'], [4, 'Granja']]);
 });
 
