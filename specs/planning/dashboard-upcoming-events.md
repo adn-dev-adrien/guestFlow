@@ -64,7 +64,7 @@ A bath outside a stay works like a stay: an arrival and a departure.
 ### 3.B The tile list (client)
 
 8. **One section.** « Départs » and « Arrivées » leave the home; « Événements à venir » takes their place
-   (same position, above « À traiter »).
+   (same position; « À traiter » sits above it since 2026-12-30).
 9. **A header per tile.** Each tile opens with a header band: « Départ » / « Arrivée » / « Séance », the
    place (property, or the resource name « Bain nordique » for an outside booking), and the hour. Below it, the stay tile's body is the current card unchanged
    (ticks Prêt / Arrivé / Parti, client, beds, options, note, payments, caution, lock rules of

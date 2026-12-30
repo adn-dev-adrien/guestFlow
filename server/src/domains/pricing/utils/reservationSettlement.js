@@ -29,6 +29,11 @@ function platformPenalty(r = {}) {
   return round2(Math.max(0, Number(r.platformPenaltyAmount || 0)));
 }
 
+// No price recorded yet (a raw platform import): what is collected on site alone is not a price.
+function nothingPriced(r = {}) {
+  return ![r.finalPrice, r.depositAmount, r.balanceAmount].some((amount) => round2(amount) > 0);
+}
+
 /**
  * @param {object} r reservation row carrying the amount + paid columns of the four buckets.
  * @returns {{deposit:object, balance:object, complement:object, endOfStay:object}} each
@@ -271,6 +276,7 @@ function cashCollected(r = {}) {
 }
 
 module.exports = {
+  nothingPriced,
   cashCollected,
   bucketStates, isSettled, remainingToPay, platformCommission, platformPenalty, attributionDate, stayDueAtArrival,
   midStayNotesTotal, refundsBook, comptaCollected, arrivalPaymentAdjustment, round2,

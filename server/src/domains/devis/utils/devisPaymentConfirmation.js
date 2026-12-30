@@ -108,7 +108,7 @@ function clientNameOf(db, stayId) {
   return [row.firstName, row.lastName].filter(Boolean).join(' ').trim();
 }
 
-/** Rule 20 — the words of the operator's push and e-mail, and of the home row. Pure. */
+/** Rule 20 — the words of the operator's push and e-mail. Pure. */
 function confirmedWords({ devisNumber, clientName, choice }) {
   const how = choice === 'installments' ? 'confirmé par l’acompte (paiement en plusieurs fois)' : 'confirmé par le paiement intégral';
   const who = clientName ? ` — ${clientName}` : '';
@@ -235,7 +235,7 @@ async function announceConfirmation(wiring, { devisNumber, reservationId, client
   }
 }
 
-/** The paid-link road: a conversion by a deposit / full link records its home row too (rule 20); the link path keeps its own notice and confirmation. */
+/** The paid-link road: a conversion by a deposit / full link records its event too (rule 20); the link path keeps its own notice and confirmation. */
 function recordConfirmedByLink(db, { devisId, reservationId, linkType, amountCents }) {
   const row = devisPaymentConfirmationModel.findReservationsDevisNumberById(db, Number(devisId)) || {};
   require('../models/devisPaymentEventsModel').buildModel(db).recordConfirmed({

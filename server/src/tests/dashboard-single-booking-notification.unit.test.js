@@ -9,6 +9,8 @@ const { newBookingStatus } = require('../domains/dashboard/utils/newBookingStatu
 const { buildController } = require('../domains/dashboard/controllers/dashboardController');
 const { storedHeadlineOf } = require('../domains/reservations/controllers/reservationsSupport');
 const reservationsModel = require('../domains/reservations/models/reservationsModel');
+const { listReceived } = require('../domains/payments/utils/paymentsReceived');
+const { insertRow } = require('./testDb');
 const { emailAmount } = require('../shared/emailMoney');
 
 const headline = (amount, secondary = null) => ({ amount, secondary: secondary === null ? null : { amount: secondary } });
@@ -16,7 +18,11 @@ const unpaid = { platform: 'direct', depositAmount: 100, balanceAmount: 200 };
 const statusOf = (row, h = headline(300)) => newBookingStatus(row, h).status;
 
 test('rule 19 — the status, first match wins', () => {
-  assert.deepEqual(newBookingStatus(unpaid, headline(0)), { status: { tone: 'warning', label: 'Montant à saisir' } });
+  assert.deepEqual(newBookingStatus({ platform: 'Booking' }, headline(0)), { status: { tone: 'warning', label: 'Montant à saisir' } });
+  // Saved without the platform's price: the tourist tax due on site is no price.
+  assert.deepEqual(newBookingStatus({ platform: 'Booking', complementAmount: 7.2 }, headline(7.2)), { status: { tone: 'warning', label: 'Montant à saisir' } });
+  // Priced, paid, then refunded in full: nothing to type.
+  assert.deepEqual(newBookingStatus({ ...unpaid, depositPaid: 1, balancePaid: 1 }, headline(300, 0)), { status: { tone: 'neutral', label: 'Remboursé' } });
   assert.deepEqual(statusOf({ ...unpaid, depositPaid: 1, balancePaid: 1 }), { tone: 'success', label: 'Payé' });
   assert.deepEqual(statusOf({ ...unpaid, depositPaid: 1 }), { tone: 'info', label: `Reste ${emailAmount(200)}` });
   assert.deepEqual(statusOf({ ...unpaid, depositPaid: 1, depositPaidCash: 1 }), { tone: 'info', label: `Reste ${emailAmount(200)}` });
@@ -27,7 +33,7 @@ test('rule 19 — the status, first match wins', () => {
 test('rule 19 — a stay paid in full by a prepaid voucher reads « Payé », an installment plan reads what is left', () => {
   // A voucher payment marks its bucket paid; the tender only says how.
   assert.equal(statusOf({ platform: 'direct', balanceAmount: 120, balancePaid: 1 }).label, 'Payé');
-  const plan = { platform: 'direct', installmentsPaidAmount: 0, installmentsUnpaidAmount: 300 };
+  const plan = { platform: 'direct', finalPrice: 300, installmentsPaidAmount: 0, installmentsUnpaidAmount: 300 };
   assert.equal(statusOf(plan).label, 'À payer');
   assert.equal(statusOf({ ...plan, installmentsPaidAmount: 100, installmentsUnpaidAmount: 200 }).label, `Reste ${emailAmount(200)}`);
   assert.equal(statusOf({ ...plan, installmentsPaidAmount: 300, installmentsUnpaidAmount: 0 }).label, 'Payé');
@@ -63,12 +69,17 @@ test('rule 18 — a stay that fails to compute is listed without amount, the oth
   assert.equal(rows.find((r) => r.reservationId === second).amountLabel, emailAmount(10));
 });
 
-test('rule 17 — a payment on a listed booking leaves « Paiements reçus », one on an older booking stays', () => {
-  const recent = f.createStay();
-  const older = f.createStay();
-  f.db.prepare("UPDATE reservations SET createdAt = datetime('now', '-25 hours') WHERE id = ?").run(older);
-  let body;
-  buildController({ receivedPayments: () => [{ reservationId: recent }, { reservationId: older }] })
-    .paymentsReceived({}, { json: (b) => { body = b; } });
-  assert.deepEqual(body.alerts, [{ reservationId: older }]);
+test('rule 17 — « Paiements reçus » leaves out what the booking\'s own row said, during its 24 hours and after them', () => {
+  const pay = (createdAgo, paidAt) => {
+    const id = f.createStay();
+    f.db.prepare("UPDATE reservations SET createdAt = datetime('now', ?) WHERE id = ?").run(createdAgo, id);
+    insertRow(f.db, 'payment_links', { reservationId: id, type: 'balance', status: 'paid', amountCents: 5000, paidAt });
+    return id;
+  };
+  const agoIso = (hours) => new Date(Date.now() - hours * 3600000).toISOString();
+  const listedNow = pay('-2 hours', agoIso(1));
+  const paidWhileListed = pay('-30 hours', agoIso(20));
+  const older = pay('-30 hours', agoIso(1));
+  const ids = listReceived(f.db).map((line) => line.reservationId);
+  assert.deepEqual([listedNow, paidWhileListed, older].filter((id) => ids.includes(id)), [older]);
 });

@@ -233,12 +233,10 @@ function buildController({
      * GET /api/dashboard/payments-received
      *
      * The online payments recorded on a stay during the last 24 hours (specs/payments/online-payment-notices.md rule 5),
-     * every word written by the server. A stay listed in « Nouvelles réservations » is left out: its row says it all
-     * (dashboard-ical-new-reservations rule 17). Empty `alerts: []` → no card.
+     * every word written by the server. Empty `alerts: []` → no card.
      */
     paymentsReceived(req, res) {
-      const listed = new Set(injectedReservationsModel.listNewReservations().map((stay) => Number(stay.reservationId)));
-      return res.json({ alerts: receivedPayments().filter((line) => !listed.has(Number(line.reservationId))) });
+      return res.json({ alerts: receivedPayments() });
     },
 
     /**

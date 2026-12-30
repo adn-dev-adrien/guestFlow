@@ -38,7 +38,7 @@ export const dashboardApi = {
   getPaymentsReceived: () => request('/dashboard/payments-received'),
   // The cheques to take to the bank (specs/payments/cheque-planned-bank-date.md rule 25).
   getChequesToDeposit: () => request('/dashboard/cheques-to-deposit'),
-  // The devis a payment turned into a reservation, and the transfers that name a devis without confirming it (specs/payments/quote-full-or-installments.md rules 18-20).
+  // The transfers that name a devis without confirming it (specs/payments/quote-full-or-installments.md rules 18-19).
   getDevisTransfersToLink: () => request('/dashboard/devis-transfer-to-link'),
   // Stays numbered by the boot repair, listed until checked (specs/reservations/reservation-number-and-search.md rule 15).
   getRepairedReservationNumbers: () => request('/dashboard/repaired-reservation-numbers'),

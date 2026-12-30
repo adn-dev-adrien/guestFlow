@@ -21,10 +21,10 @@ test('amount and status are drawn; a row without them stays unchanged', async ()
     alerts: [row(1, { amountLabel: '540 €', status: { tone: 'success', label: 'Payé' } }), row(2)],
   });
   render(<MemoryRouter><NewReservationsAlert attention={ATTENTION} /></MemoryRouter>);
-  const paid = await screen.findByRole('link', { name: /Client 1/ });
+  const paid = await screen.findByRole('link', { name: 'Ouvrir la fiche de Client 1, 540 €, Payé' });
   expect(paid).toHaveTextContent('540 €');
   expect(paid).toHaveTextContent('Payé');
-  const plain = screen.getByRole('link', { name: /Client 2/ });
+  const plain = screen.getByRole('link', { name: 'Ouvrir la fiche de Client 2' });
   expect(plain).not.toHaveTextContent('€');
   expect(plain).not.toHaveTextContent('Payé');
   expect(plain.querySelector('.MuiChip-root')).toBeNull();

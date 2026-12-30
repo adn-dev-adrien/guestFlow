@@ -17,8 +17,10 @@ import ReservationLinkLine from './ReservationLinkLine';
 import StatusBadge from './StatusBadge';
 import { displayDateShort, displayWeekdayShort, relativeFromNow } from '../utils/formatters';
 
+const labelOf = (alert) => [`Ouvrir la fiche de ${alert.clientName}`, alert.amountLabel, alert.status?.label].filter(Boolean).join(', ');
+
 const renderAlert = (alert) => (
-  <ReservationLinkLine key={alert.key} to={alert.to} clientName={alert.clientName}>
+  <ReservationLinkLine key={alert.key} to={alert.to} ariaLabel={labelOf(alert)}>
     <Box sx={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 1 }}>
       <Typography variant="subtitle2" sx={{ fontWeight: 700, minWidth: 0 }}>
         {alert.clientName}

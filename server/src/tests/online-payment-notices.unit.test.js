@@ -218,6 +218,7 @@ test('rule 5 — the home subject lists the last 24 hours, newest first, one lin
   const old = paidLink(oldId, 'deposit', asks(oldId, 'deposit'));
   await pay(old);
   db.prepare("UPDATE payment_links SET paidAt = datetime('now', '-25 hours') WHERE id = ?").run(old.id);
+  db.prepare("UPDATE reservations SET createdAt = datetime('now', '-2 days') WHERE id = ?").run(id); // an older booking (rule 17 of dashboard-ical-new-reservations)
   const lines = received.listReceived(db).filter((l) => [id].includes(l.reservationId));
   assert.equal(lines.length, 1, 'the payment of 25 h ago has left');
   assert.deepEqual(Object.keys(lines[0]).sort(), ['amountLabel', 'bucketLabel', 'clientName', 'propertyName', 'reservationId', 'whenLabel']);

@@ -105,12 +105,14 @@ reservation stays visible for exactly 24 hours after its arrival.
 
 16. A booking is announced by **one** home row, in « Nouvelles réservations ». The subject « Devis confirmés »
     (`specs/payments/quote-full-or-installments.md` rule 20) is removed; its push and operator e-mail stay.
-17. « Paiements reçus » (`specs/payments/online-payment-notices.md` rule 5) leaves out every payment of a stay listed in
-    « Nouvelles réservations »: it only announces a payment on an older booking.
+17. « Paiements reçus » (`specs/payments/online-payment-notices.md` rule 5) leaves out every payment made before the
+    booking has been listed for its 24 hours, for good: the booking's own row said it. It only announces a payment on an
+    older booking.
 18. A stay row shows **what the booking brings in**: the fiche's « Total perçu » (`storedNetTotal`: platform commission
     deducted), read through the fiche's own function, never recomputed.
 19. A stay row carries **one status**, written by the server from the stored buckets, first match wins:
-    « Montant à saisir » (warning; the booking has no amount, and no amount is shown) → « Payé » (success; nothing left to
+    « Montant à saisir » (warning; no price recorded, whatever is due on site; no amount is shown) → « Remboursé » (neutral;
+    everything given back; no amount) → « Payé » (success; nothing left to
     collect) → « Reste X € » (info; something collected) → « Versement plateforme à venir » (neutral; platform booking) →
     « À payer » (warning).
 20. A plugin's row may carry the same optional `amountLabel` and `status`; without them it is drawn as before.
@@ -119,7 +121,7 @@ reservation stays visible for exactly 24 hours after its arrival.
     (amends `specs/planning/shell-and-home-day-first.md` rule 1). They do not wait for the day's lists, nor fail with them.
 
 **Edge cases:**
-- *(2026-12-30)* A payment read late, on a booking that has left the 24 h window → listed in « Paiements reçus » (rule 17).
+- *(2026-12-30)* A payment read late, and made more than 24 h after its booking → listed in « Paiements reçus » (rule 17).
 - A reservation imported today then deleted the same day → it disappears from the card (the query
   reads live `reservations`, joined, so a deleted row is simply absent).
 - A reservation created 25 hours ago but whose stay is today → **not** shown (the card is about the
@@ -200,7 +202,8 @@ Row shaping: `clientName = "${firstName} ${lastName}".trim() || '#'+reservationI
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| controllers | `server/src/domains/dashboard/controllers/dashboardController.js` | T | `newReservations` adds `amountLabel` and `status` to each stay (rules 18-19); `paymentsReceived` drops the stays it lists (rule 17); `devisConfirmed` removed. |
+| controllers | `server/src/domains/dashboard/controllers/dashboardController.js` | T | `newReservations` adds `amountLabel` and `status` to each stay (rules 18-19); `devisConfirmed` removed. |
+| utils | `server/src/domains/payments/utils/paymentsReceived.js` | T | `listReceived` leaves out the payments a new booking's row said (rule 17). |
 | utils | `server/src/domains/dashboard/utils/newBookingStatus.js` | C | Pure: stored row + its headline → `{ amountLabel, status: { tone, label } }`. |
 | controllers | `server/src/domains/reservations/controllers/reservationsSupport.js` | T | `storedHeadlineOf(row, refunded?)`, the fiche's figure; takes refunds already read in a batch. |
 | models | `server/src/domains/reservations/models/reservationsListsModel.js`, `server/src/domains/finance/models/refundsModel.js` | T / REUSE | `getRows(ids)` and `totalsByReservationIds(ids)`: one statement each, so the home's statements do not grow with the bookings. |
