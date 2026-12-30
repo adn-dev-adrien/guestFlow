@@ -43,7 +43,7 @@ const expectUnderKeyFigures = async () => {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  dashboardApi.getToday.mockResolvedValue({ today: '2026-10-19' });
+  dashboardApi.getToday.mockResolvedValue({ today: '2026-10-19' }); // date-literal-ok: the mocked server's day, never the clock's
   // date-literal-ok: the day is the mocked server `today`, not the clock
   calendarApi.getPlanningToday.mockResolvedValue(dayLists({ today: '2026-10-19' }));
   dashboardApi.getAttention.mockResolvedValue(ATTENTION);
