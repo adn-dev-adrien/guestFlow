@@ -14,14 +14,20 @@ import { dashboardApi } from '../services/dashboardApi';
 import PolledAlertList from './PolledAlertList';
 import PrepaidBadges from './PrepaidBadges';
 import ReservationLinkLine from './ReservationLinkLine';
+import StatusBadge from './StatusBadge';
 import { displayDateShort, displayWeekdayShort, relativeFromNow } from '../utils/formatters';
 
 const renderAlert = (alert) => (
   <ReservationLinkLine key={alert.key} to={alert.to} clientName={alert.clientName}>
-    <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
-      {alert.clientName}
-      {alert.propertyName ? ` · ${alert.propertyName}` : ''}
-    </Typography>
+    <Box sx={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 1 }}>
+      <Typography variant="subtitle2" sx={{ fontWeight: 700, minWidth: 0 }}>
+        {alert.clientName}
+        {alert.propertyName ? ` · ${alert.propertyName}` : ''}
+      </Typography>
+      {alert.amountLabel && (
+        <Typography variant="subtitle2" sx={{ fontWeight: 700, flexShrink: 0, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>{alert.amountLabel}</Typography>
+      )}
+    </Box>
     <Typography variant="body2" color="text.secondary">
       {alert.kind === 'session' ? (
         <>
@@ -36,9 +42,12 @@ const renderAlert = (alert) => (
     {alert.prepaid && alert.prepaid.length > 0 && (
       <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5, my: 0.5 }}><PrepaidBadges prepaid={alert.prepaid} /></Box>
     )}
-    <Typography variant="caption" color="text.secondary">
-      Arrivée {relativeFromNow(alert.createdAt)}
-    </Typography>
+    <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', columnGap: 1, rowGap: 0.5 }}>
+      {alert.status && <StatusBadge status={alert.status.tone} label={alert.status.label} />}
+      <Typography variant="caption" color="text.secondary">
+        Arrivée {relativeFromNow(alert.createdAt)}
+      </Typography>
+    </Box>
   </ReservationLinkLine>
 );
 

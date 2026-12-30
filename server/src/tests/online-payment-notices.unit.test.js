@@ -235,7 +235,7 @@ test('rule 5 — the subject is info, never pinned, and absent when nothing was 
 
 test('rule 5 — GET /api/dashboard/payments-received answers { alerts } from the controller', () => {
   const { buildController } = require('../domains/dashboard/controllers/dashboardController');
-  const controller = buildController({ receivedPayments: () => [{ reservationId: 3 }] });
+  const controller = buildController({ reservationsModel: { listNewReservations: () => [] }, receivedPayments: () => [{ reservationId: 3 }] });
   let body;
   controller.paymentsReceived({}, { json: (b) => { body = b; } });
   assert.deepEqual(body, { alerts: [{ reservationId: 3 }] });
