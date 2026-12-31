@@ -99,30 +99,42 @@ test('rule 6b: an entry needs a reason and names a core test, never one of a plu
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   assert.deepEqual(outdatedCoreTests(dir), []);
   assert.deepEqual(outdatedCoreTests(null), []);
-  for (const bad of [{}, [null], [entry({ reason: ' ' })], [entry({ file: 'server/src/plugins/demo/tests/demo.test.js' })],
+  for (const bad of [{}, [null], [entry({ reason: ' ' })], [entry(), entry()], [entry({ file: 'server/src/plugins/demo/tests/demo.test.js' })],
     [entry({ file: 'client/src/plugins/demo/demo.test.jsx' })], [entry({ file: 'server/src/tests/../plugins/demo/tests/demo.test.js' })]]) {
     write(dir, 'outdated-core-tests.json', JSON.stringify(bad));
     assert.throws(() => outdatedCoreTests(dir), /a list of \{ file, test, reason \} is expected/);
   }
 });
 
-// The client half runs the real Vitest on a folder of its own: how it writes a full name is its own business.
-test('rule 6b: Vitest finds a declared client test by its exact full name, and leaves out that one alone', async (t) => {
-  const { exactNames } = await load('publish-plugin.mjs');
+test('rule 6b: one entry answers for one failure — not for a parent’s other subtests, nor for a second test of the same name', async (t) => {
+  const file = (body) => `// 'demo'\nconst t = require('node:test');\nconst no = () => { throw new Error('no'); };\n${body}`;
+  const parent = (second) => file(`t('parent', async (x) => { await x.test('one', no); await x.test('two', ${second}); });\n`);
+  const refused = [[parent('no'), 'one'], [parent('no'), 'parent'], [parent('() => {}'), 'parent'], [file("t('twice', no);\nt('twice', no);\n"), 'twice']];
+  for (const [released, name] of refused) {
+    const s = await scratch(t, { released, declared: [entry({ test: name })] });
+    await assert.rejects(s.run(), /its tests fail in GuestFlow v3\.0\.0/, name);
+  }
+  await (await scratch(t, { released: parent('() => {}'), declared: [entry({ test: 'one' })] })).run();
+});
+
+test('rule 6b: a test that fails only when run alone is not outdated', async (t) => {
+  const released = `// 'demo'\nconst t = require('node:test');\nlet ready = false;\nt('first', () => { ready = true; });\nt('second', () => { if (!ready) throw new Error('no'); });\n`;
+  await assert.rejects((await scratch(t, { released, declared: [entry({ test: 'second' })] })).run(), /no longer fail, or do not exist/);
+});
+
+test('rule 6b: the real Vitest report names the failures, and its pattern leaves out exactly those', async (t) => {
+  const { vitestFailures, allBut } = await load('publish-plugin.mjs');
   const client = path.resolve(__dirname, '..', '..', '..', 'client');
   const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'gf-outdated-client-')));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   write(dir, 'a.test.js', "describe('screen', () => { it('lists (v1)', () => { throw new Error('no'); }); it('lists (v1) and opens', () => {}); });\nit('alone', () => {});\n");
-  const vitest = (pattern) => {
-    const report = path.join(dir, 'report.json');
-    fs.rmSync(report, { force: true });
-    try {
-      execFileSync(process.execPath, [path.join(client, 'node_modules/vitest/vitest.mjs'), 'run', '--root', dir, '--globals', '--reporter=json', `--outputFile=${report}`, '-t', pattern], { cwd: client, stdio: 'pipe', env });
-    } catch { /* a failing test exits 1: the report says which */ }
-    const { numPassedTests, numFailedTests } = JSON.parse(fs.readFileSync(report, 'utf8'));
-    return [numPassedTests, numFailedTests];
-  };
-  assert.deepEqual(vitest(exactNames(['screen > lists (v1)'])), [0, 1]);
-  assert.deepEqual(vitest(exactNames(['screen > lists (v1)'], { except: true })), [2, 0]);
-  assert.deepEqual(vitest(exactNames(['alone'])), [1, 0]);
+  const report = path.join(dir, 'report');
+  const vitest = (...args) => execFileSync(process.execPath, [path.join(client, 'node_modules/vitest/vitest.mjs'), 'run', '--root', dir, '--globals', '--reporter=default', '--reporter=json', `--outputFile.json=${report}`, ...args], { cwd: client, stdio: 'pipe', env });
+  assert.throws(() => vitest());
+  assert.deepEqual(vitestFailures(report), ['screen > lists (v1)']);
+  vitest('-t', allBut(['screen > lists (v1)']));
+  assert.equal(JSON.parse(fs.readFileSync(report, 'utf8')).numPassedTests, 2);
+  write(dir, 'a.test.js', "import './gone';\n");
+  assert.throws(() => vitest());
+  assert.match(vitestFailures(report).join(), /a\.test\.js$/, 'a file that cannot load is a failure of its own');
 });

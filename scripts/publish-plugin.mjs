@@ -197,32 +197,49 @@ export function outdatedCoreTests(repo) {
   const entries = JSON.parse(fs.readFileSync(source, 'utf8'));
   const text = (value) => typeof value === 'string' && value.trim() !== '';
   const valid = Array.isArray(entries) && entries.every((e) => e && text(e.test) && text(e.reason)
-    && text(e.file) && path.posix.normalize(e.file) === e.file && CORE_TEST.test(e.file) && !e.file.includes('src/plugins/'));
+    && text(e.file) && path.posix.normalize(e.file) === e.file && CORE_TEST.test(e.file) && !e.file.includes('src/plugins/')
+    && entries.filter((other) => other.file === e.file && other.test === e.test).length === 1);
   if (!valid) throw new Error(`${OUTDATED_FILE}: a list of { file, test, reason } is expected, \`file\` a core test of GuestFlow (server/src/tests/… or client/src/…)`);
   return entries;
 }
 
-/** The pattern of these exact names. A test in a `describe` is named as Vitest prints it: « suite > test ». */
-export const exactNames = (tests, { except = false } = {}) => {
-  const names = `(?:${tests.map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})$`;
-  return except ? `^(?!${names})` : `^${names}`;
-};
+const FAILURES_REPORTER = path.join(ROOT, 'scripts/test-runner/test-failures-reporter.mjs');
+const reportLines = (file) => (fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '');
+
+/** The failures of a red `node --test` run, by name; a file that cannot load, or exits early, is one, named by its path. A parent fails through its subtests. */
+export const nodeFailures = (file) => reportLines(file).split('\n').filter(Boolean).map((line) => JSON.parse(line))
+  .filter((failure) => failure.type !== 'subtestsFailed').map((failure) => failure.name);
+
+/** The same of a Vitest JSON report, a test of a `describe` named as Vitest prints it: « suite > test ». */
+export const vitestFailures = (file) => JSON.parse(reportLines(file) || '{}').testResults?.flatMap((result) => {
+  const failed = result.assertionResults.filter((r) => r.status === 'failed').map((r) => [...r.ancestorTitles, r.title].join(' > '));
+  return failed.length || result.status !== 'failed' ? failed : [result.name];
+}) || [];
+
+/** A `-t` pattern that leaves out these exact names. */
+export const allBut = (tests) => `^(?!(?:${tests.map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})$)`;
 
 /**
- * Rule 6b — runs a core test file that has declared entries: those that fail here are left out, the rest of the file must pass.
- * → the entries that did fail. A file that cannot even load fails both runs, so an entry never hides it.
+ * Rule 6b — runs a core test file that has declared entries. → the entries that failed. Each entry answers for one failure: any other
+ * failure of the file throws, whatever it is.
  */
-function runWithoutOutdated(file, entries, { only, except }, log) {
-  const failing = entries.filter((entry) => {
-    log(`Is this declared core test outdated? ${file}: « ${entry.test} »`);
-    try { only(file, [entry.test]); return false; } catch { return true; }
-  });
-  failing.forEach((entry) => log(`⚠ LEFT OUT, declared outdated: ${entry.file}: « ${entry.test} » — ${entry.reason}`));
-  except(file, failing.map((e) => e.test));
-  return failing;
+function runDeclared(file, entries, { run, failuresOf, confirm }, log) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gf-core-tests-'));
+  try {
+    const report = path.join(dir, 'report');
+    try { run(file, report); return []; } catch { /* red: the report says which tests */ }
+    const failures = failuresOf(report);
+    const failing = entries.filter((entry) => failures.includes(entry.test));
+    if (!failures.length || failures.length !== failing.length) throw new Error(`${file}: undeclared failures`);
+    confirm(file, failing.map((entry) => entry.test));
+    failing.forEach((entry) => log(`⚠ LEFT OUT, declared outdated: ${entry.file}: « ${entry.test} » — ${entry.reason}`));
+    return failing;
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 }
 
-/** → the entries of `outdated` that failed in this tree, left out of its run. */
+/** → the entries of `outdated` that failed in this tree, left out of its verdict. */
 function runSuites(tree, id, label, { run: sh, log }, outdated = []) {
   const { server, client } = suiteFiles(tree, id, sh);
   if (!server.length && !client.length) throw new Error(`${id}: no test to run in ${label}`);
@@ -230,15 +247,23 @@ function runSuites(tree, id, label, { run: sh, log }, outdated = []) {
   const node = (...args) => sh('node', ['--test', '--require', './src/tests/setup/isolateDefaultDb.js', ...args], { cwd: path.join(tree, 'server'), inherit: true });
   const vitest = (...args) => sh('npx', ['vitest', 'run', ...args], { cwd: path.join(tree, 'client'), inherit: true });
   const sides = [
-    { side: 'server', files: server, all: node, only: (file, names) => node(`--test-name-pattern=${exactNames(names)}`, file), except: (file, names) => node(...(names.length ? [`--test-skip-pattern=${exactNames(names)}`] : []), file) },
-    { side: 'client', files: client, all: vitest, only: (file, names) => vitest(file, '-t', exactNames(names)), except: (file, names) => vitest(file, ...(names.length ? ['-t', exactNames(names, { except: true })] : [])) },
+    {
+      side: 'server', files: server, all: node, failuresOf: nodeFailures, confirm: () => {},
+      run: (file, report) => node('--test-reporter=spec', '--test-reporter-destination=stdout', `--test-reporter=${FAILURES_REPORTER}`, `--test-reporter-destination=${report}`, file),
+    },
+    {
+      side: 'client', files: client, all: vitest, failuresOf: vitestFailures,
+      run: (file, report) => vitest(file, '--reporter=default', '--reporter=json', `--outputFile.json=${report}`),
+      // Its report does not name an error thrown outside a test: the rest of the file must be green on its own.
+      confirm: (file, names) => vitest(file, '-t', allBut(names)),
+    },
   ];
   try {
-    return sides.flatMap(({ side, files, all, only, except }) => {
+    return sides.flatMap(({ side, files, all, ...runner }) => {
       const entriesOf = (file) => outdated.filter((e) => e.file === `${side}/${file}`);
       const plain = files.filter((file) => !entriesOf(file).length);
       if (plain.length) all(...plain);
-      return files.filter((file) => !plain.includes(file)).flatMap((file) => runWithoutOutdated(file, entriesOf(file), { only, except }, log));
+      return files.filter((file) => !plain.includes(file)).flatMap((file) => runDeclared(file, entriesOf(file), runner, log));
     });
   } catch (err) {
     throw new Error(`${id}: its tests fail in ${label}`);

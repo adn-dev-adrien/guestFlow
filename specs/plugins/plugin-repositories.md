@@ -77,8 +77,9 @@ Plugins page without a GuestFlow release.
 6b. **What a plugin holds never waits for a GuestFlow release** (owner, 2026-12-31). A core test does not list a plugin's content (its migrations, tables,
    screens): it reads it from the plugin, or lives in the plugin's repository. A published release cannot be corrected, so a core test the plugin
    has rightly outgrown is declared in the plugin's repository, in `outdated-core-tests.json`: `[{ "file", "test", "reason" }]`, the file from
-   GuestFlow's root, the test's exact name (a client test in a `describe`, as Vitest prints it: « suite > test »). `check` and `publish` leave out that test alone, print it with its reason, and still require the rest of
-   its file and every other suite. An entry whose test passes in both trees, or exists in neither, is refused: it is deleted. A plugin's own tests cannot be declared.
+   GuestFlow's root, the test's exact name (a subtest by its own name; a client test in a `describe`, as Vitest prints it: « suite > test »). `check` and `publish` read the failures of that file: each entry answers for one of them, printed
+   with its reason, and any other failure still refuses the plugin. An entry whose test passes in both trees, or exists in neither, is refused: it is deleted. A plugin's own tests cannot be declared.
+   The names of the migrations production has run are pinned in the plugin's own tests, no longer in the core.
    Claude tells the owner of each entry and its reason. Rule 12 stands: a plugin that calls something the released core lacks waits for the release.
 7. **Checked on the Mac, no GitHub Actions** in the plugin repositories, like `verify`
    (`specs/tech/ci-lite-local-proof.md`): 23 more workflows would exceed the monthly ceiling.
@@ -236,7 +237,7 @@ lines, « Mettre à jour », then « Revenir à la version précédente ».
   API calls) saw it in the online registry, updated, restarted, then went back to 1.8.0. The same on screen: lot 2, manual.
 - [ ] Lot 2: unit tests of the lock (missing commit, wrong SHA-256, local copy refused by `verify`); package bytes equal
   in the archive and in the registry; full suites and removal matrix green with the four pilots outside git.
-- [x] Core tests declared outdated (rule 6b): `server/src/tests/plugin-publish-outdated-core-tests.unit.test.js` (6)
+- [x] Core tests declared outdated (rule 6b): `server/src/tests/plugin-publish-outdated-core-tests.unit.test.js` (8)
 - [x] Publishing from a plugin's repository (rules 5b, 9, 11): `server/src/tests/plugin-publish-from-repo.unit.test.js`, `plugin-lock-without-sha.unit.test.js`
   (refusals, `prepare` in the clone, locked version laid back, both gates, publication and lock, dry run, lock without SHA-256).
 - [x] Lot 2 tooling: `server/src/tests/fetch-plugins.unit.test.js`, `plugin-lock-files.unit.test.js`,
