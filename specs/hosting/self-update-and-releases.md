@@ -276,6 +276,11 @@ signed-off releases over HTTPS, when the operator asks for it.
     built as an argv array, never a shell string.
 29. The helper, in order: repoint `current` → `releases/X.Y.Z` (atomic `ln -sfn`), restart the app
     (`pm2 startOrRestart ecosystem.config.js --update-env`), then **verify**.
+    Once a version is verified — the target, or the previous one after a rollback — the helper runs `pm2 save`: at a
+    reboot PM2 replays its saved list and never reads `ecosystem.config.js`. A failed save is logged and does not fail
+    the update. Added 2026-12-31: a kernel update rebooted production, which came back with the environment of 25/11,
+    without the plugin registry nor the `Secure` cookie. An `ecosystem.config.js` edited by hand is followed by
+    `pm2 startOrRestart ecosystem.config.js --update-env && pm2 save`.
 30. Verification succeeds when, within **120 s**, the existing public probe `GET /api/version`
     answers 200 **and** `data/runtime-state.json` reports the target version as running. A "done"
     status is never written on the strength of the restart command returning 0 (sowel spec 104's
