@@ -38,7 +38,7 @@ the bank credit that carries the money, and the guest receives it.
 
 ### 3.A Which stays, which payments
 
-1. **Direct stays only** (Adrien, 2026-12-17): `isDirectChannel(platform)`, which includes Lodgify. A Booking,
+1. **Direct stays** (what a platform guest pays us directly: `platform-stay-direct-payment-invoices.md`; Adrien, 2026-12-17): `isDirectChannel(platform)`, which includes Lodgify. A Booking,
    Airbnb or Gîtes de France stay gets no invoice, because the platform collects the money.
 2. **One invoice per payment received** (Adrien, 2026-12-17):
    - each acompte or installment gets a **« Facture d'acompte »**;
@@ -309,7 +309,7 @@ with three payments in different states, on desktop and on mobile, plus the mail
 ## 8. Out of scope
 
 - Credit notes for refunds or cancellations: made by hand in Qonto (rule 10).
-- Platform stays.
+- The platform's own money on a platform stay (`platform-stay-direct-payment-invoices.md`).
 - Payments before the start date (rule 4).
 - Rewriting invoices already issued (F-2026-023, F-2026-024): Qonto does not edit a finalised invoice.
 - The rank in the fiche's invoice block and in the `stay_invoice` mail: the fiche row already names the payment.

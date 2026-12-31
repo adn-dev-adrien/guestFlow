@@ -163,6 +163,9 @@ function paidPaymentsOf(reservationId, db = require('../../../database'), { keep
   complement('complement', 'complementAmount', 'complementPaid', 'complementPaidCash', 'complementPaidDate',
     arrival && { taxCents: arrival.taxCents, accommodationCents: arrival.accommodationCents, optionsCents: arrival.optionsCents, resourcesCents: arrival.resourcesCents });
   complement('endOfStayComplement', 'endOfStayComplementAmount', 'endOfStayComplementPaid', 'endOfStayComplementPaidCash', 'endOfStayComplementPaidDate', null);
+  // A note paid from the guest app: the link whose basket names it (specs/accounting/platform-stay-direct-payment-invoices.md rule 8).
+  const basketLinks = read.basketLinks(reservationId);
+  const linksOfNote = (note) => (note.ref ? basketLinks.filter((l) => l.basket.source === note.source && String(l.basket.ref) === String(note.ref)) : []);
   parseNotes(stay.midStaySettledNotes).forEach((note) => {
     const amountCents = toCents(note.total);
     if (amountCents <= 0) return;
@@ -174,7 +177,7 @@ function paidPaymentsOf(reservationId, db = require('../../../database'), { keep
       ledgerKeys: [key],
       amountCents,
       paidDate: day(note.paidDate),
-      ...methodOf({ links: [], tenders: mine, fallback: cash ? 'cash' : null }),
+      ...methodOf({ links: linksOfNote(note), tenders: mine, fallback: cash ? 'cash' : null }),
       split: { taxCents: 0, accommodationCents: 0, optionsCents: amountCents, resourcesCents: 0 },
     }, mine, cash);
   });

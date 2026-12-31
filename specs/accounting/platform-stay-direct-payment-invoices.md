@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Draft |
+| **Status** | Implemented (approved 2026-12-30) |
 | **Branch** | `fix/invoice-join-quote-and-cheque` |
 | **Created** | 2026-12-30 |
 | **Author** | Adrien |
@@ -34,16 +34,17 @@ Every sum a platform guest pays directly to Solio gets its Qonto invoice, joined
 1. **Which payments.** On a stay whose platform is not a direct channel (`isDirectChannel`), only three kinds of ledger rows are invoiced:
    the complement (`complement`), the end-of-stay complement (`endOfStayComplement`) and each mid-stay note (`note-<id>`).
 2. **Never the platform's money.** The rows `deposit`, `balance` and `installment-<n>` of a platform stay get no invoice: the platform
-   collects them and issues its own document.
+   collects them and issues its own document, options sold with the booking included. An option bought afterwards from us (a cleaning in the
+   guest app's shop) is paid to us, so it is invoiced (Adrien, 2026-12-30).
 3. **Every method**, as `stay-invoices.md` rule 3. A payment kept in the caisse interne gets none (its rule 19).
-4. **Start:** payments recorded from 2026-12-01 (Q1), so both payments of §1 get their invoice.
+4. **Start:** payments recorded from 2026-12-01 (Adrien, 2026-12-30), so both payments of §1 get their invoice.
 5. **Kind and heading.** Each one is a plain « Facture », never « de solde » nor « d'acompte », and carries no note about the total of the stay:
    the rest was not paid to Solio. Heading: « Facture · Note de séjour · Séjour HA-CLTSM7 · <property> ».
 6. **Client, lines, VAT, tourist tax:** unchanged (`stay-invoices.md` rules 5-6). Platforms often hide the address: « . » is sent.
 7. **Joined to its credit** as `stay-invoices.md` rule 11.
 8. **A note paid by a guest-app link** carries its `paymentLinkId`, on a direct stay as on a platform one: the paid link whose basket has the
    note's `source` and `ref`. The invoice then follows the credit reconciled under `basket-<link id>`.
-9. **Mail** (Q2): sent by the `stay_invoice` mail as for a direct stay, when the client has an e-mail address. With none (Airbnb), nothing is sent and
+9. **Mail** (Adrien, 2026-12-30): sent by the `stay_invoice` mail as for a direct stay, when the client has an e-mail address. With none (Airbnb), nothing is sent and
    « Envoyer par mail » stays on the fiche.
 10. **Undo:** an undone payment cancels its invoice (`stay-invoices.md` rule 10).
 11. **Exports:** the invoice number fills `Pièce` and `pieceRef` as `stay-invoices.md` rule 16.
@@ -86,9 +87,9 @@ notes of a platform stay, desktop and mobile alike (full-width buttons on `xs`).
 
 ## 7. Test plan
 
-- Plugin `stay-invoices`, new file: complement, end-of-stay complement and note of a platform stay invoiced; its deposit, balance and
+- `server/src/plugins/stay-invoices/tests/stay-invoices.platform-direct-payments.unit.test.js` (5 tests): complement, end-of-stay complement and note of a platform stay invoiced; its deposit, balance and
   installments never; the caisse interne never; kind and heading; undo; start date; no mail without an address.
-- Core, new file: a note paid by a basket link carries the link; a note paid otherwise does not; another note's link is not taken.
+- `server/src/tests/stay-payments-read.note-link.unit.test.js` (1 test): a note paid by a basket link carries the link; a note paid otherwise does not; another note's link is not taken.
 - Manual, 390 px and 1280 px: the fiches HA-CLTSM7 and HMN2HQHJAQ show their invoice; the 80 € credit carries it once reconciled.
 
 ## 8. Out of scope
@@ -99,5 +100,9 @@ notes of a platform stay, desktop and mobile alike (full-width buttons on `xs`).
 
 ## 9. Open questions
 
-- Q1 — start on 2026-12-01 (both payments of §1 invoiced), or only from the installation?
-- Q2 — mail sent automatically as for a direct stay, or only by hand from the fiche?
+None.
+
+### Resolved
+
+- 2026-12-30 — start on 2026-12-01: both payments of §1 get their invoice.
+- 2026-12-30 — the mail leaves by itself, as for a direct stay.
