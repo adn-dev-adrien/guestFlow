@@ -1,0 +1,1 @@
+- **Home — « Sur place » opens the stays** (spec `dashboard-on-site-list-and-phone-scroll.md`). With one stay on site the tile opens its reservation; with several it unfolds their list (name, logement, people), each row opening its reservation. Static for reception, which is not sent the stays.

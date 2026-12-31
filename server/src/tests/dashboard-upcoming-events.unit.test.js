@@ -137,6 +137,7 @@ function controllerWith({ departures = [], arrivals = [], plugins, reception = f
     departuresInRange: () => rows(departures),
     nextArrivalDayAfter: () => null,
     inHouseOn: () => ({ stays: 0, guests: 0 }),
+    inHouseStaysOn: () => [],
     inProgressOn: () => [],
     propertyCount: () => 0,
   };

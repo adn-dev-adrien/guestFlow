@@ -1,0 +1,1 @@
+- **Home on a phone — the page can be scrolled back up from the calendar** (spec `dashboard-on-site-list-and-phone-scroll.md`). The calendar takes 65 % of the height under the page bar instead of all of it, so a swipe above it scrolls the page.

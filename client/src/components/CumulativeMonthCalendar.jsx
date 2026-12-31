@@ -388,7 +388,7 @@ function MonthBlock({ year, month, data, todayStr, isMobile, onReservationClick,
 }
 
 export default function CumulativeMonthCalendar({
-  onReservationClick, onCreateReservation, onItemClick, onClosureClick, publicHolidays, markersFor, markerLegend = [], initialMonth, onVisibleMonthChange, openOnCurrentWeek = false, dayHref, onOpenDay,
+  onReservationClick, onCreateReservation, onItemClick, onClosureClick, publicHolidays, markersFor, markerLegend = [], initialMonth, onVisibleMonthChange, openOnCurrentWeek = false, dayHref, onOpenDay, phoneHeight,
 }) {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
@@ -487,6 +487,7 @@ export default function CumulativeMonthCalendar({
         </Collapse>
       )}
       minWidth={{ xs: 'auto', sm: CALENDAR_MIN_WIDTH }}
+      phoneHeight={phoneHeight}
       renderMonth={({ year, month, data }) => (
         <MonthBlock
           year={year}

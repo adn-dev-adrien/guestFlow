@@ -21,6 +21,8 @@
  *   today?:                 'YYYY-MM-DD' — the day the caller marks as today (the server's); default: the device's.
  *   minWidth?:              CSS min-width of the blocks, so a narrow screen scrolls sideways instead of squashing them.
  *   sx?:                    extra styles for the scroll container (height…).
+ *   phoneHeight?:           { height, withoutDvh } — CSS heights of the phone box, the second where `dvh` is unsupported;
+ *                           default: all the screen under the page bar. No effect from `sm`.
  * A change of `cache.scopeKey` keeps the month that was in view.
  *
  * On a phone (`xs`) the feed is `useSteadyMonthFeed` (specs/planning/cumulative-month-calendar.md rules 15-21): only
@@ -281,11 +283,11 @@ function DesktopMonthScroller({
   );
 }
 
-const PHONE_BOX_HEIGHT = 'calc(100dvh - var(--gf-page-bar-bottom, 64px) - 16px)';
+const PHONE_BOX_HEIGHT = { height: 'calc(100dvh - var(--gf-page-bar-bottom, 64px) - 16px)', withoutDvh: '74vh' };
 
 function PhoneMonthScroller({
   cache, renderMonth, initialMonth, onVisibleMonthChange, toolbarEnd = null, belowToolbar = null, stickyHeader = null,
-  todaySelector, today, sx,
+  todaySelector, today, sx, phoneHeight = PHONE_BOX_HEIGHT,
 }) {
   const { months, opened, scrollRef, tailRef, handleScroll, goToday } = useSteadyMonthFeed({
     cache, initialMonth, today, todaySelector, onVisibleMonthChange,
@@ -303,9 +305,9 @@ function PhoneMonthScroller({
         onScroll={handleScroll}
         sx={{
           overflowY: 'auto', pr: 0.5, overscrollBehavior: 'contain', overflowAnchor: 'none',
-          height: PHONE_BOX_HEIGHT,
+          height: phoneHeight.height,
           // Before iOS 15.4 there is no dvh: the whole calc() would be dropped and the box would never scroll.
-          '@supports not (height: 100dvh)': { height: '74vh' },
+          '@supports not (height: 100dvh)': { height: phoneHeight.withoutDvh },
           ...sx,
         }}
       >

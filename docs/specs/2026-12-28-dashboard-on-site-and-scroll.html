@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tableau de bord : qui est sur place, et remonter depuis le planning</title>
+<style>
+  :root { --paper:#F8F5EF; --fir:#2F5D46; --ink:#27251F; --muted:#6E6A5E; --rule:rgba(60,54,36,.14); }
+  * { box-sizing:border-box; }
+  body { margin:0; background:#ECE8DF; color:var(--ink); font:16px/1.45 Inter,-apple-system,"Segoe UI",sans-serif; }
+  main { max-width:960px; margin:0 auto; padding:16px; display:grid; gap:20px; }
+  h1,h2 { font-family:"Source Serif 4",Georgia,serif; margin:0 0 6px; } h1 { font-size:1.4rem; } h2 { font-size:1.15rem; }
+  p { margin:4px 0; } .muted { color:var(--muted); }
+  .cols { display:grid; gap:20px; } @media (min-width:800px) { .cols { grid-template-columns:390px 1fr; align-items:start; } }
+  .phone { position:relative; height:600px; max-width:390px; width:100%; margin:0 auto; border:1px solid var(--rule); border-radius:24px; overflow:hidden; background:var(--paper); display:flex; flex-direction:column; }
+  .top { background:#fff; border-bottom:1px solid var(--rule); padding:14px 16px; font:600 1.15rem "Source Serif 4",Georgia,serif; }
+  #page { flex:1; min-height:0; overflow-y:auto; padding:12px; overscroll-behavior:contain; }
+  .strip { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .tile,.card { background:#fff; border:1px solid var(--rule); border-radius:14px; padding:10px 12px; font:inherit; color:inherit; text-align:left; }
+  .tile b { display:block; font-size:1.2rem; font-variant-numeric:tabular-nums; } .tile small { color:var(--muted); display:block; }
+  button.tile { cursor:pointer; border-color:var(--fir); }
+  .row { display:flex; justify-content:space-between; gap:12px; width:100%; min-height:48px; align-items:center; border:0; border-top:1px solid var(--rule); background:none; font:inherit; color:inherit; text-align:left; cursor:pointer; padding:6px 0; }
+  .row:first-child { border-top:0; } .row small { display:block; color:var(--muted); }
+  #list { margin-top:8px; padding:4px 12px; } .fill { margin:12px 0; height:220px; }
+  .tools { display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; min-height:44px; }
+  #cal { overflow-y:auto; overscroll-behavior:contain; background:#fff; border:1px solid var(--rule); border-radius:14px; padding:0 12px; }
+  #cal h3 { position:sticky; top:0; background:#fff; margin:0; padding:8px 0; font:600 1.05rem "Source Serif 4",Georgia,serif; border-bottom:2px solid var(--fir); }
+  #cal div { padding:12px 0; border-bottom:1px solid var(--rule); }
+  #up { position:absolute; right:20px; bottom:20px; min-height:44px; padding:0 16px; border-radius:999px; border:0; background:var(--fir); color:#fff; font:inherit; font-weight:600; }
+  #over { position:absolute; inset:0; background:var(--paper); padding:16px; } #dlg { position:absolute; inset:0; background:#fff; padding:16px; }
+  [hidden] { display:none !important; }
+  fieldset { border:0; margin:0 0 16px; padding:0; } legend { font-weight:600; margin-bottom:6px; padding:0; }
+  label { display:flex; gap:10px; padding:10px 12px; border:1px solid var(--rule); border-radius:14px; margin-bottom:6px; background:#fff; cursor:pointer; }
+  label:has(:checked) { border-color:var(--fir); } input { accent-color:var(--fir); margin-top:4px; }
+  .btn { min-height:44px; padding:0 18px; border-radius:999px; border:1px solid var(--fir); background:#fff; color:var(--fir); font:inherit; font-weight:600; cursor:pointer; }
+  pre { white-space:pre-wrap; font:inherit; background:#fff; border:1px solid var(--rule); border-radius:14px; padding:12px; }
+</style>
+</head>
+<body>
+<main>
+  <header><h1>Tableau de bord : qui est sur place, et remonter depuis le planning</h1>
+  <p class="muted">Noms inventés. Dans l'écran, descendez tout en bas puis essayez de remonter ; touchez « Sur place ».</p></header>
+  <div class="cols">
+    <div class="phone">
+      <div class="top">Tableau de bord</div>
+      <div id="page">
+        <div class="strip">
+          <div class="tile"><small>Arrivées</small><b>2</b><small>0 faite · 2 à venir</small></div>
+          <div class="tile"><small>Départs</small><b>1</b><small>tous faits</small></div>
+          <div class="tile"><small>Séjours en cours</small><b id="nStays"></b><small>sur 4 logements</small></div>
+          <button class="tile" id="onsite"><small>Sur place</small><b id="nGuests"></b><small>personnes ce soir</small></button>
+        </div>
+        <div class="card" id="list" hidden></div>
+        <div class="card fill">Événements à venir</div>
+        <div class="card fill">À traiter</div>
+        <div class="tools"><span class="btn" style="display:grid;place-items:center">Aujourd'hui</span><span class="muted">Légende</span></div>
+        <div id="cal"></div>
+      </div>
+      <button id="up" hidden>Haut de page</button>
+      <div id="dlg" hidden></div>
+      <div id="over" hidden></div>
+    </div>
+    <div>
+      <fieldset><legend>Situation montrée</legend>
+        <label><input type="radio" name="n" value="3" checked>Trois logements occupés</label>
+        <label><input type="radio" name="n" value="1">Un seul logement occupé</label></fieldset>
+      <fieldset><legend>1. Sortir du planning sur téléphone</legend>
+        <label><input type="radio" name="scroll" value="short" checked><span>Planning moins haut, environ les deux tiers de l'écran (recommandé)<br><small class="muted">On glisse le doigt au-dessus pour remonter.</small></span></label>
+        <label><input type="radio" name="scroll" value="button"><span>Planning plein écran et bouton « Haut de page »<br><small class="muted">Plus de planning visible, mais un bouton posé dessus.</small></span></label>
+        <label><input type="radio" name="scroll" value="now"><span>Aujourd'hui, pour comparer<br><small class="muted">Une fois en bas, plus moyen de remonter.</small></span></label></fieldset>
+      <fieldset><legend>2. La liste des personnes sur place</legend>
+        <label><input type="radio" name="list" value="inline" checked><span>Dépliée sous les compteurs (recommandé)</span></label>
+        <label><input type="radio" name="list" value="dialog"><span>Dans une fenêtre</span></label></fieldset>
+      <p>Le compte « accueil » n'a pas accès aux fiches : pour lui, le compteur reste un simple chiffre.</p>
+      <h2>Résumé des choix</h2><pre id="sum"></pre><button class="btn" id="copy">Copier</button>
+    </div>
+  </div>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const val = (n) => document.querySelector(`input[name=${n}]:checked`).value;
+const ALL = [['Faure Julien', 'Annexe Granja', 4], ['Marchetti Hélène', 'Estiva', 5], ['Roussel Camille', 'Granja', 8]];
+const stays = () => ALL.slice(0, Number(val('n')));
+const months = ['Octobre 2026', 'Novembre 2026', 'Décembre 2026', 'Janvier 2027', 'Février 2027'];
+const block = (m) => `<h3>${m}</h3>` + ALL.map(([c, p]) => `<div>${p}<br><small class="muted">${c}</small></div>`).join('');
+$('cal').innerHTML = Array(6).fill(months).flat().map(block).join('');
+function fiche(i) {
+  const [c, p, g] = stays()[i];
+  $('over').innerHTML = `<button class="btn" id="back">Retour</button><h2 style="margin-top:16px">Réservation de ${c}</h2><p>${p} · ${g} pers.</p>`;
+  $('over').hidden = false; $('back').onclick = () => { $('over').hidden = true; };
+}
+const rows = () => stays().map(([c, p, g], i) => `<button class="row" data-i="${i}"><span>${c}<small>${p}</small></span><span>${g} pers.</span></button>`).join('');
+for (const id of ['list', 'dlg']) $(id).addEventListener('click', (e) => {
+  const r = e.target.closest('.row'); if (r) fiche(Number(r.dataset.i));
+  if (e.target.id === 'close') $('dlg').hidden = true;
+});
+$('onsite').onclick = () => {
+  if (stays().length === 1) return fiche(0);
+  if (val('list') === 'inline') { $('list').innerHTML = rows(); $('list').hidden = !$('list').hidden; return undefined; }
+  $('dlg').innerHTML = `<h2>Sur place ce soir</h2>${rows()}<button class="btn" id="close">Fermer</button>`; $('dlg').hidden = false; return undefined;
+};
+$('up').onclick = () => $('page').scrollTo({ top: 0 });
+function render() {
+  $('list').hidden = true; $('dlg').hidden = true; $('over').hidden = true;
+  $('nStays').textContent = stays().length; $('nGuests').textContent = stays().reduce((s, x) => s + x[2], 0);
+  $('cal').style.height = `${Math.round($('page').clientHeight * (val('scroll') === 'short' ? 0.65 : 1) - (val('scroll') === 'short' ? 0 : 16))}px`;
+  $('up').hidden = val('scroll') !== 'button';
+  $('sum').textContent = `1. Sortir du planning : ${{ short: 'planning moins haut', button: 'plein écran + bouton « Haut de page »', now: 'ne rien changer' }[val('scroll')]}\n2. Liste sur place : ${{ inline: 'dépliée sous les compteurs', dialog: 'dans une fenêtre' }[val('list')]}`;
+}
+document.querySelectorAll('input').forEach((i) => i.addEventListener('change', render));
+$('copy').onclick = async () => { try { await navigator.clipboard.writeText($('sum').textContent); $('copy').textContent = 'Copié'; } catch { getSelection().selectAllChildren($('sum')); } };
+render(); $('cal').scrollTop = $('cal').scrollHeight / 2;
+</script>
+</body>
+</html>
