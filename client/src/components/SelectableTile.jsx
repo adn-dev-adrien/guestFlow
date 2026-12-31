@@ -15,6 +15,9 @@
  *   valueColor?:  string         e.g. 'error.main' for an amount that needs attention
  *   selected:     boolean
  *   onClick?:     () => void     omitted → static tile
+ *   actionName?:  string         accessible name of the button, for a tile whose click is not « afficher le détail » (it
+ *                                opens a page). Such a tile takes the static tile's anatomy, so it lines up in a row of
+ *                                static tiles, and shows a keyboard focus ring. `selected` left undefined → no aria-expanded.
  *   controls?:    string         id of the panel it opens (aria-controls)
  *   info?:        ReactNode      the figure's definition, opened by the « i » button
  *   comparison?:  { change: number|null, previous?: string, unit?: 'percent'|'points', better?: 'higher'|'lower' }
@@ -56,7 +59,13 @@ const OPEN_POINTER = {
   transform: 'translateX(-50%) rotate(45deg)', display: { xs: 'none', sm: 'block' },
 };
 
-export default function SelectableTile({ label, value, caption, dotColor, valueColor, selected, onClick, controls, info, comparison }) {
+// Beside static tiles, the button's border is taken off its padding: the figures of the row stay on one line.
+const IN_STATIC_ROW_SX = {
+  px: { xs: '10.5px', sm: '14.5px' }, py: '10.5px',
+  '&.Mui-focusVisible': { outline: '2px solid', outlineColor: 'primary.main', outlineOffset: 2 },
+};
+
+export default function SelectableTile({ label, value, caption, dotColor, valueColor, selected, onClick, controls, info, comparison, actionName }) {
   const bodyId = useId();
   const definition = info ? <DefinitionButton label={label} definition={info} /> : null;
   if (!onClick) {
@@ -67,7 +76,7 @@ export default function SelectableTile({ label, value, caption, dotColor, valueC
       </Box>
     );
   }
-  if (!info && !comparison) {
+  if (!info && !comparison && !actionName) {
     return (
       <ButtonBase
         onClick={onClick}
@@ -102,7 +111,7 @@ export default function SelectableTile({ label, value, caption, dotColor, valueC
         onClick={onClick}
         aria-expanded={selected}
         aria-controls={controls}
-        aria-label={`${label} : ${selected ? 'masquer' : 'afficher'} le détail`}
+        aria-label={actionName || `${label} : ${selected ? 'masquer' : 'afficher'} le détail`}
         // Rule 25 — the name says the action, the description reads the figure, its line and its pill.
         aria-describedby={bodyId}
         sx={{
@@ -116,6 +125,7 @@ export default function SelectableTile({ label, value, caption, dotColor, valueC
           '@media (prefers-reduced-motion: reduce)': { transition: 'none', '&:hover': { transform: 'none' } },
           // Rule 24 — the open tile keeps its pointer, as the legacy tile does.
           '&::after': selected ? OPEN_POINTER : undefined,
+          ...(actionName && IN_STATIC_ROW_SX),
         }}
       >
         <Box component="span" id={bodyId} sx={{ display: 'contents' }}>

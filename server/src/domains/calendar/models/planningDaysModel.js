@@ -19,9 +19,13 @@ function createPlanningDaysModel(database) {
   const departuresStmt = database.prepare(`
     SELECT r.id AS id, r.endDate AS date ${from} AND r.endDate BETWEEN ? AND ?
     ORDER BY r.endDate, COALESCE(NULLIF(r.checkOutTime, ''), '23:59'), r.id`);
-  const inHouseStmt = database.prepare(`
-    SELECT COUNT(*) AS stays, COALESCE(SUM(COALESCE(r.adults, 0) + COALESCE(r.children, 0) + COALESCE(r.teens, 0) + COALESCE(r.babies, 0)), 0) AS guests
-    ${from} AND r.startDate <= ? AND r.endDate > ?`);
+  // One filter and one party for the count and the list of who is on site, so the two cannot diverge.
+  const inHouse = `${from} AND r.startDate <= ? AND r.endDate > ?`;
+  const party = 'COALESCE(r.adults, 0) + COALESCE(r.children, 0) + COALESCE(r.teens, 0) + COALESCE(r.babies, 0)';
+  const inHouseStmt = database.prepare(`SELECT COUNT(*) AS stays, COALESCE(SUM(${party}), 0) AS guests ${inHouse}`);
+  const inHouseStaysStmt = database.prepare(`
+    SELECT r.id AS reservationId, c.firstName, c.lastName, r.icalOriginalSummary, p.name AS propertyName, ${party} AS guests
+    ${inHouse} ORDER BY r.id`);
   const inProgressStmt = database.prepare(`
     SELECT r.id AS id ${from} AND r.startDate < ? AND r.endDate > ?
     ORDER BY r.endDate, r.id`);
@@ -34,6 +38,8 @@ function createPlanningDaysModel(database) {
     departuresInRange: (start, end) => departuresStmt.all(start, end),
     /** `{ stays, guests }` — the stays occupying the night of `date` (a stay leaving that day does not) and their people. */
     inHouseOn: (date) => inHouseStmt.get(date, date),
+    /** `[{ reservationId, firstName, lastName, icalOriginalSummary, propertyName, guests }]` — the very stays `inHouseOn` adds up. */
+    inHouseStaysOn: (date) => inHouseStaysStmt.all(date, date),
     /** `[{ id }]` of the stays begun before `date` and leaving after it (specs/planning/dashboard-day-strip-and-key-figures.md rule 14). */
     inProgressOn: (date) => inProgressStmt.all(date, date),
     /** How many logements the house has. */

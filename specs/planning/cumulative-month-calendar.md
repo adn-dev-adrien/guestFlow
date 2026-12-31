@@ -171,6 +171,7 @@ logement); `sm+` keeps rules 6, 7, 11, 13 unchanged.
     on iOS is measured on the largest viewport and left part of the box under the browser's toolbar):
     once the calendar is on screen, the finger always lands in it. `overscroll-behavior: contain` stays.
     A browser without `dvh` (iOS before 15.4) keeps `74vh`, so the box still scrolls.
+    Amended 2026-12-28: the home takes a shorter box, see `specs/planning/dashboard-on-site-list-and-phone-scroll.md` rules 1-3.
 
     > **Sans test** — a CSS height (`100dvh` under the page bars, `74vh` fallback): jsdom computes no
     > layout nor viewport units; checked on the phone after install (release queue).

@@ -232,7 +232,7 @@ const clientGroups = {
   ],
   dashboard: [
     `${C}/pages/Dashboard.jsx`,
-    `${C}/components/{Attention*,Insight*,attentionSubjects,DaySummaryStrip,StaysInProgressList,DashboardKeyFigures,HeaderPill,StatusCard,Today*,StandaloneSalesTodayCard,PaymentsReceivedAlert,Update*Alert,Vat*Alert,FinanceDataChecksCard,EmailPendingAlert,EmailReadinessAlert,TwoFactorNudgeCard}.{js,jsx}`,
+    `${C}/components/{Attention*,Insight*,attentionSubjects,DaySummaryStrip,OnSiteStaysList,StaysInProgressList,DashboardKeyFigures,HeaderPill,StatusCard,Today*,StandaloneSalesTodayCard,PaymentsReceivedAlert,Update*Alert,Vat*Alert,FinanceDataChecksCard,EmailPendingAlert,EmailReadinessAlert,TwoFactorNudgeCard}.{js,jsx}`,
     `${C}/hooks/useAttention.js`,
   ],
   auth: [
