@@ -8,7 +8,8 @@
  *   batch   — `batch` true: a card taken at the desk, joined to the day's card batch (`cardDay` « JJ/MM »), failing after 7 days.
  *   transfer — `attachment.transfer` true (a stay's payment by bank transfer, stay-invoices rule 11): « Facture d'acompte F-… jointe au virement du 14/12 dans Qonto. »; waiting for the
  *             reconciliation is normal and never turns « failed »
- *   none    — cash, cheque: « Facture F-… créée dans Qonto. »
+ *             `attachment.cheque` says « à l’encaissement du chèque » instead of « au virement »
+ *   none    — cash: « Facture F-… créée dans Qonto. »
  *
  * Below the line, when `invoicePath` is given (`/resource-bookings/9/invoice`, `/gift-vouchers/3/invoice`): « Voir la facture » (the PDF in a dialog from `sm`, a new tab on a
  * phone), « Ouvrir dans Qonto » (a new tab) and « Envoyer par e-mail » (hidden for a cancelled invoice, `mailable` false).
@@ -139,7 +140,7 @@ function onlineLine(number, attachment, kindLabel) {
   if (manual) return `${kindLabel} ${number} jointe à la transaction choisie dans Qonto.`;
   const first = joined.find((part) => part.part === 'immediate');
   const release = joined.find((part) => part.part === 'release');
-  const head = `${kindLabel} ${number} jointe au virement${attachment.creditLabel ? ` ${attachment.creditLabel}` : ''}${first && first.settledLabel ? ` du ${first.settledLabel}` : ''}`;
+  const head = `${kindLabel} ${number} jointe ${attachment.cheque ? 'à l’encaissement du chèque' : 'au virement'}${attachment.creditLabel ? ` ${attachment.creditLabel}` : ''}${first && first.settledLabel ? ` du ${first.settledLabel}` : ''}`;
   if (release) return `${head}${release.settledLabel ? ` et à celui du ${release.settledLabel}` : ''}${release.reservePercentLabel ? ` (retenue de ${release.reservePercentLabel})` : ''} dans Qonto.`;
   return `${head} dans Qonto.`;
 }
@@ -164,7 +165,7 @@ export default function InvoiceAttachmentBlock({
       </Alert>
     );
   } else if (online && !attachment.error) {
-    line = <Alert severity="info">{`${kindLabel} ${number} créée dans Qonto. Elle sera jointe au virement ${attachment.transfer ? 'dès son rapprochement' : `« ${attachment.creditLabel} » dès son arrivée`}.`}</Alert>;
+    line = <Alert severity="info">{`${kindLabel} ${number} créée dans Qonto. Elle sera jointe ${attachment.cheque ? 'à l’encaissement du chèque' : 'au virement'} ${attachment.transfer ? 'dès son rapprochement' : `« ${attachment.creditLabel} » dès son arrivée`}.`}</Alert>;
   } else if (online) {
     line = (
       <Alert severity="warning" action={retry}>
