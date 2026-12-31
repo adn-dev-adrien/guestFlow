@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Implemented; rules 31a-31f: Approved (2026-12-31) |
+| **Status** | Implemented; rules 31a-31f: Implemented (2026-12-31, plugin `online-payment`) |
 | **Branch** | `feature/qonto-bank-reconciliation` (PR → `inte/plugins`) |
 | **Created** | 2026-10-22 |
 | **Author** | Adrien |
@@ -253,13 +253,16 @@ a short list of the gaps to fix on the fiches.
     >
     > - **31a. Which payments.** The candidates are the payments recorded **received by card on site** and not yet reconciled, dated from 4 days
     >   before the batch day to the batch day. A cheque, a transfer, cash, a payment link and an échéance still due are never candidates; of a
-    >   payment split over several methods, only the card line counts. A row marked received with no method on record, neither cash nor
-    >   split, is a card payment (cheques and transfers have been recorded apart since `cheque-planned-bank-date`).
+    >   payment split over several methods, only the card line counts. A
+    >   complement marked received with no method, neither cash nor split, is a card payment. An acompte or a solde marked by hand records no
+    >   method either and may be a transfer: it is a candidate, but the match stays **probable**. Any paid link of the stay that covers the row
+    >   (a « full » link covers the acompte and the solde) means the money came online: no candidate. A split payment already partly
+    >   credited is no longer one: what is left may be its transfer. _(Tightened after the review, 2026-12-31.)_
     > - **31b. A platform stay's on-site money is expected.** Its complement and end-of-stay complement, once received and not in cash, are expected
     >   receipts (channel `direct`) beside the payout. Not received, they are not listed: nothing new is « En retard ». Amends rule 8.
     > - **31c. The sum decides.** Stays and sales outside a stay are searched together, to the cent. One single combination makes the credit → **sûr**.
-    >   Several → **probable**, the most recent payments first. None → the earlier behaviour of rule 31 on the payments of the window
-    >   (their total under the credit → **probable**, the remainder unallocated).
+    >   Several → **probable**, the most recent payments first. None → the earlier behaviour of rule 31 on the payments of the window dated
+    >   before the batch day (their total under the credit → **probable**, the remainder unallocated).
     > - **31d. It confirms itself.** A « sûr » card batch made of stay payments dated before the batch day is confirmed by the automatic
     >   confirmation, grouped or not, like a « Paiements en ligne » credit (rule 20 of `reconciliation-assisted-matching.md`), unless another
     >   credit's proposal claims one of its payments. A batch that counts a sale outside a stay stays one click.
