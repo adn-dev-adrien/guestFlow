@@ -211,6 +211,10 @@ the top bar says which page is open.
     > **Amended 2026-10-28 (dashboard-planning-scroll.md rule 22):** there is no date strip any more:
     > the plugin buttons stay in the band beside « Aujourd'hui » (a bar action); without any plugin
     > button the lone « Aujourd'hui » icon moves to the top bar (rule 23) and no band is drawn.
+27. **A plugin page may sit in the top bar** (2026-12-31, the owner's choice for the Studio). A `nav.items` entry with `topBar: true` is an
+    icon button of the top bar, before the search on a phone and before the update pill on a computer, on every page, named by its label
+    (tooltip and accessible name), under the same visibility as a menu row — and it is no longer a menu row. It leaves through the
+    unsaved-changes guard. The phone's title room (rule 23) counts it. For the rare page used from anywhere: the side menu stays the default.
 
 ---
 

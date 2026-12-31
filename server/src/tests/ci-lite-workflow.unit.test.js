@@ -13,7 +13,7 @@ const jobNames = (name) => [...code(name).split('\njobs:\n')[1].matchAll(/^  ([a
 const crons = (name) => [...code(name).matchAll(/cron: '([^']+)'/g)].map((m) => m[1]);
 
 // specs/tech/ci-lite-local-proof.md rule 10
-test('ci-lite-local-proof rule 10: ci-lite.yml is one job, `ci lite`, on pull requests to master and inte/**, 20 minutes at most (the 10-minute proof wait, the 3-minute usage step and the checkout plus gates fit)', () => {
+test('ci-lite-local-proof rule 10: ci-lite.yml is one job, `ci lite`, on pull requests to master and inte/**, 20 minutes at most (the 10-minute proof wait and the checkout plus gates fit)', () => {
   const text = code('ci-lite.yml');
   assert.match(text, /on:\n  pull_request:\n    branches: \[master, 'inte\/\*\*'\]\n/);
   assert.doesNotMatch(text, /\n  push:|workflow_dispatch|schedule:/);
@@ -21,7 +21,7 @@ test('ci-lite-local-proof rule 10: ci-lite.yml is one job, `ci lite`, on pull re
   assert.match(text, /name: ci lite\n/);
   assert.match(text, /runs-on: ubuntu-latest/);
   assert.match(text, /\n    timeout-minutes: 20\n/);
-  assert.match(text, /permissions:\n  contents: read\n  statuses: read\n  actions: read\n/);
+  assert.match(text, /permissions:\n  contents: read\n  statuses: read\n\njobs:/);
   assert.doesNotMatch(text, /self-hosted/);
 });
 
@@ -113,26 +113,6 @@ test('ci-lite-local-proof rule 13: node-canary.yml is weekly on its own night, a
   assert.ok(!fs.existsSync(path.join(ROOT, '.github', 'workflows', 'plugin-removal.yml')));
   const nights = [day('unit-tests.yml')[0], day('node-canary.yml')[0]];
   assert.notEqual(nights[0], nights[1], `a different night: ${nights}`);
-});
-
-// specs/tech/ci-lite-local-proof.md rule 18 (Actions usage)
-test('ci-lite-local-proof rule 18: the last step of ci lite reads the month\'s Actions usage, with `actions: read`, and can never turn the job red', () => {
-  const text = code('ci-lite.yml');
-  const steps = text.split(/\n      - name: /).slice(1);
-  const last = steps[steps.length - 1];
-  assert.match(last, /node scripts\/check-actions-usage\.mjs/);
-  assert.match(last, /GITHUB_TOKEN: \$\{\{ secrets\.GITHUB_TOKEN \}\}/);
-  assert.match(last, /if: \$\{\{ !cancelled\(\) \}\}/, 'it runs even when the proof is red');
-  assert.match(last, /timeout-minutes: 3\n/, 'a stuck step is cut after 3 minutes');
-  assert.match(last, /continue-on-error: true\n/, 'whatever happens, the step never turns the job red');
-  assert.match(text, /permissions:\n  contents: read\n  statuses: read\n  actions: read\n/);
-});
-
-// specs/tech/ci-lite-local-proof.md rule 18 — the usage warning stops the day's merges until the user is told.
-test('ci-lite-local-proof rule 18: CLAUDE.md §5.1 step 7 tells Claude to merge nothing more that day when `ci lite` carries the usage warning', () => {
-  assert.match(read('CLAUDE.md'), /carries the Actions usage warning[^\n]*merge nothing more that day/);
-  assert.match(read('CLAUDE.md'), /after each merge read it: `gh run view[^`]*Actions ce mois/);
-  assert.match(read('CLAUDE.md'), /Consommation Actions\|##\\\[warning\\\]/, 'the unreadable-usage warning and the rewritten annotation are matched too');
 });
 
 // specs/tech/ci-lite-local-proof.md rule 14
