@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Préparer votre séjour</title>
+<style>
+:root{--paper:#F5F0E6;--card:#FDFAF3;--ink:#22271F;--soft:#5C6153;--sapin:#2E3B2A;--ocre:#B87B2A;--ocreInk:#8A5816;--action:#9A6318;--line:#DCD4C2;--warn:#8A4B0F;--warnSoft:#F7E7D0;
+--serif:"Iowan Old Style",Palatino,Georgia,serif;--sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:#ECE6DA;color:var(--ink);font:16px/1.55 var(--sans)}
+main{max-width:1120px;margin:0 auto;padding:24px 16px 64px}
+h1{font:400 30px/1.15 var(--serif);margin:0 0 8px}h2{font:400 22px/1.2 var(--serif);margin:34px 0 10px}
+h3{margin:0 0 6px;font-size:16px}
+.lead{color:var(--soft);margin:0 0 20px;max-width:70ch}
+.grid{display:grid;gap:24px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){.grid{grid-template-columns:370px minmax(0,1fr)}.phone{position:sticky;top:16px}}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:16px 18px;margin-bottom:16px}
+.phone{align-self:start;width:100%;max-width:370px;margin:0 auto;background:var(--paper);border:9px solid #1d1f1c;border-radius:36px;overflow:hidden}
+.scr{position:relative;height:660px;overflow:hidden}
+.home{height:100%;overflow:auto;padding-bottom:20px}
+.hero{height:150px;background:linear-gradient(to top,#0a0e0abd,#0a0e0a2e),linear-gradient(135deg,#6b7a52,#3b4a32 55%,#c99b5a);color:#fff;padding:18px;display:flex;flex-direction:column;justify-content:flex-end}
+.hero b{font:400 28px/1.1 var(--serif)}
+.eb{display:block;font:700 11px/1.3 var(--sans);letter-spacing:.2em;text-transform:uppercase;color:var(--ocreInk)}
+.hero .eb{color:#E8C286}
+.c{margin:12px 14px 0;background:var(--card);border:1px solid var(--line);border-radius:4px;padding:14px 16px}
+.c p{margin:6px 0 10px;font-size:15px}
+.c .t{font:400 20px/1.2 var(--serif);margin:4px 0}
+.venir{background:linear-gradient(170deg,#4a6140,#1d2a19);color:#fff;border:0}.venir .eb{color:#E8C286}
+.btn{display:block;width:100%;min-height:44px;border:0;border-radius:2px;background:var(--action);color:#fff;font:700 14px/1 var(--sans);cursor:pointer}
+.none{margin:12px 14px;color:var(--soft);font-size:14px;font-style:italic}
+.veil{position:absolute;inset:0;background:#0007;opacity:0;pointer-events:none;transition:opacity .2s}
+.sheet{position:absolute;left:0;right:0;bottom:0;max-height:88%;overflow:auto;background:var(--paper);border-radius:16px 16px 0 0;padding:16px 18px 22px;transform:translateY(101%);visibility:hidden;transition:transform .28s cubic-bezier(.2,.8,.2,1),visibility .28s}
+.open .veil{opacity:1;pointer-events:auto}.open .sheet{transform:none;visibility:visible}
+@media(prefers-reduced-motion:reduce){.sheet,.veil{transition:none}}
+.list h4{margin:14px 0 4px;font-size:14px;color:var(--ocreInk)}.list ul{margin:0;padding-left:18px;font-size:15px}.list li{margin:5px 0}
+.seg{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 14px}
+.seg button,.add,.del{min-height:44px;border:1px solid var(--line);border-radius:22px;background:#fff;color:var(--ink);padding:0 14px;font:14px var(--sans);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--sapin);color:#fff;border-color:var(--sapin)}
+button:focus-visible,input:focus-visible,textarea:focus-visible,.opt:has(:focus-visible){outline:2px solid var(--ocre);outline-offset:2px}
+label.f{display:block;font-size:13px;color:var(--soft);margin:8px 0}
+input[type=number],input[type=text],input[type=time],textarea{display:block;width:100%;min-height:44px;font:15px var(--sans);color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:6px;padding:9px 10px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:8px;margin:8px 0}.del{padding:0;border-radius:8px;color:#a33}
+.err{color:#A3261B;font-size:13px;margin:2px 0 0}[aria-invalid=true]{border-color:#A3261B!important}
+.opt{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:6px;padding:10px 12px;margin:6px 0;background:#fff;cursor:pointer}
+.opt:has(:checked){border-color:var(--sapin);box-shadow:inset 0 0 0 1px var(--sapin)}.opt input{margin-top:5px}.opt small{display:block;color:var(--soft)}
+.chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:0 8px}
+.note{background:var(--warnSoft);color:var(--warn);border-radius:6px;padding:10px 12px;font-size:14px;margin:10px 0}
+#out{min-height:190px;font:13px/1.45 ui-monospace,monospace}
+.copy{margin-top:8px;width:auto;padding:0 22px}
+</style></head><body><main>
+<h1>« Préparer votre séjour » dans l’appli</h1>
+<p class="lead">Une carte sur l’accueil dit au client ce qui l’attend sur place et ce qu’il doit emporter. Deux heures avant son arrivée, elle disparaît et « Venir au domaine » prend sa place. L’appli n’envoie pas de notification sur le téléphone des clients : c’est une carte, comme « Venir au domaine ».</p>
+
+<div class="grid">
+<div class="phone"><div class="scr" id="scr"><div class="home" id="home"></div><div class="veil" id="veil"></div><div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Préparer votre séjour"></div></div></div>
+<div>
+<div class="panel"><h3>Ce que voit le client</h3>
+Logement<div class="seg" id="lodge"></div>
+Moment<div class="seg" id="when"></div>
+<label class="f">Heure d’arrivée annoncée (samedi)<input type="time" id="hour" value="16:00"></label>
+<div id="gone" style="font-size:14px"></div></div>
+
+<div class="panel"><h3>Studio › <span id="sname"></span> › Avant l’arrivée</h3>
+<label class="opt"><input type="checkbox" id="on" checked><span>Carte « Préparer votre séjour » active</span></label>
+<div class="two"><label class="f">Afficher à partir de (jours avant)<input type="number" id="days" value="7"><span class="err" id="edays"></span></label>
+<label class="f">Retirer (heures avant l’arrivée)<input type="number" id="hrs" value="2"><span class="err" id="ehrs"></span></label></div>
+<label class="f">Phrase d’introduction<textarea id="intro" rows="2"></textarea></label>
+<div id="lists"></div>
+<p style="font-size:13px;color:var(--soft);margin:10px 0 0">Dans le vrai Studio, chaque texte a aussi sa version anglaise. Je les rédigerai avec le reste.</p></div>
+</div></div>
+
+<h2>À trancher</h2>
+<div id="qs"></div>
+<div class="panel"><h3>5. Que contient vraiment le kit de démarrage ?</h3>
+<p style="margin:0 0 6px;font-size:14px;color:var(--soft)">Coché : ce que j’ai trouvé dans vos annonces (tapis de bain, torchon, capsules) et les produits vaisselle que vous citez. Le reste est à confirmer. L’aperçu suit vos choix.</p>
+<div class="chips" id="kit"></div></div>
+<div class="panel"><h3>6. Autre chose à dire ou à corriger ?</h3><textarea id="free" rows="3" aria-label="Remarques"></textarea></div>
+<div class="panel"><h3>Vos choix</h3><textarea id="out" readonly aria-label="Résumé des choix"></textarea><button class="btn copy" id="copy">Copier</button></div>
+
+<h2>Ce que ça ne fait pas</h2>
+<div class="panel">Pas de vraie notification sur le téléphone. Pas de ligne qui change selon la réservation : la phrase sur les serviettes convient à ceux qui les ont réservées et aux autres. Les mails J-7 et J-2 ne changent pas.
+<div class="note">À corriger à part : la fiche Gîtes de France de La Granja annonce une cafetière à dosettes Senseo, alors que vos mails et Airbnb disent Nespresso.</div></div>
+</main>
+<script>
+const $=i=>document.getElementById(i), el=(t,p={},...k)=>{const n=Object.assign(document.createElement(t),p);n.append(...k);return n};
+const LISTS=[['onSite','Sur place'],['toBring','À emporter'],['know','Bon à savoir']];
+const DATA={
+ g:{name:'La Granja',intro:'Voici ce qui vous attend à La Granja, pour préparer vos valises tranquillement.',
+  onSite:['@coffee','Une grande cafetière familiale à filtre, pour le café moulu.','@kit','Les lits sont faits à votre arrivée, draps compris.','Four, lave-vaisselle, très grand réfrigérateur, appareil à raclette, pierrade et grille-pain.','Machine à laver, fer à repasser et sèche-cheveux.','D’octobre à mars, le bois pour la cheminée est fourni.'],
+  toBring:['Vos serviettes de toilette, sauf si vous les avez réservées avec nous.','Maillots de bain et serviettes pour le bain nordique, et pour la piscine en saison.','Des chaussures fermées pour les sentiers.','Du café moulu ou des capsules pour la suite du séjour.'],
+  know:['Pour un bébé, le lit et son linge se demandent dans l’application.','Pour alléger vos courses, des produits locaux se commandent dans la Boutique.','Le wifi est gratuit.']},
+ e:{name:'L’Estiva',intro:'Voici ce qui vous attend à L’Estiva, pour voyager léger.',
+  onSite:['@coffee','@kit','Les lits sont faits à votre arrivée, avec des couvertures supplémentaires.','Plaque de cuisson, micro-ondes, réfrigérateur et plancha.','Eau chaude et électricité.'],
+  toBring:['Vos serviettes de toilette, sauf si vous les avez réservées avec nous.','Maillots de bain et serviettes pour le bain nordique, et pour la piscine en saison.','Des chaussures fermées pour les sentiers.','Des capsules de café pour la suite du séjour.'],
+  know:['Le parking est à 300 mètres : le dernier bout se fait à pied. Un sac souple se porte mieux qu’une valise à roulettes.','Pas de wifi à L’Estiva, mais le réseau mobile passe sur tout le domaine.','Pour alléger vos courses, des produits locaux se commandent dans la Boutique.']}};
+const KIT=[['du liquide vaisselle',1],['une éponge',1],['des tablettes pour le lave-vaisselle (La Granja)',0],['un torchon',1],['un tapis de bain',1],['des capsules de café',1],['des filtres à café (La Granja)',0],['du papier toilette',0],['de l’essuie-tout',0],['des sacs poubelle',0],['du sel, du poivre et de l’huile',0],['du savon pour les mains',0]];
+const QS=[['form','1. Quelle forme sur l’accueil ?',[['Carte courte, liste dans un volet','Recommandé : l’accueil reste court, un appui montre tout.'],['Toute la liste sur l’accueil','Rien à ouvrir, mais les tuiles descendent d’un écran.']]],
+['venir','2. Et « Venir au domaine » ?',[['Reste affichée dès J-2, sous la nouvelle carte','Recommandé : le lien d’itinéraire du mail J-2 ouvre cette carte, et un client qui a 5 h de route part bien avant.'],['N’apparaît que 2 h avant l’arrivée','Une seule carte à la fois, mais le lien du mail J-2 n’ouvrirait plus rien avant.']]],
+['start','3. À partir de quand ?',[['7 jours avant','Recommandé : en même temps que le mail J-7.'],['3 jours avant','Plus proche des valises.'],['30 jours avant','Pour ceux qui préparent tôt.']]],
+['cap','4. Quelles capsules pour la machine Nespresso ?',[['Nespresso Original','Les petites capsules, celles des marques compatibles de supermarché.'],['Nespresso Vertuo','Les grandes capsules rondes. Les petites n’y vont pas.'],['Autre, ou différent selon le logement','À préciser dans les remarques.']]]];
+const WHEN=[['J-10',-240-16],['J-7',-7*24+0],['J-2',-40],['3 h avant',null,-3],['2 h avant',null,-2],['Arrivée',null,0]];
+let L='g',W=1,A={form:0,venir:0,start:0,cap:-1},kit=KIT.map(k=>!!k[1]),opened=false;
+const coffee=()=>['Une machine Nespresso, à capsules Original.','Une machine Nespresso, à capsules Vertuo.'][A.cap]||'Une machine à capsules Nespresso.';
+const kitText=()=>{const k=KIT.filter((x,i)=>kit[i]&&(L=='g'||!/Granja/.test(x[0]))).map(x=>x[0].replace(' (La Granja)',''));return k.length?'Un kit pour démarrer : '+(k.length>1?k.slice(0,-1).join(', ')+' et '+k.at(-1):k[0])+'.':''};
+const txt=l=>l=='@coffee'?coffee():l=='@kit'?kitText():l;
+const num=(id,a,b)=>{const v=$(id).value,n=Number(v),bad=v===''||!Number.isInteger(n)||n<a||n>b;$('e'+id).textContent=bad?`Un nombre entier entre ${a} et ${b}.`:'';$(id).setAttribute('aria-invalid',bad);return bad?null:n};
+let D=7,H=2;
+// heures depuis le samedi 0 h ; l'arrivée est à `arr`
+const arr=()=>{const[h,m]=($('hour').value||'16:00').split(':').map(Number);return h+m/60};
+const nowT=()=>{const w=WHEN[W];return w[1]===null?arr()+w[2]:w[1]};
+const fmt=t=>{const d=Math.floor(t/24),h=((t%24)+24)%24,m=Math.round(h%1*60);return (d<0?'la veille':'samedi')+' à '+Math.floor(h)+' h'+(m?' '+String(m).padStart(2,'0'):'')};
+function listNode(){const box=el('div',{className:'list'});LISTS.forEach(([k,t])=>{const ls=DATA[L][k].map(txt).filter(x=>x.trim());if(ls.length)box.append(el('h4',{textContent:t}),el('ul',{},...ls.map(x=>el('li',{textContent:x}))))});return box}
+function phone(){
+ const d=num('days',1,30),h=num('hrs',0,24);if(d!==null)D=d;if(h!==null)H=h;
+ const t=nowT(),a=arr(),has=LISTS.some(([k])=>DATA[L][k].some(x=>txt(x).trim()));
+ const show=$('on').checked&&has&&t>=-D*24&&t<a-H, venir=A.venir?t>=a-H:t>=-48;
+ const h0=$('home');h0.replaceChildren(el('div',{className:'hero'},el('span',{className:'eb',textContent:DATA[L].name}),el('b',{textContent:'Bonjour Camille'})),
+  el('div',{className:'c'},el('span',{className:'eb',textContent:'Votre arrivée'}),el('p',{textContent:`Samedi, vers ${$('hour').value.replace(':',' h ')}`,style:'margin:4px 0 0'})));
+ if(show){const c=el('div',{className:'c'},el('span',{className:'eb',textContent:'Avant de partir'}),el('div',{className:'t',textContent:'Préparer votre séjour'}),el('p',{textContent:DATA[L].intro}));
+  if(A.form)c.append(listNode());else c.append(el('button',{className:'btn',textContent:'Voir la liste',onclick:()=>{opened=true;phone();$('sheet').querySelector('button').focus()}}));h0.append(c)}
+ if(venir)h0.append(el('div',{className:'c venir'},el('span',{className:'eb',textContent:'Itinéraire'}),el('div',{className:'t',textContent:'Venir au domaine'}),el('p',{textContent:'Domaine Solio'}),el('button',{className:'btn',textContent:'Ouvrir l’itinéraire'})));
+ if(!show&&!venir)h0.append(el('p',{className:'none',textContent:'Aucune des deux cartes à ce moment.'}));
+ if(!show||A.form)opened=false;
+ $('scr').classList.toggle('open',opened);
+ $('sheet').replaceChildren(el('div',{className:'t',style:'font:400 23px var(--serif)',textContent:'Préparer votre séjour'}),listNode(),el('button',{className:'btn',style:'margin-top:16px',textContent:'Fermer',onclick:close}));
+ $('gone').textContent=`La carte part ${fmt(a-H)}. Si le client change son heure, elle suit.`;out()}
+const close=()=>{opened=false;phone()};$('veil').onclick=close;addEventListener('keydown',e=>e.key=='Escape'&&opened&&close());
+function studio(){$('sname').textContent=DATA[L].name;$('intro').value=DATA[L].intro;
+ $('lists').replaceChildren(...LISTS.map(([k,t])=>{const b=el('div',{},el('h3',{textContent:t,style:'margin-top:16px'}));
+ DATA[L][k].forEach((l,i)=>{const er=el('span',{className:'err'}),inp=el('input',{type:'text',value:txt(l),maxLength:200,ariaLabel:`${t}, ligne ${i+1}`});
+  const chk=()=>{const bad=!inp.value.trim();er.textContent=bad?'Texte à renseigner en français.':'';inp.setAttribute('aria-invalid',bad)};
+  inp.oninput=()=>{DATA[L][k][i]=inp.value;chk();phone()};chk();
+  b.append(el('div',{className:'row'},el('div',{},inp,er),el('button',{className:'del',textContent:'✕',ariaLabel:'Retirer la ligne',onclick:()=>{DATA[L][k].splice(i,1);all()}})))});
+ b.append(el('button',{className:'add',textContent:'Ajouter une ligne',disabled:DATA[L][k].length>=20,onclick:()=>{DATA[L][k].push('');all();$('lists').children[LISTS.findIndex(x=>x[0]==k)].querySelector('.row:last-of-type input').focus()}}));return b}))}
+const seg=(id,opts,get,set)=>$(id).replaceChildren(...opts.map(([v,t])=>el('button',{textContent:t,ariaPressed:String(get()===v),onclick:()=>{set(v);all()}})));
+function all(){seg('lodge',[['g','La Granja'],['e','L’Estiva']],()=>L,v=>L=v);seg('when',WHEN.map((w,i)=>[i,w[0]]),()=>W,v=>W=v);studio();phone()}
+function out(){const lines=['Préparer votre séjour — mes choix',...QS.map(q=>`${q[1]} ${A[q[0]]<0?'(pas encore choisi)':q[2][A[q[0]]][0]}`),
+ '5. Kit : '+(KIT.filter((_,i)=>kit[i]).map(x=>x[0]).join(', ')||'rien'),`Réglages : ${D} jours avant, retirée ${H} h avant`];
+ ['g','e'].forEach(p=>{const was=L;L=p;const now=JSON.stringify([DATA[p].intro,...LISTS.map(([k])=>DATA[p][k])]);if(now!==ORIG[p]){lines.push(`Textes modifiés, ${DATA[p].name} :`,'  Introduction : '+DATA[p].intro);LISTS.forEach(([k,t])=>lines.push(`  ${t} : `+DATA[p][k].map(txt).filter(Boolean).join(' / ')))}L=was});
+ if($('free').value.trim())lines.push('6. Remarques : '+$('free').value.trim());$('out').value=lines.join('\n')}
+const ORIG=Object.fromEntries(['g','e'].map(p=>[p,JSON.stringify([DATA[p].intro,...LISTS.map(([k])=>DATA[p][k])])]));
+$('qs').append(...QS.map(([k,t,o])=>el('div',{className:'panel'},el('h3',{textContent:t}),...o.map(([a,b],i)=>el('label',{className:'opt'},el('input',{type:'radio',name:k,checked:A[k]===i,onchange:()=>{A[k]=i;if(k=='start')$('days').value=[7,3,30][i];all()}}),el('span',{},a,el('small',{textContent:b})))))));
+$('kit').append(...KIT.map(([t],i)=>el('label',{className:'opt'},el('input',{type:'checkbox',checked:kit[i],onchange:e=>{kit[i]=e.target.checked;all()}}),el('span',{textContent:t}))));
+['on','days','hrs','hour','free'].forEach(i=>$(i).oninput=phone);$('intro').oninput=e=>{DATA[L].intro=e.target.value;phone()};
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('out').value)}catch{$('out').select();document.execCommand('copy')}$('copy').textContent='Copié';setTimeout(()=>$('copy').textContent='Copier',1500)};
+all();
+</script></body></html>
