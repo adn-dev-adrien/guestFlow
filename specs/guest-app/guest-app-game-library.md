@@ -26,7 +26,7 @@ who holds each game, and gets it back before the guest leaves.
 
 ## 3. Functional rules
 
-Rules marked (Qn) carry Adrien's answers of 2026-12-31 (§9). Rules marked (Pn) follow the recommended answer until he decides.
+Rules marked (Qn) carry Adrien's answers of 2026-12-31 (§9). Rules marked (Pn) carry those of the same day on paid games.
 
 ### 3.A The games
 
@@ -99,7 +99,7 @@ Rules marked (Qn) carry Adrien's answers of 2026-12-31 (§9). Rules marked (Pn) 
 
 ### 3.G Paid games
 
-32. A game with a price is paid. Its photo wears a small « € » logo in the top corner (P2), on the shelf and in the sheet, named « Payant, 4,00 € » to a screen reader. A free game wears nothing.
+32. A game with a price is paid. Its photo wears a small logo in the top corner showing the price (« 4 € », « 3,50 € », P2), on the shelf and in the sheet, named « Payant, 4,00 € » to a screen reader. A free game wears nothing.
 33. The price is paid once and covers the whole stay: borrowing the game again, or playing it again, costs nothing more.
 34. The sheet offers the shop's two ways to pay: « Payer maintenant » (hidden without a card provider) and « Ajouter à ma note ». They replace « Réserver ». A paid game follows rules 9, 10 and 14: only a stay in residence orders one,
     and only while the stay's note can still take a sale.
@@ -215,14 +215,12 @@ Interactive mock-up: `docs/specs/guest-app-game-library.html` (the phone, the ho
 
 ## 9. Open questions
 
-Asked in the mock-up; the first option is the recommended one.
-
-- **P1** A guest gives up a paid game already ordered: they contact the team, as in the shop / they cancel alone while it is on the note and not handed over.
-- **P2** The logo of paid games: a small « € » / the price itself.
+None.
 
 ### Resolved (2026-12-31, Adrien)
 
 - **Q1** Photo shelf. **Q2** Age, players and type. **Q3** During the stay only. **Q4** The operator marks it on handing over.
 - **Q5** A reservation never collected is released the next day at 20:00.
 - **Q6** No limit by default, set in the Studio. **Q7** The SAS proposes the replacement price.
+- **P1** A guest who gives up a paid game already ordered contacts the team, as in the shop. **P2** The logo shows the price.
 - Added by Adrien: paid games, settled as in the shop, with a small logo; a notification on the staff's phones at each request.
