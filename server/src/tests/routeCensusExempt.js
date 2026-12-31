@@ -145,6 +145,14 @@ const EXEMPT = {
     'POST /api/reservations/:id/sas/departure/preview',
     'PUT /api/plugins/:id/settings',
   ],
+  '« Ludothèque » of the guest app (specs/guest-app/guest-app-game-library.md): judged by the plugin’s guest-app-game-library suites (guest, money, operator, corrections, recipe: ids, payment and billing checked, an archive accepted whole or refused, each refusal with a code).': [
+    'POST /api/guest-app/game-loans',
+    'POST /api/guest-app/game-loans/:id/:action',
+    'POST /api/guest-app/games/import',
+    'POST /public/v1/guest/games/:id/order',
+    'POST /public/v1/guest/games/:id/reserve',
+    'POST /public/v1/guest/games/loans/:id/cancel',
+  ],
   '« Couchages » and « Voyageurs » of the guest app (specs/guest-app/guest-app-party-and-beds.md): judged by guest-app-bed-plan.controller, guest-app-bed-plan-amendment.controller, guest-app-party.controller, guest-app-overflow.controller and guest-app-overflow-beds.controller (body keys filtered, unknown beds and rooms refused, counts and the quoted total checked, each refusal with a code).': [
     'POST /public/v1/guest/beds/overflow/suggest',
     'POST /public/v1/guest/beds/suggest',

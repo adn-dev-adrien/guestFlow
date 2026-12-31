@@ -1,0 +1,1 @@
+- Guest app « Préparer votre séjour » (plugin guest-app 1.46.0): a home card before the arrival, with what the lodging has, what to pack and what to know.
