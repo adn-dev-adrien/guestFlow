@@ -76,7 +76,7 @@ Components consumed: `InvoiceAttachmentBlock`. Created: none.
 
 ### 4.3 API contract
 
-Unchanged (`stay-invoices.md` §4.3).
+Unchanged (`specs/accounting/stay-invoices.md` §4.3).
 
 ## 5. Data model
 
