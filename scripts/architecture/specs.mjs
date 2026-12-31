@@ -12,9 +12,9 @@ import path from 'node:path';
  */
 export const CODE_EXT = '(?:js|jsx|mjs|cjs|ts|tsx|json|md|php|sql|yml|yaml|html|css|svg|webmanifest|sh|txt|toml|py)';
 /** First path segments that make a backticked token with a slash a repository path. */
-const REPO_ROOTS = new Set(['server', 'client', 'scripts', 'specs', 'docs', 'e2e', 'integrations', 'control-plane', 'deploy', 'changelog.d', 'versions.d', '.github', '.claude', 'src']);
+const REPO_ROOTS = new Set(['server', 'client', 'scripts', 'specs', 'docs', 'integrations', 'control-plane', 'deploy', 'changelog.d', 'versions.d', '.github', '.claude', 'src']);
 /** Folders a spec may cite relative to a layer (`domains/clients/routes/clients.js` means `server/src/domains/clients/routes/clients.js`). */
-export const RELATIVE_BASES = ['', 'server/src/', 'client/src/', 'server/', 'client/', 'control-plane/server/src/', 'control-plane/client/src/', 'server/src/plugins/', 'server/src/plugins/guest-app/apps/', 'integrations/wordpress/guestflow-booking/', 'e2e/', 'e2e/specs/'];
+export const RELATIVE_BASES = ['', 'server/src/', 'client/src/', 'server/', 'client/', 'control-plane/server/src/', 'control-plane/client/src/', 'server/src/plugins/', 'server/src/plugins/guest-app/apps/', 'integrations/wordpress/guestflow-booking/'];
 /** A clause that mentions a file only to say it is gone is not a citation of live code. Bare « was », « replaces » or « migrated » say nothing of the sort. */
 const GONE_CLAUSE = /\b(?:delet|remov|retir|dropp|renam|former|legacy|no longer|used to|obsolete|supersed)/i;
 /** HTTP verbs written in capitals (`DELETE /api/x`) are not a deletion. */
@@ -69,6 +69,8 @@ export function looksLikePath(token) {
   if (!token || /[\s<>()=,;:$|'"\\]|\.\.\.|…/.test(token)) return false;
   if (token.startsWith('/') || token.startsWith('~') || /^https?:/.test(token) || token.includes('//')) return false;
   if (/^[\w.-]+@/.test(token) || /^\d/.test(token)) return false;
+  // The E2E suites live in `guestflow-e2e` (specs/tech/e2e-repository.md §4.2): a spec may still name one of their files.
+  if (token.startsWith('e2e/')) return false;
   const hasExt = new RegExp(`\\.${CODE_EXT}$`).test(token);
   const first = token.split('/')[0];
   if (token.includes('/')) return hasExt || token.endsWith('/') || REPO_ROOTS.has(first) || /^(?:routes|controllers|models|utils|middleware|components|pages|hooks|constants|services|plugins)\//.test(token);

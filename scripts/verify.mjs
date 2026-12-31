@@ -6,15 +6,15 @@
  *
  *   npm run verify                       # against origin/master
  *   npm run verify -- --base origin/inte/plugins
- *   npm run verify -- --full-e2e         # the three E2E jobs whole (the release); without it, only the E2E the branch touches
  *   npm run verify -- --no-push          # run, publish only when the SHA is already on GitHub
  *   npm run verify -- --dry-run          # print the plan (and the steps the cache would skip), run and publish nothing
  *   npm run verify -- --no-cache         # run every unit step even when this tree already proved it
  *
  * In order, fast first; every step runs even after a red one so the summary is complete:
- *   1. everything `npm run prepush` runs (gates, lockfile, meta tests, burn-in), minus its touched-E2E step
+ *   1. everything `npm run prepush` runs (gates, lockfile, meta tests, burn-in)
  *   2. the full server (one run, 8 files at a time) with, beside it, a second lane (one step at a time, at most 4 test workers) of the small suites and builds: guest app, studio, control-plane suites and the four builds; then the isolated pass of the touched server tests (another day's zone), then the client suite (3 shards)
- *   3. E2E the branch touches (rule 2: whole only with --full-e2e, at the release); the burn-in of the E2E specs the branch adds
+ * No E2E: the Playwright suites and the removal matrix live in `guestflow-e2e`, whose `npm run release` publishes `local/e2e`
+ * (specs/tech/e2e-repository.md rules 6, 10).
  * Rule 11 of test-suite-diet: a unit step whose input subtrees are unchanged since a green run on this Mac (< 7 days) is skipped (`--no-cache` forces it).
  * Then, green and HEAD different from the remote branch → push; the proof is published on the tested SHA, and a red
  * `ci lite` run is re-run once the proof is green (rule 6).
@@ -26,10 +26,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { createRequire } from 'node:module';
-import { buildPlan, changedFiles, e2eSpecsOf, metaTestsFor, readServerTests } from './prepush.mjs';
+import { buildPlan, changedFiles, metaTestsFor, readServerTests } from './prepush.mjs';
 import { lockProblems } from './fetch-plugins.mjs';
-import { addedFiles, classifyAdded } from './test-runner/burn-in.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const GUEST = 'server/src/plugins/guest-app/apps/guest';
@@ -44,9 +42,8 @@ const SMALL = { lane: 'small' };
 /**
  * test-suite-diet rule 11: the subtrees of HEAD each unit step reads (a step whose inputs are all unchanged is not run again).
  * The server tests read `scripts/`, `.github/`, `.claude/`, `specs/`, `versions.d/`, `client/`, `integrations/`… — every top-level entry
- * of HEAD but `e2e/` (rule 12: a fix limited to `e2e/` re-runs the E2E only). `.nvmrc` is in every list: another Node is another run.
+ * of HEAD. `.nvmrc` is in every list: another Node is another run.
  */
-export const serverInputsOf = (topLevel) => topLevel.filter((p) => p !== 'e2e');
 const NODE = ['.nvmrc'];
 /** A moved plugin's sources are ignored by git: the lock is what tells two versions apart. */
 const LOCK = 'scripts/plugins.lock.json';
@@ -60,11 +57,10 @@ const cappedVitest = `npm test -- --maxWorkers=${LANE_PROCESSES}`;
 
 /** Rule 1.2: the full suites, as the `unit-tests.yml` jobs ran them. */
 export function fullSuiteSteps({ topLevel = [] } = {}) {
-  const SERVER_INPUTS = serverInputsOf(topLevel);
   const shards = (n, make) => Array.from({ length: n }, (_, i) => make(i + 1));
   return [
     // One run, not two shards (the shards are for GitHub's 15-minute cap, rule 19), at 8 files at a time (rule 24): never more than 8 cores at once.
-    { name: 'server suite', cmd: 'node ../scripts/test-runner/run-test-shard.mjs 1/1', cwd: 'server', counts: true, inputs: SERVER_INPUTS, env: { GUESTFLOW_TEST_CONCURRENCY: SERVER_CONCURRENCY } },
+    { name: 'server suite', cmd: 'node ../scripts/test-runner/run-test-shard.mjs 1/1', cwd: 'server', counts: true, inputs: topLevel, env: { GUESTFLOW_TEST_CONCURRENCY: SERVER_CONCURRENCY } },
     ...shards(3, (n) => ({ name: `client suite, shard ${n}/3`, cmd: `npm test -- --shard=${n}/3`, cwd: 'client', counts: true, inputs: CLIENT_INPUTS })),
     { name: 'client build + initial JavaScript budget', cmd: 'npm run build && cd .. && node scripts/check-bundle-budget.mjs', cwd: 'client', inputs: CLIENT_INPUTS, ...SMALL },
     { name: 'guest app suite', cmd: cappedVitest, cwd: GUEST, counts: true, inputs: GUEST_INPUTS, ...SMALL },
@@ -87,44 +83,6 @@ export function splitLanes(plan) {
   return { main, lane: plan.filter((s) => s.lane === 'small'), anchor: main.findIndex((s) => s.name === 'server suite') };
 }
 
-const E2E_ENV = { CI: 'true' };
-/** test-suite-diet rule 2: the smoke suite (and its burn-in replay) runs 4 workers on the Mac; bare and production build stay at one. */
-export const SMOKE_WORKERS = '4';
-const SMOKE_ENV = { ...E2E_ENV, E2E_WORKERS: SMOKE_WORKERS };
-/** The specs of the serialised projects of `e2e/projects.js`: touched, they run with one worker (`--no-deps` would otherwise run them beside the `chromium` specs). */
-const SERIALISED_SPECS = createRequire(import.meta.url)('../e2e/projects.js').PROJECTS.filter((p) => p.name !== 'chromium').flatMap((p) => [].concat(p.testMatch));
-export const isSerialised = (file) => SERIALISED_SPECS.some((re) => re.test(file));
-
-/** Rule 2: files that make the `bare` job relevant when the scope is « touched ». */
-const BARE_AREA = /^(?:e2e\/(?:bare|fixtures)\/|e2e\/(?:global-setup|wipe-db|projects|clientUrl)\.js$|playwright\.bare\.config\.js$)/;
-/** Rule 2: files that make the `production-build` job relevant when the scope is « touched ». */
-const PROD_AREA = /^(?:e2e\/prod\/|playwright\.prod\.config\.js$|scripts\/build-plugin-packages\.mjs$|server\/src\/plugins\/[^/]+\/(?:manifest\.json|package\.json)$)/;
-
-/**
- * Rule 2: the three E2E jobs `e2e.yml` ran, all with `CI=true`; the smoke steps add `E2E_WORKERS=4` (test-suite-diet rule 2), bare and production build keep one worker.
- * `--full-e2e` (the release) → the whole smoke suite, the bare install and the production build.
- * Otherwise, pull request or not, smoke runs the specs the branch touches; bare and production-build run only when the branch touches what they exercise.
- * `scope` is what the status description reports.
- */
-export function e2eSteps({ fullE2e, changed, added = [], serialised = isSerialised }) {
-  const full = Boolean(fullE2e);
-  const replayed = new Set(classifyAdded(added).e2e);
-  const specs = e2eSpecsOf(changed).filter((f) => !replayed.has(f));
-  let smoke;
-  if (full) smoke = { name: 'E2E smoke, the whole suite', cmd: 'npm run test:e2e', e2e: true, e2eCounts: true, scope: 'full', env: SMOKE_ENV };
-  else if (!specs.length) smoke = { name: 'E2E smoke, no spec touched by the branch (an added spec runs in its burn-in)', noop: true, e2e: true, scope: 'touched' };
-  else if (specs.some(serialised)) smoke = { name: `E2E smoke, specs the branch touches (${specs.length}), one worker: a serialised spec is among them`, cmd: `node e2e/wipe-db.js && npx playwright test --no-deps ${specs.join(' ')}`, e2e: true, e2eCounts: true, scope: 'touched', env: E2E_ENV };
-  else smoke = { name: `E2E smoke, specs the branch touches (${specs.length})`, cmd: `node e2e/wipe-db.js && npx playwright test --no-deps ${specs.join(' ')}`, e2e: true, e2eCounts: true, scope: 'touched', env: SMOKE_ENV };
-  const scope = full ? 'full' : 'touched';
-  const bare = { name: 'E2E bare install (no plugin)', cmd: 'npm run test:e2e:bare', e2e: true, scope, env: E2E_ENV };
-  const prod = { name: 'E2E production build (plugin packages)', cmd: '(cd client && npm run build) && node scripts/build-plugin-packages.mjs && npm run test:e2e:prod', e2e: true, scope, env: E2E_ENV };
-  return [
-    smoke,
-    full || changed.some((f) => BARE_AREA.test(f)) ? bare : { ...bare, name: 'E2E bare install, nothing it exercises is touched', cmd: undefined, noop: true },
-    full || changed.some((f) => PROD_AREA.test(f)) ? prod : { ...prod, name: 'E2E production build, nothing it exercises is touched', cmd: undefined, noop: true },
-  ];
-}
-
 /** A change that can touch a server test or a fixture it loads (rule 38's closure reads `tests/` folders and `scripts/` modules). */
 const MAY_TOUCH_SERVER_TESTS = /^(?:server\/.*\/tests\/|server\/scripts\/|scripts\/)/;
 
@@ -134,19 +92,15 @@ const MAY_TOUCH_SERVER_TESTS = /^(?:server\/.*\/tests\/|server\/scripts\/|script
  */
 export function isolatedStep({ base, changed, topLevel = [] }) {
   if (!changed.some((f) => MAY_TOUCH_SERVER_TESTS.test(f))) return { name: 'isolated pass, no server test touched by the branch', noop: true };
-  return { name: 'isolated pass: the server tests the branch touches, each with only its plugins, on another day', cmd: `node scripts/plugin-removal.mjs isolated --base ${base}`, inputs: serverInputsOf(topLevel) };
+  return { name: 'isolated pass: the server tests the branch touches, each with only its plugins, on another day', cmd: `node scripts/plugin-removal.mjs isolated --base ${base}`, inputs: topLevel };
 }
 
-/** Rule 1: the ordered plan (prepush's steps, the full suites, the isolated pass, then E2E and the burn-in of the added E2E specs). */
-export function buildVerifyPlan({ base, changed, fullE2e = false, added = [], topLevel = [], metaTests = [] }) {
+/** Rule 1: the ordered plan (prepush's steps, the full suites, the isolated pass). */
+export function buildVerifyPlan({ base, changed, topLevel = [], metaTests = [] }) {
   // The meta tests run as prepush runs them (seconds): the server suite that also holds them may be skipped by the cache (rule 11). No plugin test step: the suite runs those files.
-  const fast = buildPlan({ base, changed: changed.filter((f) => !e2eSpecsOf([f]).length), metaTests, e2e: false });
-  const [smoke, ...rest] = e2eSteps({ fullE2e, changed, added });
-  const burnIn = classifyAdded(added).e2e.length
-    ? [{ name: 'burn-in of the added E2E specs (rule 18)', cmd: `node scripts/test-runner/burn-in.mjs --base ${base} --suite e2e`, env: SMOKE_ENV }]
-    : [];
+  const fast = buildPlan({ base, changed, metaTests });
   const [serverSuite, ...otherSuites] = fullSuiteSteps({ topLevel });
-  return [...fast, serverSuite, isolatedStep({ base, changed, topLevel }), ...otherSuites, smoke, ...burnIn, ...rest];
+  return [...fast, serverSuite, isolatedStep({ base, changed, topLevel }), ...otherSuites];
 }
 
 /** `24.23.1` matches `24.23.0` (major and minor, rule 4). */
@@ -157,9 +111,8 @@ export function nodeMatches(version, nvmrc) {
 }
 
 /** Rules 2-4: why `verify` refuses to start. An empty list means it may. */
-export function refusals({ argv, dirtyFiles, nodeVersion, nvmrc, pluginProblems = [] }) {
+export function refusals({ dirtyFiles, nodeVersion, nvmrc, pluginProblems = [] }) {
   const out = [];
-  if (argv.includes('--no-e2e')) out.push('--no-e2e est refusé : une preuve inclut toujours le E2E.');
   if (dirtyFiles.length) out.push(`des fichiers sont modifiés, indexés ou non suivis (${dirtyFiles.slice(0, 5).join(', ')}${dirtyFiles.length > 5 ? ', …' : ''}) : la preuve décrit HEAD et rien d'autre, commit (ou ignore) d'abord.`);
   if (!nodeMatches(nodeVersion, nvmrc)) out.push(`Node ${String(nodeVersion).replace(/^v/, '')} ne correspond pas à .nvmrc (${String(nvmrc).trim()}) : \`nvm use\`.`);
   // plugin-repositories rule 10: the folders are ignored by git, so a linked or stale one does not show as dirty.
@@ -178,12 +131,6 @@ export function parseTestCount(output) {
   return vitest ? Number(vitest[1]) : null;
 }
 
-/** Playwright's closing line (`  148 passed (3.2m)`, with `2 failed`/`1 skipped` beside it): the tests that passed; null when it shows none. */
-export function parsePlaywrightCount(output) {
-  const m = stripAnsi(output).match(/^\s*(\d+) passed/m);
-  return m ? Number(m[1]) : null;
-}
-
 /** server-test-isolation rule 15: the files the reporter announced as over half the per-file cap, `{ file, seconds }`, file from the repository root (`cwd` = the suite's folder). */
 export function parseSlowFiles(output, cwd = 'server') {
   return [...stripAnsi(output).matchAll(/^⚠ (\S+): its tests ran ([\d.]+) s, over half of the/gm)].map((m) => ({ file: `${cwd}/${m[1]}`, seconds: Number(m[2]) }));
@@ -194,12 +141,11 @@ export const slowFilesTouched = (slow, changed) => slow.filter((s) => changed.in
 
 const group = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
 
-/** Rule 6 and test-suite-diet rule 3: the status description, ≤ 140 characters; `e2eMs` / `e2eTests` are the smoke step's wall time and test count. */
-export function statusDescription({ tests, scope, ms, nodeVersion, red = [], e2eMs = null, e2eTests = null }) {
+/** Rule 6 and test-suite-diet rule 3: the status description, ≤ 140 characters. */
+export function statusDescription({ tests, ms, nodeVersion, red = [] }) {
   const [major, minor] = String(nodeVersion).replace(/^v/, '').split('.');
-  const e2e = [`e2e ${scope}${e2eMs ? ` ${formatDuration(e2eMs)}` : ''}`, ...(e2eTests ? [`${group(e2eTests)} tests`] : [])];
   // Least useful last: the cut below takes the tail first.
-  const parts = [`${group(tests)} tests`, ...e2e, `${Math.max(1, Math.round(ms / 60000))} min`, `Node ${major}.${minor}`];
+  const parts = [`${group(tests)} tests`, `${Math.max(1, Math.round(ms / 60000))} min`, `Node ${major}.${minor}`];
   const text = (red.length ? [`RED: ${red.join(', ')}`, ...parts] : parts).join(' · ');
   return text.length > DESCRIPTION_MAX ? `${text.slice(0, DESCRIPTION_MAX - 1)}…` : text;
 }
@@ -270,8 +216,8 @@ export const formatDuration = (ms = 0) => (ms < 60000 ? `${Math.round(ms / 1000)
 export const CACHE_TTL_MS = 7 * 24 * 3600 * 1000;
 export const CACHE_FILE = path.join(os.homedir(), '.cache', 'guestflow-verify', 'steps.json');
 
-/** A unit step the cache may skip: it declares inputs and runs something; E2E steps, gates and no-ops never do. */
-export const cacheable = (step) => Array.isArray(step.inputs) && step.inputs.length > 0 && Boolean(step.cmd) && !step.e2e && !step.noop;
+/** A unit step the cache may skip: it declares inputs and runs something; gates and no-ops never do. */
+export const cacheable = (step) => Array.isArray(step.inputs) && step.inputs.length > 0 && Boolean(step.cmd) && !step.noop;
 
 /** `{ path: tree sha }` for the step's inputs; `revParse(spec)` answers the sha of `HEAD:<path>` or null, a missing path is the string `absent`. */
 export const hashInputs = (step, revParse) => Object.fromEntries((step.inputs || []).map((p) => [p, revParse(`HEAD:${p}`) || 'absent']));
@@ -327,7 +273,7 @@ function runStep(step, { buffered = false } = {}) {
     const child = spawn(step.cmd, { shell: true, cwd: path.join(ROOT, step.cwd || '.'), stdio: ['inherit', 'pipe', 'pipe'], env: { ...process.env, ...step.env } });
     child.stdout.on('data', (c) => { show(process.stdout, c); keep(c); });
     child.stderr.on('data', (c) => { show(process.stderr, c); keep(c); });
-    child.on('close', (code) => { if (buffered) process.stdout.write(`\n── (second lane) ${step.name}\n   $ ${step.cmd}\n${held}`); resolve({ name: step.name, status: code === 0 ? 'ok' : 'red', ms: Date.now() - started, tests: step.counts ? parseTestCount(tail) : null, e2eTests: step.e2eCounts ? parsePlaywrightCount(tail) : null, slow: step.counts ? parseSlowFiles(tail, step.cwd) : [] }); });
+    child.on('close', (code) => { if (buffered) process.stdout.write(`\n── (second lane) ${step.name}\n   $ ${step.cmd}\n${held}`); resolve({ name: step.name, status: code === 0 ? 'ok' : 'red', ms: Date.now() - started, tests: step.counts ? parseTestCount(tail) : null, slow: step.counts ? parseSlowFiles(tail, step.cwd) : [] }); });
   });
 }
 
@@ -339,7 +285,7 @@ async function main() {
   const nvmrc = fs.readFileSync(path.join(ROOT, '.nvmrc'), 'utf8');
 
   if (!dryRun) {
-    const refused = refusals({ argv, dirtyFiles: dirtyFilesOf(run('git', ['status', '--porcelain']).stdout), nodeVersion: process.version, nvmrc, pluginProblems: lockProblems(ROOT) });
+    const refused = refusals({ dirtyFiles: dirtyFilesOf(run('git', ['status', '--porcelain']).stdout), nodeVersion: process.version, nvmrc, pluginProblems: lockProblems(ROOT) });
     if (refused.length) { console.error(`verify refusé :\n${refused.map((r) => `  - ${r}`).join('\n')}`); return 1; }
   }
 
@@ -356,13 +302,12 @@ async function main() {
   const prState = () => (ghAuthenticated && branch ? run('gh', ['pr', 'view', branch, '--repo', repo, '--json', 'state', '-q', '.state']).stdout.trim() : '');
   const changed = changedFiles(base);
   const topLevel = run('git', ['ls-tree', '--name-only', 'HEAD']).stdout.trim().split('\n').filter(Boolean);
-  const plan = buildVerifyPlan({ base, changed, added: addedFiles(base), fullE2e: argv.includes('--full-e2e'), topLevel, metaTests: metaTestsFor(changed, readServerTests()) });
+  const plan = buildVerifyPlan({ base, changed, topLevel, metaTests: metaTestsFor(changed, readServerTests()) });
   const noCache = argv.includes('--no-cache');
   let cache = readCache();
   const revParse = (spec) => { const r = run('git', ['rev-parse', '--verify', '-q', spec]); return r.status === 0 ? r.stdout.trim() : null; };
   const proof = (step) => (cacheable(step) && !noCache ? cachedProof(cache, step, hashInputs(step, revParse)) : null);
-  const e2e = plan.find((s) => s.e2e);
-  console.log(`verify ${sha.slice(0, 9)} against ${base}: ${changed.length} file(s) touched, ${plan.length} step(s), e2e ${e2e.scope}, Node ${process.version}.\n`);
+  console.log(`verify ${sha.slice(0, 9)} against ${base}: ${changed.length} file(s) touched, ${plan.length} step(s), Node ${process.version}.\n`);
 
   if (dryRun) {
     plan.forEach((s) => console.log(`── ${s.name}\n   ${s.noop ? '(nothing to run)' : proof(s) ? `${proofLine(s, proof(s))} — would be skipped` : `$ ${Object.entries(s.env || {}).map(([k, v]) => `${k}=${v} `).join('')}${s.cmd}${s.cwd ? `   [${s.cwd}]` : ''}${s.lane ? '   (second lane)' : ''}`}`));
@@ -419,8 +364,7 @@ async function main() {
   let published = false;
   if (plannedPublication.publish) {
     const red = results.filter((r) => r.status === 'red').map((r) => r.name.split(',')[0]);
-    const smoke = done.get(e2e.name);
-    const description = statusDescription({ tests: results.reduce((n, r) => n + (r.tests || 0), 0), scope: e2e.scope, ms: Date.now() - started, nodeVersion: process.version, red, e2eMs: smoke && !e2e.noop ? smoke.ms : null, e2eTests: smoke ? smoke.e2eTests : null });
+    const description = statusDescription({ tests: results.reduce((n, r) => n + (r.tests || 0), 0), ms: Date.now() - started, nodeVersion: process.version, red });
     const previous = run('gh', ['api', `repos/${repo}/commits/${sha}/status`, '-q', `.statuses[] | select(.context == "${CONTEXT}") | .state`]).stdout.trim();
     const newState = statusState(results);
     const posted = run('gh', ['api', `repos/${repo}/statuses/${sha}`, '-f', `state=${newState}`, '-f', `context=${CONTEXT}`, '-f', `description=${description}`, '--silent']);

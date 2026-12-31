@@ -39,10 +39,10 @@ test('ci-lite-local-proof rule 21: made-up user paths and the OS temp folder API
   ].forEach((source) => assert.deepEqual(machinePaths(source), [], source));
 });
 
-test('ci-lite-local-proof rule 21: the scope is the E2E folder and every test or spec file', async () => {
+test('ci-lite-local-proof rule 21: the scope is every test or spec file', async () => {
   const { inScope } = await load();
-  ['e2e/specs/a/one.spec.js', 'e2e/fixtures/helper.js', 'server/src/tests/x.unit.test.js', 'client/src/__tests__/A.test.jsx', 'e2e/removal/snapshot.js'].forEach((f) => assert.equal(inScope(f), true, f));
-  ['server/src/index.js', 'scripts/check-machine-paths.mjs', 'client/src/App.jsx', 'e2e/README.md'].forEach((f) => assert.equal(inScope(f), false, f));
+  ['server/src/tests/x.unit.test.js', 'client/src/__tests__/A.test.jsx', 'integrations/x/a.spec.js'].forEach((f) => assert.equal(inScope(f), true, f));
+  ['server/src/index.js', 'scripts/check-machine-paths.mjs', 'client/src/App.jsx', 'server/src/tests/fixtures/helper.js'].forEach((f) => assert.equal(inScope(f), false, f));
 });
 
 test('ci-lite-local-proof rule 21: the tracked tree holds none, and the gate runs in prepush (so verify) and in ci lite', async () => {

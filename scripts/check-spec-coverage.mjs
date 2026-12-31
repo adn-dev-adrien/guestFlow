@@ -421,7 +421,6 @@ export function citationFiles(root = ROOT) {
     // specs/plugins/plugins-phase-1-sdk.md rule 48 — a plugin's web apps (`server/src/plugins/<id>/apps/<name>`) carry their own suites.
     ...listFiles(path.join(root, 'server', 'src', 'plugins'), (f) => /\/apps\/[^/]+\/src\/.*__tests__\/.*\.test\.jsx?$/.test(f)),
     ...listFiles(path.join(root, 'client', 'src'), isTestFile),
-    ...listFiles(path.join(root, 'e2e'), isTestFile),
     // specs/hosting/control-plane-plans-and-access.md — the control plane is its own app in the same repo.
     ...listFiles(path.join(root, 'control-plane', 'server', 'src', 'tests'), isTestFile),
     ...listFiles(path.join(root, 'control-plane', 'client', 'src'), isTestFile),

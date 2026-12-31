@@ -6,7 +6,7 @@
  *
  * A string literal that starts at `/private/tmp`, `/private/var`, `/var/folders` or `/Users/<name>/Documents` (Desktop, Downloads, Library) exists on one Mac only: four
  * E2E specs of #1381 wrote their captures there, green locally, and stopped the v4.33.0 release on Linux. `'/Users/adrien/db.sqlite'` or
- * `'/Users/me/'` are made-up paths that name no folder of a machine, and do not match. Scope: `e2e/` and every `*.test.*` / `*.spec.*` file the repository tracks.
+ * `'/Users/me/'` are made-up paths that name no folder of a machine, and do not match. Scope: every `*.test.*` / `*.spec.*` file the repository tracks (`guestflow-e2e` imports `machinePaths` for its own files).
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -16,7 +16,7 @@ import { laidFiles } from './lib/pluginLockFiles.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const MACHINE_PATH = /(['"`])(?:file:\/\/)?(\/private\/(?:tmp|var)|\/var\/folders|\/Users\/[^/'"`\s]+\/(?:Documents|Desktop|Downloads|Library))(?=[/'"`])/;
-const SCOPE = /^e2e\/.+\.[cm]?jsx?$|\.(?:test|spec)\.[cm]?jsx?$/;
+const SCOPE = /\.(?:test|spec)\.[cm]?jsx?$/;
 
 /** The lines of `text` (1-based) that open a string literal on a machine path. */
 export function machinePaths(text) {
@@ -26,14 +26,14 @@ export function machinePaths(text) {
   });
 }
 
-/** Whether a tracked file is read: the E2E folder, and any test or spec file. */
+/** Whether a tracked file is read: any test or spec file. */
 export const inScope = (file) => SCOPE.test(file);
 
 export function main() {
   const tracked = execFileSync('git', ['ls-files', '-z'], { cwd: ROOT, encoding: 'utf8', maxBuffer: 1 << 26 }).split('\0');
   const files = [...tracked, ...laidFiles(ROOT)].filter((f) => f && inScope(f) && fs.existsSync(path.join(ROOT, f)));
   const found = files.flatMap((f) => machinePaths(fs.readFileSync(path.join(ROOT, f), 'utf8')).map((hit) => `${f}:${hit.line}  ${hit.literal}…`));
-  if (!found.length) { console.log(`machine paths: ${files.length} test and E2E files read, none holds a path of a developer's machine.`); return 0; }
+  if (!found.length) { console.log(`machine paths: ${files.length} test files read, none holds a path of a developer's machine.`); return 0; }
   console.error(`Un test écrit un chemin de la machine de son auteur (il n'existe pas sur Linux) :\n  ${found.join('\n  ')}\nUtiliser os.tmpdir() / fs.mkdtempSync, ou un chemin relatif au dépôt.`);
   return 1;
 }

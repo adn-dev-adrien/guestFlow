@@ -7,7 +7,7 @@
  *
  * Default: the client is built (`vite build`) and the plugin packages too, then ONE server process
  * serves them on `--port` with GUESTFLOW_PLUGINS=packages. It never sets NODE_ENV=production (the mail
- * outbox is off there); like e2e/prod/serve.js it uses NODE_ENV=test. Mails go to `<dir>/outbox`,
+ * outbox is off there); like `guestflow-e2e`'s prod/serve.js it uses NODE_ENV=test. Mails go to `<dir>/outbox`,
  * Qonto and Neat point at a dead address, no DNS lookup of a sending domain.
  *
  * `--dev` keeps the Vite dev server (hot reload, plugins from sources, client on `--client-port`,

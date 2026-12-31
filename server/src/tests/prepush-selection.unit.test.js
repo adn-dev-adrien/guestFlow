@@ -1,4 +1,4 @@
-// specs/tech/test-suite-overhaul.md rule 28 — `npm run prepush`: which steps it plans, which meta tests and E2E specs it picks.
+// specs/tech/test-suite-overhaul.md rule 28 — `npm run prepush`: which steps it plans, which meta tests it picks.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -10,15 +10,6 @@ const load = () => import(pathToFileURL(path.join(ROOT, 'scripts', 'prepush.mjs'
 
 test('rule 28: the root package.json exposes `npm run prepush`', () => {
   assert.equal(JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')).scripts.prepush, 'node scripts/prepush.mjs');
-});
-
-test('rule 28: only the E2E specs the branch touches are selected', async () => {
-  const { e2eSpecsOf } = await load();
-  assert.deepEqual(
-    e2eSpecsOf(['e2e/specs/a/one.spec.js', 'e2e/specs/b/two.spec.js', 'e2e/fixtures/tenant.js', 'e2e/bare/bare-install.spec.js', 'server/src/x.js']),
-    ['e2e/specs/a/one.spec.js', 'e2e/specs/b/two.spec.js'],
-  );
-  assert.deepEqual(e2eSpecsOf(['client/src/App.jsx']), []);
 });
 
 test('rule 28: a touched workflow, script or pin selects the meta tests that name it, besides the fixed set (here the workflow hardening test)', async () => {
@@ -43,7 +34,6 @@ test('rule 28: the plan runs the gates against the base, then the architecture d
     'node scripts/check-test-dates.mjs',
     'node scripts/check-schema-probes.mjs',
     'node scripts/check-machine-paths.mjs',
-    'node scripts/check-e2e-patterns.mjs',
     'node scripts/architecture/build.mjs',
     'node --test',
     'node scripts/test-runner/burn-in.mjs',
@@ -53,30 +43,23 @@ test('rule 28: the plan runs the gates against the base, then the architecture d
   assert.match(plan[2].cmd, /--base origin\/loop\/integration --known origin\/loop\/integration,origin\/master,origin\/inte\/plugins --strict$/);
   assert.match(plan[3].cmd, /check-schema-probes\.mjs --base origin\/loop\/integration$/);
   assert.equal(plan[4].cmd, 'node scripts/check-machine-paths.mjs');
-  assert.equal(plan[5].cmd, 'node scripts/check-e2e-patterns.mjs');
-  assert.match(plan[6].cmd, /architecture\/build\.mjs --check$/);
-  assert.match(plan[7].cmd, /release-lockfile-root-versions\.unit\.test\.js$/);
-  assert.match(plan[8].cmd, /burn-in\.mjs --base origin\/loop\/integration$/);
+  assert.match(plan[5].cmd, /architecture\/build\.mjs --check$/);
+  assert.match(plan[6].cmd, /release-lockfile-root-versions\.unit\.test\.js$/);
+  assert.match(plan[7].cmd, /burn-in\.mjs --base origin\/loop\/integration$/);
 });
 
-test('rule 28: meta tests and touched E2E specs join the plan; --no-e2e marks the E2E step skipped, never silently dropped', async () => {
+test('rule 28: the meta tests join the plan, ahead of the burn-in', async () => {
   const { buildPlan } = await load();
-  const changed = ['.github/workflows/e2e.yml', 'e2e/specs/a/one.spec.js'];
-  const plan = buildPlan({ base: 'origin/master', changed, metaTests: ['server/src/tests/ci-workflow-hardening.unit.test.js'] });
-  assert.equal(plan.at(-3).cwd, 'server');
-  assert.match(plan.at(-3).cmd, /^node --test --test-reporter=dot --test-concurrency=1 --require \.\/src\/tests\/setup\/isolateDefaultDb\.js src\/tests\/ci-workflow-hardening\.unit\.test\.js$/);
-  assert.equal(plan.at(-2).cmd, 'node scripts/test-runner/burn-in.mjs --base origin/master');
-  assert.match(plan.at(-1).cmd, /npx playwright test --no-deps e2e\/specs\/a\/one\.spec\.js$/);
-  assert.equal(plan.at(-1).skip, false);
-  assert.equal(buildPlan({ base: 'origin/master', changed, metaTests: [], e2e: false }).at(-1).skip, true);
-  assert.equal(buildPlan({ base: 'origin/master', changed: ['client/src/App.jsx'], metaTests: [] }).some((s) => s.e2e), false);
+  const plan = buildPlan({ base: 'origin/master', changed: ['.github/workflows/unit-tests.yml'], metaTests: ['server/src/tests/ci-workflow-hardening.unit.test.js'] });
+  assert.equal(plan.at(-2).cwd, 'server');
+  assert.match(plan.at(-2).cmd, /^node --test --test-reporter=dot --test-concurrency=1 --require \.\/src\/tests\/setup\/isolateDefaultDb\.js src\/tests\/ci-workflow-hardening\.unit\.test\.js$/);
+  assert.equal(plan.at(-1).cmd, 'node scripts/test-runner/burn-in.mjs --base origin/master');
 });
 
-test('rule 28: the summary exits 1 on any red step, 0 otherwise, and names a skipped E2E', async () => {
+test('rule 28: the summary exits 1 on any red step, 0 otherwise', async () => {
   const { summarise } = await load();
-  const green = summarise([{ name: 'gate', status: 'ok' }, { name: 'e2e', status: 'skipped' }]);
+  const green = summarise([{ name: 'gate', status: 'ok' }]);
   assert.equal(green.code, 0);
-  assert.match(green.text, /SKIPPED/);
   const red = summarise([{ name: 'gate', status: 'red' }, { name: 'lock', status: 'ok' }]);
   assert.equal(red.code, 1);
   assert.deepEqual(red.red.map((r) => r.name), ['gate']);

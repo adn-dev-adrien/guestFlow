@@ -19,7 +19,7 @@ test('rule 63: the branch is cut at step 2, the PR opens before any check, the m
   const step5 = section('## Step 5', '## Step 6');
   const pr = step5.indexOf('gh pr create');
   assert.ok(pr > 0 && pr < step5.indexOf('npm run release:preflight X.Y.Z'), 'PR before the pre-flight');
-  assert.ok(step5.indexOf('npm run release:preflight X.Y.Z') < step5.indexOf('npm run verify -- --full-e2e'));
+  assert.ok(step5.indexOf('npm run release:preflight X.Y.Z') < step5.indexOf('npm run verify`'));
   assert.match(step5, /gh run rerun --failed/);
   assert.doesNotMatch(s, /^git checkout -b release\/vX\.Y\.Z$/m, 'the branch is no longer cut at step 5');
   assert.match(s, /no session merges anything into `master`/);
@@ -33,15 +33,15 @@ test('rule 63: CLAUDE.md tells every session not to merge while a release: PR is
 test('rule 64: the hotfix path starts from the last published release, runs no matrix and edits no workflow', async () => {
   const hot = section('## Urgent fix', '## Step 11');
   assert.match(hot, /LAST=\$\(node scripts\/previous-release\.mjs\)/); // never a `plugin-*` release
-  assert.match(hot, /release:preflight X\.Y\.Z --hotfix/);
+  assert.match(hot, /release:preflight X\.Y\.Z/);
   assert.match(hot, /deletes the fix's `changelog\.d\/` and `versions\.d\/` fragments/);
   assert.match(hot, /carries over the versions the hotfix wrote/);
-  assert.match(hot, /verify -- --full-e2e/);
-  assert.match(hot, /no removal matrix/);
+  assert.match(hot, /npm run verify/);
+  assert.match(hot, /npm run release -- --no-matrix/);
+  assert.match(hot, /guestflow-vX\.Y\.Z/);
   assert.match(hot, /`release\.yml` is \*\*not modified\*\*/);
   const { preflightPlan } = await load('release-preflight.mjs');
-  assert.deepEqual(preflightPlan('4.37.1', { hotfix: true }).map((s) => s.name), ['weekly unit-tests.yml', 'weekly e2e.yml', 'plugin packages']);
-  assert.ok(preflightPlan('4.38.0').some((s) => s.name === 'removal matrix'));
+  assert.ok(!preflightPlan('4.37.1').some((s) => s.name === 'removal matrix'));
 });
 
 test('rule 65: the workflow creates a draft, sign-release verifies the log hash then publishes', async () => {

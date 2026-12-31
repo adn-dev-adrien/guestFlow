@@ -18,7 +18,6 @@ test('rule 24: the second lane holds the guest, studio and control-plane suites 
   ]);
   assert.equal(main[anchor].name, 'server suite', 'the lane starts with the server suite');
   assert.ok(main.some((s) => /^client suite, shard 1\/3$/.test(s.name)), 'the client suite (13 workers) stays in the main lane');
-  assert.ok(main.some((s) => /^E2E/.test(s.name)) && main.findIndex((s) => /^E2E/.test(s.name)) > anchor, 'E2E runs after the join');
 });
 
 test('rule 24: the lane caps its Vitest runs at 4 workers and keeps every step\'s test count', async () => {
