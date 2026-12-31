@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Implemented |
+| **Status** | Implemented; rules 31a-31f: Implemented (2026-12-31, plugin `online-payment`) |
 | **Branch** | `feature/qonto-bank-reconciliation` (PR → `inte/plugins`) |
 | **Created** | 2026-10-22 |
 | **Author** | Adrien |
@@ -47,7 +47,7 @@ operations, 114 credits, 2026-10-23) against a production copy:
 | Lodgify (site bookings paid by card) | `STRIPE`, reference `STRIPE` | **weekly batch on Monday** of every card payment of the week | each payment **net of Stripe's fee** (~2.8 %); exact when the fiche records the payout | the Monday after the payment |
 | Abritel | `PayPal (Europe) Sarl et CIE SCA`, reference `abritel,<listing id>,…` | one per reservation | the payout | around arrival |
 | Direct transfer | the guest's own name (often « M. OU MME … »), reference free text, sometimes « Acompte réservation <name> » or the stay dates | one per échéance, sometimes the whole stay in one | the échéance | any time |
-| Card on site | `Paiements facturés`, reference `Paiements-En-Personne-<dd-mm-yyyy>` | **daily batch** of the day's card payments | gross of the day | the day itself |
+| Card on site | `Paiements facturés`, reference `Paiements-En-Personne-<dd-mm-yyyy>` | **batch** of the card payments since the previous one | gross | around 06:00 the next day, Monday for a weekend; the reference carries the **credit's** day, not the payments' (measured on 7 batches, 2026-12-31) |
 
 None of the platforms puts the booking number GuestFlow stores (`reservationNumber`) in the credit:
 the identifiers carried are payout ids, property ids and, for GreenGo, its own short code. Matching
@@ -246,6 +246,43 @@ a short list of the gaps to fix on the fiches.
     « Défaire » on the credit removes them. A Mollie link payment of such a sale is covered when
     the credit of its `#immediat` tranche is confirmed. These rows only feed the « Rapproché » badge
     of the visit's ledger; which proposals exist, their amounts and their order do not change.
+
+    > **Amendment approved 2026-12-31 — the card batch reconciles itself.** Constat: the 147,20 € credited on 2026-12-31 (25,20 € complement of a
+    > direct stay + 122,00 € end-of-stay complement of an Airbnb stay, both taken on 2026-12-30) got no proposal, for two reasons: rule 31
+    > looked for payments dated the day of the reference, which is the credit's day; and a platform stay had one receipt only, its payout.
+    >
+    > - **31a. Which payments.** The candidates are the payments recorded **received by card on site** and not yet reconciled, dated from 4 days
+    >   before the batch day to the batch day. A cheque, a transfer, cash, a payment link and an échéance still due are never candidates; of a
+    >   payment split over several methods, only the card line counts. A
+    >   complement marked received with no method, neither cash nor split, is a card payment. An acompte or a solde marked by hand records no
+    >   method either and may be a transfer: it is a candidate, but the match stays **probable**. Any paid link of the stay that covers the row
+    >   (a « full » link covers the acompte and the solde) means the money came online: no candidate. A split payment already partly
+    >   credited is no longer one: what is left may be its transfer. _(Tightened after the review, 2026-12-31.)_
+    > - **31b. A platform stay's on-site money is expected.** Its complement and end-of-stay complement, once received and not in cash, are expected
+    >   receipts (channel `direct`) beside the payout. Not received, they are not listed: nothing new is « En retard ». Amends rule 8.
+    > - **31c. The sum decides.** Stays and sales outside a stay are searched together, to the cent. One single combination makes the credit → **sûr**.
+    >   Several → **probable**, the most recent payments first. None → the earlier behaviour of rule 31 on the payments of the window dated
+    >   before the batch day (their total under the credit → **probable**, the remainder unallocated).
+    > - **31d. It confirms itself.** A « sûr » card batch made of stay payments dated before the batch day is confirmed by the automatic
+    >   confirmation, grouped or not, like a « Paiements en ligne » credit (rule 20 of `reconciliation-assisted-matching.md`), unless another
+    >   credit's proposal claims one of its payments. A batch that counts a sale outside a stay stays one click.
+    > - **31e. The invoice follows.** The batch an on-site card payment's invoice is joined to (`findCardBatch`) is the first one dated
+    >   **after** the payment, within 4 days, no longer the one dated the same day.
+    > - **31f. The next month is no gap.** A card payment credited within 4 days after its date is never « Date à corriger », even when the credit falls in
+    >   the next month (paid on the 31st, credited on the 1st).
+    >
+    > Code: `server/src/plugins/online-payment/reconciliation/receiptStates.js` (31f), `server/src/plugins/online-payment/reconciliation/matcher.js` (31a, 31c), `server/src/plugins/online-payment/reconciliation/expectedReceipts.js`
+    > (31a, 31b), `server/src/plugins/online-payment/reconciliation/autoConfirm.js` (31d), `server/src/plugins/online-payment/invoiceIssuer.js` (31e).
+    > No table, route, SDK or screen change: the plugin `online-payment` alone, no GuestFlow release.
+    >
+    > Tests: the real case (two stays, one Airbnb, paid the day before → confirmed alone); a Saturday payment in Monday's batch; a transfer or a cheque of the
+    > same amount never chosen; two combinations → « probable », not confirmed; an outside sale in the batch → proposed only; « Défaire » is not
+    > redone; an unpaid platform complement raises no gap; the invoice finds the next day's batch.
+    >
+    > Out of scope: matching a card credit to an échéance nobody marked received (it stays « Non rattaché »); a screen change.
+    > Operator setting: « CB sur place via Mollie depuis » is to be emptied, Tap to Pay now being paid whole by Qonto; while it is set, a card payment of an
+    > installment, of a split payment or of a sale outside a stay is still expected from Mollie in two parts, never in this batch.
+
 32. **Platform row without a recorded payout** — the expected bank amount is unknown (the ledger
     only has the gross). Such a row is proposed against a credit of its platform equal to the
     **gross**, or to the gross net of the platform's commission rate (`platforms`), ±1 % → always

@@ -175,6 +175,8 @@ Rules are numbered once and never renumbered (new rules go at the end).
     the transaction whose reference is `Paiements-En-Personne-<dd-mm-yyyy of paidAt>` (the matcher of
     reconciliation rule 31 already parses it) and uploads the invoice PDF to it
     (`POST /v2/transactions/{id}/attachments`, multipart, idempotency key per booking).
+    _(Amended 2026-12-31, `specs/accounting/qonto-bank-reconciliation.md` rule 31e: the reference carries the credit's day, so the batch
+    is the first one dated 1 to 4 days after `paidAt`.)_
 18. **When**: right after issuing if the batch is already there, else by the existing hourly
     transactions poll, for 7 days. After 7 days the booking shows « Pièce non rattachée » with
     « Réessayer » and « Choisir la transaction ». No silent give-up.
