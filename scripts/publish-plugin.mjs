@@ -187,13 +187,59 @@ function suiteFiles(tree, id, sh) {
   ]]));
 }
 
-function runSuites(tree, id, label, { run: sh, log }) {
+const OUTDATED_FILE = 'outdated-core-tests.json';
+const CORE_TEST = /^(server\/src\/tests|client\/src)\/.+\.test\.(m?jsx?|tsx?)$/;
+
+/** Rule 6b — the core tests the plugin's repository declares outdated: `[{ file, test, reason }]`, `file` from GuestFlow's root, `test` its exact name. */
+export function outdatedCoreTests(repo) {
+  const source = repo && path.join(repo, OUTDATED_FILE);
+  if (!source || !fs.existsSync(source)) return [];
+  const entries = JSON.parse(fs.readFileSync(source, 'utf8'));
+  const text = (value) => typeof value === 'string' && value.trim() !== '';
+  const valid = Array.isArray(entries) && entries.every((e) => e && text(e.test) && text(e.reason)
+    && text(e.file) && path.posix.normalize(e.file) === e.file && CORE_TEST.test(e.file) && !e.file.includes('src/plugins/'));
+  if (!valid) throw new Error(`${OUTDATED_FILE}: a list of { file, test, reason } is expected, \`file\` a core test of GuestFlow (server/src/tests/… or client/src/…)`);
+  return entries;
+}
+
+/** The pattern of these exact names. A test in a `describe` is named as Vitest prints it: « suite > test ». */
+export const exactNames = (tests, { except = false } = {}) => {
+  const names = `(?:${tests.map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})$`;
+  return except ? `^(?!${names})` : `^${names}`;
+};
+
+/**
+ * Rule 6b — runs a core test file that has declared entries: those that fail here are left out, the rest of the file must pass.
+ * → the entries that did fail. A file that cannot even load fails both runs, so an entry never hides it.
+ */
+function runWithoutOutdated(file, entries, { only, except }, log) {
+  const failing = entries.filter((entry) => {
+    log(`Is this declared core test outdated? ${file}: « ${entry.test} »`);
+    try { only(file, [entry.test]); return false; } catch { return true; }
+  });
+  failing.forEach((entry) => log(`⚠ LEFT OUT, declared outdated: ${entry.file}: « ${entry.test} » — ${entry.reason}`));
+  except(file, failing.map((e) => e.test));
+  return failing;
+}
+
+/** → the entries of `outdated` that failed in this tree, left out of its run. */
+function runSuites(tree, id, label, { run: sh, log }, outdated = []) {
   const { server, client } = suiteFiles(tree, id, sh);
   if (!server.length && !client.length) throw new Error(`${id}: no test to run in ${label}`);
   log(`Testing ${id} in ${label}: ${server.length} server file(s), ${client.length} client file(s)`);
+  const node = (...args) => sh('node', ['--test', '--require', './src/tests/setup/isolateDefaultDb.js', ...args], { cwd: path.join(tree, 'server'), inherit: true });
+  const vitest = (...args) => sh('npx', ['vitest', 'run', ...args], { cwd: path.join(tree, 'client'), inherit: true });
+  const sides = [
+    { side: 'server', files: server, all: node, only: (file, names) => node(`--test-name-pattern=${exactNames(names)}`, file), except: (file, names) => node(...(names.length ? [`--test-skip-pattern=${exactNames(names)}`] : []), file) },
+    { side: 'client', files: client, all: vitest, only: (file, names) => vitest(file, '-t', exactNames(names)), except: (file, names) => vitest(file, ...(names.length ? ['-t', exactNames(names, { except: true })] : [])) },
+  ];
   try {
-    if (server.length) sh('node', ['--test', '--require', './src/tests/setup/isolateDefaultDb.js', ...server], { cwd: path.join(tree, 'server'), inherit: true });
-    if (client.length) sh('npx', ['vitest', 'run', ...client], { cwd: path.join(tree, 'client'), inherit: true });
+    return sides.flatMap(({ side, files, all, only, except }) => {
+      const entriesOf = (file) => outdated.filter((e) => e.file === `${side}/${file}`);
+      const plain = files.filter((file) => !entriesOf(file).length);
+      if (plain.length) all(...plain);
+      return files.filter((file) => !plain.includes(file)).flatMap((file) => runWithoutOutdated(file, entriesOf(file), { only, except }, log));
+    });
   } catch (err) {
     throw new Error(`${id}: its tests fail in ${label}`);
   }
@@ -304,7 +350,7 @@ export async function check(id, outDir, deps = defaults(), { repo = null, publis
   return withClone(id, repo, deps, () => {
     const problems = addedLineProblems(id, repo, deps);
     if (problems.length) throw new Error(problems.join('\n'));
-    return id === CONNECTOR ? checkConnector(repo, outDir, deps, publishing) : checkLaid(id, outDir, deps);
+    return id === CONNECTOR ? checkConnector(repo, outDir, deps, publishing) : checkLaid(id, outDir, deps, repo);
   });
 }
 
@@ -342,8 +388,9 @@ function haveTag(tag, { root, run: sh }) {
   try { sh('git', ['rev-parse', '--verify', `refs/tags/${tag}`], { cwd: root }); } catch { sh('git', ['fetch', 'origin', 'tag', tag], { cwd: root }); }
 }
 
-async function checkLaid(id, outDir, deps) {
+async function checkLaid(id, outDir, deps, repo = null) {
   const { root, run: sh, log } = deps;
+  const outdated = outdatedCoreTests(repo);
   manifestOf(root, id);
   for (const [name, dist] of Object.entries(pluginWebApps(id, { root }))) {
     const app = path.dirname(path.join(root, dist));
@@ -371,8 +418,13 @@ async function checkLaid(id, outDir, deps) {
     .forEach((name) => problems.push(`${id} needs the host module ${name}, which this tree does not expose`));
   if (problems.length) throw new Error(problems.join('\n'));
 
-  withOverlay(tag, id, deps, (tree) => runSuites(tree, id, `GuestFlow ${tag}`, deps));
-  runSuites(root, id, 'this tree', deps);
+  const failed = [];
+  withOverlay(tag, id, deps, (tree) => failed.push(...runSuites(tree, id, `GuestFlow ${tag}`, deps, outdated)));
+  failed.push(...runSuites(root, id, 'this tree', deps, outdated));
+  const stale = outdated.filter((entry) => !failed.includes(entry));
+  if (stale.length) {
+    throw new Error(`${OUTDATED_FILE} of ${id} declares tests that no longer fail, or do not exist: delete them\n${stale.map((e) => `${e.file}: ${e.test}`).join('\n')}`);
+  }
   log(`✓ ${id} ${built.version}: builds, and passes in GuestFlow ${tag} and in this tree`);
   return { ...built, manifest, releasedIn: tag };
 }
