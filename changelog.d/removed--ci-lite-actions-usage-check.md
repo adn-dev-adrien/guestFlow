@@ -1,0 +1,1 @@
+- **`ci lite` no longer counts the month's GitHub Actions consumption** (spec `ci-lite-local-proof.md` rule 18 retired, 2026-12-31). The step, `scripts/check-actions-usage.mjs`, its test and the `actions: read` permission are gone; no merge waits on a run or minute ceiling any more.
