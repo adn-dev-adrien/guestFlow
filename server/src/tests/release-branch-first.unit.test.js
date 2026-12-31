@@ -36,7 +36,8 @@ test('rule 64: the hotfix path starts from the last published release, runs no m
   assert.match(hot, /release:preflight X\.Y\.Z/);
   assert.match(hot, /deletes the fix's `changelog\.d\/` and `versions\.d\/` fragments/);
   assert.match(hot, /carries over the versions the hotfix wrote/);
-  assert.match(hot, /npm run verify/);
+  assert.match(hot, /npm run verify -- --base "\$LAST"/);
+  assert.match(hot, /"guestflow-\$LAST"/, 'LAST already holds the `v`');
   assert.match(hot, /npm run release -- --no-matrix/);
   assert.match(hot, /guestflow-vX\.Y\.Z/);
   assert.match(hot, /`release\.yml` is \*\*not modified\*\*/);

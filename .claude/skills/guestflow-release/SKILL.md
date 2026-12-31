@@ -323,8 +323,8 @@ It runs the unit suites whole (server, client, guest, studio, control-plane) and
 Then the E2E, from the sibling repository `guestflow-e2e` (clone it beside the main checkout if it is missing), on the same tree:
 
 ```bash
-cd <guestflow-dev>/guestflow-e2e && git checkout main && git pull && npm ci
-npm run release -- --guestflow <this release checkout>
+# in a subshell: the next steps run from the release checkout
+(cd <guestflow-dev>/guestflow-e2e && git checkout main && git pull && npm ci && npm run release -- --guestflow <this release checkout>)
 ```
 
 `npm run release` runs smoke, bare install, production build and the plugin removal matrix (specs/plugins/plugin-removal-resilience.md
@@ -334,8 +334,9 @@ locked plugins and its `.nvmrc` Node. It runs the E2E suites: they need ports 30
 
 **Any red stops the release.** What is red says where the fix goes (specs/tech/e2e-repository.md rules 12-13):
 
-- **A wrong test** of the E2E or the matrix: fix it in `guestflow-e2e`, merge it on its `main`, then run `npm run release` again on the
-  **same GuestFlow SHA** — `local/verify` stays valid, only the E2E run again (`-- --redo` reruns only the red matrix jobs).
+- **A wrong test** of the E2E or the matrix: fix it in `guestflow-e2e`, merge it on its `main`, then run the same
+  `npm run release -- --guestflow <this release checkout>` again on the **same GuestFlow SHA** — `local/verify` stays valid, only the E2E run
+  again (add `--redo` to rerun only the red matrix jobs).
 - **A real bug** (GuestFlow, or a plugin and its lock entry): a `fix/` branch, `npm run verify`, a PR, green CI, squash-merge (the one merge
   the open release PR allows), `git merge origin/master` into the release branch (step 6's « catch a change » applies to the fragments it
   brings), then 5b and 5c again: the SHA moved, so **both** proofs run again.
@@ -443,7 +444,7 @@ node -p "require('./package.json').version"   # must be X.Y.Z
 find changelog.d versions.d -name '*.md' ! -iname 'readme.md'   # must print nothing
 node scripts/build-changelog.mjs --check-digest X.Y.Z   # must pass
 GITHUB_TOKEN="$(gh auth token)" GITHUB_REPOSITORY="$(gh repo view --json nameWithOwner -q .nameWithOwner)" \
-  node scripts/check-release-proof.mjs "$(git rev-parse HEAD)"   # must pass
+  node scripts/check-release-proof.mjs "$(git rev-parse HEAD)"   # must pass, and its `local/e2e` part must say `matrix <n> jobs`: `no matrix` is for an urgent fix only
 git tag vX.Y.Z
 git push origin vX.Y.Z
 ```
@@ -455,7 +456,7 @@ master is the proof.
 Tag the commit **on master**, never the branch-side commit.
 
 When the commit to tag is not the release PR's own (a fix merged after it), it has no E2E proof: run `npm run verify` and, in
-`guestflow-e2e`, `npm run release` on it first (specs/tech/ci-lite-local-proof.md rules 8 and 23).
+`guestflow-e2e`, `npm run release -- --guestflow <that checkout>` on it first (specs/tech/ci-lite-local-proof.md rules 8 and 23).
 
 The `find`, `--check-digest` and `check-release-proof` lines are the `verify` job's own refusals, run before the tag rather
 than after it. If one of the first two fails, something reached master between the step 6 check and the merge: fold
@@ -585,9 +586,9 @@ For a fix that cannot wait for a whole release (a guest blocked at payment, the 
    `git cherry-pick -x <squash commit of master>`: nothing else comes along, so what is released is what was last released plus the fix.
 3. Steps 3, 4 and 4b run on that branch (fold the fragment into `## [X.Y.Z]`, bump, snapshot), then 5a (commit, push, PR **or** no PR: the tag
    goes on the hotfix commit itself, which is not on `master`; a PR is optional and never merged).
-4. **Checks: `npm run release:preflight X.Y.Z`** (weekly runs read, plugin packages), then **`npm run verify --base "$LAST"`** (the unit
+4. **Checks: `npm run release:preflight X.Y.Z`** (weekly runs read, plugin packages), then **`npm run verify -- --base "$LAST"`** (the unit
    proof on the hotfix commit, judged against the release it started from), then the E2E **with the tests of the release it starts from**:
-   in `guestflow-e2e`, `git worktree add <dir> guestflow-v<LAST>`, `npm ci` there, and `npm run release -- --no-matrix --guestflow <hotfix
+   in `guestflow-e2e`, `git worktree add <dir> "guestflow-$LAST"`, `npm ci` there, and `npm run release -- --no-matrix --guestflow <hotfix
    worktree>` (no removal matrix). `release.yml` is **not modified**: the tag carries the workflow of the release it started from, and its
    `verify` job reads the proofs published on the tagged commit. A `$LAST` older than the move of the E2E (it still holds `e2e/`, and no
    `guestflow-v…` tag exists) is proved by its own tools: follow the skill as that release holds it.

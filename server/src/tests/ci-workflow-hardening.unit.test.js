@@ -1,5 +1,5 @@
-// specs/tech/server-test-isolation.md rule 26 (d, e) and specs/tech/e2e-playwright-smoke-suite.md rule 25 — what the CI configuration holds so that a
-// red is the pull request's own: npm cached, the two network steps retried once, the traces kept, the guest app's vitest harness.
+// specs/tech/server-test-isolation.md rule 26 (d, e) — what the CI configuration holds so that a
+// red is the pull request's own: npm cached, the two network steps retried once, the guest app's vitest harness.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');

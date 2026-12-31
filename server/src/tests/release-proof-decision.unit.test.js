@@ -1,6 +1,6 @@
 // specs/tech/ci-lite-local-proof.md rule 23, specs/tech/e2e-repository.md rule 11 — the release reads two local proofs, `local/verify` and `local/e2e`,
 // each on the tagged commit, or on the head of its pull request when both hold the same tree.
-// specs/plugins/plugin-removal-resilience.md rule 37 — the matrix is part of `local/e2e`: without it, no release.
+// specs/plugins/plugin-removal-resilience.md rule 37 — the matrix is part of `local/e2e`; the skill reads « no matrix » before an ordinary tag.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
@@ -64,5 +64,6 @@ test('ci-lite-local-proof rule 22: the release skill reads the last weekly runs 
   assert.match(script, /weekly\('e2e\.yml', \{ repo: E2E_REPOSITORY, branch: 'main' \}\)/);
   assert.match(script, /branch = 'master'/);
   assert.ok(step2.indexOf('unit-tests.yml') < step2.indexOf('npm run release`'), 'read ahead of the E2E proof');
+  assert.match(skill.slice(skill.indexOf('## Step 7'), skill.indexOf('## Step 8')), /must say `matrix <n> jobs`/);
   assert.ok(skill.indexOf('## Step 7') > skill.indexOf('## Step 2'));
 });
