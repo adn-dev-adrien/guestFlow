@@ -77,7 +77,6 @@ const PLUGIN_PAGES = Object.freeze({
   '/school-holidays': [SCHOOL_HOLIDAYS],
   '/parametres/recettes': [TARIFF_RECIPES],
   '/commandes-app': [GUEST_APP],
-  '/utilisation-app': [GUEST_APP],
   '/bons-cadeaux': [GIFT_VOUCHERS],
   '/parametres/bons-cadeaux': [GIFT_VOUCHERS],
   '/codes-promo': [PROMO_CODES],
