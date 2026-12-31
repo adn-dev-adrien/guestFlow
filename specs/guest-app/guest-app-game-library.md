@@ -1,0 +1,200 @@
+# Guest app — « Ludothèque »: games to borrow or play, with their loans
+
+| Field | Value |
+|---|---|
+| **Status** | Draft |
+| **Branch** | `feature/guest-app-game-library` |
+| **Created** | 2026-12-31 |
+| **Author** | Adrien |
+| **Related PR** | — |
+
+---
+
+## 1. Context
+
+The estate lends board games, builds its own digital games and prepares escape games. The guest app says nothing of them, and nobody
+knows which guest holds which box. Two features already hold the needed patterns: the estate map (illustrated cards edited in the
+Studio, prepared by Claude as a recipe) and EV charging (a stay in residence picked from the home, a departure SAS step).
+
+Public toy libraries describe a game by minimum age, players and duration, with an icon each; players rate the number of players as
+their first search criterion, then the type and the duration.
+
+## 2. Goal
+
+A guest finds a game suited to the children present, reserves it and collects it at the reception building. The operator always knows
+who holds each game, and gets it back before the guest leaves.
+
+## 3. Functional rules
+
+Rules marked (Qn) follow the recommended answer of §9 until Adrien decides.
+
+### 3.A The games
+
+1. One library for the whole establishment. A game: name (≤ 80), presentation (rich text), 1 to 10 photos in order (the first is the cover),
+   type (`board`, `outdoor`, `digital`, `escape`), minimum age (0 to 18), optional maximum age, players from / to, duration (free text ≤ 20),
+   copies to borrow (0 to 20), optional `https` address, online or draft, order.
+2. What a guest can do follows two independent facts, never the type: copies > 0 → it can be reserved; an address → « Jouer » opens it in a
+   new tab. An escape game may have both.
+3. Name and presentation are bilingual, French required, English falling back to French.
+4. Going online needs a photo, a presentation, and at least one copy or an address.
+
+### 3.B The guest
+
+5. Module `games`, tile « Ludothèque » (EN « Games library »), on by default, shown once a game is online. Stay, pre-arrival and
+   visitor modes; not in « Mon bain ».
+6. The page shows a photo shelf, two games per row (Q1), each with its name, ages, players, duration and state: « Disponible »,
+   « Emprunté », « Réservé », « Chez vous », « À jouer ici ».
+7. Filters combine, apply at once and keep the scroll (Q2): « Le plus jeune a » (one age, 3 to 13, then 14 and over): a game
+   matches when that age is inside its range, 14 and over matching every game without a maximum below 14; « Joueurs » (1 to 5, 6 and
+   more); type (« Tout », « À emprunter » = copies > 0 except escape games, « Sur téléphone », « Escape games »). A type with no online game is not offered.
+   No match: a sentence and « Effacer les filtres ».
+8. A game opens in a sheet: photos swiped sideways and opened full screen, facts, presentation, action.
+9. « Réserver » takes one free copy for the stay and names the pick-up place (Studio setting, default « Au bâtiment d’accueil »).
+   Only a stay in residence (rule 14) reserves (Q3); before, the button is greyed with « À réserver dès votre arrivée ». One copy of a game per stay.
+10. At most three games at a time per stay, reserved and borrowed together (Q6). The operator is not bound by it.
+11. The guest cancels a reservation not collected yet. A reservation not collected by 20:00 the next day is released (Q5); it is judged on
+    read, no task.
+12. « Vos jeux » heads the page with what the stay has reserved or holds, and « À rapporter avant votre départ ».
+13. Never shown to a guest: another guest's name, the number of copies.
+
+### 3.C The loans (operator)
+
+14. A **stay in residence** is a live reservation whose arrival SAS is done or arrival hour reached, until its departure SAS is done or its
+    departure hour passed. Only those are ever proposed.
+15. A line « Ludothèque » on the home, for administrators and « Accueil », shown while a game to borrow is online or a loan is open: « 1 à remettre ·
+    2 chez les clients », and « Donner un jeu ».
+16. « Donner un jeu »: touch the game (search by name, no free copy → greyed), touch the guest: done. The same guest's reservation becomes the loan.
+    A copy reserved by someone else is not free.
+17. « Remis » turns a reservation into a loan (Q4); « Rendu » closes a loan. Both act at once, and the toast offers « Annuler ».
+18. A reservation pushes « Ludothèque » (channel on by default) to the staff: guest, lodging, game. It opens the home's list.
+19. A loan whose stay is over is « Non rendu », first in the list, until « Rendu » or « Retirer du stock » (one copy fewer, loan closed, after a confirmation).
+20. Stock: free = copies − open reservations − open loans, checked in the transaction that writes. Copies cannot go below what is reserved or out;
+    a game with an open loan cannot be deleted.
+21. A cancelled stay releases its reservations; its loans stay open.
+
+### 3.D The departure SAS
+
+22. A step « Jeux à rendre » appears only when the stay holds a game: « Avez-vous rapporté ces jeux ? », each with its photo, « Pas rendu » / « Rendu ».
+    Each answer is written at once.
+23. « Suivant » waits for an answer per game, and the server refuses the departure (`GAMES_UNANSWERED`) while one is missing. « Pas rendu » is an answer: a guest is never held.
+24. « Pas rendu » marks the loan « Non rendu » and bills nothing (Q7).
+
+### 3.E The Studio
+
+25. Screen « Ludothèque » under Établissement: the list (thumbnail, name, online or draft, free / total) and the open game. « Enregistrer » is the bar's; the phone preview shows the draft.
+26. Several photos dropped at once, reordered by dragging, reduced like the estate map's. A refusal shows on its field.
+27. A game taken offline keeps its open loans, visible on the home and in the SAS.
+
+### 3.F Games prepared by Claude
+
+28. A recipe `.zip`: `games.json` (`format: game-library`, `version: 1`, 1 to 50 games) and `images/`. Same endpoint for « Importer » and for a Claude session signed in as an
+    administrator. All or nothing, every refusal at its field.
+29. An import always creates drafts, never replaces nor publishes. A name already in the library is refused at its field.
+30. The library exports to the same recipe.
+31. A project skill `game-library` holds the method: start from the operator's photos of the boxes, read age, players and duration on the box, write an original presentation in
+    French and English, never copy a publisher's text or picture, list what is missing, import, report.
+    > **Sans test** — a working method for Claude, no code.
+
+**Edge cases:**
+- Two guests take the last copy together → the second is told « Ce jeu vient d’être réservé ».
+- Offline → the games read once stay readable, « Réserver » asks for the network.
+- Demo stay → reserving is simulated, nothing written.
+- A departure validated elsewhere, or no departure SAS → rule 19 takes over.
+- Two devices answer for the same loan → the second write changes nothing.
+
+---
+
+## 4. Architecture
+
+Everything lives in the `guest-app` plugin's own repository: one plugin to publish, no GuestFlow release. The slots used exist (`dashboard.status`, `sas.departure.steps`, `sasCommit.validateDeparture`,
+`ctx.reception`, `ctx.pushChannel`). Files a later phase creates are marked planned.
+
+### 4.1 Server side
+
+| Layer | File | T/C | Responsibility |
+|---|---|---|---|
+| plugin | `server/src/plugins/guest-app/migrations.js` | T | The two tables (§5) |
+| plugin | `server/src/plugins/guest-app/games.js` (planned) | C | Pure: game validation, online refusals, guest payload |
+| plugin | `server/src/plugins/guest-app/gameLoans.js` (planned) | C | Reserve, hand over, return, release, departure refusal |
+| plugin | `server/src/plugins/guest-app/gameRecipe.js` (planned) | C | `games.json` ↔ library; archive reading shared with the estate cards |
+| plugin | `server/src/plugins/guest-app/estateCardRecipe.js` | T | Its archive reader and media staging become shared helpers |
+| models | `server/src/plugins/guest-app/models/gamesModel.js` (planned) | C | Prepared statements, both tables |
+| controllers | `server/src/plugins/guest-app/controllers/gamesController.js` (planned) | C | Guest, operator and Studio operations |
+| plugin | `server/src/plugins/guest-app/modules.js` | T | Module `games`, prerequisite `onlineGames > 0` |
+| studio | `server/src/plugins/guest-app/studio/fieldTypes/games.js` (planned) | C | Field type `games` |
+| studio | `server/src/plugins/guest-app/studio/establishmentSubject.js` | T | Screen « Ludothèque », pick-up place |
+| routes | `server/src/plugins/guest-app/routes/public.js`, `server/src/plugins/guest-app/routes/admin.js` | T | §4.3 |
+| plugin | `server/src/plugins/guest-app/index.js` | T | Push channel, SAS data and refusal, reception routes; the stays in residence of EV charging shared |
+
+### 4.2 Client side
+
+| App | File | T/C | Responsibility |
+|---|---|---|---|
+| GuestFlow | `client/src/plugins/guest-app/GameLoansHomeLine.jsx` (planned) | C | Rules 15-19, « Donner un jeu » in a `FormDialog` |
+| GuestFlow | `client/src/plugins/guest-app/SasGamesStep.jsx` (planned) | C | Rules 22-24 |
+| GuestFlow | `client/src/plugins/guest-app/index.js` | T | The two contributions |
+| guest | `server/src/plugins/guest-app/apps/guest/src/pages/GamesPage.jsx` (planned) | C | Shelf, filters, sheet; lazy chunk |
+| guest | `server/src/plugins/guest-app/apps/guest/src/App.jsx`, `server/src/plugins/guest-app/apps/guest/public/sw.js` | T | Route `/ludotheque`, offline read |
+| studio | `server/src/plugins/guest-app/apps/studio/src/components/fields/GamesField.jsx` (planned) | C | List and editor |
+
+The filters run in the browser on a list the server shaped; no stock, right or date is judged there.
+
+**Components:** consumed `FormDialog`, `ConfirmDialog`, `SearchField`, `StatusBadge`, `useToast` (GuestFlow), `BottomSheet`, `PhotoViewer`, `Photo` (guest), `SortableList`, `PhotoDrop`, `BilingualField` (Studio);
+created generic: none; specific: the four above.
+
+### 4.3 API contract
+
+| Method | Endpoint | Response | Notes |
+|---|---|---|---|
+| GET | `/public/v1/guest/games` | `{ pickupPlace, games: [{ id, name, html, photos, kind, ages, players, duration, url, state }], mine }` | Session or visitor; `state` is worded by the server |
+| POST | `/public/v1/guest/games/:id/reserve` | fresh list | Stay in residence; `409 GAME_TAKEN`, `GAME_LIMIT` |
+| POST | `/public/v1/guest/games/loans/:id/cancel` | fresh list | Own reservation only |
+| GET | `/api/guest-app/game-loans` | `{ summary, toHand, out, games, stays }` | Admin and reception |
+| POST | `/api/guest-app/game-loans` | fresh view | `{ gameId, reservationId }` |
+| POST | `/api/guest-app/game-loans/:id/:action` | fresh view | `hand`, `return`, `missing`, `cancel`, `undo`, `scrap` (admin) |
+| POST | `/api/guest-app/games/import` | `201 { games }` / `422 { errors }` | Admin; drafts |
+| GET | `/api/guest-app/games/recipe` | `.zip` | Admin |
+
+## 5. Data model
+
+`guest_games`: `id`, `name`, `body` (bilingual JSON), `mediaIds` (JSON), `kind`, `minAge`, `maxAge`, `minPlayers`, `maxPlayers`, `duration`, `copies`, `url`, `sortOrder`,
+`published` (default 0), `createdAt`, `updatedAt`.
+`guest_game_loans`: `id`, `gameId`, `reservationId`, `status` (`reserved`, `out`, `returned`, `cancelled`), `reservedAt`, `outAt`, `missingAt`, `closedAt`. Index on `(gameId, status)`.
+New tables only, idempotent; no existing row changes. Both join the list erased with the plugin's data.
+
+## 6. UI / UX
+
+Interactive mock-up: `docs/specs/guest-app-game-library.html` (the phone, the home, the SAS, the Studio and the open questions, linked together).
+
+- Guest: two columns on a phone, three from 900 px, four on a desktop; filters are rows of chips scrolled sideways; the sheet becomes a centred dialog from 900 px.
+- Home line: buttons under the text on a phone; the dialog is full screen on `xs`; « Remis » / « Rendu » are 44 px high.
+- SAS: « Pas rendu » left, « Rendu » right, under the game on a phone.
+- Studio: list then editor, stacked below 1 100 px. Empty: « Aucun jeu » with « Ajouter un jeu ».
+- No page is added to GuestFlow, so no `PageActionBar`.
+
+## 7. Test plan
+
+- Server: validation and online refusals; stock under concurrent reservations; the limit; release at 20:00 (summer and winter time); who is in residence at each bound; the departure refused then accepted; a stay over; a cancelled stay; reception
+  allowed and refused routes; no other guest's name in the guest payload; import all-or-nothing, duplicates, hostile archive; export then import.
+- Guest: each filter and their combination, bounds of an age range, empty result, each state of the action, offline.
+- GuestFlow: give in two touches, undo, a guest gone meanwhile; the SAS step hidden, waiting, answered.
+- Studio: refusals on their field, photos reordered, copies below the loans.
+- E2E: a guest reserves, the operator hands over, the departure SAS gets it back.
+- By hand: a phone at ≤ 600 px, in the guest app and on the home.
+
+## 8. Out of scope
+
+- Deposit, rental price, reminders by e-mail or push to the guest, ratings, waiting list, a loan to « Mon bain » guests, bar codes, the inventory of a box's pieces.
+- The digital and escape games themselves: the library only links to them.
+
+## 9. Open questions
+
+Asked in the mock-up; the first option is the recommended one.
+
+- **Q1** Presentation: photo shelf / list.
+- **Q2** Filters: age, players and type / age and type.
+- **Q3** Reserving: during the stay / also before the arrival.
+- **Q4** Who marks a game taken: the operator / also the guest, « Je l’ai pris ».
+- **Q5** A reservation never collected: released the next day at 20:00 / kept until the departure.
+- **Q6** Games at a time per stay: three / one / no limit.
+- **Q7** A game not returned: noted, nothing billed / the SAS proposes its replacement price.

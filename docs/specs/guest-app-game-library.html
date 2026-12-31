@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ludothèque de l’appli séjour</title>
+<meta name="claude:search" content="Interactive mock-up of a games library in a guest-stay app: a phone where a guest filters and reserves games, linked to the host's dashboard, departure step and editor, with a multiple-choice questionnaire. Also called toy library, board game lending or ludothèque.">
+<style>
+:root{--paper:#F5F0E6;--card:#FDFAF3;--ink:#22271F;--soft:#5C6153;--sapin:#2E3B2A;--ocre:#B87B2A;--ocreInk:#8A5816;--action:#9A6318;--line:#DCD4C2;--ctl:#857D6B;--chip:#EDE5D4;--ok:#2F6A43;--okSoft:#E6EFE7;--warn:#6F5112;--warnSoft:#F6EDD7;--bad:#A8433A;--badSoft:#F7E8E5;
+--fir:#2F5D46;--mink:#27251F;--msoft:#6E6A5E;--mpaper:#F8F5EF;--mline:rgba(60,54,36,.14);
+--serif:"Iowan Old Style","Palatino","Georgia",serif;--sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+*{box-sizing:border-box}
+body{color-scheme:light;margin:0;background:var(--mpaper);color:var(--mink);font:16px/1.5 var(--sans)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--ocre);outline-offset:2px}
+main{max-width:1240px;margin:0 auto;padding:24px 16px 64px}
+h1{font:600 30px/1.2 var(--serif);margin:0 0 8px}
+h2{font:600 21px/1.25 var(--serif);margin:0 0 6px}
+h3{font:600 16px/1.35 var(--sans);margin:0}
+p{margin:0 0 10px;max-width:75ch}
+.muted{color:var(--msoft)} .small{font-size:14px}
+.num{font-variant-numeric:tabular-nums}
+.cols{display:grid;gap:28px;grid-template-columns:minmax(0,1fr);margin-top:22px}
+@media(min-width:960px){.cols{grid-template-columns:392px minmax(0,1fr)}.left{position:sticky;top:12px;align-self:start}}
+.facts{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:760px){.facts{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.facts ul{margin:4px 0 0;padding-left:18px;font-size:15px}.facts li{margin:3px 0}
+.panel{background:#fff;border:1px solid var(--mline);border-radius:14px;padding:16px}
+/* phone */
+.phone{position:relative;width:100%;max-width:390px;height:760px;margin:0 auto;background:var(--paper);color:var(--ink);border:9px solid #1d1f1c;border-radius:38px;overflow:hidden}
+.scr{position:absolute;inset:0;overflow:auto;padding-bottom:24px;scrollbar-width:none}
+.bar{position:sticky;top:0;z-index:5;background:var(--paper);padding:16px 14px 8px;display:flex;align-items:center;gap:6px}
+.bar h2{font:400 21px/1.1 var(--serif);text-transform:uppercase;letter-spacing:.06em;color:var(--sapin);margin:0}
+.ico{width:44px;height:44px;border:0;background:none;display:grid;place-items:center;border-radius:50%}
+.lab{flex:none;align-self:center;font-size:13px;font-weight:600;color:var(--soft)}
+.chips{display:flex;gap:7px;overflow-x:auto;padding:2px 16px 6px;scrollbar-width:none}
+.chip{flex:none;min-height:44px;min-width:44px;padding:0 13px;border-radius:999px;border:1px solid var(--ctl);background:var(--card);font-weight:600;font-size:14px;color:var(--ink)}
+.chip[aria-pressed=true]{background:var(--sapin);border-color:var(--sapin);color:var(--paper)}
+.sec{font:400 18px/1.2 var(--serif);color:var(--sapin);margin:14px 16px 8px}
+.shelf{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:0 16px}
+.g{border:0;background:none;padding:0;text-align:left;color:var(--ink);display:grid;gap:7px;align-content:start;min-width:0;transition:transform .14s ease-out}
+.g:active{transform:scale(.98)}
+.ph{display:block;position:relative;overflow:hidden;border-radius:4px;background:var(--chip)}
+.ph svg{display:block;width:100%;height:100%}
+.g .ph{aspect-ratio:1}
+.g b{font:400 17px/1.2 var(--serif);color:var(--sapin);overflow-wrap:anywhere}
+.g .m{font-size:13px;color:var(--soft);font-variant-numeric:tabular-nums}
+.tag{position:absolute;left:8px;bottom:8px;font-size:12px;font-weight:700;padding:4px 8px;border-radius:2px;background:var(--card);color:var(--ink)}
+.tag.no{background:var(--warnSoft);color:var(--warn)}.tag.me{background:var(--okSoft);color:var(--ok)}
+.rows{padding:0 16px;display:grid}
+.rows .g{grid-template-columns:84px minmax(0,1fr);align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid var(--line)}
+.rows .tag{position:static;justify-self:start;display:inline-block;margin-top:4px;background:var(--chip)}
+.rows .tag.no{background:var(--warnSoft)}.rows .tag.me{background:var(--okSoft)}
+.rows .t{display:grid;gap:2px;min-width:0}
+.mine{margin:6px 16px 4px;background:var(--card);border:1px solid var(--line);border-radius:4px;padding:12px 14px;display:grid;gap:8px}
+.mine div{display:flex;justify-content:space-between;gap:10px;align-items:center;font-size:14px}
+.empty{padding:26px 24px;text-align:center;color:var(--soft)}
+.home{padding:0 16px}
+.hero{height:210px;margin:0 -16px;background:linear-gradient(to top,rgba(10,14,10,.78),rgba(10,14,10,.15)),linear-gradient(135deg,#6b7a52,#3b4a32 55%,#c99b5a);color:#FBF7EC;display:flex;align-items:flex-end;padding:0 20px 24px;font:400 30px/1.1 var(--serif)}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-top:16px}
+.tile{aspect-ratio:1;border:1px solid var(--line);border-radius:4px;background:var(--card);display:flex;flex-direction:column;gap:8px;align-items:center;justify-content:center;font-weight:600;font-size:13px;color:var(--ink)}
+.tile[disabled]{color:var(--soft);cursor:default}
+.scrim{position:absolute;inset:0;z-index:20;background:rgba(10,14,10,.45);display:flex;align-items:flex-end}
+.sheet{position:relative;width:100%;max-height:92%;overflow:auto;background:var(--card);border-radius:16px 16px 0 0;padding-bottom:18px;animation:up .3s cubic-bezier(.32,.72,0,1)}
+@keyframes up{from{transform:translateY(100%)}}
+@media(prefers-reduced-motion:reduce){.sheet{animation:none}.g{transition:none}}
+.car{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
+.car .ph{flex:0 0 100%;aspect-ratio:4/3;scroll-snap-align:start;border-radius:0}
+.x{position:absolute;top:8px;right:8px;z-index:3;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--card);display:grid;place-items:center}
+.count{position:absolute;right:12px;bottom:12px;background:rgba(20,24,18,.72);color:#fff;font-size:12px;padding:3px 8px;border-radius:999px}
+.body{padding:16px 18px 0;display:grid;gap:12px}
+.body h3{font:400 25px/1.15 var(--serif);color:var(--sapin)}
+.body p{margin:0;color:var(--soft);font-size:15px}
+.fx{display:grid;grid-template-columns:repeat(3,1fr);border-block:1px solid var(--line);padding:10px 0;font-size:13px;color:var(--soft)}
+.fx b{display:block;color:var(--ink);font-size:15px;font-variant-numeric:tabular-nums}
+.btn{min-height:52px;width:100%;border:1px solid transparent;border-radius:2px;background:var(--action);color:#fff;font-weight:700;letter-spacing:.04em;padding:8px 16px}
+.btn.ghost{background:none;border-color:var(--sapin);color:var(--sapin)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.note{border-radius:4px;padding:11px 13px;font-size:14px;background:var(--okSoft);color:var(--ok)}
+.note.w{background:var(--warnSoft);color:var(--warn)}
+/* operator */
+.tabs{display:flex;gap:4px;overflow-x:auto;border-bottom:1px solid var(--mline);margin-bottom:16px}
+.tabs button{border:0;background:none;min-height:46px;padding:0 12px;white-space:nowrap;color:var(--msoft);font-weight:500;border-bottom:2px solid transparent}
+.tabs button[aria-selected=true]{color:var(--fir);font-weight:600;border-color:var(--fir)}
+.mb{min-height:44px;padding:0 16px;border-radius:14px;border:1px solid transparent;background:none;color:var(--fir);font-weight:500}
+.mb.f{background:var(--fir);color:#fff}.mb.o{border-color:rgba(47,93,70,.5)}.mb.d{color:#A8433A}
+.mb:disabled{opacity:.45;cursor:not-allowed}
+.line{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.line>.gr{flex:1;min-width:170px}
+.it{display:flex;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--mline);flex-wrap:wrap}
+.it .ph{width:48px;height:48px;flex:none;border-radius:8px}
+.it .gr{flex:1 1 170px;min-width:0;overflow-wrap:anywhere}
+.lbl{font-weight:600;font-size:14px;margin:16px 0 4px}
+.badge{font-size:13px;font-weight:600;border-radius:999px;padding:3px 10px;background:#EDEBE5;color:#5A574C;white-space:nowrap}
+.badge.w{background:var(--warnSoft);color:var(--warn)}.badge.ok{background:var(--okSoft);color:var(--ok)}.badge.b{background:var(--badSoft);color:var(--bad)}
+.pick{display:flex;width:100%;gap:12px;align-items:center;min-height:56px;padding:6px 8px;border:1px solid transparent;border-radius:12px;background:none;text-align:left}
+.pick .ph{width:44px;height:44px;border-radius:8px;flex:none}
+.pick:hover{background:rgba(47,93,70,.05)}.pick[aria-pressed=true]{background:rgba(47,93,70,.09);border-color:var(--fir)}
+.pick:disabled{opacity:.5}
+.fld{display:grid;gap:4px;font-size:14px;color:var(--msoft)}
+.fld input,.fld textarea,.srch{width:100%;min-height:44px;border:1px solid rgba(60,54,36,.35);border-radius:12px;padding:9px 12px;background:#fff;color:var(--mink);font-size:16px}
+.fld .err,.err{color:#A8433A;font-size:14px}
+.f3{display:grid;align-items:start;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.studio{display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}
+@media(max-width:480px){.tabs button{padding:0 7px;font-size:14px}.tabs{gap:0}}
+@media(min-width:1100px){.studio{grid-template-columns:270px minmax(0,1fr)}}
+.pics{display:flex;gap:8px;flex-wrap:wrap}.pics .ph{width:76px;height:76px;border-radius:10px}
+.addp{width:76px;height:76px;border:1px dashed var(--msoft);border-radius:10px;background:none;font-size:13px;color:var(--msoft)}
+.seg{display:inline-flex;border:1px solid rgba(60,54,36,.35);border-radius:12px;overflow:hidden}
+.seg button{border:0;background:#fff;min-height:44px;padding:0 14px}.seg button[aria-pressed=true]{background:var(--fir);color:#fff}
+.q{border:0;padding:0;margin:0 0 20px}.q legend{font-weight:600;padding:0;margin-bottom:6px}
+.opt{display:flex;gap:10px;border:1px solid var(--mline);border-radius:12px;padding:10px 12px;margin:6px 0;background:#fff;cursor:pointer}
+.opt input{margin-top:5px;accent-color:var(--fir)}
+.opt:has(input:checked){border-color:var(--fir);background:rgba(47,93,70,.05)}
+.opt small{display:block;color:var(--msoft);font-size:14px}
+textarea.out{width:100%;min-height:190px;border:1px solid var(--mline);border-radius:12px;padding:12px;font-size:14px;background:#fff}
+.reset{float:right}
+</style>
+</head>
+<body>
+<main>
+<h1>Ludothèque de l’appli séjour</h1>
+<p>Le client choisit un jeu sur son téléphone, le retire au bâtiment d’accueil, et le sas de départ le réclame s’il n’est pas revenu. Le téléphone et vos écrans ci-dessous sont reliés : une réservation d’un côté apparaît de l’autre.</p>
+<p class="muted small">Jeux, clients et images inventés pour l’essai. Les vraies photos seront les vôtres.</p>
+<div class="facts">
+ <div class="panel"><h3>Ce qui est proposé</h3><ul><li>Une tuile « Ludothèque » dans Mon séjour</li><li>Une ligne sur votre tableau de bord pour donner et reprendre un jeu</li><li>Une page « Ludothèque » dans le Studio, remplissable aussi par Claude</li></ul></div>
+ <div class="panel"><h3>Ce qui n’est pas prévu</h3><ul><li>Caution ou location payante</li><li>Notification sur le téléphone du client (l’appli n’en a pas)</li><li>Avis, notes, jeux emportés hors du domaine</li></ul></div>
+ <div class="panel"><h3>Le risque</h3><ul><li>Un jeu donné sans être noté reste « disponible » : le geste doit donc tenir en trois touches</li><li>Un seul module à publier (Application clients), rien à changer dans GuestFlow</li></ul></div>
+</div>
+
+<div class="cols">
+ <div class="left">
+  <div class="line" style="justify-content:center;margin-bottom:10px"><span class="seg" role="group" aria-label="Moment du séjour"><button data-a="mode" data-v="stay" id="mStay">Pendant le séjour</button><button data-a="mode" data-v="pre" id="mPre">Avant l’arrivée</button></span></div>
+  <div class="phone" id="phone" aria-label="Téléphone du client"></div>
+  <p class="muted small" style="text-align:center;margin-top:8px">Téléphone de la famille Martin, La Granja</p>
+ </div>
+ <div>
+  <div class="tabs" role="tablist" id="tabs"></div>
+  <div id="right"></div>
+ </div>
+</div>
+</main>
+<script>
+const $=(s)=>document.querySelector(s), esc=(s)=>String(s).replace(/[&<>"]/g,(c)=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const KINDS={board:'Jeu de société',outdoor:'Jeu d’extérieur',digital:'Jeu numérique',escape:'Escape game'};
+const start=()=>({mode:'stay',screen:'home',sheet:null,age:null,kind:'all',pl:null,tab:'home',give:null,search:'',sas:'martin',sasAns:{},edit:1,draft:null,errs:{},msg:'',next:20,imported:false,
+ games:[
+ {id:1,t:'Le verger',k:'board',min:3,max:6,p:[1,8],d:'15 min',n:1,on:1,c:['#5E8C4A','#D9483B'],m:'dots',ph:2,x:'Le corbeau approche de l’arbre. Tous ensemble, il faut cueillir les fruits avant lui. On gagne ou on perd en équipe, sans savoir lire.'},
+ {id:2,t:'Dobble',k:'board',min:6,p:[2,8],d:'15 min',n:2,on:1,c:['#6B4FA0','#F3C64E'],m:'rings',ph:2,x:'Deux cartes ont toujours un seul dessin en commun. Le premier qui le voit le crie. Les enfants battent souvent les parents.'},
+ {id:3,t:'Kelzik',k:'digital',min:10,p:[2,20],d:'30 min',n:0,url:'https://jeu.exemple.fr',on:1,c:['#1E2B4F','#EF6A5B'],m:'wave',ph:2,x:'Un blind test et un quiz faits maison. Un téléphone passe la musique, les autres servent de buzzer. Rien à installer.'},
+ {id:4,t:'Les Aventuriers du Rail',k:'board',min:8,p:[2,5],d:'1 h',n:1,on:1,c:['#28566B','#E2B25B'],m:'rail',ph:3,x:'Collectionner des wagons, relier les villes, couper la route des autres. Les règles s’expliquent en cinq minutes.'},
+ {id:5,t:'Mölkky',k:'outdoor',min:6,p:[2,12],d:'30 min',n:1,on:1,c:['#7E9A5A','#EBD3A0'],m:'pins',ph:2,x:'Des quilles en bois, un lancer, 50 points à atteindre pile. À jouer dans l’herbe, en fin de journée.'},
+ {id:6,t:'Dixit',k:'board',min:8,p:[3,6],d:'30 min',n:1,on:1,c:['#A0527A','#F2D7C2'],m:'moon',ph:2,x:'Une carte de rêve, une phrase pour la faire deviner, ni trop claire ni trop obscure. Idéal pour une soirée calme.'},
+ {id:7,t:'Skyjo',k:'board',min:8,p:[2,8],d:'30 min',n:2,on:1,c:['#2C7DA0','#F28C38'],m:'cards',ph:1,x:'Échanger ses cartes pour garder le plus petit total. Une partie en appelle vite une autre.'},
+ {id:8,t:'L’énigme du domaine',k:'escape',min:10,p:[2,6],d:'1 h 30',n:1,url:'https://escape.exemple.fr',on:0,c:['#3A3324','#C99038'],m:'key',ph:1,x:'Une mallette à retirer, des indices cachés dehors et un téléphone pour valider les réponses.'}],
+ stays:[{id:'martin',n:'Famille Martin',l:'La Granja'},{id:'petit',n:'Claire Petit',l:'L’Estiva'},{id:'roux',n:'Hugo Roux',l:'Chambre d’hôtes'}],
+ loans:[{id:1,g:6,s:'petit',st:'out',w:'depuis hier'},{id:2,g:4,s:'martin',st:'out',w:'depuis ce matin'}]});
+let S=start();
+const Q=[
+ {k:'look',t:'1. La présentation chez le client',o:[['shelf','L’étagère : grandes photos','Deux jeux par rangée, la photo d’abord'],['list','La liste','Petite photo, plus de jeux d’un coup d’œil']]},
+ {k:'filters',t:'2. Les filtres',o:[['apk','Âge, nombre de joueurs et type','Le nombre de joueurs est le critère le plus cherché par les joueurs'],['ak','Âge et type seulement','Un filtre de moins à l’écran']]},
+ {k:'when',t:'3. Quand le client peut réserver',o:[['stay','Pendant son séjour','Avant l’arrivée, il regarde sans réserver ; personne ne bloque un jeu à l’avance'],['pre','Aussi avant l’arrivée','Le jeu est retenu d’avance, donc indisponible pour les clients présents']]},
+ {k:'who',t:'4. Qui note que le jeu est pris',o:[['me','Vous, en le remettant','Une touche sur votre tableau de bord ; le stock reste juste'],['guest','Le client, avec « Je l’ai pris »','Libre-service, sans vous ; repose sur sa bonne foi. Vous pouvez toujours le noter aussi']]},
+ {k:'hold',t:'5. Un jeu réservé mais jamais retiré',o:[['day','Libéré le lendemain à 20 h','Le jeu ne reste pas bloqué par un oubli'],['stay','Gardé jusqu’à la fin du séjour','Vous annulez à la main si besoin']]},
+ {k:'max',t:'6. Combien de jeux à la fois par séjour',o:[['3','Trois','Réservés et empruntés compris. Vous pouvez en donner plus vous-même'],['1','Un seul','Il en rend un pour en prendre un autre'],['99','Sans limite','']]},
+ {k:'lost',t:'7. Un jeu pas rendu au départ',o:[['note','Noté « Non rendu », sans montant','Vous décidez ensuite ; il reste sur votre tableau de bord'],['bill','Le sas propose le prix de remplacement','Un prix par jeu à saisir dans le Studio, ajouté à la note si vous le confirmez']]}];
+const A=Object.fromEntries(Q.map((q)=>[q.k,q.o[0][0]]));
+/* drawings standing in for the photos */
+function pic(g,i=0){const [a,b]=i%2?[g.c[1],g.c[0]]:g.c;const r=(n,f)=>Array.from({length:n},(_,j)=>f(j)).join('');
+ const M={dots:r(9,(j)=>`<circle cx="${30+j%3*30}" cy="${30+(j/3|0)*30}" r="${9+j%2*3}"/>`),rings:r(3,(j)=>`<circle cx="${42+j*18}" cy="${48+j%2*20}" r="24" fill="none" stroke="${b}" stroke-width="7"/>`),
+ wave:r(9,(j)=>`<rect x="${18+j*10}" y="${60-[10,24,36,20,42,28,14,30,12][j]}" width="6" rx="3" height="${[20,48,72,40,84,56,28,60,24][j]}"/>`),rail:`<path d="M20 100 45 20h8L38 100zM100 100 75 20h-8l15 80z"/>`+r(5,(j)=>`<rect x="${34-j*-3}" y="${88-j*15}" width="${52-j*6}" height="6"/>`),
+ pins:r(5,(j)=>`<path d="M${22+j*17} 92V${44-j%2*10}l12-7v${55+j%2*10}z"/>`),moon:`<path d="M76 24a38 38 0 1 0 18 58A32 32 0 0 1 76 24z"/><circle cx="90" cy="40" r="4"/>`,cards:r(4,(j)=>`<rect x="${28+j*14}" y="${30+j*5}" width="32" height="48" rx="5" stroke="${a}" stroke-width="3"/>`),
+ key:`<circle cx="44" cy="46" r="18" fill="none" stroke="${b}" stroke-width="9"/><path d="M56 56l36 36-7 7-8-8-7 7-7-7 7-7-20-20z"/>`};
+ return `<span class="ph"><svg viewBox="0 0 120 120" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="120" height="120" fill="${a}"/><g fill="${b}" ${i?`transform="translate(-24 -20) scale(1.4)"`:''}>${M[g.m]||M.cards}</g></svg></span>`;}
+const I={back:'M15 5l-7 7 7 7',x:'M6 6l12 12M18 6L6 18',game:'M5 5h14v14H5zM9 9h.01M15 9h.01M12 12h.01M9 15h.01M15 15h.01',shop:'M5 8h14l-1 12H6zM9 8a3 3 0 0 1 6 0',book:'M5 5h6a2 2 0 0 1 2 2v12a2 2 0 0 0-2-2H5zM19 5h-4a2 2 0 0 0-2 2',gate:'M5 20V8l7-4 7 4v12M9 20V10M15 20V10'};
+const ic=(k,s=22)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${I[k]}"/></svg>`;
+const G=(id)=>S.games.find((g)=>g.id===id), live=(l)=>l.st!=='back', stay=(id)=>S.stays.find((s)=>s.id===id);
+const taken=(id)=>S.loans.filter((l)=>l.g===id&&live(l)).length, left=(g)=>g.n-taken(g.id);
+const mine=()=>S.loans.filter((l)=>l.s==='martin'&&live(l)), of=(g)=>mine().find((l)=>l.g===g.id);
+const ages=(g)=>g.max?`${g.min} à ${g.max} ans`:`Dès ${g.min} ans`, pls=(g)=>g.p[0]===g.p[1]?`${g.p[0]}`:`${g.p[0]} à ${g.p[1]}`;
+const canBook=()=>S.mode==='stay'||A.when==='pre';
+function tag(g){const l=of(g);if(l)return `<span class="tag me">${l.st!=='res'?'Chez vous':'Réservé'}</span>`;if(!g.n)return `<span class="tag">À jouer ici</span>`;return left(g)>0?`<span class="tag">Disponible</span>`:`<span class="tag no">Emprunté</span>`;}
+function shown(){return S.games.filter((g)=>g.on&&(S.age===null||(S.age===14?(!g.max||g.max>=14):g.min<=S.age&&(!g.max||g.max>=S.age)))&&(S.pl===null||A.filters!=='apk'||(g.p[0]<=S.pl&&(S.pl===6?g.p[1]>=6:g.p[1]>=S.pl)))&&(S.kind==='all'||(S.kind==='borrow'?g.n>0&&g.k!=='escape':g.k===S.kind)));}
+const chip=(a,v,on,t)=>`<button class="chip" data-a="${a}" data-v="${v}" aria-pressed="${on}">${t}</button>`;
+function gameBtn(g){return A.look==='shelf'?`<button class="g" data-a="open" data-v="${g.id}">${pic(g).replace('</span>',tag(g)+'</span>')}<span><b>${esc(g.t)}</b><br><span class="m">${ages(g)} · ${pls(g)} j. · ${esc(g.d).replace(/ /g,'&nbsp;')}</span></span></button>`
+ :`<button class="g" data-a="open" data-v="${g.id}">${pic(g)}<span class="t"><b>${esc(g.t)}</b><span class="m">${ages(g)} · ${pls(g)} joueurs · ${esc(g.d)}</span>${tag(g)}</span></button>`;}
+function phone(){let h;
+ if(S.screen==='home'){h=`<div class="scr"><div class="home"><div class="hero">Bienvenue,<br>famille Martin</div><div class="tiles"><button class="tile" disabled>${ic('gate',26)}Portail</button><button class="tile" disabled>${ic('book',26)}Livret</button><button class="tile" disabled>${ic('shop',26)}Boutique</button><button class="tile" data-a="lib" style="border-color:var(--ocre)">${ic('game',26)}Ludothèque</button></div></div></div>`;}
+ else{const L=shown(),m=mine(),f=S.age!==null||S.pl!==null||S.kind!=='all';
+ h=`<div class="scr" id="lib"><div class="bar"><button class="ico" data-a="home" aria-label="Retour">${ic('back')}</button><h2>Ludothèque</h2></div>
+ ${m.length?`<div class="mine"><b>Vos jeux</b>${m.map((l)=>`<div><span>${esc(G(l.g).t)}<br><span style="color:var(--soft)">${l.st!=='res'?'À rapporter avant votre départ':'À retirer au bâtiment d’accueil'}</span></span><button class="chip" data-a="open" data-v="${l.g}">Voir</button></div>`).join('')}</div>`:''}
+ <div class="chips" data-keep="age" role="group" aria-labelledby="la"><span class="lab" id="la">Le plus jeune a</span>${chip('age','',S.age===null,'Tous')}${[3,4,5,6,7,8,9,10,11,12,13,14].map((n)=>chip('age',n,S.age===n,n===14?'14 ans et +':n+' ans')).join('')}</div>
+ ${A.filters==='apk'?`<div class="chips" data-keep="pl" role="group" aria-labelledby="lp"><span class="lab" id="lp">Joueurs</span>${chip('pl','',S.pl===null,'Tous')}${[1,2,3,4,5,6].map((n)=>chip('pl',n,S.pl===n,n===6?'6 et plus':n)).join('')}</div>`:''}
+ <div class="chips" data-keep="kind" role="group" aria-labelledby="lk"><span class="lab" id="lk">Type</span>${[['all','Tout'],['borrow','À emprunter'],['digital','Sur téléphone'],['escape','Escape games']].filter(([k])=>k!=='escape'||S.games.some((g)=>g.on&&g.k==='escape')).map(([k,t])=>chip('kind',k,S.kind===k,t)).join('')}</div>
+ <div class="sec" aria-live="polite">${L.length>1?L.length+' jeux':L.length+' jeu'}</div>
+ ${L.length?`<div class="${A.look==='shelf'?'shelf':'rows'}">${L.map(gameBtn).join('')}</div>`:`<div class="empty">Aucun jeu ne correspond.<br>${f?`<button class="chip" data-a="clear" style="margin-top:12px">Effacer les filtres</button>`:''}</div>`}</div>`;}
+ if(S.sheet){const g=G(S.sheet);if(g){const l=of(g);let c='';
+  if(l&&l.st!=='res')c=`<div class="note">Ce jeu est chez vous. Rapportez-le au bâtiment d’accueil avant votre départ.</div>`;
+  else if(l)c=`<div class="note">Réservé. À retirer au bâtiment d’accueil${A.hold==='day'?', gardé jusqu’à demain 20 h':''}.</div>${A.who==='guest'?`<button class="btn" data-a="took" data-v="${l.id}">Je l’ai pris</button>`:''}<button class="btn ghost" data-a="cancel" data-v="${l.id}">Annuler la réservation</button>`;
+  else if(g.n){const full=mine().length>=+A.max;
+   if(!canBook())c=`<button class="btn" disabled>Réserver</button><p>À réserver dès votre arrivée.</p>`;
+   else if(left(g)<1)c=`<div class="note w">Emprunté en ce moment par d’autres voyageurs.</div>`;
+   else if(full)c=`<div class="note w">${A.max==='1'?'Un jeu à la fois : rapportez le vôtre pour prendre celui-ci.':'Trois jeux à la fois : rapportez-en un pour prendre celui-ci.'}</div>`;
+   else c=`<button class="btn" data-a="book" data-v="${g.id}">Réserver ce jeu</button><p>À retirer au bâtiment d’accueil.</p>`;}
+  if(g.url)c+=`<button class="btn ${g.n?'ghost':''}" data-a="play">Jouer</button>`;
+  h+=`<div class="scrim" data-a="shut"><div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(g.t)}"><button class="x" data-a="close" aria-label="Fermer">${ic('x',18)}</button><div style="position:relative"><div class="car">${Array.from({length:Math.max(1,g.ph)},(_,i)=>pic(g,i)).join('')}</div>${g.ph>1?`<span class="count">${g.ph} photos</span>`:''}</div><div class="body"><h3>${esc(g.t)}</h3><div class="fx"><span><b>${ages(g)}</b>Âge</span><span><b>${pls(g)}</b>Joueurs</span><span><b>${esc(g.d)}</b>Durée</span></div><p>${esc(g.x)}</p>${c}<div role="status">${S.msg?`<p>${esc(S.msg)}</p>`:''}</div></div></div></div>`;}}
+ const P=$('#phone'),y=$('#lib')?$('#lib').scrollTop:0,xs={};P.querySelectorAll('[data-keep]').forEach((e)=>{xs[e.dataset.keep]=e.scrollLeft;});const sh=P.querySelector('.sheet'),had=!!sh,sy=sh?sh.scrollTop:0;
+ P.innerHTML=h;if($('#lib'))$('#lib').scrollTop=y;P.querySelectorAll('[data-keep]').forEach((e)=>{e.scrollLeft=xs[e.dataset.keep]||0;});const s2=P.querySelector('.sheet');if(s2&&had){s2.style.animation='none';s2.scrollTop=sy;}
+ $('#mStay').setAttribute('aria-pressed',S.mode==='stay');$('#mPre').setAttribute('aria-pressed',S.mode==='pre');}
+const who=(l)=>`${esc(stay(l.s).n)} · ${esc(stay(l.s).l)}`;
+function home(){const r=S.loans.filter((l)=>l.st==='res'),o=S.loans.filter((l)=>l.st==='out'||l.st==='lost');
+ const sum=[r.length&&`${r.length} à remettre`,o.length&&`${o.length} chez les clients`].filter(Boolean).join(' · ')||'Tous les jeux sont là';
+ let give='';
+ if(S.give){const g=S.give.g&&G(S.give.g);const list=S.games.filter((x)=>x.n&&x.on&&x.t.toLowerCase().includes(S.search.toLowerCase()));
+  give=`<div class="panel" style="margin-top:14px" role="dialog" aria-label="Donner un jeu"><div class="line"><h2 class="gr">Donner un jeu</h2><button class="mb" data-a="giveno">Annuler</button></div>
+  ${g?`<div class="it" style="border:0">${pic(g)}<div class="gr"><b>${esc(g.t)}</b></div><button class="mb" data-a="regame">Changer</button></div><div class="lbl">À qui ? Les clients sur place</div>${S.stays.map((s)=>`<button class="pick" data-a="gives" data-v="${s.id}"><span><b>${esc(s.n)}</b><br><span class="muted small">${esc(s.l)}</span></span></button>`).join('')}`
+  :`<input class="srch" id="srch" placeholder="Chercher un jeu" aria-label="Chercher un jeu" value="${esc(S.search)}"><div id="glist">${glist(list)}</div>`}</div>`;}
+ return `<p class="muted small">La ligne « Ludothèque » de votre tableau de bord. Elle est là aussi pour le compte Accueil.</p><div class="panel"><div class="line">${ic('game',26)}<div class="gr"><span class="muted small">Ludothèque</span><br><b class="num">${sum}</b></div><button class="mb f" data-a="give">Donner un jeu</button></div>
+ ${r.length?`<div class="lbl">À remettre</div>${r.map((l)=>`<div class="it">${pic(G(l.g))}<div class="gr"><b>${esc(G(l.g).t)}</b><br><span class="muted small">${who(l)}</span></div><button class="mb" data-a="cancel" data-v="${l.id}">Annuler</button><button class="mb o" data-a="hand" data-v="${l.id}">Remis</button></div>`).join('')}`:''}
+ ${o.length?`<div class="lbl">Chez les clients</div>${o.map((l)=>`<div class="it">${pic(G(l.g))}<div class="gr"><b>${esc(G(l.g).t)}</b><br><span class="muted small">${who(l)} · ${l.w}</span></div>${l.st==='lost'?`<span class="badge b">Non rendu</span><button class="mb d" data-a="scrap" data-v="${l.id}">Retirer du stock</button>`:''}<button class="mb o" data-a="back" data-v="${l.id}">Rendu</button></div>`).join('')}`:''}</div>${give}<div role="status" class="small" style="margin-top:10px">${esc(S.toast||'')}</div>`;}
+const glist=(list)=>list.map((x)=>`<button class="pick" data-a="giveg" data-v="${x.id}" ${left(x)<1?'disabled':''}>${pic(x)}<span><b>${esc(x.t)}</b><br><span class="muted small">${left(x)<1?'Aucun exemplaire libre':`${left(x)} sur ${x.n} disponible${left(x)>1?'s':''}`}</span></span></button>`).join('')||'<p class="muted" style="margin:12px 0">Aucun jeu à ce nom.</p>';
+function sas(){const L=S.loans.filter((l)=>l.s===S.sas&&(l.st==='out'||l.st==='lost'||S.sasAns[l.id])),ok=L.every((l)=>S.sasAns[l.id]);
+ return `<p class="muted small">La page s’ajoute au sas de départ seulement quand un jeu est dehors.</p><div class="line" style="margin-bottom:12px"><span class="seg" role="group" aria-label="Séjour">${S.stays.map((s)=>`<button data-a="sas" data-v="${s.id}" aria-pressed="${S.sas===s.id}">${esc(s.n)}</button>`).join('')}</span></div>
+ <div class="panel">${L.length?`<h2>Jeux à rendre</h2><p class="muted">${L.length>1?'Avez-vous rapporté ces jeux ?':'Avez-vous rapporté ce jeu ?'}</p>${L.map((l)=>{const g=G(l.g),a=S.sasAns[l.id];return `<div class="it">${pic(g)}<div class="gr"><b>${esc(g.t)}</b><br><span class="muted small">${l.w}</span></div><span class="seg" role="group" aria-label="${esc(g.t)}"><button data-a="ans" data-v="${l.id}:no" aria-pressed="${a==='no'}">Pas rendu</button><button data-a="ans" data-v="${l.id}:yes" aria-pressed="${a==='yes'}">Rendu</button></span></div>${a==='no'?`<p class="small" style="margin:0 0 10px 60px">${A.lost==='bill'?'Prix de remplacement : <b class="num">25,00 €</b>, à confirmer au récapitulatif.':'Le jeu reste « Non rendu » sur votre tableau de bord.'}</p>`:''}`;}).join('')}<div class="line" style="justify-content:flex-end;margin-top:14px">${ok?'':'<span class="muted small gr">Répondre pour chaque jeu avant de continuer.</span>'}<button class="mb f" ${ok?'':'disabled'} data-a="next">Suivant</button></div>`:`<p style="margin:0">Aucun jeu à rendre : cette page n’apparaît pas dans le sas de ${esc(stay(S.sas).n)}.</p>`}</div><div role="status" class="small" style="margin-top:10px">${esc(S.toast||'')}</div>`;}
+const blank=()=>({id:0,t:'',k:'board',min:6,max:null,p:[2,4],d:'30 min',n:1,url:'',on:0,c:['#54705E','#E9D8B4'],m:'cards',ph:0,x:''});
+function studio(){const d=S.draft||(S.draft=S.edit?JSON.parse(JSON.stringify(G(S.edit))):blank()),e=S.errs,E=(k)=>e[k]?`<span class="err" id="e-${k}">${e[k]}</span>`:'';
+ const inp=(k,l,v,x='')=>`<label class="fld">${l}<input data-f="${k}" value="${esc(v??'')}" ${x} ${e[k]?'aria-invalid="true"':''}>${E(k)}</label>`;
+ return `<div class="line" style="margin-bottom:14px"><span class="gr muted small">Studio › Établissement › Ludothèque</span><button class="mb o" data-a="import">Importer</button><button class="mb o" data-a="new">Ajouter un jeu</button></div>${S.imported?'<p class="note" style="max-width:none">2 jeux préparés par Claude, importés en brouillon. À relire puis mettre en ligne.</p>':''}
+ <div class="studio"><div>${S.games.map((g)=>`<button class="pick" data-a="edit" data-v="${g.id}" aria-pressed="${S.edit===g.id}">${pic(g)}<span style="min-width:0"><b>${esc(g.t)}</b><br><span class="muted small">${g.on?'En ligne':'Brouillon'}${g.n?` · ${left(g)} sur ${g.n}`:''}</span></span></button>`).join('')}</div>
+ <div class="panel" style="display:grid;gap:14px;align-content:start"><div class="line"><h2 class="gr">${S.edit?esc(d.t):'Nouveau jeu'}</h2><span class="seg" role="group" aria-label="Visibilité"><button data-a="on" data-v="0" aria-pressed="${!d.on}">Brouillon</button><button data-a="on" data-v="1" aria-pressed="${!!d.on}">En ligne</button></span></div>
+ ${inp('t','Nom',d.t)}<div><div class="fld" style="margin-bottom:6px">Photos</div><div class="pics">${Array.from({length:d.ph},(_,i)=>pic(d,i)).join('')}<button class="addp" data-a="photo">Ajouter</button></div>${E('ph')}</div>
+ <div class="fld">Type<div style="display:flex;gap:7px;flex-wrap:wrap">${Object.entries(KINDS).map(([k,t])=>`<button class="chip" data-a="k" data-v="${k}" aria-pressed="${d.k===k}">${t}</button>`).join('')}</div></div>
+ <label class="fld">Présentation<textarea data-f="x" rows="4">${esc(d.x)}</textarea>${E('x')}</label>
+ <div class="f3">${inp('min','Dès (ans)',d.min,'inputmode="numeric"')}${inp('max','Jusqu’à (facultatif)',d.max,'inputmode="numeric"')}${inp('p0','Joueurs, au moins',d.p[0],'inputmode="numeric"')}${inp('p1','Joueurs, au plus',d.p[1],'inputmode="numeric"')}${inp('d','Durée',d.d)}${inp('n','Exemplaires à emprunter',d.n,'inputmode="numeric"')}</div>
+ ${inp('url','Adresse du jeu en ligne (facultatif)',d.url,'inputmode="url" placeholder="https://"')}
+ ${A.lost==='bill'&&+d.n?inp('price','Prix de remplacement (€)',d.price??'25','inputmode="decimal"'):''}
+ <div class="line" style="justify-content:flex-end"><button class="mb" data-a="revert">Annuler</button><button class="mb f" data-a="save">Enregistrer</button></div><div role="status" class="small">${esc(S.toast||'')}</div></div></div>`;}
+function save(){const d=S.draft,e={},int=(v)=>/^\d+$/.test(String(v).trim())?+v:NaN;const n=int(d.n),min=int(d.min),p0=int(d.p[0]),p1=int(d.p[1]),max=d.max===null||d.max===''||d.max===undefined?null:int(d.max);
+ if(!d.t.trim())e.t='Le nom est obligatoire.';if(!(min>=0&&min<=18))e.min='Un âge entre 0 et 18 ans.';if(max!==null&&!(max>=min))e.max='Plus petit que l’âge de départ.';if(!(p0>=1))e.p0='Au moins 1 joueur.';if(!(p1>=p0))e.p1='Plus petit que le minimum.';
+ const out=S.edit?taken(S.edit):0;if(!(n>=0))e.n='Un nombre, 0 si rien à emprunter.';else if(n<out)e.n=`${out} exemplaire${out>1?'s sont réservés ou chez des clients':' est réservé ou chez un client'}.`;
+ if(d.url&&!/^https:\/\/\S+\.\S+/.test(d.url))e.url='L’adresse commence par https://.';
+ if(d.on){if(!d.ph)e.ph='Il faut une photo pour mettre le jeu en ligne.';if(!d.x.trim())e.x='Il faut une présentation pour mettre le jeu en ligne.';if(!e.n&&!n&&!d.url)e.n='Indiquer un exemplaire à emprunter ou une adresse en ligne.';}
+ S.errs=e;if(Object.keys(e).length){S.toast='Corriger les champs signalés.';return;}
+ Object.assign(d,{n,min,max,p:[p0,p1],t:d.t.trim()});if(S.edit)S.games=S.games.map((g)=>g.id===S.edit?d:g);else{d.id=S.next++;S.games.push(d);S.edit=d.id;}S.draft=null;S.toast=d.on?'Enregistré. Visible sur le téléphone.':'Enregistré en brouillon.';}
+const label=(q)=>q.o.find((o)=>o[0]===A[q.k])[1];
+const recap=()=>`Ludothèque — mes choix\n${Q.map((q)=>`${q.t} : ${label(q)}`).join('\n')}${S.free?`\nRemarques : ${S.free}`:''}`;
+function questions(){return `<p class="muted small">Chaque choix change tout de suite le téléphone et les autres onglets. Le premier de chaque question est conseillé.</p>${Q.map((q)=>`<fieldset class="q"><legend>${q.t}</legend>${q.o.map((o)=>`<label class="opt"><input type="radio" name="${q.k}" value="${o[0]}" ${A[q.k]===o[0]?'checked':''}><span>${o[1]}${o[2]?`<small>${o[2]}</small>`:''}</span></label>`).join('')}</fieldset>`).join('')}<label class="fld" style="margin-bottom:14px">Remarques<textarea id="free" rows="3">${esc(S.free||'')}</textarea></label><textarea class="out" id="out" readonly aria-label="Résumé des choix">${esc(recap())}</textarea><button class="mb f" data-a="copy" style="margin-top:10px">Copier</button> <span role="status" id="copied" class="small"></span>`;}
+const TABS=[['home','Tableau de bord'],['sas','Sas de départ'],['studio','Studio'],['q','Questions']];
+function right(){$('#tabs').innerHTML=TABS.map(([k,t])=>`<button role="tab" data-a="tab" data-v="${k}" aria-selected="${S.tab===k}">${t}</button>`).join('');$('#right').innerHTML={home,sas,studio,q:questions}[S.tab]();}
+const draw=()=>{phone();right();};
+const add=(g,s,st,w)=>{S.loans.push({id:S.next++,g,s,st,w});};
+const loan=(id)=>S.loans.find((l)=>l.id===+id);
+const ACT={mode:(v)=>{S.mode=v;},lib:()=>{S.screen='lib';},home:()=>{S.screen='home';},open:(v)=>{S.sheet=+v;S.msg='';},close:()=>{S.sheet=null;},clear:()=>{S.age=S.pl=null;S.kind='all';},
+ age:(v)=>{S.age=v?+v:null;},pl:(v)=>{S.pl=v?+v:null;},kind:(v)=>{S.kind=v;},play:()=>{S.msg='Le jeu s’ouvre dans un nouvel onglet.';},
+ book:(v)=>{add(+v,'martin','res','');S.tab='home';S.toast='Notification reçue : la famille Martin réserve un jeu.';},took:(v)=>{Object.assign(loan(v),{st:'out',w:'à l’instant'});},cancel:(v)=>{S.loans=S.loans.filter((l)=>l.id!==+v);S.toast='Réservation annulée.';},
+ hand:(v)=>{Object.assign(loan(v),{st:'out',w:'à l’instant'});S.toast='Remis.';},back:(v)=>{loan(v).st='back';S.toast='Rendu, de nouveau disponible.';},scrap:(v)=>{const l=loan(v);l.st='back';G(l.g).n--;S.toast='Exemplaire retiré du stock.';},
+ give:()=>{S.give={};S.search='';},giveno:()=>{S.give=null;},regame:()=>{S.give={};},giveg:(v)=>{S.give={g:+v};},gives:(v)=>{const r=S.loans.find((l)=>l.g===S.give.g&&l.s===v&&l.st==='res');if(r)Object.assign(r,{st:'out',w:'à l’instant'});else add(S.give.g,v,'out','à l’instant');S.toast=`${G(S.give.g).t} est chez ${stay(v).n}.`;S.give=null;},
+ sas:(v)=>{S.sas=v;S.sasAns={};S.toast='';},ans:(v)=>{const [id,a]=v.split(':');S.sasAns[id]=a;loan(id).st=a==='yes'?'back':'lost';},next:()=>{S.sasAns={};S.toast='Page suivante du sas.';},
+ tab:(v)=>{S.tab=v;S.toast='';},edit:(v)=>{S.edit=+v;S.draft=null;S.errs={};S.toast='';},new:()=>{S.edit=0;S.draft=null;S.errs={};S.toast='';},revert:()=>{S.draft=null;S.errs={};S.toast='';},on:(v)=>{S.draft.on=+v;},k:(v)=>{S.draft.k=v;},photo:()=>{if(S.draft.ph<10)S.draft.ph++;delete S.errs.ph;},save,
+ import:()=>{if(S.imported)return;S.imported=true;[['Uno','board',7,[2,10],'20 min',['#B8322A','#F4C542'],'cards','Se débarrasser de toutes ses cartes, sans oublier d’annoncer la dernière.'],['Petits chevaux','board',4,[2,4],'45 min',['#35618E','#EFE3C8'],'dots','Quatre écuries, un dé, et des retours à la case départ.']].forEach(([t,k,min,p,d,c,m,x])=>S.games.push({id:S.next++,t,k,min,p,d,n:1,on:0,c,m,ph:1,x}));},
+ copy:()=>{const o=$('#out');o.select();(navigator.clipboard?navigator.clipboard.writeText(o.value):Promise.reject()).catch(()=>document.execCommand('copy')).then(()=>{$('#copied').textContent='Copié.';});return false;}};
+document.addEventListener('click',(e)=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;if(a==='shut'){if(e.target===b){S.sheet=null;draw();}return;}
+ const key=`[data-a="${a}"]${b.dataset.v!==undefined?`[data-v="${b.dataset.v}"]`:''}`;if(ACT[a](b.dataset.v)===false)return;draw();const f=a==='open'?$('.x'):a==='close'?null:$(key);if(f)f.focus({preventScroll:true});if(a==='give')$('#srch').focus({preventScroll:true});});
+document.addEventListener('keydown',(e)=>{if(e.key==='Escape'&&S.sheet){S.sheet=null;draw();}});
+document.addEventListener('input',(e)=>{const t=e.target,f=t.dataset.f;if(t.id==='srch'){S.search=t.value;$('#glist').innerHTML=glist(S.games.filter((x)=>x.n&&x.on&&x.t.toLowerCase().includes(S.search.toLowerCase())));}
+ else if(f){if(f==='p0')S.draft.p[0]=t.value;else if(f==='p1')S.draft.p[1]=t.value;else S.draft[f]=t.value;}
+ else if(t.id==='free'){S.free=t.value;$('#out').value=recap();}
+ else if(t.type==='radio'){A[t.name]=t.value;if(S.screen==='home')S.screen='lib';$('#out').value=recap();phone();}});
+const boot=(d)=>{if(d&&d.A){Object.assign(A,d.A);S.free=d.free;}draw();},hot=window.claude&&window.claude.hot;
+if(hot&&hot.snapshot)hot.snapshot(()=>({A,free:S.free}));
+if(hot&&hot.ready)hot.ready(boot);else boot(hot&&hot.data);
+</script>
+</body>
+</html>
