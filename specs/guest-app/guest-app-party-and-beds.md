@@ -82,7 +82,7 @@ From the guest app, the guest sees the party of the stay, adds travellers for th
 25. _(Withdrawn 2026-12-24: without a bed linen option the assignment is not offered at all, rule 13.)_
 
    > **Sans test** — withdrawn rule, nothing to build.
-26. _(Amended 2026-12-31: every plan rings, not only one with a message.)_ A plan validated for the first time or changed (beds, cots or message) sends a push on `guest-party`, laid out like « Achat boutique » (`specs/guest-app/guest-app.md` rule 44); the same plan validated again sends none. The overflow lodging's plan (rule 37) sends its own, with its name and its fiche. The push opens the fiche.
+26. _(Amended 2026-12-31: every plan rings, not only one with a message.)_ A plan validated for the first time or changed (beds, cots or message) sends a push on `guest-party`, laid out like « Achat boutique » (`specs/guest-app/guest-app.md` rule 44); the same plan validated again sends none, nor a swap between two beds the push names alike (two single beds of one room). An assignment made on another version of the lodging's plan (rule 29) always counts as changed. The overflow lodging's plan (rule 37) sends its own, with its name and its fiche. The push opens the fiche.
     - Title: « Couchages — Marie Dupont ».
     - First line: « La Granja · du ven. 8 janv. au lun. 11 janv. » (the dates are always ahead: the beds close at D-3, rule 27).
     - Second line: « Lits : Chambre Verte (lit double ×2, lit bébé ×1), Dortoir (superposés ×2) », the room lines of rule 30.
