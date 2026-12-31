@@ -98,6 +98,11 @@ restart_app() {
   "$PM2_BIN" startOrRestart "$ECOSYSTEM" --update-env
 }
 
+# After a reboot PM2 replays its saved list, not the ecosystem file: unsaved, the app comes back with an old environment.
+save_process_list() {
+  "$PM2_BIN" save || log "WARNING: pm2 save failed — a reboot would bring back the previously saved environment"
+}
+
 log "=== self-update $FROM_VERSION -> $TARGET ==="
 
 # Let the HTTP response that triggered this reach the browser before we kill the process serving it.
@@ -126,6 +131,7 @@ fi
 
 if [ "$RESTART_FAILED" -eq 0 ] && wait_for_version "$TARGET"; then
   log "verified: $TARGET is serving"
+  save_process_list
   write_status "done"
   log "=== update complete ==="
   exit 0
@@ -155,11 +161,12 @@ restart_app
 
 if wait_for_version "$FROM_VERSION"; then
   log "rollback complete — $FROM_VERSION is serving again"
+  save_process_list
   write_status "rolled_back" "$FAILURE_CODE"
   exit 1
 fi
 
 log "ROLLBACK FAILED — the application may be down. Recover with:"
-log "  ln -sfn $PREVIOUS_DIR $ROOT/current && $PM2_BIN startOrRestart $ECOSYSTEM --update-env"
+log "  ln -sfn $PREVIOUS_DIR $ROOT/current && $PM2_BIN startOrRestart $ECOSYSTEM --update-env && $PM2_BIN save"
 write_status "failed" "ROLLBACK_FAILED"
 exit 1
