@@ -583,6 +583,9 @@ is pushed every order.
     same browser). Roles: admin only; the reception role has no access. The user is re-read on every request through the
     core's own `requireAuth.revalidate`: a deactivated, deleted or demoted admin, or one held to a password change,
     gets no studio from an old session.
+    _(2026-12-31, **Draft**, mock-up `docs/specs/guest-app-studio-menu-entry.html`)_ **One entry in the side menu**, « Studio de l'appli »,
+    right under « Commandes clients » (slot `nav.items`, admin only, gone with the plugin): it opens the Studio in the same tab, whose top
+    bar leads back to GuestFlow. The button of the plugin's settings stays. Plugin only: no core change.
 48. **Lodging first, read from GuestFlow** (Adrien, 2026-11-06: nothing hard-coded). The studio opens on a
     **lodging switcher** listing every non-archived GuestFlow property, with its GuestFlow name, in GuestFlow's
     order, read on each load — a property added in GuestFlow appears without any action (greyed « Hors
