@@ -36,6 +36,7 @@ merged without touching an E2E test.
 1. **One repository, `guestflow-e2e`** (public, proprietary licence, branch `main`, cloned in `guestflow-dev/guestflow-e2e`), holds the four
    Playwright suites with their configs, fixtures and servers, the page measurements, the removal matrix (`cell`, `bare`, `sweep`, `all`,
    `--redo`) and the unit tests of these tools. `main` has the protection of the plugin repositories: only the owner's account pushes or merges.
+   > **Sans test** — the repository itself and its protection.
 2. **It tests a GuestFlow checkout it is given**: `--guestflow <folder>` (or `GUESTFLOW_DIR`), default the sibling `../guestFlow`. It writes no
    tracked file there. It refuses to start on a checkout with uncommitted changes, plugins that differ from the lock, or a Node other than its `.nvmrc`.
 3. **What stays in GuestFlow**, because it is the product or its unit tests:
@@ -45,31 +46,39 @@ merged without touching an E2E test.
    - the plugin tree helpers and the test selection, used by the isolated pass and the core kit. The matrix imports them from the checkout.
 4. **A test reads no test file of GuestFlow or of a plugin.** The two fixtures read that way today (the Solio catering catalogue, the Booking page of
    `booking-intake`) are copied into `guestflow-e2e`.
+   > **Sans test** — proved in `guestflow-e2e`.
 5. **Parallel jobs keep their outputs apart.** Sandboxes used to hold their own Playwright folders; the suites now run from one place, so each job writes
    its report, traces and session file in its own work folder.
+   > **Sans test** — proved in `guestflow-e2e`.
 
 ### 3.B When they run
 
 6. **Before a release and on demand.** `npm run verify` and `npm run prepush` run no E2E any more: the touched specs, the bare and production-build
    steps, the E2E burn-in and `--full-e2e` are removed. Amends `ci-lite-local-proof` rules 1 and 2, `test-suite-diet` rules 1 and 12.
 7. **On demand**: `npm run e2e` (smoke), `e2e:bare`, `e2e:prod`, `removal:all`, or one spec by its path. On demand, nothing is published.
+   > **Sans test** — proved in `guestflow-e2e`.
 8. **Publishing a plugin runs no E2E.** Nothing changes in `scripts/publish-plugin.mjs`.
    > **Sans test** — the absence of a change.
 9. **The weekly Linux run moves too**: `e2e.yml` runs on Monday in `guestflow-e2e`, against `master` of GuestFlow with its locked plugins. The release
    pre-flight reads it there.
+   > **Sans test** — proved in `guestflow-e2e`.
 
 ### 3.C The proof
 
 10. **`npm run release` in `guestflow-e2e`** runs smoke, bare, production build and the matrix on the checkout's `HEAD`, then publishes the commit status
     **`local/e2e`** on that GuestFlow SHA, green or red. Its description names the `guestflow-e2e` commit, the number of tests and the matrix
     (`matrix 25 jobs`, or `no matrix` with `--no-matrix`, for an urgent fix). It refuses uncommitted or unpushed work in `guestflow-e2e`: a proof names a commit anyone can read.
+    > **Sans test** — proved in `guestflow-e2e`.
 11. **The release requires both proofs.** The `verify` job of `release.yml` reads `local/verify` and `local/e2e`, each in success on the tagged commit, or on the head
     of its pull request when both hold the same tree. `local/verify` no longer has to say « e2e full ». Amends `ci-lite-local-proof` rule 23.
 12. **A wrong test costs an E2E run, nothing else.** The fix is merged in `guestflow-e2e` and `npm run release` runs again on the **same GuestFlow SHA**: `local/verify`
     stays valid. In the matrix, `--redo` reruns only the red jobs when the GuestFlow SHA is unchanged and the fix holds test files alone (`plugin-removal-resilience` rule 40).
+    > **Sans test** — proved in `guestflow-e2e`.
 13. **A real bug is fixed where it is**: GuestFlow, or the plugin and its lock entry. That moves the SHA, so both proofs are run again.
+    > **Sans test** — a working convention.
 14. **An urgent fix uses the tests of its release.** Once a release is published, the `guestflow-e2e` commit that proved it gets the tag `guestflow-vX.Y.Z`;
     an urgent fix branched from that release is proved from that tag. Releases before the move still hold their own tests.
+    > **Sans test** — proved in `guestflow-e2e` (the tag is the release skill's step 8b).
 
 ### 3.D Living apart
 
@@ -78,7 +87,9 @@ merged without touching an E2E test.
     > **Sans test** — a working convention.
 16. **The quality rules move with the tests**: refused patterns, no literal date, no machine path, zero retries, a spec red twice in 30 days for a test cause is
     deleted (`test-suite-diet` rules 4 to 10). `npm test` in `guestflow-e2e` checks them, with the unit tests of the tools; it needs no browser.
+    > **Sans test** — proved in `guestflow-e2e`.
 17. **The 27 rules proved only by an E2E say so** in their spec (« **Sans test** — proved in `guestflow-e2e` »), so the coverage gate stays true when one is edited.
+    > **Sans test** — the lines themselves, checked by the coverage gate.
 
 **Edge cases:**
 - GuestFlow moves or renames a module the tests import → the E2E run fails naming the module; the import is fixed in `guestflow-e2e`.
