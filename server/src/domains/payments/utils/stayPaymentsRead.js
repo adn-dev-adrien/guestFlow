@@ -15,6 +15,7 @@
  *     kind        `deposit` (more is due), `final` (settles the stay after earlier payments) or `full` (the only payment, settles the stay)
  */
 
+const { localIsoDate } = require('../../../shared/localDate');
 const { toCents, allocateCents } = require('../../../shared/money');
 const { storedStayDiscount } = require('../../pricing/utils/stayDiscountStored');
 const { weighOptions } = require('../../pricing/utils/insuranceSplit');
@@ -142,6 +143,9 @@ function paidPaymentsOf(reservationId, db = require('../../../database'), { keep
     }, mine);
   });
 
+  // A guest-app link (specs/accounting/platform-stay-direct-payment-invoices.md rule 8): the note its basket names, the complement it carried that day.
+  const basketLinks = read.basketLinks(reservationId);
+  const linksCarrying = (key, date) => basketLinks.filter((l) => Array.isArray(l.basket.carries) && l.basket.carries.includes(key) && localIsoDate(new Date(l.paidAt)) === date);
   // The complements and the notes of the stay (rule 2): payments of their own, their split frozen when they were collected.
   const complement = (key, amountField, paidField, cashField, dateField, split) => {
     const amountCents = toCents(stay[amountField]);
@@ -155,7 +159,7 @@ function paidPaymentsOf(reservationId, db = require('../../../database'), { keep
       ledgerKeys: [key],
       amountCents,
       paidDate: day(stay[dateField]),
-      ...methodOf({ links: links.filter((l) => LINK_TYPES[key].includes(l.type)), tenders: mine, fallback: cash ? 'cash' : null }),
+      ...methodOf({ links: [...links.filter((l) => LINK_TYPES[key].includes(l.type)), ...linksCarrying(key, day(stay[dateField]))], tenders: mine, fallback: cash ? 'cash' : null }),
       split: split || { taxCents: 0, accommodationCents: amountCents, optionsCents: 0, resourcesCents: 0 },
     }, mine, cash);
   };
@@ -163,8 +167,6 @@ function paidPaymentsOf(reservationId, db = require('../../../database'), { keep
   complement('complement', 'complementAmount', 'complementPaid', 'complementPaidCash', 'complementPaidDate',
     arrival && { taxCents: arrival.taxCents, accommodationCents: arrival.accommodationCents, optionsCents: arrival.optionsCents, resourcesCents: arrival.resourcesCents });
   complement('endOfStayComplement', 'endOfStayComplementAmount', 'endOfStayComplementPaid', 'endOfStayComplementPaidCash', 'endOfStayComplementPaidDate', null);
-  // A note paid from the guest app: the link whose basket names it (specs/accounting/platform-stay-direct-payment-invoices.md rule 8).
-  const basketLinks = read.basketLinks(reservationId);
   const linksOfNote = (note) => (note.ref ? basketLinks.filter((l) => l.basket.source === note.source && String(l.basket.ref) === String(note.ref)) : []);
   parseNotes(stay.midStaySettledNotes).forEach((note) => {
     const amountCents = toCents(note.total);

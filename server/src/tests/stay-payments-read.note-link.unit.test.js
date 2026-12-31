@@ -1,4 +1,4 @@
-// specs/accounting/platform-stay-direct-payment-invoices.md rule 8 — a note paid by a guest-app link carries that link, so its invoice follows the link's credit.
+// specs/accounting/platform-stay-direct-payment-invoices.md rule 8 — a note paid by a guest-app link (and the complement it carried) names that link, so its invoice follows the link's credit.
 process.env.DB_PATH = ':memory:';
 
 const test = require('node:test');
@@ -27,4 +27,10 @@ test('rule 8 — the note of an order carries the link that paid it; another not
   const paid = link('4', 'paid');
   link('5', 'open');
   assert.deepEqual(paidPaymentsOf(10, db).map((p) => [p.ledgerKey, p.method, p.paymentLinkId]), [['note-1', 'link', paid], ['note-2', 'transfer', null], ['note-3', 'transfer', null]]);
+
+  // « Régler ma note » carried the arrival complement: both are that link's.
+  db.prepare("UPDATE reservations SET complementAmount = 20, complementPaid = 1, complementPaidDate = ? WHERE id = 10").run(today);
+  assert.equal(paidPaymentsOf(10, db).find((p) => p.ledgerKey === 'complement').paymentLinkId, null);
+  db.prepare('UPDATE payment_links SET basketJson = ? WHERE id = ?').run(JSON.stringify({ source: 'guestNote', ref: '4', carries: ['complement'] }), paid);
+  assert.equal(paidPaymentsOf(10, db).find((p) => p.ledgerKey === 'complement').paymentLinkId, paid);
 });

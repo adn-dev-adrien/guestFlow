@@ -39,11 +39,12 @@ Every sum a platform guest pays directly to Solio gets its Qonto invoice, joined
 3. **Every method**, as `stay-invoices.md` rule 3. A payment kept in the caisse interne gets none (its rule 19).
 4. **Start:** payments recorded from 2026-12-01 (Adrien, 2026-12-30), so both payments of §1 get their invoice.
 5. **Kind and heading.** Each one is a plain « Facture », never « de solde » nor « d'acompte », and carries no note about the total of the stay:
-   the rest was not paid to Solio. Heading: « Facture · Note de séjour · Séjour HA-CLTSM7 · <property> ».
+   the rest was not paid to Solio. An end-of-stay complement is billed as « Options », never as nights. Heading: « Facture · Note de séjour · Séjour HA-CLTSM7 · <property> ».
 6. **Client, lines, VAT, tourist tax:** unchanged (`stay-invoices.md` rules 5-6). Platforms often hide the address: « . » is sent.
-7. **Joined to its credit** as `stay-invoices.md` rule 11.
+7. **Joined to its credit** as `stay-invoices.md` rule 11. The reconciliation expects no receipt for a platform stay's complement paid by transfer,
+   card or ordinary link: its credit is attached to the fiche by hand (« Rattacher un virement »), and the invoice follows.
 8. **A note paid by a guest-app link** carries its `paymentLinkId`, on a direct stay as on a platform one: the paid link whose basket has the
-   note's `source` and `ref`. The invoice then follows the credit reconciled under `basket-<link id>`.
+   note's `source` and `ref`. A complement carried by such a link (`carries`) names it too. The invoice then follows the credit reconciled under `basket-<link id>`.
 9. **Mail** (Adrien, 2026-12-30): sent by the `stay_invoice` mail as for a direct stay, when the client has an e-mail address. With none (Airbnb), nothing is sent and
    « Envoyer par mail » stays on the fiche.
 10. **Undo:** an undone payment cancels its invoice (`stay-invoices.md` rule 10).
@@ -53,6 +54,7 @@ Every sum a platform guest pays directly to Solio gets its Qonto invoice, joined
 - A complement and a note paid by one link → one invoice each, both joined to the same credit.
 - A complement still unpaid, or offered → no invoice.
 - A platform changed to a direct channel later → an invoice already issued stays; the other rows follow `stay-invoices.md` from then on.
+- A direct stay corrected to a platform → its issued invoices stay, and are not mailed by themselves any more.
 
 ## 4. Architecture
 
