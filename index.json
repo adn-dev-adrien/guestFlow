@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-30T21:34:33.501Z",
+  "generatedAt": "2026-12-31T08:44:13.809Z",
   "plugins": {
     "airbnb-intake": [
       {
@@ -760,6 +760,184 @@
         },
         "publishedAt": "2026-12-30T21:32:38.636Z",
         "url": "https://github.com/adn-dev-adrien/guestflow-plugin-online-payment/releases/download/v1.26.0/online-payment-1.26.0.tgz"
+      },
+      {
+        "version": "1.26.1",
+        "sha256": "1bd7fa26d15ef7fdf9f794edf362b4c9ea34406ca82306d43772b7e8c43c4a5b",
+        "size": 191997,
+        "manifest": {
+          "id": "online-payment",
+          "name": "Paiement en ligne (Qonto)",
+          "version": "1.26.1",
+          "description": "Liens de paiement envoyés aux voyageurs, et rapprochement des virements du compte Qonto avec les fiches, retenue Mollie comprise.",
+          "icon": "payments",
+          "group": "payment-insurance",
+          "surfaces": [
+            "Paramètres › Paiements en ligne",
+            "Les boutons « Envoyer la demande de paiement / de solde »",
+            "Suivi financier › Rapprochement bancaire",
+            "Fiche de réservation › Rapprochement bancaire",
+            "Suivi financier › Versements à venir",
+            "Paramètres › Paiements en ligne › Compte Mollie et retenue",
+            "Paramètres › Paiements en ligne › Compte Mollie › Relevés dans Qonto",
+            "Suivi financier › Rapprochement bancaire › Relevé d'un versement Mollie",
+            "Paramètres › Notifications push › Paiements en ligne reçus"
+          ],
+          "requires": [],
+          "guestflow": ">=3.18.0",
+          "sdk": "^2.102.0",
+          "changelog": {
+            "1.26.1": [
+              "La facture d'un paiement par lien fait depuis un devis est jointe à son virement dans Qonto, comme celle d'une échéance payée par lien.",
+              "La facture d'un paiement réparti ou par chèque est jointe à chaque crédit rapproché.",
+              "Demande le SDK 2.102.0 de GuestFlow."
+            ],
+            "1.26.0": [
+              "Sas séjour, sur iPhone : « CB » affiche le montant à encaisser et le compte Qonto, ouvre Tap to Pay, puis demande « Paiement accepté ? ».",
+              "Demande le SDK 2.102.0 de GuestFlow."
+            ],
+            "1.25.1": [
+              "L'interface du plugin est reconstruite avec des outils à jour ; rien ne change à l'écran.",
+              "Demande le SDK 2.102.0 de GuestFlow."
+            ],
+            "1.25.0": [
+              "La commission d’assurance annulation part avec les ventes du mois vers l’outil Qonto.",
+              "Demande le SDK 2.100.0 de GuestFlow."
+            ],
+            "1.24.1": [
+              "Le paiement en ligne de l'acompte d'un devis réglé en plusieurs fois est rapproché automatiquement de l'échéance 1.",
+              "Demande le SDK 2.99.0 de GuestFlow."
+            ],
+            "1.24.0": [
+              "La carte « Rapprochement bancaire » d'une fiche ne montre que ce qui demande une action ; l'état de chaque échéance est la couleur de sa ligne.",
+              "Demande le SDK 2.98.0 de GuestFlow."
+            ],
+            "1.23.0": [
+              "Le bouton de création et la flèche de retour des pages de réglages suivent désormais le gabarit commun.",
+              "L'export des encaissements nomme l'acheteur, le bon cadeau et la facture pour le crédit d'un bon cadeau vendu en ligne.",
+              "Le crédit d'un paiement de séjour indique la facture du séjour et sa date.",
+              "La facture du séjour d'un crédit est datée du jour d'émission et retrouvée pour tous les types de paiement (complément au départ, paiement réparti, paiement unique, panier).",
+              "Les cartes Mollie et rapprochement retrouvent leurs espaces entre champs et boutons.",
+              "Demande le SDK 2.97.0 de GuestFlow."
+            ],
+            "1.22.0": [
+              "Rapprochement bancaire : le numéro d’un chèque figurant dans le libellé du crédit, pour le montant exact, le propose en « sûr » (jamais confirmé seul) ; le chèque affiche son numéro.",
+              "Demande le SDK 2.96.0 de GuestFlow."
+            ],
+            "1.21.0": [
+              "Chaque chèque daté forme un encaissement attendu distinct, à sa date prévue.",
+              "Un virement « Paiements en ligne » qui regroupe plusieurs paiements est rapproché automatiquement quand une seule combinaison donne son montant ; sinon il reste à confirmer.",
+              "Demande le SDK 2.95.0 de GuestFlow."
+            ],
+            "1.20.0": [
+              "Copie des réglages depuis l'ancienne table retirée ; les réglages restent dans le plugin.",
+              "Le plugin se règle dans Paramètres › Plugins, avec les autres plugins.",
+              "Lecture directe du schéma, sans vérification préalable des colonnes.",
+              "Les frais fixes du rapprochement bancaire se saisissent en euros.",
+              "Les libellés disent « E-mail » ; « Identifiant » et « Clé secrète » nomment les accès Qonto et Mollie, « prestataire » remplace « provider ».",
+              "« Actualiser » du rapprochement ne refait plus deux fois le même calcul : la lecture est plus rapide.",
+              "Demande le SDK 2.92.0 de GuestFlow."
+            ]
+          },
+          "hostImports": {
+            "@mui/material": [
+              "Alert",
+              "AlertTitle",
+              "Box",
+              "Button",
+              "Card",
+              "CardContent",
+              "Checkbox",
+              "Chip",
+              "CircularProgress",
+              "Divider",
+              "FormControl",
+              "FormControlLabel",
+              "IconButton",
+              "InputLabel",
+              "MenuItem",
+              "Select",
+              "Stack",
+              "Switch",
+              "TableBody",
+              "TableCell",
+              "TableHead",
+              "TableRow",
+              "TextField",
+              "Tooltip",
+              "Typography",
+              "useMediaQuery"
+            ],
+            "@mui/material/styles": [
+              "useTheme"
+            ],
+            "@mui/material/SvgIcon": [
+              "createSvgIcon"
+            ],
+            "guestflow/sdk": [
+              "AttentionCard",
+              "EmptyState",
+              "ErrorAlert",
+              "FilterChip",
+              "FocusKeeper",
+              "FormDialog",
+              "LoadingState",
+              "PageActionBar",
+              "PageTabs",
+              "PlatformChip",
+              "PlatformPenaltyDialog",
+              "PreviewFailure",
+              "ReservationLinkLine",
+              "StatusBadge",
+              "TableCard",
+              "TransactionRef",
+              "api",
+              "formatCurrency",
+              "isRetryable",
+              "useAppDialogs",
+              "useLatestPreview",
+              "useMoneyCommit",
+              "useToast"
+            ],
+            "guestflow/sdk/ui": [
+              "ConfirmDialog",
+              "DateField",
+              "ErrorAlert",
+              "HelpedTextField",
+              "MaskedTextField",
+              "PageActionBar",
+              "StatusBadge",
+              "SummaryItem",
+              "api",
+              "dateWindowMessage",
+              "formatCurrency",
+              "useDirtyFormGuard",
+              "useServerToday",
+              "useToast"
+            ],
+            "react": [
+              "lazy",
+              "useCallback",
+              "useEffect",
+              "useMemo",
+              "useRef",
+              "useState"
+            ],
+            "react-router": [
+              "useLocation",
+              "useNavigate",
+              "useSearchParams"
+            ],
+            "react/jsx-runtime": [
+              "Fragment",
+              "jsx",
+              "jsxs"
+            ]
+          },
+          "contentHash": "039f468dae246d06970601c5cda020f503d325a9341e7add32d091522f39becf"
+        },
+        "publishedAt": "2026-12-31T08:44:13.809Z",
+        "url": "https://github.com/adn-dev-adrien/guestflow-plugin-online-payment/releases/download/v1.26.1/online-payment-1.26.1.tgz"
       }
     ],
     "sas": [
