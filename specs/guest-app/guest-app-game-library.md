@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Approved — 2026-12-31 |
+| **Status** | Implemented — 2026-12-31 (guest-app 1.44.0) |
 | **Branch** | `feature/guest-app-game-library` |
 | **Created** | 2026-12-31 |
 | **Author** | Adrien |
@@ -70,7 +70,7 @@ Rules marked (Qn) carry Adrien's answers of 2026-12-31 (§9). Rules marked (Pn) 
     It opens the home's list. Opening a free online game pushes nothing.
 19. A loan whose stay is over is « Non rendu », first in the list, until « Rendu » or « Retirer du stock » (one copy fewer, loan closed, after a confirmation).
 20. Stock: free = copies − open reservations − open loans, checked in the transaction that writes. Copies cannot go below what is reserved or out;
-    a game with an open loan cannot be deleted.
+    a game with an open loan, or ordered by a stay in residence, cannot be deleted. « Remis » is refused when every copy is already out (a stay extended takes back the reservation its end had released).
 21. A cancelled stay releases its reservations; its loans stay open.
 
 ### 3.D The departure SAS
@@ -80,13 +80,14 @@ Rules marked (Qn) carry Adrien's answers of 2026-12-31 (§9). Rules marked (Pn) 
 23. The step says « Répondre pour chaque jeu avant de valider le départ. » while an answer is missing, and the server then refuses the departure (`GAMES_UNANSWERED`). « Suivant » itself stays active: it belongs to the `sas` plugin,
     which lets no step hold it, and this feature stays in one plugin. The step sits just before the recap. « Pas rendu » is an answer: a guest is never held.
 24. « Pas rendu » marks the loan « Non rendu ». When the game has a replacement price, the step then asks « Ne pas facturer » / « Ajouter à la note » (Q7), an answer rule 23 waits for too. « Ajouter à la note » sells one line
-    « <game> non rendu » at that price; changing the answer before the departure is validated removes it. Without a price nothing is asked. A game brought back later is « Rendu » as usual; the money is given back by hand from the fiche.
+    « <game> non rendu » at that price; changing the answer removes it, and « Rendu » can go back to « Pas rendu » while the copy is still free, in a reopened departure too. Without a price nothing is asked. A game brought back later is « Rendu » as usual; the money is given back by hand from the fiche.
 
 ### 3.E The Studio
 
 25. Screen « Ludothèque » under Établissement: the list (thumbnail, name, online or draft, free / total) and the open game. « Enregistrer » is the bar's; the phone preview shows the draft.
+    The save deletes only the games removed on the screen: one imported meanwhile is kept, last. It is refused at « Exemplaires » when a copy left the stock while the screen was open.
 26. Several photos dropped at once, reordered by dragging, reduced like the estate map's. A refusal shows on its field.
-27. A game taken offline keeps its open loans, visible on the home and in the SAS.
+27. A game taken offline keeps its open loans, visible on the home and in the SAS; the guest who holds it still sees it.
 
 ### 3.F Games prepared by Claude
 
@@ -105,9 +106,9 @@ Rules marked (Qn) carry Adrien's answers of 2026-12-31 (§9). Rules marked (Pn) 
 34. The sheet offers the shop's two ways to pay: « Payer maintenant » (hidden without a card provider) and « Ajouter à ma note ». They replace « Réserver ». A paid game follows rules 9, 10 and 14: only a stay in residence orders one,
     and only while the stay's note can still take a sale.
 35. It is an order of the app, alone in its order as the arrival hour is, listed in « Mes commandes » and « Commandes clients »; the sale goes through the core's sale service as a line named after the game, taxed as the shop's options. On the note:
-    sold and reserved in one transaction. By card: nothing is reserved nor told to the staff until the payment, 30 minutes at most; a last copy gone meanwhile makes it a paid order to refund, as in the shop. It sends rule 18's push,
+    sold and reserved in one transaction. By card: nothing is reserved nor told to the staff until the payment, 30 minutes at most; a last copy gone meanwhile makes it a paid order to refund, as in the shop. The limit of rule 10 does not refuse money already taken. A payment left unfinished is withdrawn by the game's next order, « Donner un jeu » included: only one can be paid. It sends rule 18's push,
     never a second one on « Commandes clients ».
-36. The address of a paid online game is never sent to a guest who has not ordered it: the payload says only that it is played online. Once ordered, « Jouer » opens it until the end of the stay. The game itself checks nothing.
+36. The address of a paid online game is never sent to a guest who has not ordered it: the payload says only that it is played online. Once ordered, « Jouer » opens it until the end of the stay, even if the game goes offline. The game itself checks nothing.
 37. A paid reservation is kept until the departure: rule 11's release does not apply. The guest who changes their mind contacts the team (P1); the operator cancels the reservation or the order, one cancelling the other: the note's line is removed,
     a card payment is refunded by hand.
 38. « Donner un jeu » on a paid game the stay has not ordered asks « Ajouter 4,00 € à la note » or « Offrir ». « Annuler » in the toast removes the line too.
@@ -128,23 +129,23 @@ Rules marked (Qn) carry Adrien's answers of 2026-12-31 (§9). Rules marked (Pn) 
 ## 4. Architecture
 
 Everything lives in the `guest-app` plugin's own repository: one plugin to publish, no GuestFlow release. The slots used exist (`dashboard.status`, `sas.departure.steps`, `sasCommit.validateDeparture`,
-`ctx.reception`, `ctx.pushChannel`). Files a later phase creates are marked planned.
+`ctx.reception`, `ctx.pushChannel`).
 
 ### 4.1 Server side
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
 | plugin | `server/src/plugins/guest-app/migrations.js` | T | The two tables (§5) |
-| plugin | `server/src/plugins/guest-app/games.js` (planned) | C | Pure: game validation, online refusals, guest payload |
-| plugin | `server/src/plugins/guest-app/gameLoans.js` (planned) | C | Reserve, hand over, return, release, departure refusal |
-| plugin | `server/src/plugins/guest-app/gameRecipe.js` (planned) | C | `games.json` ↔ library; archive reading shared with the estate cards |
+| plugin | `server/src/plugins/guest-app/games.js` | C | Pure: game validation, online refusals, guest payload |
+| plugin | `server/src/plugins/guest-app/gameLoans.js` | C | Reserve, hand over, return, release, departure refusal |
+| plugin | `server/src/plugins/guest-app/gameRecipe.js` | C | `games.json` ↔ library; archive reading shared with the estate cards |
 | plugin | `server/src/plugins/guest-app/estateCardRecipe.js` | T | Its archive reader and media staging become shared helpers |
-| models | `server/src/plugins/guest-app/models/gamesModel.js` (planned) | C | Prepared statements, both tables |
-| controllers | `server/src/plugins/guest-app/controllers/gamesController.js` (planned) | C | Guest, operator and Studio operations |
+| models | `server/src/plugins/guest-app/models/gamesModel.js` | C | Prepared statements, both tables |
+| controllers | `server/src/plugins/guest-app/controllers/gamesController.js` | C | Guest, operator and Studio operations |
 | controllers | `server/src/plugins/guest-app/controllers/ordersController.js` | T | A `game` order beside the arrival hour and the travellers: paid by card, abandoned, shown |
 | models | `server/src/plugins/guest-app/models/ordersModel.js` | T | `isGameOrder`; a game order prepares, delivers and stocks no article |
 | plugin | `server/src/plugins/guest-app/modules.js` | T | Module `games`, prerequisite `onlineGames > 0` |
-| studio | `server/src/plugins/guest-app/studio/fieldTypes/games.js` (planned) | C | Field type `games` |
+| studio | `server/src/plugins/guest-app/studio/fieldTypes/games.js` | C | Field type `games` |
 | studio | `server/src/plugins/guest-app/studio/establishmentSubject.js` | T | Screen « Ludothèque », pick-up place, games at a time |
 | routes | `server/src/plugins/guest-app/routes/public.js`, `server/src/plugins/guest-app/routes/admin.js` | T | §4.3 |
 | plugin | `server/src/plugins/guest-app/index.js` | T | Push channel, SAS data and refusal, reception routes; the stays in residence of EV charging shared |
@@ -153,12 +154,12 @@ Everything lives in the `guest-app` plugin's own repository: one plugin to publi
 
 | App | File | T/C | Responsibility |
 |---|---|---|---|
-| GuestFlow | `client/src/plugins/guest-app/GameLoansHomeLine.jsx` (planned) | C | Rules 15-19, « Donner un jeu » in a `FormDialog` |
-| GuestFlow | `client/src/plugins/guest-app/SasGamesStep.jsx` (planned) | C | Rules 22-24 |
+| GuestFlow | `client/src/plugins/guest-app/GameLoansHomeLine.jsx` | C | Rules 15-19, « Donner un jeu » in a `FormDialog` |
+| GuestFlow | `client/src/plugins/guest-app/SasGamesStep.jsx` | C | Rules 22-24 |
 | GuestFlow | `client/src/plugins/guest-app/index.js` | T | The two contributions |
-| guest | `server/src/plugins/guest-app/apps/guest/src/pages/GamesPage.jsx` (planned) | C | Shelf, filters, sheet; lazy chunk |
+| guest | `server/src/plugins/guest-app/apps/guest/src/pages/GamesPage.jsx` | C | Shelf, filters, sheet; lazy chunk |
 | guest | `server/src/plugins/guest-app/apps/guest/src/App.jsx`, `server/src/plugins/guest-app/apps/guest/public/sw.js` | T | Route `/ludotheque`, offline read |
-| studio | `server/src/plugins/guest-app/apps/studio/src/components/fields/GamesField.jsx` (planned) | C | List and editor |
+| studio | `server/src/plugins/guest-app/apps/studio/src/components/fields/GamesField.jsx` | C | List and editor |
 
 The filters run in the browser on a list the server shaped; no stock, right or date is judged there.
 
@@ -184,7 +185,7 @@ created generic: none; specific: the four above.
 `guest_games`: `id`, `name`, `body` (bilingual JSON), `mediaIds` (JSON), `kind`, `minAge`, `maxAge`, `minPlayers`, `maxPlayers`, `duration`, `copies`, `url`, `priceCents`, `replacementCents`, `sortOrder`,
 `published` (default 0), `createdAt`, `updatedAt`.
 `guest_game_loans`: `id`, `gameId`, `reservationId`, `status` (`reserved`, `out`, `returned`, `cancelled`), `reservedAt`, `outAt`, `missingAt`, `closedAt`, `orderId`, `billing` (`card`, `note`, `free`),
-`saleRef`, `replacementRef` (the note's lines, by stable key). A paid game with no copy is known by its order alone. Index on `(gameId, status)`.
+`saleRef`, `replacementRef` (the note's lines, by stable key), `lastGesture` (`hand`, `gift`, `return`: what « Annuler » of the toast takes back, once). A paid game with no copy is known by its order alone. Index on `(gameId, status)`.
 New tables only, idempotent; no existing row changes. Both join the list erased with the plugin's data.
 
 ## 6. UI / UX
@@ -201,7 +202,7 @@ Interactive mock-up: `docs/specs/guest-app-game-library.html` (the phone, the ho
 
 - Server: validation and online refusals; stock under concurrent reservations; the limit; release at 20:00 (summer and winter time); who is in residence at each bound; the departure refused then accepted; a stay over; a cancelled stay; reception
   allowed and refused routes; no other guest's name in the guest payload; import all-or-nothing, duplicates, hostile archive; export then import.
-- Money: an order by note and by card; the last copy gone before the payment; a late payment; the replay of an order; the line removed when cancelled, undone, or answered otherwise in the SAS; a settled stay refused; the address absent from the payload until ordered;
+- Money: an order by note and by card; the last copy gone before the payment; a late payment; the replay of an order; the line removed when cancelled, undone, or answered otherwise in the SAS; a settled stay refused; an unfinished card payment withdrawn; a line settled mid-stay kept; the address absent from the payload until ordered;
   one push per request; the VAT of the line equal to an option's.
 - Guest: each filter and their combination, bounds of an age range, empty result, each state of the action, offline.
 - GuestFlow: give in two touches, undo, a guest gone meanwhile; the SAS step hidden, waiting, answered.
