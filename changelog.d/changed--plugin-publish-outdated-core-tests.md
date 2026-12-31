@@ -1,0 +1,1 @@
+- Publishing a plugin no longer waits for a GuestFlow release when a core test describes what the plugin used to hold: the plugin declares that test outdated in its own repository, and every other test still judges it.
