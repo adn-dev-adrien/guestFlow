@@ -26,13 +26,13 @@ who holds each game, and gets it back before the guest leaves.
 
 ## 3. Functional rules
 
-Rules marked (Qn) follow the recommended answer of §9 until Adrien decides.
+Rules marked (Qn) carry Adrien's answers of 2026-12-31 (§9). Rules marked (Pn) follow the recommended answer until he decides.
 
 ### 3.A The games
 
 1. One library for the whole establishment. A game: name (≤ 80), presentation (rich text), 1 to 10 photos in order (the first is the cover),
    type (`board`, `outdoor`, `digital`, `escape`), minimum age (0 to 18), optional maximum age, players from / to, duration (free text ≤ 20),
-   copies to borrow (0 to 20), optional `https` address, online or draft, order.
+   copies to borrow (0 to 20), optional `https` address, price for the guest and replacement price (each optional, up to 500 €, two decimals), online or draft, order.
 2. What a guest can do follows two independent facts, never the type: copies > 0 → it can be reserved; an address → « Jouer » opens it in a
    new tab. An escape game may have both.
 3. Name and presentation are bilingual, French required, English falling back to French.
@@ -51,7 +51,7 @@ Rules marked (Qn) follow the recommended answer of §9 until Adrien decides.
 8. A game opens in a sheet: photos swiped sideways and opened full screen, facts, presentation, action.
 9. « Réserver » takes one free copy for the stay and names the pick-up place (Studio setting, default « Au bâtiment d’accueil »).
    Only a stay in residence (rule 14) reserves (Q3); before, the button is greyed with « À réserver dès votre arrivée ». One copy of a game per stay.
-10. At most three games at a time per stay, reserved and borrowed together (Q6). The operator is not bound by it.
+10. No limit on the games a stay holds at a time; the Studio may set one (« Jeux à la fois par séjour », 1 to 20, empty = none), reserved and borrowed together (Q6). The operator is not bound by it.
 11. The guest cancels a reservation not collected yet. A reservation not collected by 20:00 the next day is released (Q5); it is judged on
     read, no task.
 12. « Vos jeux » heads the page with what the stay has reserved or holds, and « À rapporter avant votre départ ».
@@ -66,7 +66,8 @@ Rules marked (Qn) follow the recommended answer of §9 until Adrien decides.
 16. « Donner un jeu »: touch the game (search by name, no free copy → greyed), touch the guest: done. The same guest's reservation becomes the loan.
     A copy reserved by someone else is not free.
 17. « Remis » turns a reservation into a loan (Q4); « Rendu » closes a loan. Both act at once, and the toast offers « Annuler ».
-18. A reservation pushes « Ludothèque » (channel on by default) to the staff: guest, lodging, game. It opens the home's list.
+18. Every request of a guest — a free reservation, or a paid game once ordered (rule 35) — sends one push to the staff on its own channel « Ludothèque », on by default: guest, lodging, game, amount and how it is settled.
+    It opens the home's list. Opening a free online game pushes nothing.
 19. A loan whose stay is over is « Non rendu », first in the list, until « Rendu » or « Retirer du stock » (one copy fewer, loan closed, after a confirmation).
 20. Stock: free = copies − open reservations − open loans, checked in the transaction that writes. Copies cannot go below what is reserved or out;
     a game with an open loan cannot be deleted.
@@ -77,7 +78,8 @@ Rules marked (Qn) follow the recommended answer of §9 until Adrien decides.
 22. A step « Jeux à rendre » appears only when the stay holds a game: « Avez-vous rapporté ces jeux ? », each with its photo, « Pas rendu » / « Rendu ».
     Each answer is written at once.
 23. « Suivant » waits for an answer per game, and the server refuses the departure (`GAMES_UNANSWERED`) while one is missing. « Pas rendu » is an answer: a guest is never held.
-24. « Pas rendu » marks the loan « Non rendu » and bills nothing (Q7).
+24. « Pas rendu » marks the loan « Non rendu ». When the game has a replacement price, the step then asks « Ne pas facturer » / « Ajouter à la note » (Q7), an answer rule 23 waits for too. « Ajouter à la note » sells one line
+    « <game> non rendu » at that price; changing the answer before the departure is validated removes it. Without a price nothing is asked. A game brought back later is « Rendu » as usual; the money is given back by hand from the fiche.
 
 ### 3.E The Studio
 
@@ -95,9 +97,27 @@ Rules marked (Qn) follow the recommended answer of §9 until Adrien decides.
     French and English, never copy a publisher's text or picture, list what is missing, import, report.
     > **Sans test** — a working method for Claude, no code.
 
+### 3.G Paid games
+
+32. A game with a price is paid. Its photo wears a small « € » logo in the top corner (P2), on the shelf and in the sheet, named « Payant, 4,00 € » to a screen reader. A free game wears nothing.
+33. The price is paid once and covers the whole stay: borrowing the game again, or playing it again, costs nothing more.
+34. The sheet offers the shop's two ways to pay: « Payer maintenant » (hidden without a card provider) and « Ajouter à ma note ». They replace « Réserver ». A paid game follows rules 9, 10 and 14: only a stay in residence orders one,
+    and only while the stay's note can still take a sale.
+35. It is an order of the app, alone in its order as the arrival hour is, listed in « Mes commandes » and « Commandes clients »; the sale goes through the core's sale service as a line named after the game, taxed as the shop's options. On the note:
+    sold and reserved in one transaction. By card: nothing is reserved nor told to the staff until the payment, 30 minutes at most; a last copy gone meanwhile makes it a paid order to refund, as in the shop. It sends rule 18's push,
+    never a second one on « Commandes clients ».
+36. The address of a paid online game is never sent to a guest who has not ordered it: the payload says only that it is played online. Once ordered, « Jouer » opens it until the end of the stay. The game itself checks nothing.
+37. A paid reservation is kept until the departure: rule 11's release does not apply. The guest who changes their mind contacts the team (P1); the operator cancels the reservation or the order, one cancelling the other: the note's line is removed,
+    a card payment is refunded by hand.
+38. « Donner un jeu » on a paid game the stay has not ordered asks « Ajouter 4,00 € à la note » or « Offrir ». « Annuler » in the toast removes the line too.
+39. A price changed later never changes an order already taken. A demo stay simulates the order like the shop's.
+40. The reception reads whether a game is « Payé », « Sur la note » or « Offert », and the price it is about to add; never the stay's other amounts.
+
 **Edge cases:**
 - Two guests take the last copy together → the second is told « Ce jeu vient d’être réservé ».
 - Offline → the games read once stay readable, « Réserver » asks for the network.
+- The note refuses the line (stay already settled) → nothing is reserved, handed over nor marked billed, and the refusal is shown.
+- A stay cancelled → its unpaid game orders are cancelled with it, like the shop's.
 - Demo stay → reserving is simulated, nothing written.
 - A departure validated elsewhere, or no departure SAS → rule 19 takes over.
 - Two devices answer for the same loan → the second write changes nothing.
@@ -120,9 +140,11 @@ Everything lives in the `guest-app` plugin's own repository: one plugin to publi
 | plugin | `server/src/plugins/guest-app/estateCardRecipe.js` | T | Its archive reader and media staging become shared helpers |
 | models | `server/src/plugins/guest-app/models/gamesModel.js` (planned) | C | Prepared statements, both tables |
 | controllers | `server/src/plugins/guest-app/controllers/gamesController.js` (planned) | C | Guest, operator and Studio operations |
+| controllers | `server/src/plugins/guest-app/controllers/ordersController.js` | T | A `game` order beside the arrival hour and the travellers: paid by card, abandoned, shown |
+| models | `server/src/plugins/guest-app/models/ordersModel.js` | T | `isGameOrder`; a game order prepares, delivers and stocks no article |
 | plugin | `server/src/plugins/guest-app/modules.js` | T | Module `games`, prerequisite `onlineGames > 0` |
 | studio | `server/src/plugins/guest-app/studio/fieldTypes/games.js` (planned) | C | Field type `games` |
-| studio | `server/src/plugins/guest-app/studio/establishmentSubject.js` | T | Screen « Ludothèque », pick-up place |
+| studio | `server/src/plugins/guest-app/studio/establishmentSubject.js` | T | Screen « Ludothèque », pick-up place, games at a time |
 | routes | `server/src/plugins/guest-app/routes/public.js`, `server/src/plugins/guest-app/routes/admin.js` | T | §4.3 |
 | plugin | `server/src/plugins/guest-app/index.js` | T | Push channel, SAS data and refusal, reception routes; the stays in residence of EV charging shared |
 
@@ -146,20 +168,22 @@ created generic: none; specific: the four above.
 
 | Method | Endpoint | Response | Notes |
 |---|---|---|---|
-| GET | `/public/v1/guest/games` | `{ pickupPlace, games: [{ id, name, html, photos, kind, ages, players, duration, url, state }], mine }` | Session or visitor; `state` is worded by the server |
+| GET | `/public/v1/guest/games` | `{ pickupPlace, games: [{ id, name, html, photos, kind, ages, players, duration, playable, url, price, priceLabel, ordered, state }], mine }` | Session or visitor; `state` is worded by the server; `url` only when free or ordered |
 | POST | `/public/v1/guest/games/:id/reserve` | fresh list | Stay in residence; `409 GAME_TAKEN`, `GAME_LIMIT` |
-| POST | `/public/v1/guest/games/loans/:id/cancel` | fresh list | Own reservation only |
+| POST | `/public/v1/guest/games/:id/order` | `{ orderId, status }` or `{ orderId, paymentUrl }` | `{ payment: card \| note }`, `Idempotency-Key`; refusals of `reserve`, `CARD_UNAVAILABLE`, `SHOP_CLOSED` |
+| POST | `/public/v1/guest/games/loans/:id/cancel` | fresh list | Own free reservation only |
 | GET | `/api/guest-app/game-loans` | `{ summary, toHand, out, games, stays }` | Admin and reception |
-| POST | `/api/guest-app/game-loans` | fresh view | `{ gameId, reservationId }` |
-| POST | `/api/guest-app/game-loans/:id/:action` | fresh view | `hand`, `return`, `missing`, `cancel`, `undo`, `scrap` (admin) |
+| POST | `/api/guest-app/game-loans` | fresh view | `{ gameId, reservationId, billing }`; `billing` (`note`, `free`) required for a paid game not ordered yet |
+| POST | `/api/guest-app/game-loans/:id/:action` | fresh view | `hand`, `return`, `missing` (`{ bill }`), `cancel`, `undo`, `scrap` (admin) |
 | POST | `/api/guest-app/games/import` | `201 { games }` / `422 { errors }` | Admin; drafts |
 | GET | `/api/guest-app/games/recipe` | `.zip` | Admin |
 
 ## 5. Data model
 
-`guest_games`: `id`, `name`, `body` (bilingual JSON), `mediaIds` (JSON), `kind`, `minAge`, `maxAge`, `minPlayers`, `maxPlayers`, `duration`, `copies`, `url`, `sortOrder`,
+`guest_games`: `id`, `name`, `body` (bilingual JSON), `mediaIds` (JSON), `kind`, `minAge`, `maxAge`, `minPlayers`, `maxPlayers`, `duration`, `copies`, `url`, `priceCents`, `replacementCents`, `sortOrder`,
 `published` (default 0), `createdAt`, `updatedAt`.
-`guest_game_loans`: `id`, `gameId`, `reservationId`, `status` (`reserved`, `out`, `returned`, `cancelled`), `reservedAt`, `outAt`, `missingAt`, `closedAt`. Index on `(gameId, status)`.
+`guest_game_loans`: `id`, `gameId`, `reservationId`, `status` (`reserved`, `out`, `returned`, `cancelled`), `reservedAt`, `outAt`, `missingAt`, `closedAt`, `orderId`, `billing` (`card`, `note`, `free`),
+`saleRef`, `replacementRef` (the note's lines, by stable key). A paid game with no copy is known by its order alone. Index on `(gameId, status)`.
 New tables only, idempotent; no existing row changes. Both join the list erased with the plugin's data.
 
 ## 6. UI / UX
@@ -176,25 +200,29 @@ Interactive mock-up: `docs/specs/guest-app-game-library.html` (the phone, the ho
 
 - Server: validation and online refusals; stock under concurrent reservations; the limit; release at 20:00 (summer and winter time); who is in residence at each bound; the departure refused then accepted; a stay over; a cancelled stay; reception
   allowed and refused routes; no other guest's name in the guest payload; import all-or-nothing, duplicates, hostile archive; export then import.
+- Money: an order by note and by card; the last copy gone before the payment; a late payment; the replay of an order; the line removed when cancelled, undone, or answered otherwise in the SAS; a settled stay refused; the address absent from the payload until ordered;
+  one push per request; the VAT of the line equal to an option's.
 - Guest: each filter and their combination, bounds of an age range, empty result, each state of the action, offline.
 - GuestFlow: give in two touches, undo, a guest gone meanwhile; the SAS step hidden, waiting, answered.
 - Studio: refusals on their field, photos reordered, copies below the loans.
-- E2E: a guest reserves, the operator hands over, the departure SAS gets it back.
+- E2E: a guest reserves, the operator hands over, the departure SAS gets it back; a paid game added to the note.
 - By hand: a phone at ≤ 600 px, in the guest app and on the home.
 
 ## 8. Out of scope
 
-- Deposit, rental price, reminders by e-mail or push to the guest, ratings, waiting list, a loan to « Mon bain » guests, bar codes, the inventory of a box's pieces.
+- Deposit, a price per day or per hour, automatic card refunds, a paid game in the shop's cart, reminders by e-mail or push to the guest, ratings, waiting list, a loan to « Mon bain » guests, bar codes, the inventory of a box's pieces.
 - The digital and escape games themselves: the library only links to them.
 
 ## 9. Open questions
 
 Asked in the mock-up; the first option is the recommended one.
 
-- **Q1** Presentation: photo shelf / list.
-- **Q2** Filters: age, players and type / age and type.
-- **Q3** Reserving: during the stay / also before the arrival.
-- **Q4** Who marks a game taken: the operator / also the guest, « Je l’ai pris ».
-- **Q5** A reservation never collected: released the next day at 20:00 / kept until the departure.
-- **Q6** Games at a time per stay: three / one / no limit.
-- **Q7** A game not returned: noted, nothing billed / the SAS proposes its replacement price.
+- **P1** A guest gives up a paid game already ordered: they contact the team, as in the shop / they cancel alone while it is on the note and not handed over.
+- **P2** The logo of paid games: a small « € » / the price itself.
+
+### Resolved (2026-12-31, Adrien)
+
+- **Q1** Photo shelf. **Q2** Age, players and type. **Q3** During the stay only. **Q4** The operator marks it on handing over.
+- **Q5** A reservation never collected is released the next day at 20:00.
+- **Q6** No limit by default, set in the Studio. **Q7** The SAS proposes the replacement price.
+- Added by Adrien: paid games, settled as in the shop, with a small logo; a notification on the staff's phones at each request.
