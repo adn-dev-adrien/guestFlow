@@ -61,7 +61,7 @@ Fixed `rem` scale, never `clamp`/`vw`; hierarchy = weight + size + leading, emph
 
 ## Layout
 - Shell: white flat top bar 56/64 px + bottom rule (serif 700 fir app name; on phone it shows the page
-  title and may take a lone page action) · 256 px paper sidebar (drawer on mobile), `ListItemButton`
+  title and may take a lone page action; a plugin page used from anywhere may be an icon there, `topBar`) · 256 px paper sidebar (drawer on mobile), `ListItemButton`
   rows radius 28, sub-items `pl: 6` body2, selected = 8 % fir tint · main `px {xs 1.5, sm 2, md 3}`,
   `py {xs 2, md 3}` · pages open at the top (`ScrollToTop`).
 - Page sticky elements stick at `var(--gf-page-bar-bottom)`. Page tabs = `PageTabs` in the bar's `tabs` slot.

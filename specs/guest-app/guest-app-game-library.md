@@ -138,7 +138,7 @@ Everything lives in the `guest-app` plugin's own repository: one plugin to publi
 | plugin | `server/src/plugins/guest-app/migrations.js` | T | The two tables (§5) |
 | plugin | `server/src/plugins/guest-app/games.js` | C | Pure: game validation, online refusals, guest payload |
 | plugin | `server/src/plugins/guest-app/gameLoans.js` | C | Reserve, hand over, return, release, departure refusal |
-| plugin | `server/src/plugins/guest-app/gameRecipe.js` | C | `games.json` ↔ library; archive reading shared with the estate cards |
+| plugin | `server/src/plugins/guest-app/gameRecipe.js` | C | The recipe ↔ the library; archive reading shared with the estate cards |
 | plugin | `server/src/plugins/guest-app/estateCardRecipe.js` | T | Its archive reader and media staging become shared helpers |
 | models | `server/src/plugins/guest-app/models/gamesModel.js` | C | Prepared statements, both tables |
 | controllers | `server/src/plugins/guest-app/controllers/gamesController.js` | C | Guest, operator and Studio operations |

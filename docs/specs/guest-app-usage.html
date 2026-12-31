@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Utilisation de l'appli séjour</title>
+<style>
+  :root{--paper:#F8F5EF;--card:#fff;--ink:#27251F;--soft:#6E6A5E;--fir:#2F5D46;--line:rgba(60,54,36,.14);--tint:rgba(47,93,70,.08);--honey:#C99038;--okSoft:#E3EFE1;--ok:#2B5A3B;--neutralSoft:#EDEAE2;--warnSoft:#F6E9CF;--warn:#6B4E12;
+    --serif:"Iowan Old Style","Palatino","Georgia",serif;--sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 var(--sans)}
+  main{max-width:1120px;margin:0 auto;padding:24px 16px 64px}
+  h1{font:600 28px/1.2 var(--serif);margin:0 0 8px}
+  h2{font:600 21px/1.25 var(--serif);margin:40px 0 10px}
+  h3{font:600 16px/1.35 var(--sans);margin:0 0 10px}
+  p{margin:0 0 10px;max-width:75ch}
+  .soft{color:var(--soft)} small{color:var(--soft);font-size:14px}
+  .box{background:var(--card);border-radius:14px;box-shadow:0 3px 16px rgba(60,54,36,.09);padding:16px}
+  .cols{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+  @media(min-width:900px){.cols.try{grid-template-columns:340px minmax(0,1fr)}.cols.two{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  button{font:500 15px/1.2 var(--sans);cursor:pointer;color:inherit}
+  button:focus-visible,label:focus-within{outline:2px solid var(--fir);outline-offset:2px}
+  .btn{min-height:44px;padding:0 16px;border-radius:14px;border:1px solid var(--line);background:#fff}
+  .btn.main{background:var(--fir);border-color:var(--fir);color:#fff}
+  .phone{border:9px solid #1d1f1c;border-radius:34px;overflow:hidden;background:#F5F0E6;max-width:340px;width:100%;margin:0 auto}
+  .hero{background:#2e3b2a;color:#fff;padding:22px 16px 16px}
+  .hero b{font:400 24px/1.1 var(--serif);display:block}
+  .scr{padding:12px;min-height:330px}
+  .tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .tiles button{min-height:72px;border:1px solid #DCD4C2;border-radius:4px;background:#FDFAF3;font-size:13px;padding:4px}
+  .items button{display:block;width:100%;text-align:left;min-height:48px;margin-top:8px;padding:0 12px;border:1px solid #DCD4C2;border-radius:4px;background:#FDFAF3}
+  .foot{font-size:13px;color:#5C6153;margin-top:16px;border-top:1px solid #DCD4C2;padding-top:10px}
+  .foot button{border:0;background:none;text-decoration:underline;padding:12px 4px;font-size:13px}
+  .num{font-variant-numeric:tabular-nums}
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin:16px 0}
+  .kpis b{display:block;font:700 26px/1.2 var(--sans);font-variant-numeric:tabular-nums}
+  .seg{display:flex;flex-wrap:wrap;gap:6px}
+  .seg button{min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:14px;background:#fff}
+  .seg button[aria-pressed=true]{background:var(--fir);color:#fff;border-color:var(--fir)}
+  .bar{margin:10px 0}.bar div:first-child{display:flex;justify-content:space-between;gap:8px;font-size:15px}
+  .track{height:8px;border-radius:4px;background:var(--neutralSoft);margin-top:4px;overflow:hidden}
+  .track i{display:block;height:100%;background:var(--fir);transform-origin:left}
+  .list{list-style:none;padding:0;margin:0}.list li{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--line)}.list li:first-child{border:0}
+  .stay{display:grid;gap:4px 16px;grid-template-columns:1fr auto;padding:12px 0;border-top:1px solid var(--line)}
+  .stay:first-of-type{border:0}
+  @media(min-width:900px){.stay{grid-template-columns:220px 170px 1fr;align-items:center}}
+  .chip{display:inline-block;border-radius:99px;padding:2px 10px;font-weight:600;font-size:13px;background:var(--okSoft);color:var(--ok);justify-self:start;align-self:start;white-space:nowrap}
+  .chip.no{background:var(--neutralSoft);color:#575347}
+  .stay .seen{grid-column:1/-1;color:var(--soft);font-size:14px}@media(min-width:900px){.stay .seen{grid-column:auto}}
+  .warn{background:var(--warnSoft);color:var(--warn);border-radius:14px;padding:12px 16px;margin-top:12px}
+  .warn p{margin:0;max-width:none}
+  .q{border:0;padding:0;margin:0 0 24px}.q legend{font-weight:600;padding:0;margin-bottom:6px}
+  .q label{display:flex;gap:10px;border:1px solid var(--line);border-radius:14px;background:#fff;padding:12px;margin-top:8px;cursor:pointer}
+  .q label:has(:checked){border-color:var(--fir);background:var(--tint)}
+  .q input{margin:4px 0 0;accent-color:var(--fir)}.q small{display:block}
+  textarea{width:100%;min-height:130px;border:1px solid var(--line);border-radius:14px;padding:12px;font:14px/1.5 var(--sans);background:#fff;color:inherit}
+</style>
+</head>
+<body>
+<main>
+  <h1>Utilisation de l'appli séjour</h1>
+  <p>Aujourd'hui, GuestFlow sait seulement qu'un téléphone a ouvert l'appli. Il ne l'affiche nulle part, l'efface après 30 jours et ne note pas ce qui a été regardé.</p>
+  <p>La proposition : noter chaque écran ouvert, le montrer séjour par séjour, et en tirer des statistiques sur une période.</p>
+  <p><b>Décidé le 30/12/2026 :</b> nom gardé 30 jours après le départ, détail par contenu, lecture sur la page seulement (la fiche ne change pas), mention dans les CGV seulement (pas de ligne « Refuser »).</p>
+  <p class="soft">Les noms et les chiffres de cette page sont inventés.</p>
+
+  <h2>Essayer : le client à gauche, GuestFlow à droite</h2>
+  <div class="cols try">
+    <div class="phone"><div class="hero"><small style="color:#E8C286">La Granja</small><b>Bonjour Marie</b></div><div class="scr" id="phone"></div></div>
+    <div class="box" aria-live="polite">
+      <h3>QR Code de l'application « Mon Séjour » : ce qui s'ajoute sous les boutons</h3>
+      <div id="fiche"></div>
+      <div class="seg" style="margin-top:16px">
+        <button class="btn" id="later" type="button">Revenir deux heures plus tard</button>
+        <button class="btn" id="gone" type="button">Passer à 31 jours après le départ</button>
+        <button class="btn" id="reset" type="button">Recommencer</button>
+      </div>
+    </div>
+  </div>
+
+  <h2>La page « Utilisation de l'appli »</h2>
+  <p>Dans le menu, sous « Commandes clients ».</p>
+  <div class="seg" id="period"></div>
+  <div class="kpis" id="kpis"></div>
+  <div class="cols two">
+    <div class="box"><h3>Écrans, en part des séjours qui ont ouvert l'appli</h3><div id="screens"></div></div>
+    <div class="box"><h3>Contenus les plus ouverts</h3><ul class="list" id="top"></ul><h3 style="margin-top:20px">Jamais ouverts</h3><ul class="list" id="never"></ul></div>
+  </div>
+  <div class="box" style="margin-top:16px"><h3>Séjours</h3><div class="seg" id="filter" style="margin-bottom:8px"></div><div id="stays"></div></div>
+
+  <h2>Ce qui compte et ce qui ne compte pas</h2>
+  <ul>
+    <li>Comptés : les séjours et les séances « Mon bain », avant, pendant et après.</li>
+    <li>Pas comptés : le lien de démo, l'affiche du logement (personne n'y est identifié) et tes propres visites. Le bouton « Ouvrir » de GuestFlow marque ton téléphone, qui n'est plus compté ensuite.</li>
+    <li>Un écran ouvert sans réseau n'est pas compté.</li>
+    <li>Deux téléphones sur le même lien comptent pour un seul séjour.</li>
+    <li>La mesure commence à l'installation, rien n'est reconstitué.</li>
+  </ul>
+  <p>Hors du projet : le temps passé sur chaque écran, les alertes, l'export et ce que les clients lisent dans Soliomap.</p>
+  <div class="warn"><p><b>Le risque : la vie privée.</b> À ma connaissance, la dispense de consentement de la CNIL ne couvre que les statistiques anonymes. Suivre un client nommé en sort. Informer, permettre de refuser et effacer vite le nom réduit le risque sans le supprimer. Pour l'écarter, il faudrait demander l'accord avant d'enregistrer, et beaucoup de clients ne répondraient pas.</p></div>
+
+  <h2>À trancher</h2>
+  <form id="qs"></form>
+  <label for="out"><b>Résumé à coller dans la conversation</b></label>
+  <textarea id="out" readonly></textarea>
+  <button class="btn main" id="copy" type="button" style="margin-top:8px">Copier</button> <span id="copied" role="status"></span>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const INSIDE={'Livret':['Le poêle','Départ','La piscine'],'Boutique':['Petit déjeuner','Planche apéro'],'Le domaine':['Les chèvres','Les abeilles'],'Pratique':['Boulangerie','Pharmacie']};
+const TILES=['Portail','Wifi','Livret','Boutique','Le domaine','Pratique'];
+let clock,visits,seen,last,screen,refused,detached,first;
+function start(){clock=new Date(2026,11,29,16,10);visits=0;seen={};last=null;screen=null;refused=false;detached=false;first=true;draw()}
+function view(name){
+  if(refused||detached)return;
+  if(!last||clock-last>=18e5)visits++;
+  last=new Date(clock);seen[name]=(seen[name]||0)+1;clock=new Date(+clock+6e4);
+}
+function go(name,inner){if(first){view('Accueil');first=false}view(inner?name+' › '+inner:name);screen=INSIDE[name]?name:null;draw()}
+function el(tag,text,cls){const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e}
+function button(text,fn){const b=el('button',text);b.type='button';b.onclick=fn;return b}
+function draw(){
+  const p=$('phone');p.replaceChildren();
+  if(screen){
+    p.append(button('‹ Accueil',()=>{view('Accueil');screen=null;draw()}));
+    const d=el('div','','items');INSIDE[screen].forEach(i=>d.append(button(i,()=>go(screen,i))));p.append(el('h3',screen),d);p.children[0].className='btn';p.children[1].style.marginTop='14px';
+  }else{
+    const g=el('div','','tiles');TILES.forEach(t=>g.append(button(t,()=>go(t))));p.append(g);
+    const f=el('div','','foot');
+    if(refused)f.textContent='Les écrans consultés ne sont plus enregistrés.';
+    else{f.append('Les écrans consultés sont enregistrés pour améliorer l’application. ',button('Refuser',()=>{refused=true;visits=0;seen={};last=null;draw()}))}
+    p.append(f);
+  }
+  const z=$('fiche');z.replaceChildren();
+  if(detached)return z.append(el('p','Détail effacé 30 jours après le départ.'),el('small','Les statistiques gardent ces visites, sans savoir de qui elles viennent.'));
+  if(!visits)return z.append(el('p','Pas encore ouverte.'),el('small',refused?'Le client a refusé : ses visites sont supprimées et la fiche ne le distingue pas d’une appli jamais ouverte.':'Touchez une tuile du téléphone.'));
+  z.append(el('p','Ouverte '+visits+' fois, la dernière le 29 décembre à '+last.getHours()+' h '+String(last.getMinutes()).padStart(2,'0')+'.'));
+  const u=el('ul','','list');Object.entries(seen).sort((a,b)=>b[1]-a[1]).forEach(([k,n])=>{const li=el('li');li.append(el('span',k),el('span',n+' fois','num'));u.append(li)});z.append(u);
+}
+$('later').onclick=()=>{clock=new Date(+clock+72e5);if(!first)view(screen||'Accueil');draw()};
+$('gone').onclick=()=>{detached=true;draw()};
+$('reset').onclick=start;start();
+
+const DATA={
+ '30 derniers jours':{n:9,open:7,visits:4,screens:{Accueil:7,Portail:6,Livret:5,Wifi:5,Boutique:4,'Le domaine':3,Domotique:2,Pratique:1,'Activités':0},top:[['Livret › Le poêle',5],['Boutique › Petit déjeuner',4],['Le domaine › Les chèvres',3]],never:['Livret › Tri des déchets','Pratique › Pharmacie']},
+ '3 derniers mois':{n:31,open:24,visits:3,screens:{Accueil:24,Portail:21,Livret:17,Wifi:16,Boutique:11,'Le domaine':8,Domotique:7,Pratique:4,'Activités':2},top:[['Livret › Le poêle',14],['Boutique › Petit déjeuner',10],['Livret › Départ',9]],never:['Livret › Tri des déchets']},
+ 'Cette semaine':{n:3,open:2,visits:5,screens:{Accueil:2,Portail:2,Livret:1,Wifi:2,Boutique:1,'Le domaine':0,Domotique:0,Pratique:0,'Activités':0},top:[['Livret › Départ',1]],never:['Livret › Le poêle','Le domaine › Les chèvres']}};
+const STAYS=[['Marie Exemple','La Granja, 28 déc. au 2 janv.',5,'hier à 18 h 04','Accueil, Portail, Livret, Wifi, Boutique'],['Paul Modèle','L’Estiva, 27 au 30 déc.',2,'le 28 décembre','Accueil, Portail, Wifi'],['Famille Fictive-Dupont-Montgolfier','La Granja, 20 au 23 déc.',0,'',''],['Anna Test','La Granja, 12 au 14 déc.',7,'le 14 décembre','Accueil, Portail, Livret, Le domaine, Domotique']];
+let period='30 derniers jours',filter='Tous';
+function segs(host,names,current,pick){$(host).replaceChildren(...names.map(n=>{const b=button(n,()=>pick(n));b.setAttribute('aria-pressed',n===current);return b}))}
+function page(){
+  segs('period',Object.keys(DATA),period,n=>{period=n;page()});segs('filter',['Tous','Ouverte','Jamais ouverte'],filter,n=>{filter=n;page()});
+  const d=DATA[period];
+  $('kpis').replaceChildren(...[[d.open+' sur '+d.n,'séjours ont ouvert l’appli'],[d.visits,'visites par séjour (médiane)']].map(([v,l])=>{const b=el('div','','box');b.append(el('b',String(v)),el('small',l));return b}));
+  $('screens').replaceChildren(...Object.entries(d.screens).map(([k,n])=>{const r=Math.round(n/d.open*100),b=el('div','','bar'),h=el('div'),t=el('div','','track'),i=el('i');i.style.width=r+'%';t.append(i);h.append(el('span',k),el('span',d.open<5?n+' sur '+d.open:r+' %','num'));b.append(h,t);return b}));
+  $('top').replaceChildren(...d.top.map(([k,n])=>{const li=el('li');li.append(el('span',k),el('span',n+(n>1?' séjours':' séjour'),'num'));return li}));
+  $('never').replaceChildren(...d.never.map(k=>el('li',k)));
+  const rows=(period==='Cette semaine'?STAYS.slice(0,3):STAYS).filter(s=>filter==='Tous'||(filter==='Ouverte')===(s[2]>0));
+  $('stays').replaceChildren(...rows.map(s=>{const r=el('div','','stay'),a=el('div');a.append(el('b',s[0]),el('br'),el('small',s[1]));r.append(a,el('span',s[2]?s[2]+' visites':'Jamais ouverte','chip'+(s[2]?'':' no')),el('span',s[2]?'Dernière '+s[3]+'. Écrans : '+s[4]:'','seen'));return r}));
+}
+page();
+
+const QS=[
+ ['Combien de temps garder le nom du client ?',[['30 jours après le départ','Le temps de relire un séjour récent. Ensuite, seules les statistiques restent.'],['12 mois','Permet de comparer un client qui revient, avec un risque plus fort sur la vie privée.'],['Jamais de nom','Statistiques seulement : impossible de voir ce qu’un client a regardé.']]],
+ ['Jusqu’à quel détail ?',[['L’écran et le contenu ouvert','« Livret › Le poêle » : on sait quelles pages et quelles fiches servent.'],['L’écran seulement','« Livret », sans savoir quelle page.']]],
+ ['Où le lire ?',[['Une page et la fiche du séjour','La page pour les statistiques, la fenêtre du QR pour un client précis.'],['La page seulement','La fiche ne change pas.']]],
+ ['Comment prévenir le client ?',[['Une ligne en bas de l’accueil, avec « Refuser »','Visible sans bloquer.'],['Demander l’accord avant d’enregistrer','Le plus sûr juridiquement, mais les statistiques seront très incomplètes.'],['Une mention dans les CGV seulement','Le plus discret et le plus fragile : je le déconseille.']]]];
+QS.forEach(([q,opts],i)=>{const f=el('fieldset','','q');f.append(el('legend',(i+1)+'. '+q));opts.forEach(([o,why],j)=>{const l=el('label'),r=el('input'),s=el('span');r.type='radio';r.name='q'+i;r.value=o;r.checked=j===0;s.append(o+(j?'':' (recommandé)'),el('small',why));l.append(r,s);f.append(l)});$('qs').append(f)});
+function sum(){$('out').value='Utilisation de l’appli séjour, mes choix :\n'+QS.map(([q],i)=>(i+1)+'. '+q+' '+document.querySelector('input[name=q'+i+']:checked').value).join('\n')}
+$('qs').onchange=sum;sum();
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('out').value)}catch{$('out').select();document.execCommand('copy')}$('copied').textContent='Copié.'};
+</script>
+</body>
+</html>
