@@ -2,7 +2,7 @@
 /**
  * Publishes one plugin version to the registry (specs/plugins/plugin-repositories.md rules 1-4, 5b, 6, 7b): a plugin still in
  * this repository from it, a plugin of `plugins.lock.json` from a clone of its own repository (`--repo <clone>`, on prepare,
- * check and publish; publish then writes its version, commit and SHA-256 in the lock, to commit here).
+ * check and publish; publish then writes its version, commit and SHA-256 in the lock; the entry joins the next release PR).
  *
  *   node scripts/publish-plugin.mjs keygen <key-file>                     the registry's key; prints the public half
  *   node scripts/publish-plugin.mjs prepare <id>                          applies the plugin's fragments to its manifest
@@ -187,13 +187,84 @@ function suiteFiles(tree, id, sh) {
   ]]));
 }
 
-function runSuites(tree, id, label, { run: sh, log }) {
+const OUTDATED_FILE = 'outdated-core-tests.json';
+const CORE_TEST = /^(server\/src\/tests|client\/src)\/.+\.test\.(m?jsx?|tsx?)$/;
+
+/** Rule 6b — the core tests the plugin's repository declares outdated: `[{ file, test, reason }]`, `file` from GuestFlow's root, `test` its exact name. */
+export function outdatedCoreTests(repo) {
+  const source = repo && path.join(repo, OUTDATED_FILE);
+  if (!source || !fs.existsSync(source)) return [];
+  const entries = JSON.parse(fs.readFileSync(source, 'utf8'));
+  const text = (value) => typeof value === 'string' && value.trim() !== '';
+  const valid = Array.isArray(entries) && entries.every((e) => e && text(e.test) && text(e.reason)
+    && text(e.file) && path.posix.normalize(e.file) === e.file && CORE_TEST.test(e.file) && !e.file.includes('src/plugins/')
+    && entries.filter((other) => other.file === e.file && other.test === e.test).length === 1);
+  if (!valid) throw new Error(`${OUTDATED_FILE}: a list of { file, test, reason } is expected, \`file\` a core test of GuestFlow (server/src/tests/… or client/src/…)`);
+  return entries;
+}
+
+const FAILURES_REPORTER = path.join(ROOT, 'scripts/test-runner/test-failures-reporter.mjs');
+const reportLines = (file) => (fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '');
+
+/** The failures of a red `node --test` run, by name; a file that cannot load, or exits early, is one, named by its path. A parent fails through its subtests. */
+export const nodeFailures = (file) => reportLines(file).split('\n').filter(Boolean).map((line) => JSON.parse(line))
+  .filter((failure) => failure.type !== 'subtestsFailed').map((failure) => failure.name);
+
+/** The same of a Vitest JSON report, a test of a `describe` named as Vitest prints it: « suite > test ». */
+export const vitestFailures = (file) => JSON.parse(reportLines(file) || '{}').testResults?.flatMap((result) => {
+  const failed = result.assertionResults.filter((r) => r.status === 'failed').map((r) => [...r.ancestorTitles, r.title].join(' > '));
+  return failed.length || result.status !== 'failed' ? failed : [result.name];
+}) || [];
+
+/** A `-t` pattern that leaves out these exact names. */
+export const allBut = (tests) => `^(?!(?:${tests.map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})$)`;
+
+/**
+ * Rule 6b — runs a core test file that has declared entries. → the entries that failed. Each entry answers for one failure: any other
+ * failure of the file throws, whatever it is.
+ */
+function runDeclared(file, entries, { run, failuresOf, confirm }, log) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gf-core-tests-'));
+  try {
+    const report = path.join(dir, 'report');
+    try { run(file, report); return []; } catch { /* red: the report says which tests */ }
+    const failures = failuresOf(report);
+    const failing = entries.filter((entry) => failures.includes(entry.test));
+    if (!failures.length || failures.length !== failing.length) throw new Error(`${file}: undeclared failures`);
+    confirm(file, failing.map((entry) => entry.test));
+    failing.forEach((entry) => log(`⚠ LEFT OUT, declared outdated: ${entry.file}: « ${entry.test} » — ${entry.reason}`));
+    return failing;
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+/** → the entries of `outdated` that failed in this tree, left out of its verdict. */
+function runSuites(tree, id, label, { run: sh, log }, outdated = []) {
   const { server, client } = suiteFiles(tree, id, sh);
   if (!server.length && !client.length) throw new Error(`${id}: no test to run in ${label}`);
   log(`Testing ${id} in ${label}: ${server.length} server file(s), ${client.length} client file(s)`);
+  const node = (...args) => sh('node', ['--test', '--require', './src/tests/setup/isolateDefaultDb.js', ...args], { cwd: path.join(tree, 'server'), inherit: true });
+  const vitest = (...args) => sh('npx', ['vitest', 'run', ...args], { cwd: path.join(tree, 'client'), inherit: true });
+  const sides = [
+    {
+      side: 'server', files: server, all: node, failuresOf: nodeFailures, confirm: () => {},
+      run: (file, report) => node('--test-reporter=spec', '--test-reporter-destination=stdout', `--test-reporter=${FAILURES_REPORTER}`, `--test-reporter-destination=${report}`, file),
+    },
+    {
+      side: 'client', files: client, all: vitest, failuresOf: vitestFailures,
+      run: (file, report) => vitest(file, '--reporter=default', '--reporter=json', `--outputFile.json=${report}`),
+      // Its report does not name an error thrown outside a test: the rest of the file must be green on its own.
+      confirm: (file, names) => vitest(file, '-t', allBut(names)),
+    },
+  ];
   try {
-    if (server.length) sh('node', ['--test', '--require', './src/tests/setup/isolateDefaultDb.js', ...server], { cwd: path.join(tree, 'server'), inherit: true });
-    if (client.length) sh('npx', ['vitest', 'run', ...client], { cwd: path.join(tree, 'client'), inherit: true });
+    return sides.flatMap(({ side, files, all, ...runner }) => {
+      const entriesOf = (file) => outdated.filter((e) => e.file === `${side}/${file}`);
+      const plain = files.filter((file) => !entriesOf(file).length);
+      if (plain.length) all(...plain);
+      return files.filter((file) => !plain.includes(file)).flatMap((file) => runDeclared(file, entriesOf(file), runner, log));
+    });
   } catch (err) {
     throw new Error(`${id}: its tests fail in ${label}`);
   }
@@ -304,7 +375,7 @@ export async function check(id, outDir, deps = defaults(), { repo = null, publis
   return withClone(id, repo, deps, () => {
     const problems = addedLineProblems(id, repo, deps);
     if (problems.length) throw new Error(problems.join('\n'));
-    return id === CONNECTOR ? checkConnector(repo, outDir, deps, publishing) : checkLaid(id, outDir, deps);
+    return id === CONNECTOR ? checkConnector(repo, outDir, deps, publishing) : checkLaid(id, outDir, deps, repo);
   });
 }
 
@@ -342,8 +413,9 @@ function haveTag(tag, { root, run: sh }) {
   try { sh('git', ['rev-parse', '--verify', `refs/tags/${tag}`], { cwd: root }); } catch { sh('git', ['fetch', 'origin', 'tag', tag], { cwd: root }); }
 }
 
-async function checkLaid(id, outDir, deps) {
+async function checkLaid(id, outDir, deps, repo = null) {
   const { root, run: sh, log } = deps;
+  const outdated = outdatedCoreTests(repo);
   manifestOf(root, id);
   for (const [name, dist] of Object.entries(pluginWebApps(id, { root }))) {
     const app = path.dirname(path.join(root, dist));
@@ -371,8 +443,13 @@ async function checkLaid(id, outDir, deps) {
     .forEach((name) => problems.push(`${id} needs the host module ${name}, which this tree does not expose`));
   if (problems.length) throw new Error(problems.join('\n'));
 
-  withOverlay(tag, id, deps, (tree) => runSuites(tree, id, `GuestFlow ${tag}`, deps));
-  runSuites(root, id, 'this tree', deps);
+  const failed = [];
+  withOverlay(tag, id, deps, (tree) => failed.push(...runSuites(tree, id, `GuestFlow ${tag}`, deps, outdated)));
+  failed.push(...runSuites(root, id, 'this tree', deps, outdated));
+  const stale = outdated.filter((entry) => !failed.includes(entry));
+  if (stale.length) {
+    throw new Error(`${OUTDATED_FILE} of ${id} declares tests that no longer fail, or do not exist: delete them\n${stale.map((e) => `${e.file}: ${e.test}`).join('\n')}`);
+  }
   log(`✓ ${id} ${built.version}: builds, and passes in GuestFlow ${tag} and in this tree`);
   return { ...built, manifest, releasedIn: tag };
 }
@@ -602,7 +679,7 @@ export async function publish(id, { keyFile, dryRun = false, sdkReviewed = false
       const lock = JSON.parse(fs.readFileSync(lockFile, 'utf8'));
       (connector ? lock.connectors : lock.plugins)[id] = { ...locked, version, commit: head, sha256: entry.sha256 };
       fs.writeFileSync(lockFile, `${JSON.stringify(lock, null, 2)}\n`);
-      log('Commit scripts/plugins.lock.json in GuestFlow, then `node scripts/fetch-plugins.mjs`.');
+      log('Put its scripts/plugins.lock.json entry in the release queue: the next release PR carries it, no pull request of its own.');
     }
     return entry;
   } finally {

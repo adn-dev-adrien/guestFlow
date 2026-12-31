@@ -79,11 +79,9 @@ choice in one click.
 1. The plugin reads one IMAP mailbox — the one GuestFlow already sends from (`contact@domainesolio.com`,
    same credentials as the SMTP settings) — **read-only**: it never deletes,
    moves or flags a message (it may only remember which `Message-ID`s it has processed).
-2. A pass runs **every 3 hours** (`ctx.jobs.every`; plugin setting `pollEveryHours`, 1 to 24, default 3).
-   No other trigger — not after each iCal import (operator, 2026-10-15: what matters is that it
-   happens without anyone, not that it happens fast). The job ticks every 15 minutes and reads the
-   mailbox once `pollEveryHours` has elapsed since the last pass, so a new frequency applies without a
-   restart. « Relever maintenant » in the plugin settings runs one pass on demand. It looks at messages received in the
+2. A pass runs **when the calendar brings a Gîtes de France booking**, then every 5 minutes while its fiche
+   awaits the mail (`specs/platforms/mail-intake-on-ical-arrival.md`, 2026-12-30; no timer any more).
+   « Relever maintenant » in the plugin settings runs one pass on demand. It looks at messages received in the
    last 30 days whose sender is exactly `resa@gdf07.com` (plugin setting, default that address) and whose
    subject/body matches the « nouvelle réservation » template. Anything else is ignored, never stored.
 3. Each matching message is recorded once (`Message-ID` unique), with the parsed fields — not the raw
@@ -419,7 +417,7 @@ CREATE TABLE IF NOT EXISTS gdf_intakes (
 ```
 
 Plugin settings (`ctx.settings.declare`): `senderAddress` (default `resa@gdf07.com`), `imapHost`,
-`imapPort` (993), `pollEveryHours` (3, validated 1–24), `giteNumbers` (JSON `{ propertyId: "309700" }`, validated), `autoApply` (`1`), `lastRunAt`. No secret of
+`imapPort` (993), `giteNumbers` (JSON `{ propertyId: "309700" }`, validated), `autoApply` (`1`), `lastRunAt`. No secret of
 its own: the password is the SMTP one, read through `ctx.core.settings.mailbox()`. **No core column,
 no core table.** `platforms.commissionPercent` is read, never written. **Operator action before use:**
 the dev copy of 2026-10-08 holds `GitesDeFrance` at 0 % — set 10 % in Comptabilité › plateformes, keeping
@@ -502,7 +500,7 @@ Responsive: on `xs` the rent buttons stack full width and every button keeps 44 
 
 **Resolved (2026-10-15, operator):**
 
-- ~~Frequency~~ → **every 3 hours** by default (setting 1–24 h), no trigger on iCal imports.
+- ~~Frequency~~ → every 3 hours by default, no trigger on iCal imports; **superseded 2026-12-30** by `specs/platforms/mail-intake-on-ical-arrival.md`: the iCal import triggers the reading, no timer.
 - ~~Banner placement~~ → new generic slot `reservation.banners` at the top of the fiche.
 
 - ~~Sender address~~ → `resa@gdf07.com`.

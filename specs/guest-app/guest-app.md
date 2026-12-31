@@ -544,8 +544,11 @@ is pushed every order.
 44. **Push.** Every confirmed or paid order pushes the new channel **« Commandes clients »**, **once**: an order put
     on the end-of-stay complement (or at 0 €) pushes as soon as it is confirmed; a card order pushes **only once
     paid**, never while it awaits its payment, nor when it is abandoned or expires (Adrien, 2026-11-06)
-    (`guest-orders`, declared by the plugin with `ctx.pushChannel`, whose keys are kebab-case) to subscribed staff: « L'Estiva · Marie —
-    2 × Cidre pour 18 h, 1 h bain nordique ven. 20 h (sur la note) » (pickup mode: « … à retirer 18 h »). The push opens **the stay's fiche** (`/reservations/:id`), where the order's
+    (`guest-orders`, declared by the plugin with `ctx.pushChannel`, whose keys are kebab-case) to subscribed staff. Its words (Adrien,
+    2026-12-30): title « Achat boutique — Marie Dupont »; first line the lodging, with « du ven. 6 nov. au lun. 9 nov. » until the stay's planned
+    check-in hour, no dates once it has begun; second line « Achat : 2 × Cidre pour 18 h, 1 h bain nordique ven. 20 h (sur la note) » (pickup mode:
+    « … à retirer 18 h »). An order to refund is titled « Commande client à rembourser — Marie Dupont ». A session booked outside any stay gives the first
+    name only (all the plugin receives), the resource and its hours, with its day until it starts. The push opens **the stay's fiche** (`/reservations/:id`), where the order's
     lines already stand (rule 46), so the operator sees what was added (Adrien, 2026-12-28, after a « Ménage » taken in the
     app opened the orders list instead); an order of a session booked outside any stay, and an order paid but impossible to
     honour (« Commande client à rembourser »), still open the order on the *Commandes clients* page (`?order=`), where its
@@ -580,6 +583,11 @@ is pushed every order.
     same browser). Roles: admin only; the reception role has no access. The user is re-read on every request through the
     core's own `requireAuth.revalidate`: a deactivated, deleted or demoted admin, or one held to a password change,
     gets no studio from an old session.
+    _(2026-12-31, mock-up `docs/specs/guest-app-studio-menu-entry.html`; the owner chose the top bar)_ **One icon in the top bar**, « Studio
+    de l'appli », on every page, admin only, gone with the plugin: a `nav.items` entry with `topBar` (specs/planning/shell-and-home-day-first.md
+    rule 27). A GuestFlow older than that rule draws it in the side menu, right under « Commandes clients » (guest-app 1.43.0). Its route
+    `/studio-appli` only leaves GuestFlow for `/studio`, in the same tab and without a step in the browser's history; the Studio's top bar
+    leads back. The button of the plugin's settings stays.
 48. **Lodging first, read from GuestFlow** (Adrien, 2026-11-06: nothing hard-coded). The studio opens on a
     **lodging switcher** listing every non-archived GuestFlow property, with its GuestFlow name, in GuestFlow's
     order, read on each load — a property added in GuestFlow appears without any action (greyed « Hors
@@ -850,7 +858,7 @@ is pushed every order.
     ends; a cancelled stay releases it. Nothing is counted twice.
     > **Delivered by PR C** (pass 4, C26-C29, C31-C32): server `guest-app` 1.3.0 on `extraSale` / `saleDetail`; tests listed in §7 (`guest-order-*`, `guest-app-arrival-orders`, `guest-app-orders-from-j7`, …).
 75. **The staff reads the day and the payment.** An order whose delivery time is not today names its day in the push
-    and on the orders list (« L'Estiva · Marie — 2 × Cidre pour ven. 13 nov. 18 h (à régler à l'arrivée) »); the
+    and on the orders list (« Achat : 2 × Cidre pour ven. 13 nov. 18 h (à régler à l'arrivée) »); the
     payment words are « à régler à l'arrivée » for `collectAt = 'arrival'`, the rest unchanged (rule 44).
     > **Delivered by PR C** (pass 4, C26-C29, C31-C32): server `guest-app` 1.3.0 on `extraSale` / `saleDetail`; tests listed in §7 (`guest-order-*`, `guest-app-arrival-orders`, `guest-app-orders-from-j7`, …).
 76. **The guest's chips say when the order is paid.** An order with `collectAt = 'arrival'` reads « À régler à
@@ -1772,7 +1780,7 @@ le nom et le numéro. »
 - [x] `guest-order-arrival-amend-bath` — rule 109 d (AG-1, AG-3): the supplement goes with its bath; a bath on held hours is not changed from the SAS
 - [x] `guest-order-cancelled-refunded-label` — rules 111 b, 112 b (loop t2 AG2-2, t3 A3-2): « Remboursée » once given back; two orders of one article are two keys
 - [x] `guest-order-arrival-amend-two-baths` — rule 112 a (loop t3 A3-1): an order with two baths — the supplement goes with its own bath only; a session off the unsupplemented bath is accepted
-- [x] `guest-orders-recent` (7) — rules 44, 44bis: the push opens the stay's fiche (a refund and an outside session keep `?order=`), the card lists the last 24 hours (23 h in, 25 h out), a cancelled or unpaid order never, a card order dated by its payment, `summarizeRecent` null when empty
+- [x] `guest-orders-recent` (8) — rules 44, 44bis: the push shows the stay's dates until its check-in hour, not after; it opens the stay's fiche (a refund and an outside session keep `?order=`), the card lists the last 24 hours (23 h in, 25 h out), a cancelled or unpaid order never, a card order dated by its payment, `summarizeRecent` null when empty
 - [x] `client/src/plugins/guest-app/__tests__/RecentOrdersAlert.rows.test.jsx` (2) — rule 44bis: nothing when empty; one row per order, its lines and age, linked to the server's target
 - [x] `guest-app-fulfilment` — rule 41ter: the pickup push names the day of a slot past midnight
 - [x] `plugins/guest-app/tests/guest-app-current-stay.unit.test.js` (14) — rules 2, 4, 5, 6, 9 (window edges and

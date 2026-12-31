@@ -243,10 +243,11 @@ Optional: a plugin that declares nothing reads « Actif ».
     | `reservation.barActions` | icons of the fiche's page bar, each opening its `Dialog` (`reservationId`, `onClose`, `heldReason`: why nothing may be written now, `onChanged`: re-read the fiche). With `load(reservationId)` the icon shows only while it answers truthy, and hides when it fails (2026-12-28) | guest-app (QR Mon séjour, Prise VE) |
     | `dashboard.status` | home, under the day strip, for admin and reception, whatever the day lists do (2026-12-28) | guest-app (Prise VE) |
     | `options.fields`, `resources.fields` | option and resource editors; with `section: { title }` a section of its own, saved after the core row (rule 49) | hourly-resources (`resources.fields`), guest-app |
-    | `nav.items` | the side menu's top level, after the entry named by `after` (rule 49) | guest-app (Commandes clients) |
+    | `nav.items` | the side menu's top level, after the entry named by `after` (rule 49); with `topBar: true`, an icon of the top bar instead (specs/planning/shell-and-home-day-first.md rule 27, 2026-12-31; an older core ignores the flag and keeps the menu row) | guest-app (Commandes clients; Studio de l'appli, `topBar`) |
     | `offers.menu` | the « Offres » group of the side menu: `{ key, path, label, order }`, ranked by `order`; the group is shown iff one entry passes `canSeeRoute` (SDK 2.79.0, specs/plugins/offers-menu.md) | gift-vouchers, promo-codes |
     | `sas.arrival.steps` | SAS dialog, just before the recap | weather-alerts |
     | `sas.portal` | the SAS « Portail » step, when the SAS data says the plugin holds a key (rule 17). A contribution with `leadsStep: { title }` takes the whole step and its title while its plugin's SAS data says `available`, the others handed to it as `gateStep` (specs/guest-app/guest-app.md rule 9bis, 2026-11-06) | gate-access, guest-app (`leadsStep`) |
+    | `sas.card` | under « CB » in the stay SAS, for each amount to collect, while the plugin's SAS data carries `card`; its `'pending'` status holds the commit (specs/sas/sas-card-opens-tap-to-pay.md rule 10, 2026-12-30) | online-payment |
     | `calendar.dayMarkers` | month view, week view, property pricing calendar, their legends | school-holidays |
     | `closures.tabs` | a section of « Fermetures & absences », after « Fermetures » and « Absences » (`specs/pricing/closures-absences-split.md`) | school-holidays |
     | `property.tariff` | pricing seasons page | tariff-recipes (the recipe card) |
@@ -326,6 +327,9 @@ Optional: a plugin that declares nothing reads « Actif ».
 > `installmentPlan` and the chore-free / `setPlatformCleaningFees` names), and
 > `tests/plugins-sdk-core-module-floor.unit.test.js` refuses a plugin that calls a module or a name newer than
 > the floor of its `sdk` range, or a contract module the history does not date.
+
+> 2026-12-30 — `ctx.staySpokenFor((reservationId) => boolean)` (`specs/platforms/mail-intake-on-ical-arrival.md` rule 8): the
+> plugin already speaks of that fiche, so the home's « Réservations à compléter » leaves it out. Synchronous, one per plugin.
 
 > 2026-10-26 — SDK 2.4.0 (`specs/site/google-vacation-rentals-feed.md` rule 12): `ctx.events.emit(name, payload)`
 > lets a plugin announce `pricing.changed`, and only that event; `coreModule('directQuote')` exposes the

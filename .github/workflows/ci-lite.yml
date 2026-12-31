@@ -21,7 +21,6 @@ concurrency:
 permissions:
   contents: read
   statuses: read
-  actions: read
 
 jobs:
   ci-lite:
@@ -92,12 +91,3 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: node scripts/check-local-proof.mjs "${{ github.event.pull_request.head.sha }}"
-
-      - name: 📊 La consommation Actions du mois
-        # specs/tech/ci-lite-local-proof.md rule 18 — one summary line, a warning at the month's ceilings (scripts/check-actions-usage.mjs), never a red.
-        if: ${{ !cancelled() }}
-        timeout-minutes: 3
-        continue-on-error: true
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: node scripts/check-actions-usage.mjs

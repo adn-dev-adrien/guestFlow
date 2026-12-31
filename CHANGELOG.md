@@ -4,6 +4,49 @@ All notable changes to GuestFlow are documented in this file. Format: [Keep a Ch
 
 ## [Unreleased]
 
+## [5.1.0] - 2026-12-30
+
+### Summary
+- Accueil : une réservation est annoncée une seule fois, avec ce qu'elle rapporte et son statut ; « Devis confirmés » disparaît.
+- Accueil : « À traiter » passe juste sous les chiffres clés ; « Paiements reçus » ne garde que les paiements de réservations plus anciennes.
+- Airbnb, Abritel, Gîtes de France : la boîte mail est lue dès qu'une réservation arrive par le calendrier, et non plus toutes les trois heures.
+- « Réservations à compléter » : une réservation du calendrier restée vide plus d'une heure est signalée sur l'accueil, toutes plateformes.
+- Après l'installation, mettre à jour tous les plugins signalés : les quatre saisies de plateformes en ont besoin, les autres sont reconstruits.
+- Composants techniques mis à jour ; les titres sont légèrement plus resserrés, rien d'autre ne change à l'écran.
+
+### Added
+- Home: « Réservations à compléter » lists the iCal stays of every platform nobody filled after an hour; from 24 hours the line can be acknowledged (« Vu »).
+- Mail intakes (Airbnb, Abritel, Gîtes de France): the mailbox is read when the calendar brings a booking, then every 5 minutes while a fiche awaits its mail (24 hours at most), instead of on a timer. The matching plugin versions come with this release; an older one keeps its timer.
+- A plugin's repository tests itself with `npm test`, without a GuestFlow checkout: each release publishes the core kit (`guestflow-core-kit.tgz`), and `npm run plugin:test -- <clone>` tries a plugin against a core not released yet.
+
+### Changed
+- Home: a booking is announced once, in « Nouvelles réservations », with what it brings in (« Total perçu ») and one status. « Devis confirmés » is removed, « Paiements reçus » only lists payments on older bookings, and « À traiter » sits right under the key figures.
+- **Dependency updates** — the pending Dependabot batch in one change: `nodemailer` 11, `helmet` 9, `@fontsource/inter` and `@fontsource/source-serif-4` 6, `es-toolkit` 1.54, the minor updates of the root, server, client and control-plane packages, and the three GitHub Pages actions. The serif titles are set slightly tighter by the new font files; nothing else changes on screen. The plugins with an interface are rebuilt with the new tools and take a new patch version.
+- **Publishing a plugin opens no pull request in GuestFlow** — its `scripts/plugins.lock.json` entry waits in the release queue and joins the next release PR (`specs/plugins/plugin-repositories.md` rule 5b).
+- **Agent skills — plugins are edited in their own repository**: `tariff-recipe` writes a recipe in the clone of the plugin, no longer in the copy laid in GuestFlow; `guestflow-flaky-test` says where a plugin's test is fixed.
+
+### Migration
+- New table `unfilled_stay_acknowledgements`, created at startup; no existing row changes.
+
+## [5.0.0] - 2026-12-30
+
+### Summary
+- Version majeure : les plugins et le connecteur du site quittent le cœur de GuestFlow. Réservations, paiements et réglages ne changent pas.
+- Mises à jour : une pastille et un seul panneau signalent celles de GuestFlow, des plugins et du connecteur du site, avec leurs nouveautés.
+- Page Plugins : chaque plugin installé est une tuile avec sa version et, s'il y en a une, « Mettre à jour » ; retour à la version précédente possible.
+- Accueil : une carte annonce les mises à jour de plugins ; « Plus tard » la met de côté.
+- Un plugin pourra être corrigé sans nouvelle version de GuestFlow, une fois l'adresse du registre ajoutée à la configuration du serveur.
+- Site internet : installer le connecteur 1.45.0 depuis WordPress › Extensions ; il recevra ensuite ses mises à jour sans attendre GuestFlow.
+
+### Added
+- **Updates in one place**: one top-bar pill and one « Mises à jour » panel for GuestFlow, the plugins and the site connector, a home card for plugin updates with « Plus tard », and each installed plugin shown as a tile with its version and « Mettre à jour ».
+- **A plugin can be updated without a GuestFlow release**: an instance whose server configuration names the plugin registry (`GUESTFLOW_REGISTRY_URL`, `GUESTFLOW_REGISTRY_PUBLIC_KEY`) reads its signed index and offers the versions published there. Without them, plugins move with GuestFlow releases, as before.
+- **One repository per plugin**: the 23 plugins leave this repository for `guestflow-plugin-<id>`. `scripts/plugins.lock.json` names the version of each one a GuestFlow release ships; `npm run install:all` lays them in place, and `npm run verify` refuses a tree that differs from the lock.
+- A GuestFlow release ships the published bytes of an already published plugin version, and an instance follows the package address the index names.
+
+### Changed
+- WordPress connector: it now has its own public repository (`guestflow-wordpress`) and is released on its own; GuestFlow tells the site the newest version from the signed registry or its last release. This release ships it one last time (1.45.0), which also accepts updates from the new repository.
+
 ## [4.42.0] - 2026-12-29
 
 ### Summary

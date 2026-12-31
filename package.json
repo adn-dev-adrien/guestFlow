@@ -1,6 +1,6 @@
 {
   "name": "guestflow",
-  "version": "4.42.0",
+  "version": "5.1.0",
   "license": "UNLICENSED",
   "description": "Gestion d'accueils touristiques - Réservation et suivi financier",
   "private": true,
@@ -29,10 +29,11 @@
     "prepush": "node scripts/prepush.mjs",
     "verify": "node scripts/verify.mjs",
     "removal:all": "node scripts/plugin-removal.mjs all",
-    "release:preflight": "node scripts/release-preflight.mjs"
+    "release:preflight": "node scripts/release-preflight.mjs",
+    "plugin:test": "node scripts/build-core-kit.mjs --test"
   },
   "devDependencies": {
-    "@playwright/test": "^1.65.2",
+    "@playwright/test": "^1.66.1",
     "better-sqlite3": "^13.2.0",
     "concurrently": "^10.1.0"
   }

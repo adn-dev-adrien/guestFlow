@@ -1,0 +1,4 @@
+- plugin:guest-app A guest asks for an electric-vehicle charge from the stay app, the staff phones are notified, a charge that resumes after a break asks who pays, and every charge is listed with its times and kWh.
+- plugin:guest-app The « Départ » card with its later-departure offer shows only from the eve of the departure.
+- plugin:guest-app The Studio opens from the side menu and holds the report « Utilisation de l'appli ».
+- plugin:guest-app The staff are notified of every bed plan and of every shop order with the guest, the stay and the detail.

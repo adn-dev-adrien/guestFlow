@@ -90,6 +90,9 @@ the links it carries (and confirmed by itself when there is no doubt), and the i
     The hourly pass (`joinPending`) then joins the PDF exactly as it does for a Mollie credit. A link whose split rule 3 kept
     because Mollie really carried it (`molliePaymentId`) stays on the Mollie path and label. Until the line exists the attachment
     stays `pending`, and it turns `failed` 10 days after payment (online-sale-invoices rule 16, unchanged).
+    A link paid **on a quote** keeps the quote's id while the line names the stay the quote became: the credit is looked for on both.
+    An **installment's** link is looked for under the installment's number _(2026-12-30: F-2026-031 was never joined)_. Test:
+    `server/src/plugins/online-payment/tests/sale-invoice-attachments.stay-keys.unit.test.js`.
 12. **Credit label.** The invoice's attachment view names the credit « Paiements en ligne » for a Qonto-acquired link, « Mollie » otherwise.
 13. **Waiting is not a warning.** While an online invoice waits for its credit (`pending`, within the 10 days), the line is an
     *info* alert « Facture F-… créée dans Qonto. Elle sera jointe au virement « Paiements en ligne » dès son arrivée. » (« Mollie »

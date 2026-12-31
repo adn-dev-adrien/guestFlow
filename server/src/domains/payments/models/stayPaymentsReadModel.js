@@ -16,6 +16,9 @@ function create(db) {
       `SELECT id, type, installmentId, paidAt FROM payment_links WHERE status = 'paid' AND basketJson IS NULL
         AND (reservationId = ? OR reservationId IN (SELECT id FROM read_reservations WHERE convertedReservationId = ?)) ORDER BY paidAt, id`,
     ).all(Number(reservationId), Number(reservationId)),
+    // The links paid from the guest app: `basketJson` names the order or the note they paid (`source`, `ref`).
+    basketLinks: (reservationId) => db.prepare("SELECT id, paidAt, basketJson FROM payment_links WHERE status = 'paid' AND basketJson IS NOT NULL AND reservationId = ? ORDER BY paidAt, id")
+      .all(Number(reservationId)).map((row) => ({ id: row.id, paidAt: row.paidAt, basket: JSON.parse(row.basketJson) })),
     tenders: (reservationId) => db.prepare(`SELECT s.id AS settlementId, s.targetKind, s.targetKey, t.method, t.amountCents, t.internal
       FROM payment_settlements s JOIN payment_tenders t ON t.settlementId = s.id WHERE s.reservationId = ? ORDER BY s.id, t.position`).all(Number(reservationId)),
     // specs/payments/cancellation-insurance.md rule 36 — the options the stay sold (lines and custom lines, in cents, with the stored split of a processor-priced insurance line): what an invoice cuts the options of a payment by.

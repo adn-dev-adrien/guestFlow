@@ -182,7 +182,7 @@ function createRefundsModel(database) {
     totalsByReservationIds(ids) {
       const list = (ids || []).map(Number).filter(Number.isFinite);
       const totals = {};
-      if (list.length === 0) return totals;
+      // No early return on an empty set: a read that always runs keeps the home's statement count flat (`IN ()` is valid SQLite).
       const placeholders = list.map(() => '?').join(',');
       const rows = prep(`
         SELECT reservationId, method, totalTtc FROM reservation_refunds

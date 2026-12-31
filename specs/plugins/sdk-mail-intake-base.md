@@ -89,8 +89,9 @@ reader is made once — with no change the operator can see, and no change to an
    synchronously after the shared `await`), and both promises fulfil with one row — the assertions of that test.
 6. **Mount.** The SDK wires, from the plugin's options: the lazy store and its migrations, the IMAP config
    (`mailboxConfig()`, today's identical function), `noteUnread` (rule 32(b): two capped passes in a row), the
-   guarded `runPass` that stamps `lastRunAt`, the `mail-intake` job (15-min tick, `pollEveryHours` gate,
-   `bootDelayMs` from the plugin: 180 s Airbnb, 120 s GdF — rule 2 of each spec and `plugins-phase-1-sdk` rule 8),
+   guarded `runPass` that stamps `lastRunAt`, the `mail-intake` job (with `isPlatform`: `ical.imported` and a 5-min tick while a fiche awaits its
+   mail, `specs/platforms/mail-intake-on-ical-arrival.md`; without: 15-min tick, `pollEveryHours` gate),
+     `bootDelayMs` from the plugin: 180 s Airbnb, 120 s GdF — rule 2 of each spec and `plugins-phase-1-sdk` rule 8),
    the router (`GET /`, `POST /run`, `POST /test-mailbox`, `GET /mailbox`, `GET /reservation/:reservationId`,
    `POST /:intakeId/apply`, `POST /:intakeId/dismiss`) mounted at the plugin's path, `ctx.attention`, and
    `ctx.data` (table, purge, the plugin's label).

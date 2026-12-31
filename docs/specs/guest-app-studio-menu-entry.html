@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Accès au Studio de l'appli séjour</title>
+<style>
+:root{--fir:#2F5D46;--paper:#F8F5EF;--ink:#27251F;--muted:#6E6A5E;--line:rgba(60,54,36,.14)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 Inter,-apple-system,system-ui,sans-serif}
+main{max-width:1080px;margin:auto;padding:24px 16px 48px}
+h1,h2{font-family:"Source Serif 4",Georgia,serif;line-height:1.25;margin:0 0 8px}
+h1{font-size:1.7rem}h2{font-size:1.3rem;margin-top:32px}
+p{max-width:75ch;margin:0 0 12px}.muted{color:var(--muted)}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--fir);outline-offset:2px}
+.controls{display:flex;flex-wrap:wrap;gap:12px;margin:16px 0}
+.seg{display:flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#fff}
+.seg button{border:0;background:none;min-height:44px;padding:0 14px}
+.seg button[aria-pressed=true]{background:var(--fir);color:#fff}
+.check{display:flex;align-items:center;gap:8px;min-height:44px}
+.check input,.opt input{width:20px;height:20px;accent-color:var(--fir);flex:none}
+#app{position:relative;background:var(--paper);border:1px solid var(--line);border-radius:14px;overflow:hidden;height:560px;margin:auto}
+#app.phone{max-width:375px}
+.top{height:60px;display:flex;align-items:center;gap:4px;padding:0 12px;background:#fff;border-bottom:1px solid var(--line)}
+.brand{font:700 1.2rem Georgia,serif;color:var(--fir);flex:1}
+.icon{border:0;background:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:var(--muted)}
+.body{display:flex;height:500px;position:relative}
+.side{width:256px;flex:none;padding:12px 8px;background:var(--paper);overflow:auto}
+.phone .side{position:absolute;inset:0 auto 0 0;z-index:2;box-shadow:0 3px 16px rgba(60,54,36,.2)}
+.phone .side:not(.open){display:none}
+.row{display:flex;align-items:center;gap:14px;width:100%;min-height:46px;padding:0 14px;border:0;border-radius:28px;background:none;text-align:left}
+.row.sel{background:rgba(47,93,70,.08)}
+svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.row svg{color:var(--muted)}
+.target{color:var(--fir);box-shadow:inset 0 0 0 2px var(--fir)}.target svg{color:var(--fir)}
+.page{flex:1;min-width:0;padding:16px;overflow:auto}
+.card{background:#fff;border-radius:14px;box-shadow:0 3px 16px rgba(60,54,36,.09);padding:14px;margin-bottom:14px;display:flex;align-items:center;gap:12px}
+.card div{flex:1;min-width:0}.card small{color:var(--muted);display:block}
+.card button{border:0;background:none;color:var(--fir);font-weight:500;min-height:44px}
+.opts{border:0;padding:0;margin:0 0 20px}.opts legend{font-weight:600;margin-bottom:8px}
+.opt{display:flex;gap:12px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:8px;cursor:pointer}
+.opt:has(input:checked){border-color:var(--fir)}.opt small{display:block;color:var(--muted)}
+textarea{width:100%;min-height:90px;border:1px solid var(--line);border-radius:14px;padding:12px;font:inherit;background:#fff}
+.copy{background:var(--fir);color:#fff;border:0;border-radius:14px;min-height:46px;padding:0 20px;margin-top:8px}
+@media(max-width:600px){.copy{width:100%}}
+</style>
+</head>
+<body>
+<main>
+<h1>Accès au Studio de l'appli séjour</h1>
+<p>Aujourd'hui, le Studio s'ouvre seulement par Paramètres › Plugins › Application clients › « Ouvrir le Studio ». <strong>Proposition : une entrée « Studio de l'appli » dans le menu latéral</strong>, sous « Commandes clients ». Elle disparaît quand le plugin est inactif.</p>
+
+<h2>Essayer</h2>
+<p class="muted">Le lien est entouré en vert pour le repérer ; il ne le sera pas dans GuestFlow. Cliquer dessus ouvre le Studio, la flèche ramène à GuestFlow.</p>
+<div class="controls">
+  <div class="seg" id="place" role="group" aria-label="Emplacement"></div>
+  <div class="seg" id="width" role="group" aria-label="Écran"></div>
+  <label class="check"><input type="checkbox" id="plugin" checked> Plugin actif</label>
+</div>
+<div id="app"></div>
+<p id="why" class="muted" aria-live="polite" style="margin-top:12px"></p>
+
+<h2>Ce qui change, ce qui ne change pas</h2>
+<p>La modification tient dans le plugin : pas de nouvelle version de GuestFlow à installer, une mise à jour du plugin suffit. Le bouton de la page Plugins reste. Seuls les administrateurs voient l'entrée, comme le Studio lui-même.</p>
+<p><strong>Risque :</strong> faible. Le menu gagne une ligne. Le Studio s'ouvre dans le même onglet.</p>
+
+<h2>À trancher</h2>
+<form id="form">
+<fieldset class="opts"><legend>1. Où mettre le lien ?</legend>
+<label class="opt"><input type="radio" name="q1" value="Menu latéral" checked><span>Menu latéral (recommandé)<small>Visible depuis toutes les pages sur ordinateur, à deux touches sur téléphone.</small></span></label>
+<label class="opt"><input type="radio" name="q1" value="Ligne du tableau de bord"><span>Ligne du tableau de bord, comme la prise VE<small>Toujours affichée, même sans rien à faire.</small></span></label>
+<label class="opt"><input type="radio" name="q1" value="Bandeau supérieur"><span>Bandeau supérieur<small>Demande aussi une nouvelle version de GuestFlow.</small></span></label>
+</fieldset>
+<fieldset class="opts"><legend>2. Que doit ouvrir le lien ?</legend>
+<label class="opt"><input type="radio" name="q2" value="Le Studio" checked><span>Le Studio (recommandé)<small>Livret, boutique, horaires, statistiques, et le lien de démo.</small></span></label>
+<label class="opt"><input type="radio" name="q2" value="L'appli vue par un client (démo)"><span>L'appli vue par un client<small>Le séjour fictif de la démo, sans passer par le Studio.</small></span></label>
+</fieldset>
+</form>
+<label for="out"><strong>Résumé à coller dans le dialogue</strong></label>
+<textarea id="out" readonly></textarea>
+<button class="copy" id="copy" type="button">Copier</button>
+</main>
+<script>
+const I={menu:'<path d="M4 7h16M4 12h16M4 17h16"/>',home:'<path d="M4 11l8-7 8 7v9H4z"/>',cal:'<path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/>',bell:'<path d="M4 17h16M6 17a6 6 0 0112 0M12 8v3"/>',phone:'<path d="M8 3h8v18H8zM11 18h2"/>',bank:'<path d="M4 9l8-5 8 5zM6 9v8M12 9v8M18 9v8M4 20h16"/>',doc:'<path d="M6 3h9l3 3v15H6zM9 11h6M9 15h6"/>',gear:'<circle cx="12" cy="12" r="3"/><path d="M12 3v4M12 17v4M3 12h4M17 12h4"/>',ev:'<path d="M5 21V4h8v17M3 21h12M13 11h3v6h3V8l-3-3M9 8l-2 4h4l-2 4"/>',search:'<circle cx="11" cy="11" r="6"/><path d="M16 16l4 4"/>',back:'<path d="M20 12H5M11 6l-6 6 6 6"/>'};
+const svg=n=>`<svg viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`;
+const PLACES={menu:'Menu latéral',home:'Tableau de bord',bar:'Bandeau'};
+const WHY={menu:"Le menu est l'endroit des pages qu'on ouvre quand on veut. Le Studio se range à côté de « Commandes clients », l'autre écran de l'appli.",
+home:"La prise VE n'apparaît que lorsqu'il y a quelque chose à voir ou à faire. Un lien permanent occuperait cette place tous les jours, et ne servirait que depuis l'accueil.",
+bar:"Le bandeau porte la recherche et le titre de la page. Sur téléphone, une icône de plus rétrécit le titre, et une icône seule se devine mal."};
+const s={place:'menu',width:innerWidth<700?'phone':'desk',plugin:true,open:false,studio:false};
+const $=id=>document.getElementById(id);
+function seg(id,opts){$(id).innerHTML=Object.entries(opts).map(([k,l])=>`<button type="button" data-k="${k}" aria-pressed="${s[id]===k}">${l}</button>`).join('')}
+function draw(){
+  seg('place',PLACES);seg('width',{desk:'Ordinateur',phone:'Téléphone'});
+  const ph=s.width==='phone',on=p=>s.plugin&&s.place===p,app=$('app');
+  app.className=ph?'phone':'';
+  const row=(i,l,c='',a='')=>`<button type="button" class="row ${c}" ${a}>${svg(i)}${l}</button>`;
+  const go='data-go';
+  app.innerHTML=s.studio?`<div class="top"><span class="brand" style="color:inherit">Studio du livret</span><button type="button" class="icon" data-back aria-label="Retour à GuestFlow" title="Retour à GuestFlow">${svg('back')}</button></div><div class="page"><div class="card"><div>Livret, boutique, horaires, statistiques<small>L'écran actuel du Studio, inchangé.</small></div></div></div>`
+  :`<div class="top">${ph?`<button type="button" class="icon" data-menu aria-label="Ouvrir le menu" aria-expanded="${s.open}">${svg('menu')}</button>`:''}<span class="brand">GuestFlow</span>${on('bar')?`<button type="button" class="icon target" ${go} aria-label="Studio de l'appli" title="Studio de l'appli">${svg('phone')}</button>`:''}<span class="icon">${svg('search')}</span></div>
+  <div class="body"><nav class="side ${s.open?'open':''}" aria-label="Menu de démonstration">${row('home','Tableau de bord','sel')}${row('cal','Planning')}${s.plugin?row('bell','Commandes clients'):''}${on('menu')?row('phone',"Studio de l'appli",'target',go):''}${row('bank','Suivi financier')}${row('doc','Devis')}${row('gear','Paramètres')}</nav>
+  <div class="page"><h2 style="margin-top:0">Tableau de bord</h2>${s.plugin?`<div class="card">${svg('ev')}<div>Prise VE<small>Client exemple · Gîte</small></div><button type="button">Changer</button></div>`:''}${on('home')?`<div class="card target">${svg('phone')}<div>Appli séjour<small>Livret, boutique, horaires</small></div><button type="button" ${go}>Ouvrir le Studio</button></div>`:''}<div class="card"><div>Arrivées et départs du jour<small>2 arrivées, 1 départ</small></div></div></div></div>`;
+  $('why').textContent=s.plugin?WHY[s.place]:"Plugin inactif : aucun lien, à aucun des trois emplacements.";
+}
+function sum(){const f=new FormData($('form'));$('out').value=`Accès au Studio de l'appli séjour\n1. Emplacement : ${f.get('q1')}\n2. Le lien ouvre : ${f.get('q2')}`}
+['place','width'].forEach(id=>$(id).onclick=e=>{const b=e.target.closest('button');if(b){s[id]=b.dataset.k;s.studio=false;s.open=s.width==='phone'&&s.place==='menu';draw();$(id).querySelector(`[data-k="${s[id]}"]`).focus()}});
+$('plugin').onchange=e=>{s.plugin=e.target.checked;s.studio=false;draw()};
+$('app').onclick=e=>{const t=e.target.closest('button');if(!t)return;if('go'in t.dataset)s.studio=true;else if('back'in t.dataset){s.studio=false;s.open=false}else if('menu'in t.dataset)s.open=!s.open;else return;draw()};
+$('form').onchange=sum;
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('out').value)}catch{$('out').select();document.execCommand('copy')}$('copy').textContent='Copié';setTimeout(()=>$('copy').textContent='Copier',2000)};
+s.open=s.width==='phone';draw();sum();
+</script>
+</body>
+</html>

@@ -1,6 +1,6 @@
 /**
  * MailIntakeSettings — the settings card of a plugin that reads booking mails from the mailbox GuestFlow sends from
- * (specs/plugins/sdk-mail-intake-base.md §4.2): sender, frequency, IMAP server and port, « Avancé », the auto-apply
+ * (specs/plugins/sdk-mail-intake-base.md §4.2): sender, frequency (when the plugin declares it), IMAP server and port, « Avancé », the auto-apply
  * switch, « Tester la connexion » and « Relever maintenant ». The plugin supplies its title, its intro, its three
  * API calls and the per-property field of its mapping. No Save of its own: the page's bar saves it through the ref.
  *
@@ -54,7 +54,9 @@ function MailIntakeSettings({ plugin, title, intro, mappingKey, getMailbox, test
   const [mailbox, setMailbox] = useState(null);
   const [status, setStatus] = useState('');
   const [errors, setErrors] = useState({});
-  const fields = useMemo(() => ['senderAddress', 'imapHost', 'imapPort', 'pollEveryHours', ...(mappingKey ? [mappingKey] : []), 'autoApply', 'senderDomains', 'trustedAuthservId'], [mappingKey]);
+  // specs/platforms/mail-intake-on-ical-arrival.md rule 6 — only a plugin that still reads on a timer declares the period.
+  const timed = Boolean(saved && 'pollEveryHours' in saved);
+  const fields = useMemo(() => ['senderAddress', 'imapHost', 'imapPort', ...(timed ? ['pollEveryHours'] : []), ...(mappingKey ? [mappingKey] : []), 'autoApply', 'senderDomains', 'trustedAuthservId'], [mappingKey, timed]);
 
   useEffect(() => {
     api.getPluginSettings(plugin).then((s) => { setSaved(s); setDraft(s); }).catch(() => {});
@@ -109,16 +111,18 @@ function MailIntakeSettings({ plugin, title, intro, mappingKey, getMailbox, test
 
           <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
             <TextField label="Expéditeur des e-mails" value={draft.senderAddress || ''} onChange={set('senderAddress')} fullWidth />
-            <TextField
-              label="Relève toutes les (heures)"
-              type="number"
-              slotProps={{ htmlInput: { min: 1, max: 24 } }}
-              value={draft.pollEveryHours || ''}
-              onChange={set('pollEveryHours')}
-              error={Boolean(errors.pollEveryHours)}
-              helperText={errors.pollEveryHours || ' '}
-              sx={{ minWidth: { sm: 200 } }}
-            />
+            {timed && (
+              <TextField
+                label="Relève toutes les (heures)"
+                type="number"
+                slotProps={{ htmlInput: { min: 1, max: 24 } }}
+                value={draft.pollEveryHours || ''}
+                onChange={set('pollEveryHours')}
+                error={Boolean(errors.pollEveryHours)}
+                helperText={errors.pollEveryHours || ' '}
+                sx={{ minWidth: { sm: 200 } }}
+              />
+            )}
           </Stack>
 
           <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>

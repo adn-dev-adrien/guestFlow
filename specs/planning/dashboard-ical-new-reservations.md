@@ -2,8 +2,8 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Implemented — amendment of 2026-12-01 (outside-stay sessions of the plugins) |
-| **Branch** | `feature/dashboard-ical-new-reservations` (2026-06-08), `feature/dashboard-new-reservations-24h` (2026-10-06), `feature/dashboard-new-bath-sessions` (2026-12-01) |
+| **Status** | Implemented |
+| **Branch** | `feature/dashboard-ical-new-reservations` (2026-06-08), `feature/dashboard-new-reservations-24h` (2026-10-06), `feature/dashboard-new-bath-sessions` (2026-12-01), `feature/dashboard-single-booking-notification` (2026-12-30) |
 | **Created** | 2026-06-08 |
 | **Author** | Adrien |
 | **Related PR** | (link once opened) |
@@ -35,6 +35,10 @@ in GuestFlow — never showed on the card, while a stay booked the same evening 
 `reservations` table; the `hourly-resources` plugin stores such a session in its own
 `resource_bookings` table (a *passage*, `/passages/:id`), which the core does not know. For the
 operator both are new bookings and belong in the same list.
+
+**Amendment 2026-12-30.** A devis paid by its guest is announced three times on the home: « Devis confirmés »,
+« Nouvelles réservations » and « Paiements reçus ». None says what the booking brings in, and « À traiter » sits below the
+day's events, off screen.
 
 ## 2. Goal
 
@@ -97,7 +101,27 @@ reservation stays visible for exactly 24 hours after its arrival.
     stays' card. A plugin contributor that throws is skipped and logged; the stays still show (a
     dashboard card must never break the page).
 
+*(Rules 16-21 added 2026-12-30.)*
+
+16. A booking is announced by **one** home row, in « Nouvelles réservations ». The subject « Devis confirmés »
+    (`specs/payments/quote-full-or-installments.md` rule 20) is removed; its push and operator e-mail stay.
+17. « Paiements reçus » (`specs/payments/online-payment-notices.md` rule 5) leaves out every payment made before the
+    booking has been listed for its 24 hours, for good: the booking's own row said it. It only announces a payment on an
+    older booking.
+18. A stay row shows **what the booking brings in**: the fiche's « Total perçu » (`storedNetTotal`: platform commission
+    deducted), read through the fiche's own function, never recomputed.
+19. A stay row carries **one status**, written by the server from the stored buckets, first match wins:
+    « Montant à saisir » (warning; no price recorded, whatever is due on site; no amount is shown) → « Remboursé » (neutral;
+    everything given back; no amount) → « Payé » (success; nothing left to
+    collect) → « Reste X € » (info; something collected) → « Versement plateforme à venir » (neutral; platform booking) →
+    « À payer » (warning).
+20. A plugin's row may carry the same optional `amountLabel` and `status`; without them it is drawn as before.
+    `hourly-resources` fills them from the session's own price and payment, in its own repository.
+21. On the home, the pinned subjects then « À traiter » come **right under the key figures**, above « Événements à venir »
+    (amends `specs/planning/shell-and-home-day-first.md` rule 1). They do not wait for the day's lists, nor fail with them.
+
 **Edge cases:**
+- *(2026-12-30)* A payment read late, and made more than 24 h after its booking → listed in « Paiements reçus » (rule 17).
 - A reservation imported today then deleted the same day → it disappears from the card (the query
   reads live `reservations`, joined, so a deleted row is simply absent).
 - A reservation created 25 hours ago but whose stay is today → **not** shown (the card is about the
@@ -174,6 +198,25 @@ Row shaping: `clientName = "${firstName} ${lastName}".trim() || '#'+reservationI
 | plugin | `server/src/plugins/hourly-resources/newBookings.js` | C | The query of rule 11 (joins `resources` for the name, `clients` / `clientName` for the client, `resource_session_orders` for `Site`), shaped as `NewBookingRow`. |
 | plugin | `server/src/plugins/hourly-resources/index.js`, `server/src/plugins/hourly-resources/manifest.json` | T | Declares `ctx.newBookings`; plugin **1.18.0**, `sdk: ^2.52.0`, French changelog line. |
 
+**Amendment 2026-12-30 — server pieces:**
+
+| Layer | File | T/C | Responsibility |
+|---|---|---|---|
+| controllers | `server/src/domains/dashboard/controllers/dashboardController.js` | T | `newReservations` adds `amountLabel` and `status` to each stay (rules 18-19); `devisConfirmed` removed. |
+| utils | `server/src/domains/payments/utils/paymentsReceived.js` | T | `listReceived` leaves out the payments a new booking's row said (rule 17). |
+| utils | `server/src/domains/dashboard/utils/newBookingStatus.js` | C | Pure: stored row + its headline → `{ amountLabel, status: { tone, label } }`. |
+| controllers | `server/src/domains/reservations/controllers/reservationsSupport.js` | T | `storedHeadlineOf(row, refunded?)`, the fiche's figure; takes refunds already read in a batch. |
+| models | `server/src/domains/reservations/models/reservationsListsModel.js`, `server/src/domains/finance/models/refundsModel.js` | T / REUSE | `getRows(ids)` and `totalsByReservationIds(ids)`: one statement each, so the home's statements do not grow with the bookings. |
+| utils | `server/src/domains/pricing/utils/reservationSettlement.js` | REUSE | `remainingToPay(row)`. |
+| routes, utils | `server/src/domains/dashboard/routes/dashboard.js`, `server/src/domains/dashboard/utils/dashboardAttention.js` | T | Subject and endpoint `devis-confirmed` removed. |
+| utils, models | `server/src/domains/devis/utils/devisPaymentsHome.js`, `server/src/domains/devis/models/devisPaymentEventsModel.js` | T | `confirmedCard` and `listConfirmed` removed; the event is still recorded. |
+
+**Client pieces:** `client/src/components/NewReservationsAlert.jsx` (T: amount at the end of the first line, `StatusBadge`),
+`client/src/pages/Dashboard.jsx` (T: rule 21), `client/src/components/DevisConfirmedAlert.jsx` (removed, with its entries in
+`client/src/components/attentionSubjects.js` and `client/src/services/dashboardApi.js`).
+
+**API:** a row gains `amountLabel?: string` and `status?: { tone, label }`; `GET /api/dashboard/devis-confirmed` is removed.
+
 ### 4.2 Client side (`client/src/`)
 
 | Layer | File | T/C | Responsibility |
@@ -237,6 +280,10 @@ Example:
 
 ## 6. UI / UX
 
+*(Amendment 2026-12-30.)* Line 1: client · logement, the amount at the right end in tabular figures. Line 2: dates and
+source, unchanged. Line 3: the status chip, then « Arrivée il y a … ». Same on `xs`, where the name wraps and the amount
+does not. Interactive mock-up: `docs/specs/2026-12-30-dashboard-single-booking-notification.html`.
+
 *(Amendment 2026-12-01.)* A session row: `{clientName} · {resource}` (bold), then « **mer. 2 déc.** ·
 **18:00 → 20:00** · 2 pers. · Source : **Site** », then « Arrivée il y a … ». Rows of both kinds are
 mixed in one list (rule 12). Interactive mock-up with the three choices Adrien made:
@@ -276,7 +323,13 @@ Interactive mock-up of the amended card: `docs/specs/2026-10-06-dashboard-new-re
   older than 24 h excluded, `Site` for a booked website order, the terms channel for a voucher session
   (`Site`, `Mon bain`), else `Direct` (rules 11, 13).
 
+- [x] *(2026-12-30)* `server/src/tests/dashboard-single-booking-notification.unit.test.js` (**5 tests**) — each status of rule 19; the
+  amount equals the fiche's « Total perçu », direct and platform; a payment on a new booking is left out of
+  « Paiements reçus », one on an older booking stays; the `devis-confirmed` subject is gone (`devis-payment-home-subjects.unit.test.js`).
+
 ### Client unit tests
+- [x] *(2026-12-30)* `NewReservationsAlert.amount.test.jsx` (**1 test**: amount and status drawn; a row without them unchanged) and
+  `Dashboard.attention-position.test.jsx` (**3 tests**: rule 21, including when the day's lists wait or fail).
 - [x] *(2026-06-08)* `IcalNewReservationsAlert.test.jsx` — **5 tests**.
 - [x] *(2026-10-06)* renamed `NewReservationsAlert.test.jsx` (**6 tests**): the 5 existing cases on the new title / caption, plus one that advances fake timers by 5 minutes and checks the refetch (rule 10). `Dashboard.test.jsx` follows the rename in its `vi.mock`.
 
@@ -323,3 +376,8 @@ Done on 2026-10-06 on a copy of the dev database, served by the branch build:
 - **Q6 — Which sessions → only the ones outside any stay.** A session added to a stay is not a new
   reservation.
 - **Q7 — What the session line says → day, slot, people and source.**
+
+### Resolved (2026-12-30)
+- **Q8 — Payments on an older booking → « Paiements reçus » is kept for them alone.**
+- **Q9 — How long a booking stays listed → 24 hours**, unchanged (rule 2).
+- **Q10 — The amount → the fiche's « Total perçu »**, tourist tax included on a direct stay.

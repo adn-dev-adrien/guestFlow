@@ -55,7 +55,7 @@ test('rule 16 — the full amount converts the devis and records the paiement in
   assert.deepEqual(calls.confirmations, [done.reservationId], 'the guest confirmation follows reservation_confirmation');
   assert.ok(calls.emitted.some(([name]) => name === 'reservation.created'));
   const event = db.prepare("SELECT * FROM devis_payment_events WHERE kind = 'confirmed' AND devisId = ?").get(id);
-  assert.equal(event.choice, 'full', 'the home row « Devis confirmés » (rule 20)');
+  assert.equal(event.choice, 'full', 'the recorded event (rule 20)');
 });
 
 test('rule 16 — the Acompte converts the devis, creates the three installments as printed and marks the first one paid', () => {

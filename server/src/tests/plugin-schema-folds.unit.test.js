@@ -20,21 +20,24 @@ const SKIP = { skip: skipWithout(['hourly-resources', 'guest-app', 'gift-voucher
 const PLUGINS = [
   {
     id: 'hourly-resources', migrations: () => { const m = require('../plugins/hourly-resources/migrations'); return m.MIGRATIONS; },
-    kept: ['tables_v1', 'resource_bookings_counter_floor_v7'], since: ['resource_session_orders_requested_v1'], newest: { table: 'resource_session_orders', column: 'billing' },
+    kept: ['tables_v1', 'resource_bookings_counter_floor_v7'], newest: { table: 'resource_session_orders', column: 'billing' },
   },
   {
     id: 'guest-app', migrations: () => require('../plugins/guest-app/migrations').MIGRATIONS,
-    kept: ['guest_app_tables_v1', 'guest_orders_counter_floor_v5'], since: ['guest_orders_preorder_checked_v1', 'guest_bed_assignments_v1', 'guest_overflow_links_v1', 'guest_arrival_times_departure_v1', 'guest_ev_charging_v1', 'guest_estate_map_v1'], newest: { table: 'guest_arrival_signals' },
+    kept: ['guest_app_tables_v1', 'guest_orders_counter_floor_v5'], newest: { table: 'guest_arrival_signals' },
   },
   {
     id: 'gift-vouchers', migrations: () => require('../plugins/gift-vouchers/migrations').MIGRATIONS,
-    kept: ['gift_vouchers_tables_v1'], since: ['gift_voucher_orders_payment_request_v1', 'gift_voucher_back_closing_line_v1'], newest: { table: 'gift_voucher_uses', column: 'billing' },
+    kept: ['gift_vouchers_tables_v1'], newest: { table: 'gift_voucher_uses', column: 'billing' },
   },
   {
     id: 'domain-privatization', migrations: () => require('../plugins/domain-privatization/migrations').MIGRATIONS,
     kept: ['tables_v1'], newest: { table: 'privatization_properties', column: 'touristTaxDeclaredRow' },
   },
 ];
+
+/** What the plugin added after the floor, read from the plugin: its content is never listed here (specs/plugins/plugin-repositories.md rule 6b). */
+const sinceFloor = (plugin) => { const names = plugin.migrations().map((m) => m.name); return names.slice(names.indexOf(GUARD) + 1); };
 
 const handle = () => { const db = new Database(':memory:'); shimReadViews(db); db.pragma('foreign_keys = ON'); return db; };
 const quiet = (fn) => { const log = console.log; console.log = () => {}; try { return fn(); } finally { console.log = log; } };
@@ -123,7 +126,7 @@ for (const plugin of PLUGINS) {
     const production = productionDb();
     const ran = runPluginMigrations(production, plugin.id, plugin.migrations());
     // The guard runs first, then only the migrations added after the floor.
-    assert.equal(ran, 1 + (plugin.since || []).length);
+    assert.equal(ran, 1 + sinceFloor(plugin).length);
     assert.ok(production.prepare('SELECT 1 FROM migrations WHERE name = ?').get(ledgerName(plugin.id, GUARD)));
     assert.equal(runPluginMigrations(production, plugin.id, plugin.migrations()), 0);
     production.close();
@@ -145,8 +148,8 @@ for (const plugin of PLUGINS) {
   test(`${plugin.id}: the migrations left are the kept ones and the guard, none a pruned name (rule 3)`, SKIP, () => {
     const names = plugin.migrations().map((m) => m.name);
     // A migration added after the floor comes after the guard: a database below the floor is refused before it runs.
-    assert.deepEqual(names, [...plugin.kept, GUARD, ...(plugin.since || [])]);
-    assert.ok((plugin.since || []).every((name) => !PRODUCTION.migrations.includes(ledgerName(plugin.id, name))), 'a name added after the floor is new to production');
+    assert.deepEqual(names.slice(0, plugin.kept.length + 1), [...plugin.kept, GUARD]);
+    assert.ok(sinceFloor(plugin).every((name) => !PRODUCTION.migrations.includes(ledgerName(plugin.id, name))), 'a name added after the floor is new to production');
     assert.ok(!PRODUCTION.migrations.includes(ledgerName(plugin.id, GUARD)), 'the guard name is new to production');
     assert.equal(new Set(names).size, names.length);
     assert.ok(plugin.kept.every((name) => PRODUCTION.migrations.includes(ledgerName(plugin.id, name))), 'a kept name is one production already recorded');

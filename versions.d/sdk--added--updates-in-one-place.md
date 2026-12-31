@@ -1,1 +1,0 @@
-- `middleware.visitorContext` (and `publicApi`) also keeps the version the site connector sends, for the updates panel.

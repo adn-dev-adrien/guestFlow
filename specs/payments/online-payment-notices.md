@@ -60,7 +60,7 @@ for the balance; a devis converted by hand confirms the stay like one converted 
 ### 3.A2 The Acompte of a devis paid in three installments (added 2026-12-13)
 
 4b. A paid `installment-deposit` link ([quote-full-or-installments.md](quote-full-or-installments.md) rule 17) is announced like any other payment: « Acompte reçu (en plusieurs fois) · amount »,
-    on `stay-payments`, and listed in « Paiements reçus » (« Acompte (en plusieurs fois) »). The devis it converts also adds its row to « Devis confirmés » (rule 20 of that spec).
+    on `stay-payments`. The stay it converts into is announced by « Nouvelles réservations » alone (`specs/planning/dashboard-ical-new-reservations.md` rules 16-17).
 
 ### 3.B The home subject
 
@@ -69,6 +69,8 @@ for the balance; a devis converted by hand confirms the stay like one converted 
    Shaped by the server like « Nouvelles réservations »; absent when the count is 0. The 24 hours run from the payment's
    own time (`paidAt`, the provider's clock): `payment_links` keeps no separate recording time, so a payment the poll finds
    late is listed for what remains of its 24 hours.
+   *(Amended 2026-12-30.)* A payment made within the 24 hours its stay is listed in « Nouvelles réservations » is left out: the subject only announces
+   a payment on an older booking (`specs/planning/dashboard-ical-new-reservations.md` rule 17).
 
 ### 3.C The guest's receipt for the balance
 

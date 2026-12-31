@@ -35,8 +35,7 @@ router.get('/new-reservations', controller.newReservations);
 // specs/payments/online-payment-notices.md rule 5 — read-only card listing the last 24 hours' online payments.
 router.get('/payments-received', controller.paymentsReceived);
 
-// specs/payments/quote-full-or-installments.md rules 18-20 — the devis a payment confirmed, and the transfers to attach to a devis.
-router.get('/devis-confirmed', controller.devisConfirmed);
+// specs/payments/quote-full-or-installments.md rules 18-19 — the transfers to attach to a devis.
 router.get('/devis-transfer-to-link', controller.devisTransferToLink);
 
 // specs/reservations/reservation-number-and-search.md rule 15 — stays numbered by the boot repair, until checked.
@@ -60,6 +59,11 @@ router.post('/payment-deadlines/:id/remind', guardReadOnly(db, { cancelled: true
 const chequesToDeposit = require('../controllers/chequesToDepositController');
 router.get('/cheques-to-deposit', chequesToDeposit.get);
 
+// specs/platforms/mail-intake-on-ical-arrival.md rules 7-10 — the iCal stays nobody filled. Admin only.
+const unfilledStays = require('../controllers/unfilledStaysController');
+router.get('/unfilled-stays', unfilledStays.get);
+router.post('/unfilled-stays/:reservationId/acknowledge', unfilledStays.acknowledge);
+
 // « À traiter » and the pinned cards of the home (specs/planning/shell-and-home-day-first.md §3.B). Each core
 // subject is read through the handler of its own card; the plugins add theirs with ctx.attention.
 function coreAttentionSources() {
@@ -78,6 +82,7 @@ function coreAttentionSources() {
     { key: 'cheques-to-deposit', rank: 22, handler: chequesToDeposit.get },
     { key: 'ical-date-drift', rank: 10, handler: controller.icalDateDrift },
     { key: 'amounts-to-update', rank: 15, handler: controller.amountsToUpdate },
+    { key: 'unfilled-stays', rank: 17, handler: unfilledStays.get },
     { key: 'ical-cancellation', rank: 20, handler: controller.icalCancellation },
     {
       key: 'cancellation-compensations',
@@ -97,7 +102,6 @@ function coreAttentionSources() {
     { key: 'email-readiness', rank: 80, handler: require('../../emails/routes/emailReadiness').controller.get },
     { key: 'new-reservations', rank: 10, handler: controller.newReservations },
     { key: 'payments-received', rank: 12, handler: controller.paymentsReceived },
-    { key: 'devis-confirmed', rank: 11, handler: controller.devisConfirmed },
     { key: 'devis-transfer-to-link', rank: 14, handler: controller.devisTransferToLink },
     { key: 'email-pending', rank: 30, handler: require('../../emails/routes/emails').controller.pending },
     {

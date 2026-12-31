@@ -288,11 +288,11 @@ test('rule 8: the jobs keep today’s intervals and boot delays, and skip their 
   loader.startJobs({ setIntervalFn: (fn, ms) => intervals.push([fn, ms]), setTimeoutFn: (fn, ms) => timeouts.push(ms) });
   const HOUR = 60 * 60 * 1000;
   // The payment poll joined in phase 3a with its own cadence: 8 h, first pass at 110 s; the Neat pass
-  // in phase 3b: 5 min, first pass at 150 s; the Meetch pass, likewise (specs/plugins/meetch-cancellation-insurance.md rule 13); the Gîtes de France mail intake: a 15-min tick that reads
-  // the mailbox every `pollEveryHours`, first tick at 120 s (specs/platforms/gites-de-france-mail-intake.md rule 2);
+  // in phase 3b: 5 min, first pass at 150 s; the Meetch pass, likewise (specs/plugins/meetch-cancellation-insurance.md rule 13); the Gîtes de France mail intake: a 5-min tick that reads
+  // the mailbox while a fiche awaits its mail, first tick at 120 s (specs/platforms/mail-intake-on-ical-arrival.md rule 3);
   // the bank reconciliation read: 8 h, first pass at 240 s (specs/accounting/qonto-bank-reconciliation.md rule 5);
-  // the Airbnb mail intake: a 15-min tick, first tick at 180 s (specs/platforms/airbnb-mail-intake.md rule 2);
-  // the Abritel mail intake: a 15-min tick, first tick at 240 s (specs/platforms/abritel-mail-intake.md rule 1);
+  // the Airbnb mail intake: a 5-min tick, first tick at 180 s (specs/platforms/airbnb-mail-intake.md rule 2);
+  // the Abritel mail intake: a 5-min tick, first tick at 240 s (specs/platforms/abritel-mail-intake.md rule 1);
   // the Google Vacation Rentals full re-send: an hourly tick, first at 150 s (specs/site/google-vacation-rentals-feed.md rule 13);
   // the purge of untouched website requests: daily, first at 10 min (specs/site/public-request-abuse-and-grouping.md rule 10);
   // the payment link lifecycle pass: every 15 min, first at 15 min (specs/payments/payment-link-lifecycle.md rule 16);
@@ -314,7 +314,7 @@ test('rule 8: the jobs keep today’s intervals and boot delays, and skip their 
   // the sessions ordered on the website whose 15 minutes ended unpaid lapse every minute, first at 95 s (specs/site/site-outside-resource-booking.md rule 12);
   // the quote e-mails of website requests whose 15 minutes ended: every minute, first at 50 s (specs/emails/site-quote-email.md rules 2, 19);
   // the ignition and session-start pushes of the resources: every minute, no boot pass — the first tick is the flagged first run (specs/resources/resource-ignition-and-session-push.md rules 10-11).
-  assert.deepEqual(intervals.map(([, ms]) => ms).sort((a, b) => a - b), [30 * 1000, 60 * 1000, 60 * 1000, 60 * 1000, 60 * 1000, 60 * 1000, 60 * 1000, 5 * 60 * 1000, 5 * 60 * 1000, 5 * 60 * 1000, 15 * 60 * 1000, 15 * 60 * 1000, 15 * 60 * 1000, 15 * 60 * 1000, 15 * 60 * 1000, 15 * 60 * 1000, HOUR, HOUR, HOUR, HOUR, HOUR, HOUR, HOUR, HOUR, HOUR, 8 * HOUR, 8 * HOUR, 24 * HOUR, 24 * HOUR, 24 * HOUR, 24 * HOUR, 24 * HOUR, 24 * HOUR, 24 * HOUR, 24 * HOUR]);
+  assert.deepEqual(intervals.map(([, ms]) => ms).sort((a, b) => a - b), [30 * 1000, 60 * 1000, 60 * 1000, 60 * 1000, 60 * 1000, 60 * 1000, 60 * 1000, 5 * 60 * 1000, 5 * 60 * 1000, 5 * 60 * 1000, 5 * 60 * 1000, 5 * 60 * 1000, 5 * 60 * 1000, 15 * 60 * 1000, 15 * 60 * 1000, 15 * 60 * 1000, HOUR, HOUR, HOUR, HOUR, HOUR, HOUR, HOUR, HOUR, HOUR, 8 * HOUR, 8 * HOUR, 24 * HOUR, 24 * HOUR, 24 * HOUR, 24 * HOUR, 24 * HOUR, 24 * HOUR, 24 * HOUR, 24 * HOUR]);
   assert.deepEqual(timeouts.sort((a, b) => a - b), [25 * 1000, 30 * 1000, 45 * 1000, 50 * 1000, 60 * 1000, 90 * 1000, 95 * 1000, 100 * 1000, 110 * 1000, 120 * 1000, 130 * 1000, 140 * 1000, 150 * 1000, 150 * 1000, 150 * 1000, 160 * 1000, 170 * 1000, 180 * 1000, 200 * 1000, 210 * 1000, 240 * 1000, 240 * 1000, 240 * 1000, 270 * 1000, 300 * 1000, 300 * 1000, 310 * 1000, 330 * 1000, 330 * 1000, 360 * 1000, 420 * 1000, 540 * 1000, 600 * 1000, 900 * 1000]);
   const ran = [];
   const record = registry.get('school-holidays');

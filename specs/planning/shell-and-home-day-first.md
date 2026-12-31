@@ -48,6 +48,9 @@ the top bar says which page is open.
    (specs/sas/reception-role-checkin-only.md §6). A reception account sees the two lists only, as before.
    > **Amended 2026-10-28 (dashboard-planning-scroll.md rules 4–6):** the bar carries no date; the
    > lists are « Départs du jour » / « Arrivées du jour », and an empty list folds to one line.
+   > **Amended 2026-12-30 (dashboard-ical-new-reservations.md rule 21):** the pinned subjects then « À traiter » come
+   > right under the key figures, above « Événements à venir » and the calendar; they neither wait for the day's lists
+   > nor fail with them.
 2. **The KPI tiles leave the home** (decision 1). Each figure stays reachable elsewhere, so nothing is
    moved: « Logements » → the Suivi financier tile « Logements » (« N logements ») and Paramètres ›
    Logements; « Réservations (30j) » → the Suivi financier tile « Réservations » (« N à venir ») and the
@@ -76,6 +79,7 @@ the top bar says which page is open.
    | `linen-shortage` (plugin) | Stock de linge insuffisant | « N type(s) en rupture à partir du <date> » (the year when not this year) | urgent | 30 |
    | `booking-intake-urgent` (plugin) | Réservations Booking à compléter, arrivée proche | « N fiche(s) à compléter » | urgent | 40 |
    | `ical-date-drift` | Dates iCal à valider | « N changement(s) de dates » | todo | 10 |
+   | `unfilled-stays` | Réservations à compléter (`specs/platforms/mail-intake-on-ical-arrival.md`) | « N fiche(s) à compléter » | todo | 17 |
    | `ical-cancellation` | Annulations iCal à valider | « N réservation(s) annulée(s) sur la plateforme » | todo | 20 |
    | `cancellation-compensations` | Indemnités d'annulation en attente | « N versement(s) attendu(s) » | todo | 30 |
    | `repaired-reservation-numbers` | Réservations restées sans numéro | « Vérifier qu'il s'agit de vrais séjours » | todo | 40 |
@@ -207,6 +211,10 @@ the top bar says which page is open.
     > **Amended 2026-10-28 (dashboard-planning-scroll.md rule 22):** there is no date strip any more:
     > the plugin buttons stay in the band beside « Aujourd'hui » (a bar action); without any plugin
     > button the lone « Aujourd'hui » icon moves to the top bar (rule 23) and no band is drawn.
+27. **A plugin page may sit in the top bar** (2026-12-31, the owner's choice for the Studio). A `nav.items` entry with `topBar: true` is an
+    icon button of the top bar, before the search on a phone and before the update pill on a computer, on every page, named by its label
+    (tooltip and accessible name), under the same visibility as a menu row — and it is no longer a menu row. It leaves through the
+    unsaved-changes guard. The phone's title room (rule 23) counts it. For the rare page used from anywhere: the side menu stays the default.
 
 ---
 
@@ -286,12 +294,12 @@ None.
 ## 6. UI / UX
 
 - **Home, desktop (≥ 1200)**: bar « Tableau de bord » alone (no date cluster since 2026-10-28); pinned
-  cards (gate keys, payment deadlines) full width; « Départs du jour » and « Arrivées du jour » (table, or
-  one folded line); the « À traiter » card; the month calendar.
+  cards (gate keys, payment deadlines) full width; the « À traiter » card (since 2026-12-30); « Départs du jour » and « Arrivées du jour » (table, or
+  one folded line); the month calendar.
 - **Home, tablet (~900)**: same order; tables as today.
 - **Home, phone (≤ 600)**: top bar « ☰ GuestFlow 🔍 » (wordmark on the home); no date strip (since
-  2026-10-28); pinned cards; departures and arrivals as cards (or one folded line); the box, rows 44 px high, titles wrapping; the actions of an
-  unfolded row stack.
+  2026-10-28); pinned cards; the box, rows 44 px high, titles wrapping, the actions of an
+  unfolded row stacked; departures and arrivals as cards (or one folded line).
 - **Other pages, phone**: top bar « ☰ <titre de la page> 🔍 »; the page bar holds only back, tabs and
   actions, and disappears when it would be empty.
 - **Drawer**: 256 px, labels on two lines when needed, chevron buttons (44 px on touch), « GuestFlow

@@ -12,13 +12,17 @@ diffs it against a property and applies it. You never write date logic — you d
 Read `specs/pricing/tariff-recipes.md` before a substantial change; it is the source of truth.
 `server/src/plugins/tariff-recipes/recipes/aventura-lodge-2026.json` is the worked example.
 
+**The plugin has its own repository** (`CLAUDE.md` §5.7): `server/src/plugins/tariff-recipes/` is a laid copy, read it, never edit it. A
+bundled recipe or a change to the plugin's code is written in its clone, `../plugins/tariff-recipes/server/`, with its `versions.d/` fragment.
+
 ## Workflow
 
 1. **Read the commercial document first, end to end.** Note every rule, including the ones stated in
    prose rather than tables (closures, what is included in the rate, direct-vs-platform differences).
 2. **Check every table for internal contradictions before encoding it** — see "Traps" below. Raise
    contradictions with the user; do not silently pick a reading.
-3. Write the JSON in `server/src/plugins/tariff-recipes/recipes/<id>.json`.
+3. Write the JSON in the plugin's clone, `../plugins/tariff-recipes/server/recipes/<id>.json`, then lay it here to try it:
+   `node scripts/fetch-plugins.mjs --local tariff-recipes=../plugins/tariff-recipes` (from a worktree: `../../plugins/tariff-recipes`).
 4. **Derive the calendar and compare it against the document's own control cases**, with a script,
    not by hand:
    ```bash
@@ -33,7 +37,7 @@ Read `specs/pricing/tariff-recipes.md` before a substantial change; it is the so
      for(const k of Object.keys(p)) console.log(k, p[k].map(x=>`${x.startDate}→${x.endDate}${x.minNights?" min"+x.minNights:""}`).join(" | "));
    '
    ```
-5. Add the recipe to `server/src/tests/aventura-recipe-end-to-end.unit.test.js` style coverage: the
+5. Add the recipe to `../plugins/tariff-recipes/server/tests/aventura-recipe-end-to-end.unit.test.js` style coverage: the
    derived ranges **and** the priced control cases. A recipe is data, and data can be wrong.
 6. Property-level configuration the recipe does not own goes in a `scripts/configure-<property>.mjs`
    script that then calls `tariffRecipeModel.apply()`.

@@ -155,6 +155,8 @@ function fakeCtx({ reader, settings = {} }) {
     settings: { get: (k) => store[k], set: (k, v) => { store[k] = v; } },
     core: { settings: { mailbox: () => ({ host: 'smtp.example.com', user: 'u', password: 'p' }) } },
     migrations: (m) => { calls.migrations = m; for (const x of m) x.up(db); },
+    events: { on() {} },
+    staySpokenFor() {},
     jobs: { every: (j) => calls.jobs.push(j) },
     mount: (path, router) => calls.mounts.push({ path, router }),
     attention: (a) => calls.attention.push(a),

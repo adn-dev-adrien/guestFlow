@@ -20,7 +20,7 @@ function findReservationsById(db, id) {
 
 function findStayById(db, id) {
   return db.prepare(`
-  SELECT r.id, r.kind, r.convertedReservationId, r.startDate, r.endDate, c.firstName, c.lastName, p.name AS propertyName
+  SELECT r.id, r.kind, r.convertedReservationId, r.startDate, r.endDate, r.createdAt, c.firstName, c.lastName, p.name AS propertyName
     FROM read_reservations r
     LEFT JOIN read_clients c    ON c.id = r.clientId
     LEFT JOIN read_properties p ON p.id = r.propertyId

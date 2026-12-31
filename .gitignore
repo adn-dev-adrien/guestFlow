@@ -205,3 +205,6 @@ docs/architecture/.build/
 
 # Local tariff recipes copied beside the dev database by the tariff-recipes boot step
 server/recipes/
+
+# The core kit built by `node scripts/build-core-kit.mjs` (specs/plugins/plugin-core-kit.md)
+core-kit-dist/

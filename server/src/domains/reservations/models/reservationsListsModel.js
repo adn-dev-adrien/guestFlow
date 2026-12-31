@@ -428,6 +428,10 @@ function build(ctx) {
     getRow(reservationId) {
       return database.prepare('SELECT * FROM reservations WHERE id = ?').get(reservationId);
     },
+    /** `getRow` for a set of stays, in one statement (the dashboard's new-bookings card). */
+    getRows(reservationIds) {
+      return database.prepare(`SELECT * FROM reservations WHERE id IN (${reservationIds.map(() => '?').join(',')})`).all(...reservationIds);
+    },
     // ── Payment deadlines & cancellation (specs/payments/payment-schedule-and-cancellation.md) ──────────
     // Everything the deadline card could possibly be about: a reservation with an unpaid acompte or
     // solde — platform bookings included since specs/platforms/platform-payout-due-date.md, whose payout

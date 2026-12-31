@@ -1,5 +1,5 @@
 const express = require('express');
-const rateLimit = require('express-rate-limit');
+const { rateLimit } = require('express-rate-limit');
 const { MESSAGES, formPage, listPage, rememberedPage } = require('../utils/loginPage');
 
 const COOKIE = 'gf_space';

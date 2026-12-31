@@ -186,7 +186,8 @@ node scripts/build-changelog.mjs --release X.Y.Z   # fold them into a dated sect
 ```
 
 The plugins live in their own repositories, at the version `scripts/plugins.lock.json` names (specs/plugins/plugin-repositories.md): run
-`node scripts/fetch-plugins.mjs` first; the release ships them and moves none. A pull request never edits the version of the SDK
+`node scripts/fetch-plugins.mjs` first. A plugin published since the last release has its lock entry in the release queue (rule 5b): write
+each one in `scripts/plugins.lock.json` (version, commit, sha256), then `node scripts/fetch-plugins.mjs` again. The lock joins the release PR. A pull request never edits the version of the SDK
 (specs/plugins/release-versions-from-fragments.md rule 5): it adds a
 fragment to `versions.d/`, and step 4 writes the versions. If the check above fails (a plugin changed with neither a fragment
 nor a new version, which only happens if the gate was bypassed), stop the release and add the fragment in an ordinary PR
@@ -279,7 +280,7 @@ npm run docs:check && node scripts/architecture/build.mjs --snapshot
 **5a — commit and open the PR at once** (it is the lock: from here on nobody else merges into `master`).
 
 ```bash
-git add package.json server/package.json client/package.json package-lock.json server/package-lock.json client/package-lock.json CHANGELOG.md changelog.d versions.d docs/architecture/index.html
+git add package.json server/package.json client/package.json package-lock.json server/package-lock.json client/package-lock.json CHANGELOG.md changelog.d versions.d docs/architecture/index.html scripts/plugins.lock.json
 git add <every path printed as `wrote <path>` by step 4's --apply>   # manifests, sdk/version.js, coreModuleHistory.json
 git commit -m "release: vX.Y.Z"
 git push -u origin release/vX.Y.Z
@@ -369,7 +370,7 @@ this step is it.
 **What the authorisation covers**, and nothing beyond:
 
 - the `release: vX.Y.Z` PR **this run** opened, on its `release/vX.Y.Z` branch,
-- containing nothing but the three version bumps (with their lockfile root versions), the changelog fold, the rebuilt `docs/architecture/index.html` snapshot and what `apply-version-fragments.mjs --apply` writes (the manifests of the plugins it bumps, `sdk/version.js`, `coreModuleHistory.json`, `scripts/plugins.lock.json` for the SDK floors, and the deleted `versions.d/` fragments),
+- containing nothing but the three version bumps (with their lockfile root versions), the changelog fold, the rebuilt `docs/architecture/index.html` snapshot and what `apply-version-fragments.mjs --apply` writes (the manifests of the plugins it bumps, `sdk/version.js`, `coreModuleHistory.json`, `scripts/plugins.lock.json` for the SDK floors and the plugins already published, and the deleted `versions.d/` fragments),
 - merged with `--squash`,
 - **only once every check reports `pass`**.
 
@@ -477,8 +478,8 @@ the next patch version: vX.Y.(Z+1), with the unpublished `## [X.Y.Z]` section re
 Nothing was published under the failed tag, so nothing is lost. (The proof-missing case above is the exception: a re-run, no new tag.)
 
 > **CHECK**: the workflow is green and `gh release list --limit 3` shows vX.Y.Z as `Draft`; its assets are the core archive
-> `guestflow-X.Y.Z.tar.gz`, `SHA256SUMS`, `guestflow-booking-<v>.zip` and one `<plugin>-<version>.tgz`
-> package per bundled plugin.
+> `guestflow-X.Y.Z.tar.gz`, `SHA256SUMS`, `guestflow-booking-<v>.zip`, `guestflow-core-kit.tgz` (what the plugins' `npm test` downloads) and
+> one `<plugin>-<version>.tgz` package per bundled plugin.
 
 ---
 
@@ -503,7 +504,7 @@ signs them, uploads `SHA256SUMS.sig` and publishes the draft. If it refuses, sto
 CI built.
 
 > **CHECK**: `gh release view vX.Y.Z` lists `SHA256SUMS.sig` on top of the assets
-> of step 7 (archive, `SHA256SUMS`, WordPress zip, plugin `.tgz` packages), is no longer a draft, and `node scripts/sign-release.mjs`
+> of step 7 (archive, `SHA256SUMS`, WordPress zip, core kit, plugin `.tgz` packages), is no longer a draft, and `node scripts/sign-release.mjs`
 > printed the sums it signed and « release published ».
 
 ---

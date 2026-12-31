@@ -4,7 +4,7 @@
  *
  *   stayOfLink(database, link)           → the stay row (a devis link follows its devis to the stay it became), or null
  *   noticeOf(database, link)             → the operator's notice for a paid link, or null when no stay holds it
- *   listReceived(database)               → the last 24 hours' lines of the home subject, most recent first
+ *   listReceived(database)               → the last 24 hours' lines of the home subject, most recent first, the new bookings' own payments left out
  *   closesTheBalance(database, link)     → true for a balance link, and for the last échéance of a schedule
  */
 
@@ -27,12 +27,18 @@ function noticeOf(database, link) {
   return stay ? { stay, notice: paymentNotice({ type: link.type, amountCents: link.amountCents, stay }) } : null;
 }
 
+// specs/planning/dashboard-ical-new-reservations.md rule 17 — paid before or during the 24 hours the booking is listed in « Nouvelles
+// réservations », whose status already says it. Both moments are stored in UTC, with or without a zone.
+const DAY_MS = 24 * 60 * 60 * 1000;
+const utcMs = (value) => Date.parse(/(Z|[+-]\d{2}:?\d{2})$/.test(value) ? value : `${String(value).replace(' ', 'T')}Z`);
+const saidByNewBooking = (link, stay) => utcMs(link.paidAt) < utcMs(stay.createdAt) + DAY_MS;
+
 function listReceived(database) {
   const noteLinks = ` OR (type = 'complement' AND basketJson LIKE '%"source":"guestNote"%')`;
   const links = paymentsReceivedModel.listPaymentLinksByStatusAndType(database, ANNOUNCED_TYPES.map(() => '?').join(', '), noteLinks, ...ANNOUNCED_TYPES);
   return links.flatMap((link) => {
     const stay = stayOfLink(database, link);
-    return stay ? [receivedLine({ type: link.type, amountCents: link.amountCents, stay, paidAt: link.paidAt })] : [];
+    return stay && !saidByNewBooking(link, stay) ? [receivedLine({ type: link.type, amountCents: link.amountCents, stay, paidAt: link.paidAt })] : [];
   });
 }
 

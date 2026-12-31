@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sas : « CB » ouvre Tap to Pay</title>
+<style>
+:root{--fir:#2F5D46;--ink:#27251F;--muted:#6E6A5E;--paper:#F8F5EF;--line:#ddd8cc;--err:#A8433A;--ok:#3E7D54}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+main{max-width:980px;margin:auto;padding:24px 16px 64px}h1,h2{font-family:Georgia,serif;line-height:1.25;font-weight:600}h1{font-size:26px;margin:0 0 12px}h2{font-size:20px;margin:32px 0 8px}
+p,li{max-width:68ch}button,input{font:inherit}button{cursor:pointer;color:inherit}:focus-visible{outline:2px solid var(--fir);outline-offset:2px}
+.two{display:grid;grid-template-columns:minmax(0,390px) minmax(0,1fr);gap:28px;align-items:start}@media(max-width:760px){.two{grid-template-columns:minmax(0,1fr)}}
+.phone{background:#fff;border:1px solid var(--line);border-radius:24px;padding:20px 16px;min-height:560px;display:flex;flex-direction:column;gap:10px}
+.phone h3{font:600 19px Georgia,serif;margin:0}.line{display:flex;justify-content:space-between;gap:12px;font-variant-numeric:tabular-nums}.total{font-weight:700;border-top:1px solid var(--line);padding-top:8px}
+.b{min-height:44px;width:100%;border:1px solid var(--fir);border-radius:10px;background:#fff;color:var(--fir);font-weight:600;padding:8px 14px}.b.on,.b.main{background:var(--fir);color:#fff}.b.n{border-color:var(--line);color:var(--ink)}.b.n.on{background:#EEEBE4;color:var(--ink)}
+.b:disabled{opacity:.45;cursor:not-allowed}.block{border:1px solid var(--line);border-radius:12px;padding:14px;display:grid;gap:10px;background:var(--paper)}
+.big{font-size:34px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}.muted{color:var(--muted);font-size:14px;margin:0}.pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.push{margin-top:auto}.qonto{background:#1d1d1b;color:#fff}.qonto .muted{color:#c9c7c1}.keys{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:auto}.keys button{min-height:52px;border:0;border-radius:12px;background:#33332f;color:#fff;font-size:20px}
+.qonto .b{background:#fff;color:#1d1d1b;border-color:#fff}.msg{min-height:24px;margin:0;font-size:14px}.err{color:var(--err)}.ok{color:var(--ok)}.qonto .err{color:#ffb4aa}
+label.o{display:flex;gap:10px;min-height:44px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;margin-bottom:6px;cursor:pointer}label.o small{display:block;color:var(--muted)}
+fieldset{border:0;padding:0;margin:0 0 20px}legend{font-weight:600;margin-bottom:8px;padding:0}textarea{width:100%;min-height:96px;font:inherit;padding:10px;border:1px solid var(--line);border-radius:10px}
+.sim input{min-height:44px;width:130px;padding:6px 10px;border:1px solid var(--line);border-radius:8px}
+</style></head><body><main>
+<h1>Sas : « CB » ouvre Tap to Pay sur le bon compte</h1>
+<p><b>Constat.</b> Aujourd'hui, « CB » note seulement le moyen de paiement. Il faut ensuite chercher Qonto, vérifier le compte, ouvrir Tap to Pay et taper le montant.</p>
+<p><b>Proposition.</b> Un bouton « Ouvrir Tap to Pay » sous « CB », avec le montant exact et le nom du compte. Tes essais montrent que l'adresse ouvre Tap to Pay sur Solio, même si un autre compte était ouvert.</p>
+<p><b>Ce qui reste à la main.</b> Taper le montant : Qonto ignore celui qu'on lui envoie. Confirmer que le paiement est passé : Tap to Pay ne renvoie rien à GuestFlow.</p>
+<h2>Essayer</h2>
+<div class="two"><div class="phone" id="p" aria-live="polite"></div>
+<div class="sim"><p><label for="amt">Complément à encaisser (€)</label><br><input id="amt" inputmode="decimal" value="47,50"></p><p class="msg err" id="ae"></p>
+<p class="muted">Touche « CB », puis « Ouvrir Tap to Pay ». L'écran sombre imite Qonto : tape le montant, juste ou faux, et reviens au sas.</p>
+<p class="muted">Si le montant change après l'ouverture de Qonto, la réponse est effacée.</p></div></div>
+<h2>Ce qu'on ne fait pas</h2>
+<ul><li>Marquer un complément payé parce que Qonto s'est ouvert.</li><li>Android : l'adresse n'y a pas été essayée. Sur ordinateur, « CB » reste comme aujourd'hui.</li><li>Le bouton dans un règlement en plusieurs moyens de paiement.</li></ul>
+<h2>Risques</h2>
+<ul><li>Cette adresse n'est pas documentée par Qonto et peut cesser de marcher. Le montant et le compte restent affichés, et Qonto s'ouvre alors à la main.</li><li>L'iPhone peut recharger GuestFlow pendant que Qonto est devant. À essayer sur ton téléphone avant la mise en service, pour ne pas perdre un sas en cours.</li></ul>
+<h2>À décider</h2>
+<fieldset><legend>1. Où afficher le bouton ?</legend>
+<label class="o"><input type="radio" name="q1" value="Tous les règlements CB du sas séjour" checked><span>Tous les règlements CB du sas séjour (recommandé)<small>Compléments d'arrivée et de départ, et solde du séjour réglé sur place.</small></span></label>
+<label class="o"><input type="radio" name="q1" value="Compléments seulement"><span>Compléments seulement</span></label>
+<label class="o"><input type="radio" name="q1" value="Sas séjour et séances de bain"><span>Sas séjour et séances de bain<small>Un plugin de plus à modifier.</small></span></label></fieldset>
+<fieldset><legend>2. Au retour de Qonto ?</legend>
+<label class="o"><input type="radio" name="q2" value="Demander « Paiement accepté ? »" checked><span>Demander « Paiement accepté ? » (recommandé)<small>Évite de valider un paiement refusé.</small></span></label>
+<label class="o"><input type="radio" name="q2" value="Ne rien demander"><span>Ne rien demander<small>« CB » reste choisi, un toucher de moins.</small></span></label></fieldset>
+<label for="sum"><b>Résumé à coller dans la conversation</b></label><textarea id="sum" readonly></textarea>
+<button class="b main" id="copy" style="max-width:240px">Copier</button> <span id="cp" role="status"></span>
+</main><script>
+const $=s=>document.querySelector(s),p=$('#p');let s={mode:'defer',view:'sas',typed:'',ask:false,ok:false,msg:'',charged:null},amount=4750;
+const eur=c=>(c/100).toLocaleString('fr-FR',{style:'currency',currency:'EUR'}),ask=()=>$('[name=q2]:checked').value.startsWith('Demander');
+function set(o){Object.assign(s,o);draw()}
+function draw(){
+ if(s.view==='qonto'){p.className='phone qonto';p.innerHTML=`<p class="muted">Simulation de Qonto · SOLIO</p><h3>Tap to Pay</h3><div class="big">${s.typed||'0'} €</div><p class="msg err">${s.msg}</p>
+ <div class="keys">${[1,2,3,4,5,6,7,8,9,',',0,'⌫'].map(k=>`<button data-k="${k}" ${k==='⌫'?'aria-label="Effacer"':''}>${k}</button>`).join('')}</div>
+ <button class="b" data-a="charge">Encaisser</button><button class="b" data-a="refuse">Carte refusée, revenir au sas</button>`;return}
+ p.className='phone';const wait=s.mode==='card'&&s.ask;
+ const o=(k,l,n)=>`<button class="b ${n?'n':''} ${s.mode===k?'on':''}" data-m="${k}" aria-pressed="${s.mode===k}">${l}</button>`;
+ p.innerHTML=`<h3>Récapitulatif</h3><div class="line"><span>Complément d'arrivée</span><span>${eur(amount)}</span></div><div class="line total"><span>Total à percevoir</span><span>${eur(amount)}</span></div><b>Règlement du complément</b>
+ ${o('card','CB')}${s.mode==='card'?`<div class="block">${wait?`<b>Paiement de ${eur(amount)} accepté ?</b><div class="pair"><button class="b" data-a="yes">Oui</button><button class="b n" data-a="no">Non</button></div>`:s.ok?`<b class="ok">Paiement accepté · ${eur(amount)}</b>`:`<div><p class="muted">À encaisser sur le compte SOLIO</p><div class="big">${eur(amount)}</div></div><button class="b" data-a="open">Ouvrir Tap to Pay</button>`}</div>`:''}
+ ${o('cheque','Chèque')}${o('cash','Payé en liquide')}${o('defer','En fin de séjour',1)}<p class="msg ${s.bad?'err':'ok'}">${s.msg}</p><button class="b main push" data-a="commit" ${wait?'disabled':''}>Valider et terminer</button>`}
+p.onclick=e=>{const b=e.target.closest('button');if(!b)return;const{m,k,a}=b.dataset;
+ if(m)set({mode:s.mode===m?'defer':m,ask:false,ok:false,msg:'',bad:false});
+ if(k){let t=s.typed;t=k==='⌫'?t.slice(0,-1):t+k;if(/^\d{0,6}(,\d{0,2})?$/.test(t))set({typed:t,msg:''})}
+ if(a==='open')set({view:'qonto',typed:'',msg:''});
+ if(a==='charge'){const c=Math.round(parseFloat((s.typed||'0').replace(',','.'))*100);if(c<10)return set({msg:'Montant minimum : 0,10 €.'});
+  set({view:'sas',ask:ask(),bad:c!==amount,msg:c!==amount?`Simulation : ${eur(c)} tapés au lieu de ${eur(amount)}. GuestFlow ne peut pas le voir.`:''})}
+ if(a==='refuse')set({view:'sas',ask:ask(),msg:'',bad:false});
+ if(a==='yes')set({ask:false,ok:true});if(a==='no')set({ask:false,ok:false,mode:'defer',msg:'Rien n’est encaissé.',bad:true});
+ if(a==='commit')set({bad:false,msg:{card:'Enregistré : complément payé par CB.',cheque:'Enregistré : chèque.',cash:'Enregistré : liquide.',defer:'Enregistré : reporté au check-out.'}[s.mode]})};
+$('#amt').oninput=e=>{const v=e.target.value.trim().replace(',','.'),good=/^\d{1,6}(\.\d{1,2})?$/.test(v)&&+v>=.1;$('#ae').textContent=good?'':'Saisir un montant d’au moins 0,10 €.';if(good){amount=Math.round(v*100);set({view:'sas',ask:false,ok:false,msg:'',bad:false})}};
+const sum=()=>$('#sum').value=`Sas Tap to Pay :\n1. Bouton : ${$('[name=q1]:checked').value}\n2. Retour de Qonto : ${$('[name=q2]:checked').value}`;
+document.querySelectorAll('[type=radio]').forEach(r=>r.onchange=()=>{sum();if(r.name==='q2')set({ask:false,ok:false})});
+$('#copy').onclick=async()=>{try{await navigator.clipboard.writeText($('#sum').value);$('#cp').textContent='Copié.'}catch{$('#sum').select();$('#cp').textContent=document.execCommand('copy')?'Copié.':'Sélectionné : copie à la main.'}};
+sum();draw();
+</script></body></html>

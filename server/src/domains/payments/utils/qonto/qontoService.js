@@ -32,6 +32,7 @@ const ORIGINS = {
   'webhook-register': 'abonnement au webhook',
   reconciliation: 'rapprochement bancaire',
   invoicing: 'facture d’une vente hors séjour',
+  'card-app': 'ouverture de Tap to Pay',
   'mollie-statement': 'relevé de versement Mollie',
   admin: 'réglages',
   billing: 'facturation des abonnements',
