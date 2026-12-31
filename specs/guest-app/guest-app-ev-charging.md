@@ -142,8 +142,8 @@ kWh charged and what they cost.
 14. **Home tile « Recharge »** (module on, feature set up). Tapping opens the page of rule 15. While a charge is
     active the home also shows one card under the stay card: « Recharge en cours · 12,3 kWh · 4,31 € ».
 15. **The page.**
-    - No charge active: the price (« 0,35 € le kWh ») and « Pour recharger votre véhicule, demandez-nous d'activer la
-      prise. » No button: the guest switches nothing.
+    - No charge active: the price (« 0,35 € le kWh ») and « Demander une recharge » when the team is on site
+      (`specs/guest-app/guest-app-ev-charge-request.md` rules 1-6). The guest asks, and switches nothing.
     - Charge active: the energy so far (0,1 kWh), the amount so far, the price, « depuis 18 h 42 », and the socket's
       state in words — « En charge · 7,2 kW », « Branché, en attente », « Débranché ». Energy and amount are the
       server's answer, computed as in rule 8 from the latest index received.
@@ -314,7 +314,7 @@ Read `DESIGN.md` first. Interactive summary: `docs/specs/guest-app-ev-charging.h
 
 ## 8. Out of scope
 
-- The guest starting or stopping a charge, or asking for it from the app.
+- The guest starting or stopping a charge.
 - Switching the socket's power from GuestFlow.
 - Peak / off-peak or solar-aware prices, a fixed fee per charge, a price per lodging.
 - Several sockets, or two guests charging at once.
