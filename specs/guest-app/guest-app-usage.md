@@ -52,6 +52,7 @@ parts of the app are used and which are ignored.
 9. The guest is told by a mention in the terms and conditions of the site, and nowhere in the app: no notice and no
    refusal button (owner's decision, 2026-12-30). The version is installed without waiting for the mention, which joins the next
    change of the terms (owner's decision, 2026-12-30).
+   > **Sans test** — a text of the site's terms and an absence in the app: no code of its own.
 10. The views stay attached to the stay until 30 days after its end. Then the daily purge detaches them: the stay
     reference is replaced by a random one, the instant becomes the first day of the stay's arrival month, one row is kept per
     screen, content and phase, and the stay's number of visits is written on it (`visitCount`). The statistics keep counting them; nobody can be named.
@@ -76,6 +77,7 @@ parts of the app are used and which are ignored.
     count (their views are deleted instead of detached), and the page says since when it measures. The stays of the period
     are those of the lodgings and baths the app shows.
 15. Every count, ratio, label and sentence comes from the server.
+    > **Sans test** — architectural: where the figures are computed; their values are covered by the tests of the rules that define them.
 
 **Edge cases:**
 - Past the 30 days, a stay opened by its link records nothing: its views are already detached, a new one would name it

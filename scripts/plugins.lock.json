@@ -23,7 +23,7 @@
     "domain-privatization": {
       "repo": "adn-dev-adrien/guestflow-plugin-domain-privatization",
       "version": "1.8.1",
-      "commit": "710e377690f02e24d9e1b765b1583942df7aacd8"
+      "commit": "44f61fb35720aed4c91cf43fe5e5047586f9fcec"
     },
     "gate-access": {
       "repo": "adn-dev-adrien/guestflow-plugin-gate-access",
@@ -53,13 +53,13 @@
     "guest-app": {
       "repo": "adn-dev-adrien/guestflow-plugin-guest-app",
       "version": "1.43.0",
-      "commit": "83af034bd9db68122f58027f81aa4991637deb94",
+      "commit": "654d3ee243efe7edd6d52e8b706a60f93b68f3c5",
       "sha256": "b4551412bb35a91f891492156ed6e18d4ba155c3b3826a4fadff2a59eaba01e5"
     },
     "hourly-resources": {
       "repo": "adn-dev-adrien/guestflow-plugin-hourly-resources",
       "version": "1.52.1",
-      "commit": "c2443bb4108d715024d470d119239c5e5f13b90a"
+      "commit": "b393dd5b8abf47351c30272979c1da30eacc75c0"
     },
     "linen": {
       "repo": "adn-dev-adrien/guestflow-plugin-linen",
