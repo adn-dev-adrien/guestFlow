@@ -50,7 +50,8 @@ parts of the app are used and which are ignored.
 ### B. Privacy
 
 9. The guest is told by a mention in the terms and conditions of the site, and nowhere in the app: no notice and no
-   refusal button (owner's decision, 2026-12-30). The mention is online before the version that records is installed.
+   refusal button (owner's decision, 2026-12-30). The version is installed without waiting for the mention, which joins the next
+   change of the terms (owner's decision, 2026-12-30).
 10. The views stay attached to the stay until 30 days after its end. Then the daily purge detaches them: the stay
     reference is replaced by a random one, the instant becomes the first day of the stay's arrival month, one row is kept per
     screen, content and phase, and the stay's number of visits is written on it (`visitCount`). The statistics keep counting them; nobody can be named.
@@ -61,12 +62,13 @@ parts of the app are used and which are ignored.
 ### C. What the owner sees
 
 12. The fiche and the link dialogs do not change: the page of rule 13 is the only place where the usage is read.
-13. A page « Utilisation de l'appli » (admin only), under « Commandes clients » in the menu, over a chosen period:
+13. A page « Utilisation de l'appli » in the **Studio** (admin only, address `/studio/utilisation`), under « Statistiques » at the end of its
+    navigation, over a chosen period. GuestFlow's own menu has no entry for it (owner's decision, 2026-12-31):
     - the stays that opened the app out of the stays of the period, and the median number of visits per stay;
     - the screens, each with the share of the opening stays that saw it, the unused ones included at 0 %;
     - the contents most opened, and those nobody opened;
     - the list of stays: guest, lodging, dates, visits, last visit, screens seen, « Jamais ouverte » included. A row unfolds
-      the contents opened with their number of views, most viewed first, and carries a link to the fiche. Detached stays are
+      the contents opened with their number of views, most viewed first, and carries a link to the fiche, opened in another tab. Detached stays are
       counted, not listed.
 14. A period is made of whole calendar months — this month (default), the last 3 months, the last 12 months, the current one
     included — so a detached stay, which only knows its arrival month, is counted exactly. A stay counts by its arrival,
@@ -109,10 +111,10 @@ The feature belongs to the `guest-app` plugin: the code goes in its repository, 
 | guest app | `server/src/plugins/guest-app/apps/guest/src/hooks/useUsage.js` | C | One view per screen shown, staff mark |
 | guest app | `server/src/plugins/guest-app/apps/guest/src/App.jsx`, `server/src/plugins/guest-app/apps/guest/src/pages/HomePage.jsx`, `server/src/plugins/guest-app/apps/guest/src/pages/EstatePage.jsx`, `server/src/plugins/guest-app/apps/guest/src/pages/PlacesPage.jsx`, `server/src/plugins/guest-app/apps/guest/src/hooks/useActions.js`, `server/src/plugins/guest-app/apps/guest/src/pages/ShopPage.jsx`, `server/src/plugins/guest-app/apps/guest/src/pages/EntryPage.jsx`, `server/src/plugins/guest-app/apps/guest/src/components/AppShell.jsx`, `server/src/plugins/guest-app/apps/guest/src/components/DirectionsLink.jsx`, `server/src/plugins/guest-app/apps/guest/src/services/api.js` | T | Record the views that are not routes; the staff mark; the call outside the session handling |
 | GuestFlow | `client/src/plugins/guest-app/AppLinkPanel.jsx` | T | « Ouvrir » marks the device (rule 6); nothing else changes |
-| GuestFlow | `client/src/plugins/guest-app/UsagePage.jsx` | C | The page of rule 13 |
-| GuestFlow | `client/src/plugins/guest-app/index.js`, `client/src/plugins/guest-app/guestAppApi.js` | T | Route, menu row, calls |
+| Studio | `server/src/plugins/guest-app/apps/studio/src/components/UsageScreen.jsx` | C | The page of rule 13 |
+| Studio | `server/src/plugins/guest-app/apps/studio/src/App.jsx`, `server/src/plugins/guest-app/apps/studio/src/components/StudioShell.jsx`, `server/src/plugins/guest-app/apps/studio/src/utils/studioPaths.js`, `server/src/plugins/guest-app/apps/studio/src/services/api.js` | T | Route, « Statistiques » group, call |
 
-**Component reuse:** consumes `PageActionBar`, `EmptyState`, `ErrorAlert`, `LoadingState` and `StatusBadge` from the plugin SDK. No new
+**Component reuse:** consumes `PageActionBar`, `EmptyState`, `ErrorAlert`, `LoadingState`, `Panel`, `TableCard` and `StatusBadge` of GuestFlow's kit, and the Studio's `StudioPage`. No new
 generic component; the bar list of the screens stays local to the page.
 
 ### 4.3 API contract
@@ -134,9 +136,10 @@ New table, no existing row touched. Nothing is recorded backwards: the statistic
 Interactive render: `docs/specs/guest-app-usage.html`.
 
 - `PageActionBar` title « Utilisation de l'appli », no page action; the period sits at the top of the page.
-- `lg` / `md`: the screens and the contents side by side, the stays in a table. `xs`: one column, the stays as cards.
+- The screens and the contents side by side from `md`, one column below. The stays are a table from `lg`, cards below (the Studio's navigation
+  takes 248 px from 900 px on).
 - Empty: « Aucune visite sur cette période. » Loading and errors: the shared components.
-- The render predates the decisions of §9: its fiche block and its « Refuser » line are not built.
+- The render predates the decisions of §9: its fiche block and its « Refuser » line are not built, and the page is in the Studio.
 
 ## 7. Test plan
 
@@ -147,7 +150,8 @@ Interactive render: `docs/specs/guest-app-usage.html`.
 
 ### Client tests
 - [x] Guest app: one view per screen, none after a staff opening, a failed call leaves the app untouched
-- [x] GuestFlow: the page's states, a row unfolded; « Ouvrir » carries the staff mark
+- [x] Studio: `UsageScreen.report.test.jsx` — the page's states, a row unfolded, the fiche in another tab, the menu row even with no place
+- [x] GuestFlow: « Ouvrir » carries the staff mark
 
 ### Manual UI verification
 - [x] A test stay opened on a phone, then read on the page (phone and desktop widths)
@@ -168,5 +172,5 @@ None.
 
 - Q1: how long do the views keep the guest's name? → 30 days after the departure.
 - Q2: how fine is the detail? → the screen and the content opened.
-- Q3: where is it read? → the page only; the fiche does not change.
+- Q3: where is it read? → the page only; the fiche does not change. 2026-12-31: the page is in the Studio, not in GuestFlow's menu.
 - Q4: how is the guest told? → a mention in the terms and conditions only.
