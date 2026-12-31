@@ -29,7 +29,7 @@ cp "${root}/boot-$(grep -c startOrRestart "${file('calls')}")" "${file('runtime.
     spawn('bash', [SCRIPT, '--root', root, '--target', '1.1.0', '--from', '1.0.0',
       '--previous-dir', path.join(root, 'releases', '1.0.0'), '--pm2', file('pm2'), '--ecosystem', file('ecosystem.config.js'),
       '--status', file('status.json'), '--runtime', file('runtime.json'), '--log', file('update.log'),
-      '--health', `http://127.0.0.1:${server.address().port}/`, '--started-at', '2026-12-31T00:00:00Z', '--timeout', '2',
+      '--health', `http://127.0.0.1:${server.address().port}/`, '--started-at', new Date().toISOString(), '--timeout', '2',
     ], { stdio: 'ignore' }).on('error', reject).on('close', resolve);
   });
   return {
