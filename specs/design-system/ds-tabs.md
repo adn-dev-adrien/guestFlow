@@ -121,7 +121,7 @@ Pure client-side change: presentation only. No server layer is touched, no paylo
 | `client/src/theme.js` | `client/src/theme.js` | T | `MuiTabs` / `MuiTab` overrides: sentence case, 44 px, weights, indicator. |
 
 **Test harness (root):** `e2e/clientUrl.js` (C) holds the client dev origin — 3000 by default,
-`E2E_CLIENT_PORT` when that port is taken locally — and `playwright.config.js`, `e2e/global-setup.js`,
+`E2E_CLIENT_PORT` when that port is taken locally — and ~~`playwright.config.js`~~, `e2e/global-setup.js`,
 `e2e/fixtures/apiSeed.js` and the four specs that opened their own request context (T) all read it
 instead of hardcoding `localhost:3000`. The client dev server now starts with `--strictPort`, so a
 busy port fails the run instead of silently testing a neighbouring app — which is exactly what

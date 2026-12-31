@@ -224,12 +224,14 @@ including the ones added later.
    core's scheduled passes (iCal sync, the arrival/departure and breakfast pushes, the email auto-send
    pass with the guest sequence, the digest flush) and the job of every live plugin are run once by
    `server/scripts/run-scheduled-passes.js` (booted like the server, same database); none throws.
+   > **Sans test** — proved in `guestflow-e2e`.
 10. **Pages smoke.** In a headless Chromium, each core page of the bare suite's list (phase 0 rule 28)
     plus the fiches of rule 11 renders its `main`, raises no page error and no error boundary, makes no
     `/api` call answered 5xx, none answered `404 PLUGIN_INACTIVE` and none under P's API prefixes (read
     from its manifest-adjacent route list, rule 13), and shows no link to P's pages. P's pages typed by
     hand show « Cette page dépend du plugin « <nom> », qui n'est pas activé. » (phase P rule 42). Every
     other plugin's main page still renders. Desktop 1280 px and phone 390 px.
+   > **Sans test** — proved in `guestflow-e2e`.
 11. **The seed carries every plugin's data.** `server/scripts/seed-plugin-data.js` builds, on the E2E
     database, one property with a per-hour resource, one client, one direct stay and one platform stay,
     then runs every shipped plugin's own part, `plugins/<id>/tests/removalSeed.js` (`seed(db, { stays })`):
@@ -244,6 +246,7 @@ including the ones added later.
     also writes `seed.json` — the stays, and for every plugin the row count of each table its erasure
     declaration (`ctx.data({ tables })`) lists — read before the plugin's code is removed, and stores each
     bundled plugin's manifest in its row, as a booted release does.
+   > **Sans test** — proved in `guestflow-e2e`.
 12. **Data left behind is harmless.** Before any removal, `e2e/removal/snapshot.js` boots the server with
     every plugin, saves each seeded stay once (which settles it with the pricing engine) and writes its
     money to `reference.json`. On the removal cell's server, for each fiche of rule 11: `GET
@@ -277,12 +280,14 @@ including the ones added later.
     restart → P's pages render and its rows are back; (d) when P is erasable: uninstall with purge →
     restart → pages smoke → reinstall **without** a restart → P's pages render (no statement prepared on
     a dropped table) → restart → same.
+   > **Sans test** — proved in `guestflow-e2e`.
 16. **Blockers and requirements are part of the sweep.** For `online-payment` (an open link),
     `sas` (an « Accueil » account) and `accounting-export` (a « Comptable » account), the sweep first
     creates the cause and asserts the `409 PLUGIN_BLOCKED` with its code, then clears it (the link is
     cancelled, the accounts deactivated — straight in the sweep's own database, since cancelling a link
     reaches the provider) and goes on. For `website-booking` it asserts `409 REQUIRED_BY` while
     `google-vacation-rentals` is active, then deactivates the dependent first.
+   > **Sans test** — proved in `guestflow-e2e`.
 17. **Re-enabled plugins catch up from their own state.** The event bus drops an event while a plugin is not
     live and never replays it (proved on the engine fixture), so each plugin that reacts to events must
     recover from the data at its next pass. `google-calendar` (the 15-minute reconcile diff-pushes every
@@ -379,6 +384,7 @@ including the ones added later.
     matrix was red for four releases. `scripts/plugin-removal.mjs` now gives the `baseEnv` of the cell and of the sweep a fixed
     `GIFT_VOUCHER_PEPPER` (a constant that is not a secret): the seed never writes `server/.env.local`, which the checkout shares.
     Test: `plugin-removal-matrix.unit.test.js`.
+   > **Sans test** — proved in `guestflow-e2e`.
 25. **A guard covers its own test, not the file** (loop r1 R2b, 2026-11-28; tightens rules 3, 4, 19). The static guard cuts a test file at its
     top-level `test(` / `describe(` / `it(` / loop lines: a plugin folder a block reads must be named by that block's `skipWithout` /
     `requirePlugins` (or by one declared before the tests); what the preamble names (a helper) is judged by the whole file, as before. An
@@ -390,6 +396,7 @@ including the ones added later.
 26. **The sweep tries a plugin's blocker once its dependants are off** (loop r1 R2c, 2026-11-28; refines rule 16). The controller refuses
     `REQUIRED_BY` before it looks at the plugin's own blocker (`RECEPTION_USERS`…), so `e2e/removal/toggle-sweep.spec.js` expects
     `REQUIRED_BY` first, deactivates the dependants, then expects the blocker. Test: `plugin-removal-matrix.unit.test.js`.
+   > **Sans test** — proved in `guestflow-e2e`.
 27. **A binding of `optionalPlugin` is not used at the top level of a test file without a guard** (loop r2 RR2-11, 2026-11-28). With the plugin
     removed the binding is `undefined`, so `const contributor = createHourlyContributor();` at the top of
     `hourly-extra-hour-rates.quantity-path.unit.test.js` threw while the file loaded and turned the whole `hourly-resources` removal cell red.
@@ -402,6 +409,7 @@ including the ones added later.
     group holding the feed (`website-booking`'s) then found no catch-up and failed. `toggle-sweep.spec.js` writes the partner id and an
     enabled property back (`reseedFeed`) before the first move of every group holding `google-vacation-rentals`, and again right after the
     reinstall that follows a purge. Test: `plugin-removal-matrix.unit.test.js`.
+   > **Sans test** — proved in `guestflow-e2e`.
 29. **A cell run from a clone has git in its sandbox** (loop r4 suites-ci-12, 2026-11-29; refines rule 24's local-cell contract). `copyTree` copied `.git` only
     when it is a file (a worktree); from a normal clone (`.git` a directory) the sandbox had no git, and `plugins-bundled-admit-release` (which runs
     `check-plugin-versions --base HEAD`) was always red there. The sandbox now gets a `.git` file `gitdir: <source>/.git`. Test: `plugin-removal-sandbox-git.unit.test.js`.
@@ -508,6 +516,10 @@ including the ones added later.
     (`server-test-isolation` rule 32 reading `client/src/plugins/hourly-resources/__tests__/…`, fixed in the same PR by
     skipping it without the plugin). On the PR's head, `all` (rule 36) and the former full-suite matrix
     (`all --full-suite`: every cell on the whole suite, no bare pass nor sweep) give the same verdict per cell; both runs are reported in the PR.
+> Since 2026-12-31 (`specs/tech/e2e-repository.md`) the matrix and its removal E2E live in the `guestflow-e2e` repository, which tests a
+> GuestFlow checkout: rules 7 to 16, 20 to 37 and 40 are run there (`npm run removal:all`, and `npm run release` for the proof). GuestFlow
+> keeps the tree helpers, the test selection, the static guards and the isolated pass (rule 38).
+
 36. **The matrix runs on the Mac, not on GitHub** (2026-12-16; replaces the workflow of rules 7, 13, 15, 30).
     `.github/workflows/plugin-removal.yml` is deleted with its `alert` job; issue « Plugin removal matrix failing » is
     closed with a link to this rule. `node scripts/plugin-removal.mjs all [--jobs N]` (`npm run removal:all`) runs, on
@@ -528,11 +540,10 @@ including the ones added later.
     Playwright report and traces are moved next to them first. Target: under 35 minutes on the Mac. Node must match `.nvmrc` (as `verify`, ci-lite-local-proof
     rule 4). `cell <id>` and `sweep` stay runnable alone; `--in-place` and its `CI=true` guard go (nothing runs a cell in
     place any more). `npm run verify` does not run the matrix (Adrien, 2026-12-16).
-37. **No release while the matrix is red** (2026-12-16). `/guestflow-release` runs `npm run removal:all` on the
-    up-to-date `master` at its pre-flight (step 2), before any version bump. A red stops the release: each failure is
-    fixed through the ordinary cycle (fix branch, `verify`, PR, green CI, squash-merge), then `removal:all` runs again
-    on the new `master`, until a run is entirely green; only then does the release go on, and its report names that
-    green run (jobs, duration). A red is never skipped, rerun « to see », or set aside for the next release.
+37. **No release while the matrix is red** (2026-12-16; *amended 2026-12-31, `e2e-repository` rules 10-13*). The matrix is part of
+    `npm run release` in `guestflow-e2e`, run by `/guestflow-release` on the release tree; a red publishes `local/e2e` red and `release.yml`
+    refuses the tag. A wrong test is fixed in `guestflow-e2e`; a real bug through the ordinary cycle, then both proofs again. A red is never
+    skipped, rerun « to see », or set aside for the next release. `--no-matrix` is for an urgent fix only. Test: `server/src/tests/release-proof-decision.unit.test.js`.
 
 38. **No test file the branch touches needs a plugin it does not declare — proved before the merge** (Approved 2026-12-21; amends rules 19 and 36). The
     release of v4.33.0 found three test files red that `verify` had passed (#1376, #1379, #1383), v4.31.0 one more (#1357): `verify` only ever ran
@@ -554,10 +565,11 @@ including the ones added later.
 39. **The static guard is frozen** (Approved 2026-12-21; amends rule 19). It stays, for its immediate answer in the server suite, but rule 38 is the
     net: a miss is no longer a reason to add a pattern to `pluginsNamedByIdentity`.
     > **Sans test** — a maintenance decision (what not to add), nothing a test can execute; rule 38's own tests pin the net that replaces it.
-40. **After a fix that holds test files alone, only the red jobs rerun** (loop dec3 release-9, owner decision 2026-12-26; relaxes rule 37's « one run entirely green » for that case).
-    `npm run removal:all -- --redo "cell linen,sweep 2/2" --fix-from <ref>` runs only the named jobs (names as the run printed them), and refuses (exit 1, nothing started)
-    unless `git diff <ref>...HEAD` holds test files, test fixtures or E2E specs only (`isTestPath`), an unknown job name, or a missing `--fix-from`; any other fix reruns the whole
-    matrix. The skill names the green jobs of the earlier run and the rerun in its report. Test: `plugin-removal-redo.unit.test.js`.
+40. **After a fix that holds test files alone, only the red jobs rerun** (loop dec3 release-9, owner decision 2026-12-26; relaxes rule 37's « one run entirely green » for that case;
+    *amended 2026-12-31*). `npm run removal:all -- --redo` (or `npm run release -- --redo`), in `guestflow-e2e`, runs only the red jobs of the last recorded run, and refuses
+    unless the GuestFlow SHA is unchanged and what changed there since holds test files and fixtures alone; anything else reruns the whole matrix.
+    > **Sans test** — proved in `guestflow-e2e`.
+
 
 ## 4. Architecture
 
@@ -620,7 +632,7 @@ the `PACKAGE_MISSING` state (phase 4 rule 14) with `StatusBadge`; rule 1 only fe
 | `e2e/removal/` | `e2e/removal/snapshot.js` | C | Rule 12 — the money of the seeded stays, settled with every plugin present |
 | `e2e/removal/` | `e2e/removal/toggle-sweep.spec.js` | C | Rules 15–17 |
 | `e2e/removal/` | `e2e/removal/serve.js`, `e2e/removal/global-setup.js` | C | Production server on the seeded DB, supervised, with a restart and a passes endpoint on the next port |
-| root | `playwright.removal.config.js` | C | Its own port and work directory, report `playwright-report-removal` |
+| root | ~~`playwright.removal.config.js`~~ | C | Its own port and work directory, report `playwright-report-removal` |
 | root | `.gitignore` | T | `playwright-report-removal/` |
 
 ### 4.4 API contract

@@ -50,19 +50,11 @@ and refuses a pull request whose last commit carries no green local proof. Actio
    2. the full server suite (one run of every file, 8 at a time — `GUESTFLOW_TEST_CONCURRENCY=8 node ../scripts/test-runner/run-test-shard.mjs 1/1`; the two shards stay for GitHub's weekly run, server-test-isolation rules 19 and 24; amended 2026-12-18), the full client suite (the three shards), the guest app
       (Vitest + bundle budget), the studio app (Vitest + build), the control-plane server and client;
       **amended 2026-12-26 (loop dec3 tests-ci-5): the guest, studio and control-plane suites and the four builds run in a second lane beside the server suite** (one step at a time, Vitest at 4 workers, joined before the isolated pass; server-test-isolation rule 24);
-   3. the E2E the branch touches (rule 2; the three jobs whole only with `--full-e2e`, at the release), then the burn-in of the E2E specs
-      the branch adds (`node scripts/test-runner/burn-in.mjs --base <base> --suite e2e`, only when it adds some).
+   *Amended 2026-12-31 (`e2e-repository` rule 6):* no E2E step, no E2E burn-in and no `--full-e2e` any more.
    `npm run prepush` stays as the fast subset (no full suites) for intermediate local checks; it publishes nothing.
-2. **E2E scope.** Three jobs, as `e2e.yml` ran them, each with `CI=true` (one worker, as on the runner), except that every `smoke` step (touched, whole, and the burn-in's E2E replay) also carries `E2E_WORKERS=4` on the Mac (`test-suite-diet` rule 2; `bare` and `production-build` stay at one worker), the `local/verify` description then giving the smoke wall time and test count (`test-suite-diet` rule 3): `smoke` (`npm run test:e2e`),
-   `bare` (`npm run test:e2e:bare`) and `production-build` (`cd client && npm run build`,
-   `node scripts/build-plugin-packages.mjs`, `npm run test:e2e:prod`). Only with `--full-e2e` do all three run **whole**:
-   that is the release's run (`/guestflow-release`, which fixes any red itself before tagging). A feature or fix branch,
-   pull request open or not, runs only what it touches *(amended 2026-12-17, Adrien: the whole E2E took too long on every
-   branch)*: `smoke` runs only the specs the branch modifies (the `prepush` selection), through `npx playwright test --no-deps` — without the flag Playwright also runs every project a touched spec's project depends on, i.e. nearly the whole suite (2026-12-26; the burn-in's E2E replay carries it too); a spec it adds is left to the burn-in (rule 1), which already replays it twice, `bare` runs (whole) only
-   when the branch touches `e2e/bare/`, `e2e/fixtures/`, `e2e/global-setup.js`, `e2e/wipe-db.js`, `e2e/projects.js`,
-   `e2e/clientUrl.js` or `playwright.bare.config.js`, and `production-build` runs (whole) only when it touches `e2e/prod/`,
-   `playwright.prod.config.js`, `scripts/build-plugin-packages.mjs` or a plugin's `manifest.json` / `package.json`; a job
-   not selected is a green no-op named as such. `--no-e2e` is refused by `verify` (a proof always includes E2E).
+2. **No E2E in `verify`** *(amended 2026-12-31, `e2e-repository` rules 6-10; replaces the E2E scope of this rule)*. The Playwright suites
+   and the removal matrix live in `guestflow-e2e`, run before a release (`npm run release`, proof `local/e2e`) and on demand. `verify` and
+   `prepush` plan no E2E. Test: `server/src/tests/e2e-repository.unit.test.js`.
 3. **Exact commit.** `verify` refuses to start when tracked files are modified or staged, or when untracked files exist
    that `.gitignore` does not cover: the proof describes `HEAD` and nothing else. It records the tested SHA at start and refuses to publish if `HEAD` moved during the run.
 4. **Node version.** `verify` refuses to start when `process.version` does not match `.nvmrc` (major and minor), so
@@ -75,8 +67,7 @@ and refuses a pull request whose last commit carries no green local proof. Actio
 6. **Proof.** Once `origin/<branch>` holds `HEAD`, `verify` publishes a commit status through the REST API
    (`POST /repos/{owner}/{repo}/statuses/{sha}`, via `gh api`): context `local/verify`, state `success` when all
    steps are green, `failure` otherwise (a red run on a SHA the remote branch already holds is published too, so the
-   pull request shows it). The description (≤ 140 characters) gives the test totals, the E2E scope (`e2e full` /
-   `e2e touched`), the duration and the Node version. A commit status costs no Actions minute. **Red proof, then green:**
+   pull request shows it). The description (≤ 140 characters) gives the test totals, the duration and the Node version. A commit status costs no Actions minute. **Red proof, then green:**
    when `verify` publishes `success` on a SHA whose previous `local/verify` was `failure`, or whenever that SHA is the
    head of an open pull request, it re-runs the failed `ci lite` run (`gh run list --workflow ci-lite.yml --commit <sha>
    --json databaseId,conclusion`, then `gh run rerun <id> --failed`) and prints what it did, so the pull request turns
@@ -102,7 +93,8 @@ and refuses a pull request whose last commit carries no green local proof. Actio
     4. runs `php -l` on every `integrations/wordpress/**/*.php` (`ubuntu-latest` ships PHP; no PHP runs on the Mac), before the
        proof check: a syntax error in the connector would reach the site through its self-update.
 11. `ci-lite.yml` installs only what those gates need (no client or E2E dependencies, no Playwright).
-12. `unit-tests.yml` and `e2e.yml` no longer run on `pull_request` nor on `push`. They run on `workflow_dispatch`
+12. *Amended 2026-12-31:* `e2e.yml` moved to `guestflow-e2e` (`e2e-repository` rule 9).
+    `unit-tests.yml` and `e2e.yml` no longer run on `pull_request` nor on `push`. They run on `workflow_dispatch`
     (as today) and on a **weekly** schedule on `master` (Monday night), which catches what differs between the
     developer's Mac and Linux. Their `spec rules` and `burn-in` jobs are removed (moved to `ci-lite.yml` and to
     `verify`).
@@ -140,30 +132,30 @@ and refuses a pull request whose last commit carries no green local proof. Actio
     `Pacific/Kiritimati` and other hours were tried; they are all repaired in the same pull request (Adrien, 2026-12-21), so no later branch inherits one, and a red that turns out to be the
     application's is reported, not hidden in the test. Not seen: a test that fails at one time of day only (#1386, minutes before noon).
 21. **No path of a developer's machine in a test.** A gate, `scripts/check-machine-paths.mjs`, refuses, in
-    `e2e/` and in every test file, a literal that starts at `/private/tmp`, `/private/var`, `/var/folders` or `/Users/<name>/Documents` (Desktop, Downloads, Library). It reads the
+    every test file (`guestflow-e2e` applies the same function to its own files), a literal that starts at `/private/tmp`, `/private/var`, `/var/folders` or `/Users/<name>/Documents` (Desktop, Downloads, Library). It reads the
     whole tree in under a second and runs in `prepush`, `verify` and `ci lite` (a step of the existing job: no extra run). Four E2E specs of
     #1381 wrote to such a folder: green on the Mac, they stopped v4.33.0.
-22. **The release reads the weekly runs before it tags.** `/guestflow-release` step 2 reads the last `unit-tests.yml` and `e2e.yml` runs on `master`; a
+22. **The release reads the weekly runs before it tags.** `/guestflow-release` step 5b reads the last `unit-tests.yml` run on `master` and the last `e2e.yml` run of `guestflow-e2e`; a
     red one is explained, and fixed when its cause is still on `master`, before the tag. On 2026-12-21 both were red before v4.33.0
     was tagged: the E2E run already showed one of the two causes that then stopped it (the machine paths of rule 21). Reading costs no Actions run.
 
-23. **The release does not replay the suites the Mac has proved** (Approved 2026-12-21; amends rule 14 and `self-update-and-releases` rule 52). From 13 to
-    21 December, `release.yml` took 276 of the 395 job-minutes, about 55 per release. Its `server-tests`, `client-tests` and `e2e`
-    jobs are removed; `verify` requires instead a green `local/verify` whose description says `e2e full`, on the tagged commit, or on the head of the
-    pull request that produced it **when both commits hold the same tree** (true of the last eight releases). A red or pending
-    `local/verify` on the tagged commit itself outranks its pull request's green one. Without that proof it is red, before
-    anything is built: `npm run verify -- --full-e2e` on the tagged commit (rule 8) publishes it, then the run is re-run. `package` (Linux build,
-    package checks) and `publish` do not change. A release takes about 4 job-minutes.
+23. **The release does not replay the suites the Mac has proved** (Approved 2026-12-21; amends rule 14 and `self-update-and-releases` rule 52;
+    *amended 2026-12-31, `e2e-repository` rule 11*). From 13 to 21 December, `release.yml` took 276 of the 395 job-minutes, about 55 per release.
+    Its `server-tests`, `client-tests` and `e2e` jobs are removed; `verify` requires instead **two green statuses**, `local/verify`
+    (`npm run verify`) and `local/e2e` (`npm run release` in `guestflow-e2e`), each on the tagged commit, or on the head of the pull request
+    that produced it **when both commits hold the same tree** (true of the last eight releases). A red or pending status on the tagged commit
+    itself outranks its pull request's green one. Without both proofs it is red, before anything is built: the named command run on the tagged
+    commit (rule 8) publishes the missing one, then the run is re-run. `package` (Linux build, package checks) and `publish` do not change.
+    A release takes about 4 job-minutes. Test: `server/src/tests/release-proof-decision.unit.test.js`.
     *What this gives up:* the suites no longer run on Linux on the released commit, only every Monday on `master` (rule 12), read before the tag (rule 22).
     The three Release runs a suite stopped in December (v4.23.0, v4.31.0, v4.33.0) were test or workflow defects, none the application's.
 24. **The dormant Pages workflow no longer creates runs** (Approved 2026-12-21; amends `architecture-docs-site` rule 10). `architecture-docs.yml` loses its
     `push` trigger and runs on `workflow_dispatch` only: it created 51 of the 109 runs from 13 to 21 December, all skipped.
     The trigger comes back in the pull request that enables Pages.
-25. **`verify` remembers what this tree already proved** (Approved 2026-12-27; `test-suite-diet` rule 11). Every unit step (the server suite and the isolated pass, the client shards and build, the guest, studio and control-plane suites and builds) declares the subtrees of `HEAD` it reads; when each one's `git rev-parse HEAD:<path>` equals that of a green run of the same step on this Mac within 7 days (`~/.cache/guestflow-verify/steps.json`), the step is skipped, printed `↷ <step> — proved on <sha> at <time>`, and its test count is carried into the totals and the `local/verify` description. The gates, the burn-in and the E2E steps are never cached. A red step removes its entry. `--no-cache` forces a full run (it still writes); `--dry-run` lists the steps that would be skipped. `scripts/verify.mjs`.
+25. **`verify` remembers what this tree already proved** (Approved 2026-12-27; `test-suite-diet` rule 11). Every unit step (the server suite and the isolated pass, the client shards and build, the guest, studio and control-plane suites and builds) declares the subtrees of `HEAD` it reads; when each one's `git rev-parse HEAD:<path>` equals that of a green run of the same step on this Mac within 7 days (`~/.cache/guestflow-verify/steps.json`), the step is skipped, printed `↷ <step> — proved on <sha> at <time>`, and its test count is carried into the totals and the `local/verify` description. The gates and the burn-in are never cached. A red step removes its entry. `--no-cache` forces a full run (it still writes); `--dry-run` lists the steps that would be skipped. `scripts/verify.mjs`.
 
 **Edge cases:**
 - `gh` not authenticated → `verify` runs the suites, prints « preuve non publiée : gh non authentifié », exits 1.
-- A machine that cannot run a browser → `verify` cannot produce a proof; the step is red, not skipped.
 - Two sessions verifying at once on the same Mac → allowed but slow; the agent rule stays « one heavy suite at a time ».
 - A pull request opened from a branch pushed before this change → no proof; `ci lite` fails until `verify` runs.
 - `local/verify` posted on a SHA that is not the head any more (a later push) → ignored; the head SHA needs its own.
@@ -197,7 +189,7 @@ None.
 | root | `package.json` | T | `"verify": "node scripts/verify.mjs"` |
 | workflows | `.github/workflows/ci-lite.yml` | C | Rules 10-11 |
 | workflows | `.github/workflows/unit-tests.yml` | T | Rule 12: triggers, `spec-rules` and `burn-in` jobs removed |
-| workflows | `.github/workflows/e2e.yml` | T | Rule 12: triggers, burn-in step removed |
+| workflows | ~~`.github/workflows/e2e.yml`~~ | T | Rule 12: triggers, burn-in step removed |
 | workflows | `.github/workflows/node-canary.yml` | T | Rule 13: weekly |
 | scripts | `scripts/check-machine-paths.mjs` | C | Rule 21 |
 | scripts | `scripts/verify.mjs`, `scripts/prepush.mjs` | T | Rules 19–21: the isolated step after the server suite, the machine-paths gate |

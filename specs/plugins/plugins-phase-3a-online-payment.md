@@ -261,6 +261,7 @@ Other facts the design rests on:
       reservation with a positive unpaid balance) show when `onlinePayment` is non-null. They no longer
       ask `usePlugin(ONLINE_PAYMENT)`. `GET /api/devis/:id` carries `onlinePayment` too.
     - Their messages name the provider label instead of hard-coding Qonto.
+   > **Sans test** — proved in `guestflow-e2e`.
 19. **The dashboard card** hides « Envoyer la demande / Relancer » on `remindType: null`, as it already
     does for platform bookings.
 

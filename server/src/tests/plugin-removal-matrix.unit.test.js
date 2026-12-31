@@ -457,13 +457,6 @@ test('rule 4: a missing plugin is named, a shipped one is not', { skip: skipWith
   assert.equal(skipWithout([present, 'not-a-plugin']), 'requires not-a-plugin');
 });
 
-test('rule 20: the snapshot server port is a flag of the cell, port + 2 by default', () => {
-  const source = fs.readFileSync(path.join(ROOT, 'scripts', 'plugin-removal.mjs'), 'utf8');
-  assert.match(source, /const snapshotPort = Number\(flag\('--snapshot-port', String\(port \+ 2\)\)\)/);
-  assert.match(source, /SNAPSHOT_PORT: String\(snapshotPort\)/);
-  assert.doesNotMatch(source, /SNAPSHOT_PORT: String\(port \+ 2\)/);
-});
-
 // specs/plugins/plugin-removal-resilience.md rule 25 (loop r1 R2b, 2026-11-28) — a guard covers its own test, not the file.
 test('rule 25: a skipWithout on one test does not cover a plugin another test of the file reads', () => {
   const ids = ['fx-linen', 'fx-sas'];
@@ -490,37 +483,4 @@ test('rule 25: an id held in a constant and handed to a loader names that plugin
   assert.deepEqual(pluginsNamedByIdentity("const ID = 'linen';\nreadSourceManifest(ID);", ids), ['linen']);
   assert.deepEqual(pluginsNamedByIdentity("const id = 'sas';\ntest('a', { skip: skipWithout([id]) }, () => buildPackage(id, out));", ids), []);
   assert.deepEqual(pluginsNamedByIdentity("const id = 'sas';\nassert.equal(row.channel, id);", ids), []);
-});
-
-// specs/plugins/plugin-removal-resilience.md rule 24 (loop r1 R2a, 2026-11-28) — the cells' seed issues vouchers, so their environment holds the pepper.
-test('rule 24: the cell and the sweep both run their steps with a GIFT_VOUCHER_PEPPER', () => {
-  const source = fs.readFileSync(path.join(ROOT, 'scripts', 'plugin-removal.mjs'), 'utf8');
-  const baseEnvs = source.match(/const baseEnv = \{[^}]*\};/g);
-  assert.equal(baseEnvs.length, 2, 'the cell and the sweep');
-  baseEnvs.forEach((line) => assert.match(line, /GIFT_VOUCHER_PEPPER: REMOVAL_PEPPER/));
-  assert.match(source, /const REMOVAL_PEPPER = '[^']{16,}'/);
-});
-
-// specs/plugins/plugin-removal-resilience.md rule 26 (loop r1 R2c, 2026-11-28) — the sweep tries a plugin's blocker once its dependants are off.
-test('rule 26: the toggle sweep expects REQUIRED_BY first and the plugin\'s own blocker only after deactivating its dependants', () => {
-  const source = fs.readFileSync(path.join(ROOT, 'e2e', 'removal', 'toggle-sweep.spec.js'), 'utf8');
-  const required = source.indexOf("toBe('REQUIRED_BY')");
-  const dependants = source.indexOf('group.slice(1).reverse()');
-  const blocker = source.indexOf('blocker.cause()');
-  assert.ok(required > 0 && required < dependants && dependants < blocker, 'REQUIRED_BY, then the dependants, then the blocker');
-});
-
-// specs/plugins/plugin-removal-resilience.md rule 28 (loop r2 RR2-12, 2026-11-28) — a group holding the feed writes its seed back.
-test('rule 28: the toggle sweep writes the Google Vacation Rentals seed back before its first move and after a purge reinstall, ahead of every expectCatchUp', () => {
-  const source = fs.readFileSync(path.join(ROOT, 'e2e', 'removal', 'toggle-sweep.spec.js'), 'utf8');
-  const helper = source.indexOf('const reseedFeed');
-  const firstCatchUp = source.indexOf('await expectCatchUp(beforeActivation');
-  const firstCall = source.indexOf('    reseedFeed();');
-  const afterPurge = source.indexOf('reseedFeed();', source.indexOf('after the purge`);'));
-  assert.ok(helper > 0 && firstCall > helper && firstCall < firstCatchUp, 'the reseed runs at the start of the case, before the first catch-up expectation');
-  assert.ok(afterPurge > source.indexOf('after the purge`);'), 'and again right after the reinstall that follows a purge');
-  const body = source.slice(helper, source.indexOf('const expectCatchUp'));
-  assert.match(body, /partnerId/);
-  assert.match(body, /enabled: true/);
-  assert.match(body, /group\.includes\('google-vacation-rentals'\)/);
 });

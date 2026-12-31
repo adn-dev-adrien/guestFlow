@@ -22,7 +22,7 @@ function tree(files) {
 test('rule 1: the kit holds the core and its test helpers, no core test, no plugin, no screen asset', async () => {
   const { kitFiles } = await script('build-core-kit.mjs');
   const kept = ['server/src/index.js', 'server/src/tests/fakeRes.js', 'server/src/plugins/sdk/testing.js', 'client/src/__tests__/apiDomainMocks.js',
-    'scripts/core-kit/run.mjs', '.nvmrc', 'e2e/projects.js'];
+    'scripts/core-kit/run.mjs', '.nvmrc'];
   const left = ['server/src/tests/a.unit.test.js', 'client/src/__tests__/App.drawer.test.jsx', 'server/src/plugins/alpha/manifest.json',
     'server/src/plugins/alpha/index.js', 'client/src/plugins/alpha/index.js', 'client/public/photo.png', 'server/.gitignore', 'specs/INDEX.md', 'e2e/smoke.spec.js'];
   assert.deepEqual(kitFiles([...kept, ...left]), kept);

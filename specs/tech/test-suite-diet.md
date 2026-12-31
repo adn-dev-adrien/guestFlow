@@ -35,10 +35,15 @@ The hours of a release are not the unit suites: they are the whole E2E that runs
 
 ### 3.1 Scope and speed of the smoke suite
 
-1. **Scope unchanged, speed changed.** The smoke suite keeps `ci-lite-local-proof` rule 2: the specs the branch touches on a feature or fix branch, whole with `--full-e2e` at the release (Adrien, 2026-12-27: a whole run on every PR is not worth its minutes; the release absorbs the stale assertions, and rules 11–12 make each absorption cost one short E2E run). The burn-in of added specs (rule 1 there) is unchanged.
+> Rules 2 to 10 judge the E2E suites, which live in the `guestflow-e2e` repository since 2026-12-31 (`specs/tech/e2e-repository.md` rule 16):
+> they are applied and checked there (`npm test`, no browser). The `e2e/…` paths below are that repository's.
+
+1. *Amended 2026-12-31 (`e2e-repository` rule 6): the E2E run whole before a release and on demand, never « touched » in `verify`.* **Scope unchanged, speed changed.** The smoke suite keeps `ci-lite-local-proof` rule 2: the specs the branch touches on a feature or fix branch, whole with `--full-e2e` at the release (Adrien, 2026-12-27: a whole run on every PR is not worth its minutes; the release absorbs the stale assertions, and rules 11–12 make each absorption cost one short E2E run). The burn-in of added specs (rule 1 there) is unchanged.
    > **Sans test** — policy of scope: the selection itself is pinned by `prepush-selection` and `verify-plan` (ci-lite-local-proof rules 1–2).
-2. **Workers.** Wherever the smoke suite runs on the Mac (`verify`, touched or whole; the burn-in), the `chromium` project runs with **4 workers** (`E2E_WORKERS=4`, read by `playwright.config.js`; `CI=true` alone still means one worker, so the Monday `e2e.yml` run on Linux is unchanged). The serialised projects of `e2e/projects.js` keep `workers: 1`. A spec that fails only in parallel runs is a spec that depends on shared state: it moves to a serialised project or is deleted; the suite is never put back to one worker.
-3. **Budget.** The smoke suite stays under **150 tests and 5 min** on the Mac. `verify` prints its wall time and test count in the `local/verify` description (`e2e full 3 min 35 s · 211 tests`). Over budget is not a red: it is the signal to prune before the next spec adds a test.
+2. **Workers.** Wherever the smoke suite runs on the Mac (`npm run release` and on demand, in `guestflow-e2e`), the `chromium` project runs with **4 workers** (`E2E_WORKERS=4`, read by `playwright.config.js`; `CI=true` alone still means one worker, so the Monday `e2e.yml` run on Linux is unchanged). The serialised projects of `e2e/projects.js` keep `workers: 1`. A spec that fails only in parallel runs is a spec that depends on shared state: it moves to a serialised project or is deleted; the suite is never put back to one worker.
+   > **Sans test** — proved in `guestflow-e2e`.
+3. **Budget.** The smoke suite stays under **150 tests and 5 min** on the Mac. The `local/e2e` description gives the test count (`e2e-repository` rule 10). Over budget is not a red: it is the signal to prune before the next spec adds a test.
+   > **Sans test** — proved in `guestflow-e2e`.
 
 ### 3.2 What an E2E test is
 
@@ -55,17 +60,18 @@ The hours of a release are not the unit suites: they are the whole E2E that runs
    > **Sans test** — a review decision per test; rule 9 gates the pattern a viewport duplicate leaves behind (geometry).
 8. **Counts come from the API, never from the spec.** A list assertion compares with what the API returned for the same state (`plugins/plugins-page`: the catalogue's length, not 21 or 22). `toHaveCount(n)` with n ≥ 10 is refused (rule 9).
    > **Sans test** — the literal counts are refused by rule 9's gate; the API-derived comparison is the spec itself.
-9. **Refused patterns, gated.** `scripts/check-e2e-patterns.mjs` (a `prepush` gate, 0 s) refuses, in `e2e/`: `waitForTimeout`, `mouse.wheel`, `boundingBox(`, `getBoundingClientRect`, `toHaveCSS(`, `toHaveCount(` with a literal ≥ 10, and a `screenshot({ path` outside `test-results/` (the 2026-12-21 Monday run died on a path of a session's scratchpad). The existing uses are removed by this spec.
+9. **Refused patterns, gated.** `tools/check-e2e-patterns.mjs` of `guestflow-e2e` (run by its `npm test`) refuses: `waitForTimeout`, `mouse.wheel`, `boundingBox(`, `getBoundingClientRect`, `toHaveCSS(`, `toHaveCount(` with a literal ≥ 10, and a `screenshot({ path` outside `test-results/` (the 2026-12-21 Monday run died on a path of a session's scratchpad). The existing uses are removed by this spec.
+   > **Sans test** — proved in `guestflow-e2e`.
 
 ### 3.3 Flakes and the release
 
 10. **Zero retries stays** (`e2e-playwright-smoke-suite` rule 10). A spec red in a `verify` while the code it covers did not change is rebuilt on a state it controls (`guestflow-flaky-test`) **or deleted**; the same spec red twice in 30 days for a test-only cause is deleted, its path left to a component or server test. The skill records the date in the spec's deletion commit.
    > **Sans test** — a process rule applied by the `guestflow-flaky-test` skill.
-11. **`verify` remembers what this tree already proved.** Every unit step of `verify` declares its input subtrees; when every input's `git rev-parse HEAD:<path>` equals that of a green run of the same step on this Mac within 7 days, the step is skipped and reported « proved on `<sha>` at `<time>` », its test count carried into the description. Cache: `~/.cache/guestflow-verify/steps.json` (the `local/verify` status still names the tested SHA; `--no-cache` forces a full run; `--full-e2e` does not bypass the cache — that is the point). The E2E steps and the gates are never cached. Inputs:
+11. **`verify` remembers what this tree already proved.** Every unit step of `verify` declares its input subtrees; when every input's `git rev-parse HEAD:<path>` equals that of a green run of the same step on this Mac within 7 days, the step is skipped and reported « proved on `<sha>` at `<time>` », its test count carried into the description. *Amended 2026-12-31:* no E2E step and no `--full-e2e` any more. Cache: `~/.cache/guestflow-verify/steps.json` (the `local/verify` status still names the tested SHA; `--no-cache` forces a full run). The gates are never cached. Inputs:
 
    | Step | Inputs (subtrees of HEAD) |
    |---|---|
-   | server suite, isolated pass | every top-level entry of HEAD but `e2e/` (the server tests read `scripts/`, `.github/`, `.claude/`, `specs/`, `versions.d/`, `client/`, `integrations/`…) |
+   | server suite, isolated pass | every top-level entry of HEAD (the server tests read `scripts/`, `.github/`, `.claude/`, `specs/`, `versions.d/`, `client/`, `integrations/`…) |
    | client suite (3 shards), client build | `client/`, `integrations/`, `server/src/plugins/`, `package-lock.json`, `.nvmrc` |
    | guest app suite + build | `server/src/plugins/guest-app/apps/guest/`, `.nvmrc` |
    | studio app suite + build | the studio app, the guest app, `client/src/` (Vite aliases `@guestflow`, `@guest`), `client/package-lock.json`, `.nvmrc` |
@@ -73,7 +79,8 @@ The hours of a release are not the unit suites: they are the whole E2E that runs
 
    The meta tests of prepush run in `verify` too (seconds): the server suite that holds them may be the step skipped.
 
-12. **A red at release costs one E2E run.** With rules 1, 2 and 11, the release's second `verify -- --full-e2e` after a fix limited to `e2e/` re-runs only the E2E (≤ 5 min smoke + bare + prod). The release skill's step 5c says so and stops rerunning the whole proof by hand.
+12. **A red at release costs one E2E run.** *Amended 2026-12-31 (`e2e-repository` rule 12):* a wrong E2E test is fixed in `guestflow-e2e` and
+    only `npm run release` runs again, on the same GuestFlow SHA; `local/verify` stays valid. The release skill's step 5c says so.
 
 ### 3.4 Unit suites
 

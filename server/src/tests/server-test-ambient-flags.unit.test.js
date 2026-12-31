@@ -56,14 +56,7 @@ test('rule 12: the app itself keeps its flags — database.js and instancePaths 
   assert.equal(flags.GUESTFLOW_MANAGED, '1');
 });
 
-test('rule 12: no E2E launcher and no app module loads the preload', () => {
-  for (const rel of ['playwright.config.js', 'playwright.bare.config.js', 'playwright.prod.config.js', 'playwright.removal.config.js', 'e2e/prod/serve.js', 'e2e/removal/serve.js']) {
-    const file = path.join(ROOT, rel);
-    if (!fs.existsSync(file)) continue;
-    const text = fs.readFileSync(file, 'utf8');
-    assert.doesNotMatch(text, /isolateDefaultDb|tests\/setup/, rel);
-  }
-  assert.match(fs.readFileSync(path.join(ROOT, 'playwright.config.js'), 'utf8'), /GUESTFLOW_DISABLE_OUTBOUND=1[\s\S]*node src\/index\.js/);
+test('rule 12: no app module loads the preload', () => {
   const appFiles = [];
   const walk = (dir) => {
     for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {

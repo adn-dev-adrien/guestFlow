@@ -253,7 +253,7 @@ test('specs/tech/architecture-docs-site.md rule 4 exemption — build/ and dist/
   const guestAppDist = 'server/src/plugins/example-plugin/apps/web/dist/index.html';
   const { parseSpec, buildTree, checkSpecs } = await fx();
   const tree = buildTree(TREE);
-  for (const token of ['server/src/build/x.js', 'scripts/dist/x.js', 'e2e/build/x.js']) assert.equal(failures(checkSpecs, parseSpec, tree, `\`${token}\``), 1, token);
+  for (const token of ['server/src/build/x.js', 'scripts/dist/x.js']) assert.equal(failures(checkSpecs, parseSpec, tree, `\`${token}\``), 1, token);
   for (const token of ['client/build/index.html', 'client/dist/', 'control-plane/client/dist/x.js', guestAppDist, 'playwright-report-removal/']) assert.equal(failures(checkSpecs, parseSpec, tree, `\`${token}\``), 0, token);
 });
 

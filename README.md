@@ -202,7 +202,7 @@ server (3 to 6 times slower, 481 unbundled modules per page):
 ```bash
 node scripts/start-shadow.mjs --db /path/to/copy.db --port 4104   # builds, then one server on :4104
 node scripts/start-shadow.mjs --db /path/to/copy.db --port 4104 --dev   # hot reload, not representative
-GUESTFLOW_PERF_PASSWORD=... node e2e/perf/measure-pages.mjs http://localhost:4104 --cpu 4
+GUESTFLOW_PERF_PASSWORD=... node ../guestflow-e2e/perf/measure-pages.mjs http://localhost:4104 --cpu 4
 ```
 
 The script copies the database (and the `.env.local` / `uploads` next to it), sends mails to an outbox

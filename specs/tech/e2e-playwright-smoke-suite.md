@@ -12,6 +12,9 @@
 
 ---
 
+> Since 2026-12-31 (`specs/tech/e2e-repository.md`) this suite, its configs and `e2e.yml` live in the `guestflow-e2e` repository; the `e2e/…`
+> paths below are its folders there (`specs/`, `fixtures/`, …).
+
 ## 1. Context
 
 The CRA → Vite migration (tracked in memory `build-cleanup-warnings-vulns-deprecated`) is
@@ -61,17 +64,21 @@ or mutable state.
    deterministic admin user with email `e2e@guestflow.test` and password `e2e-secret-1234`,
    **without** the "force password change on next login" flag. The default
    `reset-admin.js` script is untouched (test #18 exercises it).
+   > **Sans test** — proved in `guestflow-e2e`.
 6. **Direct-DB seed helpers** (`e2e/fixtures/dbSeed.js`): wraps `better-sqlite3` opens
    of the same `DB_PATH` to INSERT deterministic state — pending iCal alerts, linen
    shortage scenarios, sample reservations, closure windows. Used by specs that
    exercise UI surfacing of server-side state without going through the slow sync /
    simulation paths (already pinned by ~880 server unit tests).
+   > **Sans test** — proved in `guestflow-e2e`.
 7. **API seed helpers** (`e2e/fixtures/apiSeed.js`): wraps `request.fetch(...)` for
    creating clients / properties / reservations via the real `/api/*` surface. Used
    when the flow's correctness depends on the API contract (most tests).
+   > **Sans test** — proved in `guestflow-e2e`.
 8. **Auth state caching**: `globalSetup` performs the API login, captures the cookie,
    writes `e2e/.auth/admin.json` (gitignored). Specs inherit via
    `use({ storageState: ... })`. No per-spec login overhead.
+   > **Sans test** — proved in `guestflow-e2e`.
 9. **Server / client lifecycle**: Playwright `webServer` blocks spawn:
    - `cd server && DB_PATH=... NODE_ENV=test node src/index.js`, wait for
      `http://127.0.0.1:4000/api/version` HTTP 200.
@@ -145,6 +152,7 @@ or mutable state.
     > sets to `actionTimeout`: the 12 read-backs on it (`reservations/payment-ledger` 6, `plugins/booking-intake` 5,
     > `reservations/fiche-stale-save` 1) carried the same 5 s budget. Each passes `{ timeout: API_TIMEOUT }`, and the guard refuses a
     > `page.request.<verb>(…)` without it in a spec or a fixture. Same test file (5).
+   > **Sans test** — proved in `guestflow-e2e`.
 20. **Specs that rewrite global state never overlap other specs** (2026-10-28 audit). The VAT specs
     (`vat-regime-switch`, `vat-franchise`, `vat-roundtrip`: global regime and rate) and `laundry-days` (global
     laundry schedule) are each their own Playwright project, run after the main `chromium` project (the VAT
@@ -180,6 +188,7 @@ or mutable state.
     > Playwright honours whatever the global count). Same test file (7).
     > _Workers (`test-suite-diet` rule 2):_ `playwright.config.js` reads `E2E_WORKERS`; the Mac's `verify` passes 4 for the `chromium` project, every
     > serialised project of `e2e/projects.js` keeps `workers: 1`, and `CI` alone (the Monday Linux run) stays at one worker.
+   > **Sans test** — proved in `guestflow-e2e`.
 21. **The server log is an artifact** (2026-10-29 audit R3). The `webServer` of the main project sends the
     server's stdout/stderr to `playwright-server.log` (`GUESTFLOW_E2E_SERVER_LOG` overrides the path) instead of
     a pipe nobody reads, and the failure upload of `e2e.yml` ships it with `playwright-report/`, so a screenshot
@@ -188,10 +197,12 @@ or mutable state.
     production-build project writes `playwright-server-prod.log` (`playwright.prod.config.js`), uploaded by the
     `production-build` job beside `playwright-report-prod/`: a packages-mode failure is where the server's
     word matters most.
+   > **Sans test** — proved in `guestflow-e2e`.
 22. **A spec is repeatable** (`--repeat-each`): what it creates carries a per-repetition name
     (`booking-intake` builds its property name from `testInfo.repeatEachIndex`), because a duplicate label breaks a
     strict locator on the second run. Repeatable means `--repeat-each N --workers=1` only: repeats in parallel
     workers share one database and race on its state (CI runs one worker).
+   > **Sans test** — proved in `guestflow-e2e`.
 
 23. **The E2E servers reach no external service** (added 2026-10-30, audit R7 L-1). The main `webServer`
     command (`playwright.config.js`, which the bare suite reuses), `e2e/prod/serve.js` and `e2e/removal/serve.js`
@@ -204,6 +215,7 @@ or mutable state.
     `e2e-no-outbound.unit.test.js`.
     _(Reading of 2026-11-05, audit R23: they also pin `QONTO_API_BASE` and `QONTO_OAUTH_BASE` to a dead local port,
     which since `qonto-settings-in-app.md` rule 5's reading of that day holds with a stored environment. Same test.)_
+   > **Sans test** — proved in `guestflow-e2e`.
 
 24. **The Studio is built before the suite and its specs name no address** (added 2026-12-08, `guest-app-studio-subject-interface.md`
     §7 « Regression guard »). The Studio is its own Vite app, served by the backend at `/studio` for an admin, so the
@@ -214,6 +226,7 @@ or mutable state.
     Studio address lives in `e2e/fixtures/studioRoutes.js`, the only file a change of address touches. The bare-install
     suite (`E2E_SEED_PLUGINS=none`) has no plugin and so no Studio: it skips the build, and its job installs none of the
     Studio's dependencies.
+   > **Sans test** — proved in `guestflow-e2e`.
 
 25. **A failed E2E test leaves its trace, and a spec waits for the answer that feeds what it asserts** (loop-dec `ci-stability`, 2026-12-09, owner
     decision: zero tolerance with the trace retained on failure, no automatic re-run, no quarantine). `retries` is 0, so `trace: 'on-first-retry'`
@@ -221,11 +234,12 @@ or mutable state.
     HTML report the failed run uploads carries it (rule 14). A spec never sleeps for a duration that depends on the runner: it waits for the
     response that feeds the element (`page.waitForResponse` registered before the action: `hourly-resources-client-picker` waits for the
     picker's list, `studio-settings` Photos for the screen's answer and the upload's), polls a counter until it has stopped moving
-    (`timeline-scroll` `untilQuiet`, since removed with its spec, 2026-12-27), and gives a check that follows a smooth scroll the same 10 s as the poll above it. Test:
-    `ci-workflow-hardening.unit.test.js` (the four traces); the specs themselves are the rule's proof.
+    (`timeline-scroll` `untilQuiet`, since removed with its spec, 2026-12-27), and gives a check that follows a smooth scroll the same 10 s as the poll above it.
+    `configs.test.js` of `guestflow-e2e` checks the four traces.
     *Amended 2026-12-09 (loop Dec r2 suites-ci-b2):* a locator names its surface, not just its text — `leave-guards` clicks the logement card with
     `getByRole('main').getByText(name)` (the same text is also the sidebar entry, which re-renders on every data event), and `clients-directory`
     waits for the sheet's content before clicking the dialog-scoped « Annuler » of the restored client sheet.
+    > **Sans test** — proved in `guestflow-e2e`.
 
 26. **A spec types an address of its own per run and never swallows a refused answer** (added 2026-12-10, loop 2 round 4 suites-ci-e5). `outside-booking-fiche.spec.js` typed a fixed e-mail in « Nouveau client »: on a second run against the same database « Client existant » opened and the spec was red. The address carries the run's `TAG`. Its last check listed the day's sessions without a resource, so the server answered 400, `.catch(() => null)` swallowed it and `if (created)` never ran; the list now names `resourceId` and `date`, and the stored session and its client are asserted unconditionally. Test: `suites-ci-e5-e6-outside-booking-checks.unit.test.js`.
     *Amended 2026-12-10 (loop Dec2 r2 suites-ci-c2):* a list read as a snapshot (`evaluateAll`, `isChecked`) waits first for what proves it is drawn,
@@ -234,6 +248,7 @@ or mutable state.
     `studio-navigation` waits for the bath's button in « Lieux » before `placeNames`.
     *Amended 2026-12-10 (loop Dec2 r3 suites-ci-d4):* `clients-directory` « opens on À venir » waits for the filtered list (one `client-row`, after the 250 ms
     search debounce) and reads « Arrive le … » on that client's own row; the unscoped text matched every upcoming client arriving that day (strict-mode violation on a kept DB).
+   > **Sans test** — proved in `guestflow-e2e`.
 
 ### 3.4 Test coverage — one or more specs per implemented `/specs/` feature
 
@@ -327,14 +342,14 @@ No changes to existing server code; the seed script is purely additive.
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
 | Root | `package.json` | T | Add `@playwright/test` as devDep; add `test:e2e`, `test:e2e:headed`, `test:e2e:report` scripts. |
-| Root | `playwright.config.js` | C | Defines `webServer` blocks (server + client), `globalSetup`, `storageState` per project, browser pin (chromium only), `retries: 0` in CI, `timeout` budgets, HTML + list reporters. |
+| Root | ~~`playwright.config.js`~~ | C | Defines `webServer` blocks (server + client), `globalSetup`, `storageState` per project, browser pin (chromium only), `retries: 0` in CI, `timeout` budgets, HTML + list reporters. |
 | Root | `e2e/global-setup.js` | C | Wipes prior DB at `DB_PATH`. Spawns `server/scripts/seed-e2e.js`. Polls `/api/version`. Performs API login. Writes `e2e/.auth/admin.json` storageState. |
 | Root | `e2e/specs/<area>/*.spec.js` | C | The 24 spec files, grouped under 11 subdirectories matching §3.4. |
 | Root | `e2e/fixtures/apiSeed.js` | C | `createProperty()`, `createClient()`, `createReservation()`, `createDevis()`, `createIcalSource()`, `createClosure()`. Each calls the real `/api/*` endpoints with the shared `request` fixture. |
 | Root | `e2e/fixtures/dbSeed.js` | C | `seedPendingDateDrift()`, `seedPendingCancellation()`, `seedShortageScenario()`. Opens the same `DB_PATH` SQLite file with `better-sqlite3` and INSERTs rows directly — used when going through the real engine (sync, simulation) would be slow / non-deterministic. |
 | Root | `e2e/.auth/` | C (gitignored) | Cached `e2e/.auth/admin.json` storageState. |
 | Root | `.gitignore` | T | Add `e2e/.auth/`, `playwright-report/`, `test-results/`, `e2e/.last-run.json`. |
-| `.github/workflows/` | `.github/workflows/e2e.yml` | C | The CI workflow per §3.2. |
+| `.github/workflows/` | ~~`.github/workflows/e2e.yml`~~ | C | The CI workflow per §3.2. |
 | `CHANGELOG.md` | | T | Added entry. |
 
 **Component reuse declaration:**

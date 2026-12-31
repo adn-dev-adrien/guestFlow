@@ -251,6 +251,7 @@ offers **only slots that are genuinely bookable** — open, free, not in the pas
 24. **Nothing is written before the final commit**, per §3.0 rule 3 of the SAS spec. The chosen blocks
     live in client memory and are persisted by `POST /reservations/:id/sas/arrival`, which writes them
     into `reservation_resources.sessions` and adds any evening supplement to the arrival complement.
+   > **Sans test** — proved in `guestflow-e2e`.
 25. **Placing a block immediately re-computes the remaining slots**, because it becomes occupancy for
     rules 12 and 15 — a second block can then legitimately sit right after the first (hot, remise en
     état only). The client sends its in-memory blocks as `pending` on each availability refresh.

@@ -7,7 +7,7 @@
  *
  * Inserts two users with `mustChangePassword=0` so the E2E suite can log in directly via the API
  * without first navigating the change-password flow:
- *   - the **admin** every spec inherits through `e2e/.auth/admin.json`;
+ *   - the **admin** every E2E spec (in `guestflow-e2e`) inherits through `.auth/admin.json`;
  *   - a **reception** account (specs/sas/reception-role-checkin-only.md,
  *     specs/sas/reception-sas-today-only.md) for the specs that assert the « Accueil » confinement and
  *     the day-window SAS locks — they opt in via their own storageState.
@@ -73,7 +73,7 @@ function run() {
   require('../src/plugins').filter((mod) => ids.includes(mod.id)).forEach((mod) => applyPluginSchema(db, mod.id));
   console.log(`[seed-e2e] ${ids.length} built-in plugin(s) installed and active.`);
   // The start assistant is done (specs/plugins/plugins-phase-p-productisation.md rule 20): the suite tests the
-  // app, and e2e/specs/onboarding opens the assistant on its own.
+  // app, and the onboarding specs of `guestflow-e2e` open the assistant on its own.
   seedE2eWritesModel.updateAppSettingsOnboardingCompletedAt(db);
   return 0;
 }

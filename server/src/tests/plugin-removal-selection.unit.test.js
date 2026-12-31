@@ -177,15 +177,6 @@ test('rule 33: the selection runs through the server package\'s own test command
   assert.throws(() => testCommand(real, [], 180000), /the selection is empty/, 'an empty list never falls back to node\'s own discovery');
 });
 
-// specs/plugins/plugin-removal-resilience.md rule 33 — the cell prints the count and the criteria, and `--full-suite` keeps the old run.
-test('rule 33: `cell` prints how many files it selected and why, and `--full-suite` still runs the whole server suite', () => {
-  const source = fs.readFileSync(path.join(ROOT, 'scripts', 'plugin-removal.mjs'), 'utf8');
-  assert.match(source, /args\.includes\('--full-suite'\)/);
-  assert.match(source, /'--full-suite'\)\) \{\n\s+serverSuite\(step, root, work, null\);/);
-  assert.match(source, /server-suite\.selection\.log/);
-  assert.match(source, /server test files selected for the removal of/);
-});
-
 // specs/plugins/plugin-removal-resilience.md rule 34
 test('rule 34: `bare` empties both module lists and removes every plugin folder', async () => {
   const { removeAllPlugins, listPlugins } = await tool();

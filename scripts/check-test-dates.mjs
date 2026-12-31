@@ -28,7 +28,7 @@
  *
  * Read: on a line that is not a comment, a quoted `YYYY-MM-DD` or iCal `YYYYMMDD` (alone or as the start of a timestamp), a template
  * opening on a year (`` `2028-${m}-10` ``), and `Date.UTC(YYYY, …)` / `new Date(YYYY, …)` from the window's first year on. Test files are the `.js/.jsx/.mjs/.cjs/.ts/.tsx` files of
- * a `tests/`, `__tests__/` or `e2e/` folder, and every `*.test.*` / `*.spec.*` file.
+ * a `tests/`, `__tests__/` or `e2e/` folder (the last one is `guestflow-e2e`'s), and every `*.test.*` / `*.spec.*` file.
  *
  * Not named:
  *   - a line carrying `date-literal-ok`, or whose previous line does: the date is an input of a pure
@@ -68,6 +68,7 @@ const git = (args, input) => execFileSync('git', args, {
 export function isTestFile(file) {
   if (!/\.(c|m)?[jt]sx?$/.test(file)) return false;
   if (/(^|\/)node_modules\//.test(file)) return false;
+  // `e2e/`: `guestflow-e2e` hands its files here under that prefix (its tools/quality.mjs).
   return /(^|\/)(tests|__tests__|e2e)\//.test(file) || /\.(test|spec)\.(c|m)?[jt]sx?$/.test(file);
 }
 

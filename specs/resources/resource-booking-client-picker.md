@@ -82,6 +82,7 @@ about accents.
    made of separators only (« . ») is ignored.
 8. **No match** → « Aucun client trouvé ». The « Client externe » switch stays where it is, so a
    walk-in guest is one tap away.
+   > **Sans test** — proved in `guestflow-e2e`.
 
 ### 3.3 What does not change
 

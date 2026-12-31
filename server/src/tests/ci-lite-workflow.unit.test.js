@@ -91,8 +91,8 @@ test('ci-lite-local-proof rule 10: the proof check polls every 20 s for 10 minut
 });
 
 // specs/tech/ci-lite-local-proof.md rule 12
-test('ci-lite-local-proof rule 12: unit-tests.yml and e2e.yml run weekly on master and on demand, never on a pull request or a push; their gate and burn-in jobs are gone', () => {
-  for (const name of ['unit-tests.yml', 'e2e.yml']) {
+test('ci-lite-local-proof rule 12: unit-tests.yml runs weekly on master and on demand, never on a pull request or a push; its gate and burn-in jobs are gone', () => {
+  for (const name of ['unit-tests.yml']) {
     const text = code(name);
     const triggers = text.split('\nconcurrency:')[0];
     assert.doesNotMatch(triggers, /pull_request|push:/, name);
@@ -106,14 +106,13 @@ test('ci-lite-local-proof rule 12: unit-tests.yml and e2e.yml run weekly on mast
 });
 
 // specs/tech/ci-lite-local-proof.md rule 13 (amended 2026-12-16: plugin-removal.yml is gone, plugin-removal-resilience rule 36)
-test('ci-lite-local-proof rule 13: node-canary.yml is weekly on its own night, away from the unit and E2E runs, and plugin-removal.yml no longer exists', () => {
+test('ci-lite-local-proof rule 13: node-canary.yml is weekly on its own night, away from the unit run, and plugin-removal.yml no longer exists', () => {
   const day = (name) => crons(name).map((c) => c.split(' ')[4]);
   assert.equal(day('node-canary.yml').length, 1);
   assert.match(day('node-canary.yml')[0], /^[0-6]$/, 'one weekday');
   assert.ok(!fs.existsSync(path.join(ROOT, '.github', 'workflows', 'plugin-removal.yml')));
-  const nights = [day('unit-tests.yml')[0], day('e2e.yml')[0], day('node-canary.yml')[0]];
-  assert.notEqual(nights[0], nights[2], `a different night: ${nights}`);
-  assert.equal(nights[0], nights[1], 'the unit and E2E runs share Monday');
+  const nights = [day('unit-tests.yml')[0], day('node-canary.yml')[0]];
+  assert.notEqual(nights[0], nights[1], `a different night: ${nights}`);
 });
 
 // specs/tech/ci-lite-local-proof.md rule 14
@@ -142,7 +141,7 @@ test('ci-lite-local-proof rule 17: the skills that push or watch CI go through `
   const release = skill('guestflow-release');
   assert.match(release, /npm run verify/);
   // self-update-and-releases rule 63: the PR opens at once (the lock on master), so the branch is pushed before the proof; verify pushes any later commit
-  assert.ok(release.indexOf('git push -u origin release/vX.Y.Z') < release.indexOf('gh pr create') && release.indexOf('gh pr create') < release.indexOf('npm run verify -- --full-e2e'));
+  assert.ok(release.indexOf('git push -u origin release/vX.Y.Z') < release.indexOf('gh pr create') && release.indexOf('gh pr create') < release.indexOf('npm run verify`'));
   assert.match(release, /`ci lite`[\s\S]*`local\/verify`/);
   assert.match(skill('guestflow-flaky-test'), /npm run verify[\s\S]*`ci lite`, `local\/verify`/);
   const loop = skill('guestflow-verification-loop');

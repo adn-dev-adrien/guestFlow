@@ -23,8 +23,6 @@ test('rule 18: added files are sorted by suite, and what is not a test is ignore
     'client/src/pages/__tests__/dashboardFixtures.js',
     `${GUEST}/src/__tests__/Home.new.test.jsx`,
     `${STUDIO}/src/__tests__/Panel.new.test.js`,
-    'e2e/specs/dashboard/new.spec.js',
-    'e2e/bare/bare-install.spec.js',
     'docs/notes.md',
   ]);
   assert.deepEqual(added, {
@@ -32,7 +30,6 @@ test('rule 18: added files are sorted by suite, and what is not a test is ignore
     client: ['client/src/pages/__tests__/Dashboard.new.test.jsx'],
     guest: [`${GUEST}/src/__tests__/Home.new.test.jsx`],
     studio: [`${STUDIO}/src/__tests__/Panel.new.test.js`],
-    e2e: ['e2e/specs/dashboard/new.spec.js'],
   });
 });
 
@@ -68,7 +65,7 @@ test('rule 18: the server replay is the package\'s own npm test, its globs repla
   assert.ok(cmd.endsWith('"src/tests/a.unit.test.js"'), cmd);
 });
 
-test('rule 18: client, guest and studio replays are shuffled with the pass seed on one worker; e2e repeats each spec twice', async () => {
+test('rule 18: client, guest and studio replays are shuffled with the pass seed on one worker', async () => {
   const { passCommand } = await load();
   const client = passCommand('client', ['client/src/pages/__tests__/D.test.jsx'], { seed: 42 });
   assert.equal(client.cwd, 'client');
@@ -76,7 +73,4 @@ test('rule 18: client, guest and studio replays are shuffled with the pass seed 
   const guest = passCommand('guest', [`${GUEST}/src/__tests__/H.test.jsx`], { seed: 43 });
   assert.equal(guest.cwd, GUEST);
   assert.match(guest.cmd, /--sequence\.seed=43 "src\/__tests__\/H\.test\.jsx"$/);
-  const e2e = passCommand('e2e', ['e2e/specs/a/b.spec.js'], { seed: 1 });
-  assert.equal(e2e.cmd, 'node e2e/wipe-db.js && npx playwright test --no-deps "e2e/specs/a/b.spec.js" --repeat-each=2');
-  assert.equal(e2e.single, true);
 });
