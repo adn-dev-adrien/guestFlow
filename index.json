@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-31T08:49:23.245Z",
+  "generatedAt": "2026-12-31T09:08:21.726Z",
   "plugins": {
     "airbnb-intake": [
       {
@@ -546,6 +546,218 @@
         },
         "publishedAt": "2026-12-31T08:49:23.243Z",
         "url": "https://github.com/adn-dev-adrien/guestflow-plugin-guest-app/releases/download/v1.39.0/guest-app-1.39.0.tgz"
+      },
+      {
+        "version": "1.40.0",
+        "sha256": "25205f69503ba6b62f0775c304d85cff95cba203885894e0eb3687ba1569506b",
+        "size": 2985738,
+        "manifest": {
+          "id": "guest-app",
+          "name": "Application clients",
+          "version": "1.40.0",
+          "description": "L’application « Mon séjour » des clients : livret d’accueil, portail, Soliomap et boutique du séjour.",
+          "icon": "door",
+          "group": "stay",
+          "surfaces": [
+            "La notification push « Commandes clients »",
+            "La notification push « Heures d’arrivée, de départ et séances »",
+            "La notification push « Client arrivé » et le bouton « Signaler mon arrivée » de l’application (arrivée du séjour, « Ma séance »)",
+            "La carte « Votre arrivée » de l’accueil et sa fenêtre de choix de l’heure",
+            "La carte « Venir au domaine » de l’accueil",
+            "La page « Commandes clients » et ses cartes du planning",
+            "La page « Utilisation de l’appli »",
+            "La ligne « Prise VE » du Tableau de bord",
+            "L’API publique de l’application clients",
+            "L’étape « Mon séjour » du sas d’arrivée",
+            "L’étape « Commandes Mon séjour » du sas d’arrivée",
+            "La variable d’e-mail « Lien Mon séjour »",
+            "Le Studio du livret (/studio)",
+            "La page « Pratique » de l’application clients et de son Studio",
+            "Le lien de démo de l’application clients (Studio › Réglages)"
+          ],
+          "requires": [],
+          "guestflow": ">=3.10.0",
+          "sdk": "^2.102.0",
+          "changelog": {
+            "1.40.0": [
+              "Application clients, page « Recharge » : le voyageur peut « Demander une recharge », de son accueil (sas d’arrivée fait) à son heure de départ, tant que l’équipe est sur place. Vous recevez la notification « Recharge VE » et la ligne « Prise VE » du Tableau de bord indique qui demande.",
+              "« Recharge VE » : quand une recharge reprend sur la prise d’un séjour facturé, une notification demande « pour qui ? » (le séjour, votre véhicule ou un autre séjour). Sans réponse, le séjour en place continue de payer.",
+              "La fenêtre « Prise VE » et l’étape « Prise VE » du sas de départ listent chaque recharge avec ses heures et ses kWh.",
+              "Application clients : une fois le sas d’arrivée fait, la carte « Départ à 10 h · Partir plus tard ? » ne s’affiche plus que la veille du départ (jusqu’à 20 h). Un paiement par carte en attente reste affiché.",
+              "Demande le SDK 2.102.0 de GuestFlow."
+            ],
+            "1.39.0": [
+              "La notification d’une commande dit « Achat boutique — prénom et nom du client », puis le logement et, sur la ligne suivante, ce qui a été acheté.",
+              "Les dates du séjour y figurent tant qu’il n’a pas commencé (heure d’arrivée prévue).",
+              "Demande le SDK 2.102.0 de GuestFlow."
+            ],
+            "1.38.0": [
+              "Nouvelle page « Utilisation de l’appli » (administrateur) : quels séjours ont ouvert l’application, les écrans et les contenus consultés, ce que personne n’ouvre.",
+              "L’application enregistre les écrans affichés ; le nom du client reste attaché jusqu’à 30 jours après le départ.",
+              "« Ouvrir », dans la fenêtre du lien, ne compte pas comme une visite.",
+              "Demande le SDK 2.102.0 de GuestFlow."
+            ],
+            "1.37.0": [
+              "Mise à jour des composants techniques de l’application clients et du Studio ; les titres du Studio sont légèrement plus resserrés.",
+              "Demande le SDK 2.101.0 de GuestFlow."
+            ],
+            "1.36.0": [
+              "Le domaine : une fiche « À placer » se glisse depuis la liste jusqu'à son emplacement sur la carte.",
+              "Le domaine : une carte satellite en relief dans l'appli séjour, avec des fiches à toucher (animaux, lieux, histoire des travaux) en textes, photos, portraits, avant / après et vidéos.",
+              "Studio, Réglages › Le domaine : fiches créées, placées et rangées sur la carte, visibles tout de suite ou à partir du jour d'arrivée ; import et export d'une fiche en .zip.",
+              "Livret : quatre nouveaux blocs, Portraits, Chronologie, Avant / après et Vidéo ; les photos s'ouvrent en plein écran.",
+              "Photothèque : plusieurs photos envoyées à la fois, allégées avant l'envoi, et vidéos MP4 ou MOV (H.264).",
+              "Page « Couchages » : les lits sont centrés dans chaque chambre et alignés d'une chambre à l'autre ; le type de lit s'affiche en entier sous le lit.",
+              "Demande le SDK 2.100.0 de GuestFlow."
+            ],
+            "1.35.0": [
+              "Studio : aperçu de la page « Couchages » du voyageur.",
+              "Nouveau couchage : lits superposés à 3 couchages.",
+              "Le nom d’étage n’est demandé qu’à partir de deux étages.",
+              "Studio : le plan des couchages s’enregistre.",
+              "Demande le SDK 2.99.0 de GuestFlow."
+            ],
+            "1.34.0": [
+              "Les e-mails d'avant l'arrivée (J-7, confirmation) annoncent les couchages et le lit bébé à saisir dans l'application séjour, et rappellent la répartition déjà faite.",
+              "Demande le SDK 2.99.0 de GuestFlow."
+            ],
+            "1.33.0": [
+              "The home's bath card warns of the heat-up and asks to book ahead (`guest-app-bath-home-scheduling.md` rule 26).",
+              "Les commandes des 24 dernières heures s'affichent sur l'accueil, et la notification ouvre la fiche du séjour.",
+              "The home « Couchages » card is hidden once the bed plan is closed.",
+              "La page « Prise VE » et son entrée de menu disparaissent : la prise est une ligne du Tableau de bord, et une icône de la fiche d’un séjour qui peut payer.",
+              "Une seule fenêtre « Qui paie la recharge ? » ; quand une recharge peut être reprise, elle demande à partir de quand le changement compte.",
+              "La notification « Recharge VE démarrée » ouvre le Tableau de bord avec la fenêtre.",
+              "Planning: the « Ouvrir la fiche » button is outlined with an icon, like the other card actions (`planning-two-views.md` §6).",
+              "Demande le SDK 2.98.0 de GuestFlow."
+            ],
+            "1.32.0": [
+              "Plan des couchages du logement dans le Studio (annotations de chambre et de lit comprises) ; le voyageur répartit les personnes dans les lits depuis « Couchages » (lit double = 2 personnes, répartition précédente conservée) et la répartition validée apparaît sur la fiche.",
+              "Recharge du véhicule électrique : la prise du garage se facture à un séjour en cours (page « Recharge VE », tuile « Recharge » et prix du kWh réglé dans Studio › Établissement).",
+              "Le client suit sa recharge en direct (kWh et montant) et la règle avec sa note.",
+              "Voyageurs ajoutés : l’Annexe (logement d’appoint choisi dans le Studio) est proposée en option, au prix de la période, avec un seul total et un seul paiement par carte ; sa répartition des couchages est un onglet de « Couchages ».",
+              "Le voyageur ajoute des personnes à son séjour depuis « Voyageurs », dans la limite de la capacité, au prix de la fiche ; un ajout payant se règle en ligne par carte et n'est pas remboursable.",
+              "Les lignes « boutique » et « Commandes à livrer » de la page Fermetures & absences viennent désormais du plugin ; l’écran se lit comme avant.",
+              "Appli séjour : « Nous contacter » en bas de l’accueil, pages du livret sans photo en lignes compactes, « Horaires non renseignés » masqué là où aucun lieu n’a d’horaires, bandeau « Paiement en attente » sur le panier et la boutique, un seul écran pour réserver le bain (peignoirs compris), bouton « Payer » collé en bas du panier, plus d’unité « au séjour » sous un article.",
+              "Le bouton de création et la flèche de retour des pages de réglages suivent désormais le gabarit commun.",
+              "Les exemples d’adresse des réglages (domaine du séjour, adresse de la carte) sont neutres.",
+              "L'icône d'actualisation des commandes est celle des autres écrans.",
+              "Le ménage est proposé au prix de la plateforme du séjour (122 € pour un séjour Airbnb au Gîte) et n'apparaît plus dans la boutique quand le séjour en a déjà un.",
+              "Recharge du véhicule électrique : facturation sur le compteur cumulé de la prise, et détection d'une recharge à la puissance quand la prise ne dit pas si un véhicule est branché.",
+              "La barre de page garde la place du titre sans la réserver au sous-titre quand il n'y en a pas.",
+              "Le peignoir du bain n’est proposé que si le logement vend l’article, et une commande qui en demande sans qu’il soit vendu est refusée.",
+              "Le linge de toilette s’ouvre sur ce qu’il reste à servir au séjour ; « Déjà prévu pour tout le monde » quand il n’en reste plus.",
+              "Les lignes de commande, la note et les promesses sont lues dans la langue du client, peignoir compris.",
+              "L’heure offerte n’est plus annoncée à la fois « à programmer » et « déjà utilisée » ; « Offert » ne marque que les premières heures encore comprises.",
+              "Le choix des peignoirs tient sur une ligne à deux colonnes sur téléphone, sans être masqué par le bouton.",
+              "Un article épuisé à la commande est nommé et la ligne se ferme ; une photo qui ne charge pas laisse la place au fond habituel ; les jours passés ne sont plus proposés pour la livraison.",
+              "Studio : texte du module Mes commandes (« Ma note »), titre de l’écran sur téléphone, cartes de la boutique.",
+              "Le livret et la liste « Pratique » sont gardés pour le hors connexion dès l'accueil, sans avoir à ouvrir « Livret » avant.",
+              "Une maison domotique silencieuse ne répète plus la même heure sur chaque carte ; l'heure ne se coupe plus en deux lignes.",
+              "Tablette en portrait : les tuiles de l'accueil gardent la taille d'un téléphone.",
+              "La photo du logement est chargée à la taille de l'écran ; l'écran d'ouverture n'embarque plus de photo.",
+              "En anglais, un seul mot (« Guide ») pour le livret ; le bouton de fin de séjour dit « Ouvrir le livret » (celui de « Mon bain » aussi, au lieu de « Infos pratiques »).",
+              "Un lien de séjour périmé a ses propres mots, sans demander de scanner un QR.",
+              "Plus de nom du logement sur chaque carte du livret ; un point fort sans photo n'a plus de vignette.",
+              "L'application nomme l'établissement du serveur (fin de séjour, partage, remerciements « Mon bain », carte d'installation), plus « Domaine Solio » en dur.",
+              "Studio : entre 600 et 899 px, le titre de l’écran n’est plus affiché deux fois.",
+              "Demande le SDK 2.97.0 de GuestFlow."
+            ],
+            "1.31.0": [
+              "Absences : le dialogue indique à partir de quand les commandes de la boutique sont livrées à nouveau.",
+              "Les commandes de la boutique apparaissent sous le séjour ou la séance dans les achats de la fiche client.",
+              "Le complément reporté en fin de séjour apparaît dans l'application, payable par carte, avec le détail de chaque ligne.",
+              "Les achats de la boutique restent sur une ligne discrète « Votre note » sous les raccourcis.",
+              "Les cartes du portail disparaissent de l'accueil : la tuile suffit.",
+              "Demande le SDK 2.96.0 de GuestFlow."
+            ]
+          },
+          "hostImports": {
+            "@mui/material": [
+              "Alert",
+              "Box",
+              "Button",
+              "ButtonBase",
+              "Card",
+              "CardContent",
+              "Chip",
+              "CircularProgress",
+              "Collapse",
+              "Divider",
+              "FormControl",
+              "FormControlLabel",
+              "FormHelperText",
+              "FormLabel",
+              "Link",
+              "Radio",
+              "RadioGroup",
+              "Stack",
+              "Switch",
+              "TableBody",
+              "TableCell",
+              "TableHead",
+              "TableRow",
+              "TextField",
+              "ToggleButton",
+              "ToggleButtonGroup",
+              "Typography",
+              "useMediaQuery"
+            ],
+            "@mui/material/styles": [
+              "useTheme"
+            ],
+            "@mui/material/SvgIcon": [
+              "createSvgIcon"
+            ],
+            "guestflow/sdk": [
+              "ARRIVAL_COPY",
+              "ConfirmDialog",
+              "EmptyState",
+              "ErrorAlert",
+              "FormDialog",
+              "LoadingState",
+              "PageActionBar",
+              "PageTabs",
+              "Panel",
+              "PlanningLine",
+              "PolledAlertList",
+              "RepeatedRowsField",
+              "ReservationLinkLine",
+              "StatusBadge",
+              "TableCard",
+              "api",
+              "getFromParam",
+              "relativeFromNow",
+              "useAppDialogs",
+              "useToast",
+              "withFrom"
+            ],
+            "react": [
+              "default",
+              "forwardRef",
+              "lazy",
+              "useCallback",
+              "useEffect",
+              "useId",
+              "useImperativeHandle",
+              "useMemo",
+              "useRef",
+              "useState"
+            ],
+            "react-router": [
+              "Link",
+              "useSearchParams"
+            ],
+            "react/jsx-runtime": [
+              "Fragment",
+              "jsx",
+              "jsxs"
+            ]
+          },
+          "contentHash": "ea349cecdfa486af792cc7cdb3725095264db7c2c8db9aedfe5a6f218d858fe5"
+        },
+        "publishedAt": "2026-12-31T09:08:21.725Z",
+        "url": "https://github.com/adn-dev-adrien/guestflow-plugin-guest-app/releases/download/v1.40.0/guest-app-1.40.0.tgz"
       }
     ],
     "hourly-resources": [
