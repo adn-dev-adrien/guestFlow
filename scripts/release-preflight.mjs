@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 /**
- * The release skill's pre-flight (`npm run release:preflight [X.Y.Z] [--hotfix]`, specs/hosting/self-update-and-releases.md rule 59):
- * the weekly runs on master (ci-lite-local-proof rule 22), the plugin removal matrix (plugin-removal-resilience rule 37)
+ * The release skill's pre-flight (`npm run release:preflight [X.Y.Z]`, specs/hosting/self-update-and-releases.md rule 59):
+ * the weekly runs (ci-lite-local-proof rule 22; the E2E one lives in `guestflow-e2e`, e2e-repository rule 9)
  * and the plugin packages judged as the release's `package` job will (plugins-phase-4-registry rule 27). One summary line
- * per step; every step runs, the exit code is 1 when the matrix or the packages failed; a red weekly run prints `READ` (rule 59). The suites are not here: the proof of step 5 runs them.
+ * per step; every step runs, the exit code is 1 when the packages failed; a red weekly run prints `READ` (rule 59). The suites are not here: the two proofs of step 5 run them.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -18,12 +18,14 @@ const sh = (cmd, args, cwd = ROOT) => {
   if (r.status !== 0) throw new Error(`${cmd} ${args.join(' ')} exited ${r.status}`);
 };
 
-const weekly = (workflow) => () => {
-  const r = spawnSync('gh', ['run', 'list', '--workflow', workflow, '--branch', 'master', '--limit', '1', '--json', 'conclusion,createdAt,url'], { encoding: 'utf8' });
+export const E2E_REPOSITORY = 'adn-dev-adrien/guestflow-e2e';
+
+const weekly = (workflow, { repo = null, branch = 'master' } = {}) => () => {
+  const r = spawnSync('gh', ['run', 'list', ...(repo ? ['--repo', repo] : []), '--workflow', workflow, '--branch', branch, '--limit', '1', '--json', 'conclusion,createdAt,url'], { encoding: 'utf8' });
   if (r.status !== 0) throw new Error(`gh run list ${workflow} failed: ${r.stderr.trim()}`);
   const [run] = JSON.parse(r.stdout);
-  if (!run) throw new Error(`${workflow}: no run on master`);
-  if (run.conclusion !== 'success') throw Object.assign(new Error(`${workflow}: ${run.conclusion || 'still running'} (${run.url}) — name its cause, fixed on master or not, in the report`), { verdictOnly: true });
+  if (!run) throw new Error(`${workflow}: no run on ${branch}`);
+  if (run.conclusion !== 'success') throw Object.assign(new Error(`${workflow}: ${run.conclusion || 'still running'} (${run.url}) — name its cause, fixed or not, in the report`), { verdictOnly: true });
   return `${run.createdAt} ${run.url}`;
 };
 
@@ -51,12 +53,11 @@ function packages(version) {
   return prev ? `compared with ${prev}` : 'no earlier release';
 }
 
-/** The ordered steps: { name, run } — `run` returns a detail line or throws. An urgent fix (`--hotfix`, rule 63) runs no matrix. */
-export function preflightPlan(version = null, { hotfix = false } = {}) {
+/** The ordered steps: { name, run } — `run` returns a detail line or throws. */
+export function preflightPlan(version = null) {
   return [
     { name: 'weekly unit-tests.yml', run: weekly('unit-tests.yml') },
-    { name: 'weekly e2e.yml', run: weekly('e2e.yml') },
-    ...(hotfix ? [] : [{ name: 'removal matrix', run: () => sh('npm', ['run', 'removal:all']) }]),
+    { name: 'weekly e2e.yml (guestflow-e2e)', run: weekly('e2e.yml', { repo: E2E_REPOSITORY, branch: 'main' }) },
     { name: 'plugin packages', run: () => packages(version) },
   ];
 }
@@ -64,7 +65,7 @@ export function preflightPlan(version = null, { hotfix = false } = {}) {
 function main() {
   const version = process.argv.slice(2).find((a) => !a.startsWith('--')) || null;
   let red = 0;
-  for (const step of preflightPlan(version, { hotfix: process.argv.includes('--hotfix') })) {
+  for (const step of preflightPlan(version)) {
     const t0 = Date.now();
     let verdict = 'ok  ';
     let detail = '';

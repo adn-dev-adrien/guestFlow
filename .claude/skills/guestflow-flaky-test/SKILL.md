@@ -37,7 +37,9 @@ gh run view <run> --log-failed 2>&1 | sed 's/^.*Z //' | grep -E "✘|×|Error|Ex
 gh run view <run> --attempt 1 --log-failed …           # after a re-run, the first attempt holds the failure
 ```
 
-**E2E — download the Playwright report** (the `smoke` job uploads it) into the scratchpad:
+**E2E** — the suites live in the `guestflow-e2e` repository (specs/tech/e2e-repository.md): an E2E test is fixed, proved and merged there,
+on its `main`, never here; after a fix that blocked a release, only `npm run release` runs again. Its weekly run is read with
+`--repo adn-dev-adrien/guestflow-e2e`. **Download the Playwright report** (the `smoke` job uploads it) into the scratchpad:
 
 ```bash
 gh api repos/<owner>/<repo>/actions/runs/<run>/artifacts --jq '.artifacts[]|"\(.id) \(.name)"'
@@ -87,7 +89,7 @@ All three, before pushing:
    and run it 15 times (Vitest: a loop; Playwright: `--repeat-each 8`). All green.
 3. **E2E only — dirty base** — run the file three times **without** `wipe-db`
    (`npx playwright test <file> --project=<project> --no-deps`), then the full suite once on a clean base
-   (`npm run test:e2e`). Without `--no-deps`, `--project` runs the whole dependency chain.
+   (`npm run e2e`, in `guestflow-e2e`). Without `--no-deps`, `--project` runs the whole dependency chain.
 
 For a date fix, also `node scripts/check-test-dates.mjs --base origin/master --known origin/master --strict` — it
 reads **committed** lines: commit first (a temporary commit, then `git reset --soft HEAD~1`, is fine).
@@ -95,8 +97,8 @@ reads **committed** lines: commit first (a temporary commit, then `git reset --s
 ## 4. Ship
 
 - Work in a worktree on a new branch from `origin/master` (`fix/<test-subject>`), never on the checkout's branch.
-  E2E in a worktree needs `npm ci` at the root, in `client/`, `server/` **and**
-  `server/src/plugins/guest-app/apps/studio/` (the global setup builds the Studio). macOS has no `timeout`.
+  An E2E fix goes in a worktree of `guestflow-e2e`; the checkout it tests (`--guestflow <folder>`) needs `npm ci` at the root, in `client/`,
+  `server/` **and** `server/src/plugins/guest-app/apps/studio/` (the global setup builds the Studio). macOS has no `timeout`.
 - A test under `server/src/plugins/<id>/` or `client/src/plugins/<id>/` belongs to the plugin's own repository (CLAUDE.md §5.7):
   fix it in the clone `../plugins/<id>`, then move the lock here; never edit the laid copy.
 - A changelog fragment like any merged change (CLAUDE.md §10): `changelog.d/changed--<branch-slug>.md`, one bullet
@@ -107,7 +109,7 @@ reads **committed** lines: commit first (a temporary commit, then `git reset --s
   alone.
 - PR: one section per test (same four points), the verification numbers, and the known time-bombs left (literal
   future dates in other suites).
-- Push with `npm run verify` (CLAUDE.md §5.1 step 5): it runs the full suites and the E2E the branch touches, pushes and publishes `local/verify`.
+- Push with `npm run verify` (CLAUDE.md §5.1 step 5): it runs the full unit suites, pushes and publishes `local/verify`.
   Then CI and merge in **one** background command, squash (the owner's standing rule): wait until the head SHA is the
   pushed one and the expected checks (`ci lite`, `local/verify`) exist, `gh pr checks <PR> --watch --fail-fast`, re-read the buckets, then
   `gh pr merge <PR> --squash --delete-branch`. A network error from `gh` is not a red CI: re-read the checks and

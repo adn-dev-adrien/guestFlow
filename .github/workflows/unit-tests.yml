@@ -16,7 +16,7 @@ name: Unit tests
 # --ref <branch>` now does it.
 #
 # Runs on ubuntu-latest (GitHub-hosted) — free for public repos, no Pi runner queue. Mirrors the
-# conventions of e2e.yml (checkout@v6, setup-node@v7.1.0, Node from .nvmrc, better-sqlite3 rebuilt from source).
+# conventions of the other workflows (checkout@v6, setup-node@v7.1.0, Node from .nvmrc, better-sqlite3 rebuilt from source).
 
 on:
   schedule:
@@ -73,7 +73,7 @@ jobs:
 
       - name: ⚛️ Build native modules against the runtime Node
         # better-sqlite3 ships prebuilt binaries that may not match the Ubuntu runner's Node ABI.
-        # Forcing a rebuild from source guarantees compatibility — same idiom as e2e.yml/deploy.yml.
+        # Forcing a rebuild from source guarantees compatibility — same idiom as deploy.yml.
         run: |
           cd server
           env npm_config_build_from_source=true npm rebuild better-sqlite3

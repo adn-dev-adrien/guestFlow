@@ -1,0 +1,1 @@
+- The end-to-end suites and the plugin removal matrix live in their own repository, `guestflow-e2e`: `npm run verify` no longer runs them, and a release requires two proofs, `local/verify` and `local/e2e`.

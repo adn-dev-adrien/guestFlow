@@ -42,10 +42,10 @@ test('ci-lite-local-proof rule 25 (test-suite-diet rule 11): a green run writes 
   assert.equal(cachedProof(forgetProof(written, step), step, hashes, NOW), null);
 });
 
-test('test-suite-diet rule 11: the E2E steps, the gates and the no-ops are never cacheable; every unit step declares inputs', async () => {
+test('test-suite-diet rule 11: the gates and the no-ops are never cacheable; every unit step declares inputs', async () => {
   const { buildVerifyPlan, cacheable } = await load();
-  const plan = buildVerifyPlan({ base: 'origin/master', changed: ['scripts/x.mjs', 'e2e/specs/a/one.spec.js'], fullE2e: true, topLevel: ['server', 'scripts', 'e2e', '.nvmrc'] });
-  for (const s of plan.filter((x) => x.e2e || /^(spec coverage|plugin versions|test dates|schema probes|machine paths|e2e patterns|architecture docs|burn-in|meta tests)/.test(x.name))) assert.equal(cacheable(s), false, s.name);
+  const plan = buildVerifyPlan({ base: 'origin/master', changed: ['scripts/x.mjs'], topLevel: ['server', 'scripts', '.nvmrc'] });
+  for (const s of plan.filter((x) => /^(spec coverage|plugin versions|test dates|schema probes|machine paths|architecture docs|burn-in|meta tests)/.test(x.name))) assert.equal(cacheable(s), false, s.name);
   const cached = plan.filter(cacheable).map((s) => s.name);
   assert.equal(cached.length, 13, cached.join(' | '));
   assert.ok(cached.includes('server suite') && cached.some((n) => /^isolated pass:/.test(n)) && cached.some((n) => /^control-plane client build/.test(n)));
@@ -58,10 +58,9 @@ test('test-suite-diet rule 11: the report line names the sha, the time and the c
   assert.match(line, /^↷ unit — proved on abcdef123 at \d\d:\d\d, \d\d\/\d\d\/\d{4} \(42 tests\)$/);
 });
 
-test('test-suite-diet rule 11: the inputs are what each suite really reads — the server everything but e2e/, the client the connector and the plugins, the studio the client sources; Node everywhere; no inputs → never cached', async () => {
-  const { buildVerifyPlan, serverInputsOf, cacheable, splitLanes } = await load();
-  assert.deepEqual(serverInputsOf(['.github', 'e2e', 'server', 'scripts', 'specs']), ['.github', 'server', 'scripts', 'specs']);
-  const plan = buildVerifyPlan({ base: 'origin/master', changed: [], topLevel: ['.nvmrc', 'client', 'e2e', 'server', 'scripts'] });
+test('test-suite-diet rule 11: the inputs are what each suite really reads — the server everything, the client the connector and the plugins, the studio the client sources; Node everywhere; no inputs → never cached', async () => {
+  const { buildVerifyPlan, cacheable, splitLanes } = await load();
+  const plan = buildVerifyPlan({ base: 'origin/master', changed: [], topLevel: ['.nvmrc', 'client', 'server', 'scripts'] });
   const inputs = (re) => plan.find((s) => re.test(s.name)).inputs;
   assert.deepEqual(inputs(/^server suite$/), ['.nvmrc', 'client', 'server', 'scripts']);
   for (const p of ['client', 'integrations', 'server/src/plugins']) assert.ok(inputs(/^client suite, shard 1/).includes(p), p);
@@ -75,8 +74,8 @@ test('test-suite-diet rule 11: the inputs are what each suite really reads — t
   assert.ok(lane.length > 0);
 });
 
-test('test-suite-diet rule 12: the release skill says the second proof after a test-only fix re-runs the E2E only, and names --no-cache', () => {
+test('test-suite-diet rule 12: the release skill says a wrong E2E test is fixed in guestflow-e2e and re-runs the E2E only, and names --no-cache', () => {
   const skill = require('node:fs').readFileSync(path.join(ROOT, '.claude', 'skills', 'guestflow-release', 'SKILL.md'), 'utf8');
-  assert.match(skill, /test-only\*\* fix[\s\S]{0,200}re-runs only the E2E/);
+  assert.match(skill, /wrong test[\s\S]{0,200}guestflow-e2e[\s\S]{0,200}only the E2E/);
   assert.match(skill, /--no-cache/);
 });

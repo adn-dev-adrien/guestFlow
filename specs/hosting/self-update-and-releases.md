@@ -639,6 +639,7 @@ signed-off releases over HTTPS, when the operator asks for it.
     the pull request that produced it when both hold the same tree, and is red before anything is built otherwise; `package` needs `verify` only. A
     `workflow_dispatch` rehearsal reads no proof. Test: `test-suite-calendar-and-ci-budget.unit.test.js`, `release-proof-decision.unit.test.js`.
 
+    *Amended 2026-12-31 (`e2e-repository` rule 11):* the proof is now two statuses, `local/verify` and `local/e2e`, each green (`ci-lite-local-proof` rule 23).
 53. **A rollback never mails « Ce lien est valable jusqu'au . »** (added 2026-10-31, audit R9 database N1; same
     class as rule 43). A content migration stays in the database when the code rolls back (rule 31).
     specs/payments/payment-link-lifecycle.md rule 36 writes « Ce lien est valable jusqu'au {{paymentLinkValidUntil}}. » into
@@ -724,9 +725,9 @@ signed-off releases over HTTPS, when the operator asks for it.
     release skill bumps `package.json` AND the lockfile roots in one step (`npm version X.Y.Z --no-git-tag-version` per folder, nothing installed) and
     stages the three lockfiles with the three `package.json`, and a test fails when one lags. Test: `release-lockfile-root-versions.unit.test.js`.
 59. **The pre-flight is one command, and it does not replay the suites** (loop dec3 release-1, release-10, 2026-12-25). `npm run release:preflight X.Y.Z`
-    (`scripts/release-preflight.mjs`) runs the last weekly `unit-tests.yml` and `e2e.yml` runs on `master`, the plugin removal matrix and the plugin
-    package check, and prints one `ok`/`FAIL` line per step; a red weekly run prints `READ` and does not fail the command (its cause is named in the report, fixed first when still on `master`), the matrix and the packages stay blocking. The server, client and E2E suites are not run at step 2: `npm run verify -- --full-e2e`
-    of step 5 is a superset of them and the only run the release reads (`ci-lite-local-proof` rule 23); they were run twice, 14.7 min measured on v4.37.0.
+    (`scripts/release-preflight.mjs`) reads the last weekly `unit-tests.yml` run on `master` and `e2e.yml` run of `guestflow-e2e`, and runs the plugin
+    package check (the removal matrix moved to `npm run release`, 2026-12-31, `e2e-repository`), and prints one `ok`/`FAIL` line per step; a red weekly run prints `READ` and does not fail the command (its cause is named in the report, fixed first when still on `master`), the packages stay blocking. No suite is run by the pre-flight: the two proofs of step 5,
+    `npm run verify` and `npm run release`, are what the release reads (`ci-lite-local-proof` rule 23).
     `apply-version-fragments.mjs --apply` prints `wrote <path>` for each file it wrote, and step 5 stages those paths. `.impeccable/` is in `.gitignore`
     (an untracked folder made `verify` refuse the tree). Test: `release-preflight.unit.test.js`.
 60. **The release is compared with the newest PUBLISHED release below it** (loop dec3 release-5). `scripts/previous-release.mjs X.Y.Z` reads the published
@@ -734,21 +735,22 @@ signed-off releases over HTTPS, when the operator asks for it.
     hotfix tag off `master` is not an ancestor. The `package` job and the pre-flight download its `*.tgz` and a missing package set fails; only « no earlier
     release » skips the comparison (`plugins-phase-4-registry` rule 27). Test: `release-preflight.unit.test.js`.
 61. **The merge guard names both checks** (loop dec3 release-4). `master` has no required status check and `ci lite` appears about 10 s after
-    `gh pr create`, while `local/verify` is already there: the skill waits for `ci lite` to exist, then requires `ci lite` and `local/verify`, both, in `pass`
+    `gh pr create`, while `local/verify` is already there: the skill waits for `ci lite` to exist, then requires `ci lite`, `local/verify` and `local/e2e`, all, in `pass`
     before the squash-merge. Test: `release-preflight.unit.test.js`.
 62. **A tag is never moved** (loop dec3 release-6). The recovery of a failed `verify` job is the next patch version (vX.Y.(Z+1), the unpublished section
     renamed, a new tag), never a tag moved by force-push (the harness refuses it). A missing or red proof keeps its re-run (`gh run rerun --failed`).
     Test: `release-preflight.unit.test.js`.
 63. **The release branch is cut first, its PR opens at once, the checks run once on its tree, and an open `release:` PR locks `master`** (loop dec3 release-3, owner decision 2026-12-26).
     The skill cuts `release/vX.Y.Z` (step 2), folds and bumps (steps 3-4b), commits, pushes and opens the PR (step 5a), then runs `npm run release:preflight X.Y.Z`
-    (weekly runs, removal matrix, packages) and `npm run verify -- --full-e2e` once, on that tree (5b, 5c): the matrix no longer judges a `master` the release may leave
+    (weekly runs, packages), then `npm run verify` and `npm run release` (in `guestflow-e2e`: E2E and removal matrix) once, on that tree (5b, 5c): the matrix no longer judges a `master` the release may leave
     behind. While a PR titled `release:` is open no session merges into `master` (`CLAUDE.md` §5.1 step 7, §5.6); the fixes the run itself needs (a red found by a check)
     and a hotfix's fix are the exceptions, merged through the ordinary cycle and brought in by `git merge origin/master` (step 6's late-fragment catch stays as the net).
     The first `ci lite` of the PR is red (no proof yet) and is re-run once the proof is green on the same SHA. Test: `release-branch-first.unit.test.js`.
 64. **An urgent fix has an official path** (loop dec3 release-7, owner decision 2026-12-26). The skill's « Urgent fix — the hotfix path »: the branch starts from the last
-    published release (never a draft), the fix is merged on `master` through the ordinary cycle first and cherry-picked, `npm run release:preflight X.Y.Z --hotfix` (weekly
-    runs and packages, no removal matrix) and the full `npm run verify -- --full-e2e` (about 21 min) run on the hotfix commit, `release.yml` is not edited (the tag carries its
-    own proof guard, which the full proof satisfies), and an ordinary PR brings the release back to `master` afterwards: the `## [X.Y.Z]` section, the deletion of the fix's `changelog.d/` and `versions.d/` fragments, and the versions the hotfix wrote (manifests, `sdk/version.js`, connector), so the next release neither folds nor bumps them twice. Only a `fixed--` lot. Test: `release-branch-first.unit.test.js`.
+    published release (never a draft), the fix is merged on `master` through the ordinary cycle first and cherry-picked, `npm run release:preflight X.Y.Z` (weekly
+    runs and packages), `npm run verify` on the hotfix commit and the E2E of the release it starts from (`npm run release -- --no-matrix` from the tag
+    `guestflow-vX.Y.Z` of that release, in `guestflow-e2e`; *amended 2026-12-31, `e2e-repository` rule 14*) run on the hotfix commit, `release.yml` is not edited (the tag carries its
+    own proof guard), and an ordinary PR brings the release back to `master` afterwards: the `## [X.Y.Z]` section, the deletion of the fix's `changelog.d/` and `versions.d/` fragments, and the versions the hotfix wrote (manifests, `sdk/version.js`, connector), so the next release neither folds nor bumps them twice. Only a `fixed--` lot. Test: `release-branch-first.unit.test.js`.
 65. **A release is a draft until it is signed** (loop dec3 release-8, owner decision 2026-12-26; completes rule 41). `release.yml` creates the GitHub release with `--draft`, so the hourly
     check of an installation never offers an unsigned release (no more `SIGNATURE_MISSING` cards). `node scripts/sign-release.mjs sign <key> vX.Y.Z` downloads the draft's archive and
     `SHA256SUMS`, refuses to sign unless the sums list the archive's real hash **and** the log of the tag's Release run (`package` job, `cat SHA256SUMS`) printed the same line
@@ -874,10 +876,10 @@ included, under the narrow authorisation of rule 4 — or when something genuine
 
 Invariants:
 - The version is derived from the fragment categories (`added`/`changed`/`removed`/`migration` → minor, `fixed` only → patch) and stated; a major is the user's call.
-- The pre-flight is `npm run release:preflight X.Y.Z` (rule 59); no suite runs before the proof of `npm run verify -- --full-e2e`, the only run `.github/workflows/release.yml` reads.
+- The pre-flight is `npm run release:preflight X.Y.Z` (rule 59); no suite runs before the two proofs, `npm run verify` and `npm run release` (`guestflow-e2e`), the only runs `.github/workflows/release.yml` reads.
 - The changelog is folded, the `### Summary` digest is written in French and passes `--check-digest X.Y.Z` (rule 20c); an empty section means nothing to release.
 - The three `package.json` and the lockfile roots agree (rule 58); the other versions come from `versions.d/` through `scripts/apply-version-fragments.mjs` (its `wrote` lines are what step 5 stages).
-- The release PR holds nothing else, is merged with `--squash` only once `ci lite` and `local/verify` are both `pass` (rule 61), and a fragment that reached `master` meanwhile is folded in first.
+- The release PR holds nothing else, is merged with `--squash` only once `ci lite`, `local/verify` and `local/e2e` are all `pass` (rule 61), and a fragment that reached `master` meanwhile is folded in first.
 - The tag is on the merged `master` commit, after the refusals of the `verify` job have been run locally; a tag is never moved (rule 62).
 - The published release is signed at once (rule 41), and publishing never installs anything.
 

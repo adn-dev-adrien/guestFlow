@@ -19,14 +19,16 @@ Production runs **published releases**, never a branch. The full model lives in
   merge is **squash**, and it happens **only once every check reports `pass`** — re-read immediately
   before merging, never trusted from an earlier look. `--admin` is forbidden: bypassing a pending or
   failing check is exactly what this authorisation is not.
-- **The release branch is cut first and its PR locks `master`** (loop dec3 release-3): the branch is cut, the changelog folded and the versions bumped, the PR opened at once, and the removal matrix, the package check and `npm run verify -- --full-e2e` run once, on that tree. While a `release:` PR is open no session merges into `master` (`CLAUDE.md` §5.1 step 7); only a fix the release run itself needs (or a hotfix's fix) is merged. A **hotfix** (an urgent fix) starts from the last published release, runs `release:preflight --hotfix` (no matrix) and the full proof, and changes no workflow (release-7; the skill's « Urgent fix » chapter).
+- **The release branch is cut first and its PR locks `master`** (loop dec3 release-3): the branch is cut, the changelog folded and the versions bumped, the PR opened at once, and the package check, `npm run verify` and `npm run release` (in `guestflow-e2e`: E2E and removal matrix) run once, on that tree. While a `release:` PR is open no session merges into `master` (`CLAUDE.md` §5.1 step 7); only a fix the release run itself needs (or a hotfix's fix) is merged. A **hotfix** (an urgent fix) starts from the last published release, runs `release:preflight`, `npm run verify` and the E2E of the release it starts from (tag `guestflow-vX.Y.Z` of that release, `--no-matrix`), and changes no workflow (release-7; the skill's « Urgent fix » chapter).
 - **A release is a draft until it is signed** (release-8): `release.yml` creates it with `--draft`, `scripts/sign-release.mjs sign` checks the archive hash against the `package` job's log, signs and publishes it. An unsigned release is never offered to an installation.
 - A release is cut with the **`/guestflow-release` skill**: branch → fold `changelog.d/`
   into a `CHANGELOG.md` section → write the operator digest → bump the three `package.json` files → apply `versions.d/` (SDK and plugins still here; the WordPress connector is published from its own repository: `node scripts/apply-version-fragments.mjs --plan` then `--apply`; a pull request never sets those versions, `versions.d/README.md`) →
   `release/vX.Y.Z` PR → Claude squash-merges on a green CI → Claude tags `vX.Y.Z` on `master` →
   `.github/workflows/release.yml` publishes the archive, its `SHA256SUMS` and, one last time (bridge version), the locked WordPress connector. It replays no suite: its `verify` job requires
-  the full local proof (`local/verify` saying `e2e full`, from `npm run verify -- --full-e2e`) on the tagged commit or on the head of its pull request at the
-  same tree, and the skill reads the last weekly `unit-tests.yml` and `e2e.yml` runs before it tags (`specs/tech/ci-lite-local-proof.md` rules 22-23).
+  two local proofs, `local/verify` (`npm run verify`) and `local/e2e` (`npm run release` in `guestflow-e2e`), each on the tagged commit or on the head of
+  its pull request at the same tree, and the skill reads the last weekly `unit-tests.yml` and `e2e.yml` (in `guestflow-e2e`) runs before it tags
+  (`specs/tech/ci-lite-local-proof.md` rules 22-23, `specs/tech/e2e-repository.md` rules 9-14). Once published, the `guestflow-e2e` commit that proved it
+  is tagged `guestflow-vX.Y.Z`.
   Since 2026-08-22 the skill merges that PR itself once the CI is green, so a release runs end to
   end from a single request; never end a release turn asking to be told the PR was merged.
 - **A plugin of `scripts/plugins.lock.json` is ignored by git**: `release.sh` adds its laid files and fails when a catalogue plugin has no manifest.

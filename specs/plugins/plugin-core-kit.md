@@ -39,8 +39,7 @@ A simulator written by hand would be 150 modules to imitate and keep true. It wo
 
 1. **The simulator is the real core, boxed.** `guestflow-core-kit.tgz` is generated from GuestFlow's sources: server, client, schema, SDK and test
    helpers. It holds no plugin, no core test, no screen asset. Nothing in it is written by hand, so it cannot drift from the core it was built from.
-   It is made of the tracked files of `server/`, `client/` and `scripts/`, `.nvmrc` and `e2e/projects.js` (the runner reaches it through the
-   scripts it reuses): a file not yet added to git is not in the kit.
+   It is made of the tracked files of `server/`, `client/` and `scripts/`, `.nvmrc`: a file not yet added to git is not in the kit.
 2. **It is an npm package**: its dependencies are those of the server and the client, at the versions GuestFlow locks, and its command runs a
    plugin's tests. The kit is laid in a git-ignored folder of the plugin's clone (`.core/`), the plugin inside it, alone. A green run removes the
    folder; a red one leaves it to look into.

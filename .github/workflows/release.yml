@@ -11,9 +11,10 @@ name: Release
 # the packaging without burning a version number.
 #
 # Job order: verify → package → publish. `verify` is first and everything depends on it, so a release whose version
-# bumps, changelog entry or local proof are missing fails in ~20 s, before a single dependency is installed and long
-# before an artefact could exist. The suites are not replayed here: `npm run verify -- --full-e2e` ran them whole on
-# the Mac and published the proof the first step reads (specs/tech/ci-lite-local-proof.md rule 23).
+# bumps, changelog entry or local proofs are missing fails in ~20 s, before a single dependency is installed and long
+# before an artefact could exist. The suites are not replayed here: they ran whole on the Mac and published the two
+# proofs the first step reads, `local/verify` (`npm run verify`) and `local/e2e` (`npm run release` in guestflow-e2e)
+# (specs/tech/ci-lite-local-proof.md rule 23).
 
 on:
   push:
@@ -45,10 +46,11 @@ jobs:
           # The plugin version check compares with the previous tag: it needs the history and tags.
           fetch-depth: 0
 
-      - name: 🧾 The full local proof covers the tagged commit
-        # specs/tech/ci-lite-local-proof.md rule 23 — the server, client and E2E suites ran whole on the Mac (`npm run verify -- --full-e2e`), which
-        # published `local/verify` with « e2e full » on the commit, or on the head of the pull request that produced it when both hold the same tree.
-        # A rehearsal (workflow_dispatch) packages whatever branch it is given and reads no proof.
+      - name: 🧾 The two local proofs cover the tagged commit
+        # specs/tech/ci-lite-local-proof.md rule 23, specs/tech/e2e-repository.md rule 11 — `local/verify` (the unit suites, `npm run verify`) and
+        # `local/e2e` (the E2E suites and the removal matrix, `npm run release` in guestflow-e2e) are each green on the commit, or on the head of
+        # the pull request that produced it when both hold the same tree. A rehearsal (workflow_dispatch) packages whatever branch it is given and
+        # reads no proof.
         if: startsWith(github.ref, 'refs/tags/v')
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -12,17 +12,17 @@ const read = (...p) => fs.readFileSync(path.join(ROOT, ...p), 'utf8');
 const load = (name) => import(path.join(ROOT, 'scripts', name));
 const skill = () => read('.claude', 'skills', 'guestflow-release', 'SKILL.md');
 
-test('rule 59: the pre-flight is one command with four steps, and the suites are not among them', async () => {
+test('rule 59: the pre-flight is one command with three steps, and the suites are not among them', async () => {
   const { preflightPlan } = await load('release-preflight.mjs');
-  assert.deepEqual(preflightPlan('4.38.0').map((s) => s.name), ['weekly unit-tests.yml', 'weekly e2e.yml', 'removal matrix', 'plugin packages']);
+  assert.deepEqual(preflightPlan('4.38.0').map((s) => s.name), ['weekly unit-tests.yml', 'weekly e2e.yml (guestflow-e2e)', 'plugin packages']);
   assert.equal(JSON.parse(read('package.json')).scripts['release:preflight'], 'node scripts/release-preflight.mjs');
   const step2 = skill().slice(skill().indexOf('## Step 5'), skill().indexOf('## Step 6'));
   assert.match(step2, /npm run release:preflight X\.Y\.Z/);
   assert.doesNotMatch(step2, /cd server && npm test|cd client && npm test|npm run test:e2e\n/);
-  assert.match(skill(), /npm run verify -- --full-e2e/);
+  assert.match(skill(), /npm run release/);
 });
 
-test('rule 59: a red weekly run is a READ verdict, the matrix and packages stay blocking', () => {
+test('rule 59: a red weekly run is a READ verdict, the packages stay blocking', () => {
   const src = read('scripts', 'release-preflight.mjs');
   assert.match(src, /verdictOnly: true/);
   assert.match(src, /if \(e\.verdictOnly\) verdict = 'READ'; else \{ verdict = 'FAIL'; red \+= 1; \}/);
@@ -77,12 +77,12 @@ test('rule 60: previous-release.mjs refuses a version that is not X.Y.Z', () => 
   assert.equal(r.status, 2);
 });
 
-test('rule 61: the merge guard waits for `ci lite` to exist and requires both checks in pass', () => {
+test('rule 61: the merge guard waits for `ci lite` to exist and requires every check in pass', () => {
   const s = skill();
   assert.match(s, /grep -qx 'ci lite'/);
-  assert.match(s, /must print: ci lite,local\/verify/);
+  assert.match(s, /must print: ci lite,local\/e2e,local\/verify/);
   assert.ok(s.indexOf("grep -qx 'ci lite'") < s.indexOf('gh pr checks <n> --watch'), 'ci lite exists before --watch');
-  assert.ok(s.indexOf('ci lite,local/verify') < s.indexOf('gh pr merge <n> --squash'), 'checked before the merge');
+  assert.ok(s.indexOf('ci lite,local/e2e,local/verify') < s.indexOf('gh pr merge <n> --squash'), 'checked before the merge');
 });
 
 test('rule 62: a failed release is recovered by a new patch version, never a re-pointed tag', () => {

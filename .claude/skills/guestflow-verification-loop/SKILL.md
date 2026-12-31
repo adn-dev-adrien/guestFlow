@@ -69,7 +69,7 @@ Arguments: $ARGUMENTS
 - `suites-ci`: full suites once per round on a detached copy of the integration head; classify REAL / FLAKY / ENV;
   time-shifted runs (year end, DST, month ends); one-test-file-per-subject check; read the CI job timings of the
   latest master run (the runner is ~4× slower than the Mac: a 15 s file is 60 s there, over the per-file cap).
-- Browser: each auditor drives its OWN headless Chromium (node + the repo's playwright) in an isolated context or
+- Browser: each auditor drives its OWN headless Chromium (node + the playwright of the `guestflow-e2e` clone) in an isolated context or
   probes over HTTP; the Playwright MCP browser is shared and must not be used by 13 agents at once.
 
 ## 3. Fix per slice (Workflow `scripts/loop-fix.js`)

@@ -189,6 +189,7 @@ reach `master` before it has proven it is stable.
 
 17. **E2E zero tolerance, traces kept** (decided 2026-12-09): `retries: 0`, `trace: 'retain-on-failure'` in every config.
     > **Implementation note** (phase 1, 2026-12-09): every Playwright config keeps `retries: 0` and `trace: 'retain-on-failure'` (the bare config inherits both); asserted by `ci-workflow-hardening.unit.test.js` (also e2e-playwright-smoke-suite rule 25).
+   > **Sans test** — proved in `guestflow-e2e`.
 
 **D. Flakes**
 
@@ -319,7 +320,7 @@ No new UI component. No business logic moves to the client (§6.0 untouched).
 | Area | File | T/C | Responsibility |
 |---|---|---|---|
 | `e2e/fixtures/` | `e2e/fixtures/tenant.js` (planned) | C | Rule 16 tenant per spec |
-| `e2e/` | `playwright*.config.js` (4) | T | `trace: 'retain-on-failure'`, `page.clock`, `chromium` 2 workers after rule 16 lands |
+| `e2e/` | ~~`playwright*.config.js`~~ (4) | T | `trace: 'retain-on-failure'`, `page.clock`, `chromium` 2 workers after rule 16 lands |
 | `scripts/test-runner/` | `scripts/test-runner/build-db-template.mjs` (planned) | C | Rule 7 template, hash-keyed cache |
 | `scripts/test-runner/` | `scripts/test-runner/burn-in.mjs` | C | Rule 18 (added tests → 2 replays with different seeds) |
 | `scripts/test-runner/` | `scripts/test-runner/select-by-rule.mjs` (planned) | C | Rule 25 (diff → specs → citing tests; source → importing tests) |
@@ -331,7 +332,7 @@ No new UI component. No business logic moves to the client (§6.0 untouched).
 | `.github/` | `.github/dependabot.yml` | T | Rule 28 monthly batches, one group per app folder |
 | `.github/workflows/` | `.github/workflows/unit-tests.yml` | T | Guards first job; template build step; burn-in job; npm cache + `npm ci` retry |
 | `.github/workflows/` | `.github/workflows/nightly-clock-sweep.yml` (planned) | C | Rule 4 clock sweep + rule 12 each-test-alone sample |
-| `.github/workflows/` | `.github/workflows/e2e.yml` | T | Browser cache, `install-deps` retry or Playwright container |
+| `.github/workflows/` | ~~`.github/workflows/e2e.yml`~~ | T | Browser cache, `install-deps` retry or Playwright container |
 
 ## 5. Data model
 
