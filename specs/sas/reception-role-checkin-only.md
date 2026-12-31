@@ -179,6 +179,7 @@ emails, settings, or any monetary figure beyond *the caution and complement to c
     render those fields. The SAS-specific keys of that payload were already guarded
     (`stayPayment`/`arrivalPayment` per specs/sas/collect-stay-payment-at-check-in.md rules 7 + 24) or
     are door money by nature (`arrivalComplement`, upsell/linen/repair prices).)*
+   > **Sans test** — proved in `guestflow-e2e`.
 
 12bis. **What the reception view keeps for the SAS to work** (all door money or operational, never
     stay revenue): the settlement markers a committed SAS reopens on (`complementPaidCash`,

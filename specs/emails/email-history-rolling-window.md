@@ -53,6 +53,7 @@ that threshold are **automatically deleted**. The history is reachable from the 
    and paging stay correct).
 7. **Navigation.** "Emails" becomes a collapsible parent with two children: **Modèles** (`/emails`) and
    **Historique** (`/emails/historique`), mirroring the existing Calendrier / Paramètres parent pattern.
+   > **Sans test** — proved in `guestflow-e2e`.
 
 **Edge cases:**
 - Reservation deleted after a send → the log row is an orphan → excluded from the list and purged.

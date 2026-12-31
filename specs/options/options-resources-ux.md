@@ -73,6 +73,7 @@ organised by topic — on a laptop and on a phone. No pricing or catalogue rule 
    tab; the tabs sit centred in the bar (second row on `xs`, as today); the bar holds one action,
    « Nouvelle option » / « Nouvelle ressource » (`AddIcon`, primary) depending on the tab. The
    standalone routes `/options` and `/resources` redirect to the matching tab.
+   > **Sans test** — proved in `guestflow-e2e`.
 2. `GET /api/options/catalogue-view` returns the catalogue **grouped and in the fiche's reading
    order**: ungrouped options first under the label « Sans catégorie », then the categories in French
    collation, options in each group in the order `optionsModel.list()` already uses (insurance pinned

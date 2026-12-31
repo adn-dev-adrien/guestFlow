@@ -99,6 +99,7 @@ decision to make, not a side effect to bury:
    year.
 9. **Dates are declared per year, explicitly**, as `{ "2026": { "from": "2026-06-08", "to":
    "2026-06-13" } }`. `from`/`to` are the **first and last night**, not the race days — see rule 11.
+   > **Sans test** — proved in `guestflow-e2e`.
 10. **An event wins over everything else on its nights**: it is applied after the base season, after
     the periods, and **after** the public-holiday raise. So « high season, 1 night allowed » holds
     even where a holiday bridge would otherwise impose a 3-night minimum. This is the whole point of

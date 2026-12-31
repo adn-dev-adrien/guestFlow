@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Approved |
+| **Status** | Implemented |
 | **Branch** | `feature/e2e-repository` |
 | **Created** | 2026-12-31 |
 | **Author** | Adrien |
@@ -94,27 +94,27 @@ merged without touching an E2E test.
 
 | Folder | Content |
 |---|---|
-| `specs/`, `bare/`, `prod/`, `removal/`, `perf/`, `fixtures/` | The content of today's `e2e/`, same names |
-| root | The four Playwright configs, `package.json`, `.nvmrc`, `LICENSE`, `README.md` |
-| `tools/` | Checkout resolution and refusals (rule 2), the matrix (jobs, cells, sweep, `all`), the release run and its status (rule 10), the pattern gate |
-| `tests/` | Unit tests of the tools, moved from GuestFlow and completed |
-| `.github/workflows/` | `e2e.yml`, weekly |
+| specs/, bare/, prod/, removal/, perf/, fixtures/ | The content of today's e2e/, same names |
+| root | The four Playwright configs, package.json, .nvmrc, LICENSE, README.md |
+| tools/ | Checkout resolution and refusals (rule 2), the matrix (jobs, cells, sweep, all), the release run and its status (rule 10), the pattern gate |
+| tests/ | Unit tests of the tools, moved from GuestFlow and completed |
+| .github/workflows/ | e2e.yml, weekly |
 
 ### 4.2 GuestFlow — scripts and CI
 
 | File | T/D | Change |
 |---|---|---|
-| `e2e/`, `playwright.config.js`, `playwright.bare.config.js`, `playwright.prod.config.js`, `playwright.removal.config.js` | D | Moved |
+| `e2e/`, ~~`playwright.config.js`~~, ~~`playwright.bare.config.js`~~, ~~`playwright.prod.config.js`~~, ~~`playwright.removal.config.js`~~ | D | Moved |
 | `scripts/plugin-removal.mjs` | T | Keeps `list`, `remove`, `isolated` and the tree helpers; loses `cell`, `bare`, `sweep`, `all`, `routes` |
 | `scripts/plugin-removal-selection.mjs`, `scripts/plugin-removal-tokens.cjs` | — | Unchanged, imported by the matrix |
 | `scripts/verify.mjs`, `scripts/prepush.mjs`, `scripts/test-runner/burn-in.mjs` | T | No E2E step (rule 6) |
 | `scripts/check-release-proof.mjs` | T | Both proofs (rule 11) |
 | `scripts/release-preflight.mjs` | T | Weekly E2E read in `guestflow-e2e`; the matrix step leaves |
-| `scripts/check-e2e-patterns.mjs` | D | Moved |
+| ~~`scripts/check-e2e-patterns.mjs`~~ | D | Moved |
 | `scripts/build-core-kit.mjs` | T | No longer carries `e2e/projects.js` |
 | `scripts/architecture/check.mjs`, `scripts/architecture/specs.mjs` | T | A path under `e2e/` is no longer checked: 69 specs name one |
 | `package.json` | T | The `test:e2e*` and `removal:all` commands leave, with Playwright |
-| `.github/workflows/e2e.yml` | D | Moved |
+| ~~`.github/workflows/e2e.yml`~~ | D | Moved |
 | `.github/workflows/release.yml`, `.github/workflows/ci-lite.yml` | T | Rule 11; the pattern gate leaves |
 | `CLAUDE.md`, `docs/agent/releases.md`, `docs/agent/testing.md` | T | Where the E2E live, how a release is proved |
 | `.claude/skills/guestflow-release/SKILL.md`, `.claude/skills/guestflow-flaky-test/SKILL.md`, `.claude/skills/guestflow-verification-loop/SKILL.md` | T | Two proofs before the tag; E2E fixes go to `guestflow-e2e` |

@@ -94,6 +94,7 @@ guest was quoted holds for as long as the quote is valid.
    option catalogue (flat list + collapsible categories), resources, per-property option defaults, default
    check-in / check-out times and default caution amount. What the « Options et ressources » card shows is
    identical to a new reservation on that property.
+   > **Sans test** — proved in `guestflow-e2e`.
 2. Rule 1 applies to **every** entry point that lands on the form without a complete
    `propertyId + startDate + endDate` triple — `/reservations/new`, `/reservations/new?startDate=…`
    (Dashboard, Calendar « + »), `/reservations/new?mode=devis` — through one shared code path, not three.

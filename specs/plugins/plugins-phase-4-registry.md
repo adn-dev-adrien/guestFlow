@@ -648,8 +648,8 @@ reused.
 `scripts/build-plugin-packages.mjs` (Vite library build per plugin + tar), `scripts/check-plugin-versions.mjs`,
 `.github/workflows/release.yml` (rules 23–24), `release.sh` (copies `plugins-dist/`).
 _(added 2026-10-08)_ `scripts/build-changelog.mjs` folds the `plugin:<id>` bullets (rule 24);
-`playwright.prod.config.js`, `e2e/prod/{serve,global-setup}.js` and the `production-build` job of
-`.github/workflows/e2e.yml` run the production-build suite (rule 19); `npm run test:e2e:prod`.
+~~`playwright.prod.config.js`~~, `e2e/prod/{serve,global-setup}.js` and the `production-build` job of
+~~`.github/workflows/e2e.yml`~~ run the production-build suite (rule 19); `npm run test:e2e:prod`.
 
 ## 5. Data model
 

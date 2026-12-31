@@ -271,6 +271,7 @@ rules bring it back as its own focused run, and record what that run found.
     plugin; the core runs a stay — property, client, reservation priced by the server, quote saved and
     its PDF downloaded, the stay on the planning, the property's iCal export, finance and emails pages.
     The seed (`E2E_SEED_PLUGINS=none`) creates no « Accueil » account, as a new customer has none.
+   > **Sans test** — proved in `guestflow-e2e`.
 29. **A role a plugin brings cannot be given without it** (found by rule 28). `POST /api/users` and
     `PUT /api/users/:id` answer `400 { error: 'ROLE_PLUGIN_INACTIVE', field: 'roles', role, plugin }`
     when a role the account does not already hold belongs to a plugin that is not live: « Accueil »
@@ -280,10 +281,12 @@ rules bring it back as its own focused run, and record what that run found.
 30. **An empty planning names no plugin's cards** (found by rule 28). It read « Aucune arrivée ni
     créneau ressource… », which speaks of `hourly-resources` on an instance without it; it now reads
     « Rien de prévu sur les 14 prochains jours. » whatever the plugins.
+   > **Sans test** — proved in `guestflow-e2e`.
 31. **The old « Tarifs » address opens a tab that exists** (found by rule 28). `/parametres/tarifs`
     redirects to `/parametres/options-ressources?tab=sas` only while the `sas` plugin is active (its
     « Montants facturés » tab lives there); without it, to `/parametres/options-ressources` with no
     tab, so the address never names a tab the page does not have.
+   > **Sans test** — proved in `guestflow-e2e`.
 
 32. **Every active card has its button, and its text never cut** (2026-10-27 audit). The `sas` plugin's
     settings place is its « Facturables au SAS » tab (`/parametres/options-ressources?tab=sas`), so

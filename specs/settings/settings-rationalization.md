@@ -92,6 +92,7 @@ one place.
    as today.
    _Amended 2026-10-19 by rules 24 and 26: « Paramètres » opens the summary page, and the submenu
    shows the four groups, the open page's group unfolded._
+   > **Sans test** — proved in `guestflow-e2e`.
 2. **Its entries are reordered into families**, separated by a thin divider (no family label). In
    order:
 
@@ -112,19 +113,25 @@ one place.
    | | Système | `/settings/systeme` | Version & updates, public URL |
 
    13 entries (10 today): more, but each is one short page, where « Générale » used to hold 13 cards.
+   > **Sans test** — proved in `guestflow-e2e`.
 3. **No settings search** (dropped 2026-09-21 with the second column it lived in).
    _Superseded 2026-10-19 by rule 27: the summary page has a search._
+   > **Sans test** — proved in `guestflow-e2e`.
 4. **Each page owns its Save.** The single 13-card save disappears; a page saves only its own fields,
    through the existing `PUT /api/settings` (partial payload, already supported).
+   > **Sans test** — proved in `guestflow-e2e`.
 5. **« Clients » leaves « Paramètres»** and becomes a top-level sidebar entry.
+   > **Sans test** — proved in `guestflow-e2e`.
 6. **« Mon compte »** (`/mon-compte` — my information, my password — every role) moves to a user entry at the bottom of
    the sidebar, above « Se déconnecter ». « Utilisateurs » keeps only the admin table.
 7. **Roles are unchanged**: every settings page is admin-only; « Plan comptable » stays under « Suivi
    financier » for the accountant; « Mon compte » stays reachable by every role.
+   > **Sans test** — proved in `guestflow-e2e`.
 8. Old URLs redirect: `/settings` → Établissement (_since rule 24, `/settings` is the summary page_); `/parametres/tarifs` → Options & ressources, tab
    Facturables (`?tab=sas`); `/account`, `/comptes` and `/settings/password` → `/mon-compte` for every
    role (the old page mixed « my account » with the admin table; « Mon compte » is the part every role
    was looking for).
+   > **Sans test** — proved in `guestflow-e2e`.
 
 ### 3.B Settings removed, derived or fixed
 
