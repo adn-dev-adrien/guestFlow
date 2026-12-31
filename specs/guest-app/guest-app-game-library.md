@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Draft |
+| **Status** | Approved — 2026-12-31 |
 | **Branch** | `feature/guest-app-game-library` |
 | **Created** | 2026-12-31 |
 | **Author** | Adrien |
