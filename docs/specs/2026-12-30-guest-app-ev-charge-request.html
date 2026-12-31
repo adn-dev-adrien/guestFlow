@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Demander une recharge, et le départ la veille seulement</title>
+<style>
+  :root{--paper:#F5F0E6;--card:#FDFAF3;--ink:#22271F;--soft:#5C6153;--sapin:#2E3B2A;--lichen:#5A6B48;--ocre:#B87B2A;--ocreInk:#8A5816;--action:#9A6318;--line:#DCD4C2;--ok:#2F6B3A;--okSoft:#E3EFE1;--warn:#8A4B0F;--warnSoft:#F6E7D3;
+    --serif:"Iowan Old Style","Palatino","Georgia",serif;--sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+  *{box-sizing:border-box}
+  body{margin:0;background:#ECE6DA;color:var(--ink);font:16px/1.55 var(--sans)}
+  main{max-width:1080px;margin:0 auto;padding:24px 16px 64px}
+  h1{font:400 30px/1.15 var(--serif);margin:0 0 8px}
+  h2{font:400 21px/1.2 var(--serif);margin:32px 0 10px}
+  .lead{color:var(--soft);margin:0 0 20px}
+  .grid{display:grid;gap:24px;grid-template-columns:1fr}
+  @media(min-width:900px){.grid{grid-template-columns:380px 1fr}}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:4px;padding:16px 18px}
+  .panel ul{margin:6px 0 0;padding-left:20px}
+  .panel li{margin:4px 0}
+  .eyebrow{font:700 11.5px/1 var(--sans);letter-spacing:.32em;text-transform:uppercase;color:var(--ocreInk)}
+  /* phone */
+  .phone{width:100%;max-width:380px;margin:0 auto;background:var(--paper);border:10px solid #1d1f1c;border-radius:36px;overflow:hidden;position:sticky;top:16px}
+  .hero{height:170px;background:linear-gradient(to top,rgba(10,14,10,.74),rgba(10,14,10,.18)),linear-gradient(135deg,#6b7a52,#3b4a32 55%,#c99b5a);color:#fff;padding:18px;display:flex;flex-direction:column;justify-content:flex-end}
+  .hero .eyebrow{color:#E8C286}
+  .hero .greet{font:400 30px/1.1 var(--serif);margin:6px 0 0}
+  .screen{padding:0 14px 20px}
+  .stay{background:var(--card);border:1px solid var(--line);border-radius:4px;margin-top:-28px;position:relative;padding:14px}
+  .stay b{font-variant-numeric:tabular-nums}
+  .stay .s{color:var(--soft);font-size:14px}
+  .offer{background:var(--card);border:1px solid var(--line);border-radius:4px;padding:14px;margin-top:12px;animation:rise .22s ease-out}
+  .offer.hl{border-color:var(--ocre)}
+  @keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  @media(prefers-reduced-motion:reduce){.offer{animation:fade .2s}@keyframes fade{from{opacity:0}}}
+  .offer p{margin:6px 0 2px}
+  .price{color:var(--ocreInk);font-weight:700;font-variant-numeric:tabular-nums;font-size:15px}
+  .row{display:flex;align-items:center;gap:10px;margin-top:12px}
+  .step{display:flex;align-items:center;border:1px solid var(--line);border-radius:2px}
+  .step button{width:44px;height:44px;border:0;background:transparent;font-size:20px;color:var(--sapin);cursor:pointer}
+  .step button:disabled{color:#8E8E86;cursor:default}
+  .step span{min-width:28px;text-align:center;font-weight:700;font-variant-numeric:tabular-nums}
+  .btn{flex:1;min-height:44px;border:0;border-radius:2px;background:var(--action);color:#fff;font:700 13px/1 var(--sans);letter-spacing:.16em;text-transform:uppercase;cursor:pointer}
+  .btn:active{transform:scale(.98)}
+  .msg{margin-top:10px;font-size:14px;padding:8px 10px;border-radius:2px;background:var(--warnSoft);color:var(--warn)}
+  .done{background:var(--okSoft);color:var(--ok);border-color:transparent;font-weight:600}
+  .tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+  .tiles div{aspect-ratio:1;border:1px solid var(--line);border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:13px;color:var(--soft)}
+  .none{font-size:13px;color:var(--soft);text-align:center;margin-top:10px;font-style:italic}
+  /* controls */
+  fieldset{border:0;padding:0;margin:0 0 14px}
+  legend{font-weight:600;margin-bottom:6px}
+  .seg{display:flex;flex-wrap:wrap;gap:6px}
+  .seg label{border:1px solid var(--line);border-radius:999px;padding:6px 12px;cursor:pointer;background:#fff;font-size:14px;min-height:36px;display:flex;align-items:center}
+  .seg input{position:absolute;opacity:0;pointer-events:none}
+  .seg input:checked+span{font-weight:700}
+  .seg label:has(input:checked){border-color:var(--sapin);background:var(--sapin);color:#fff}
+  .seg label:has(input:focus-visible){outline:2px solid var(--ocre);outline-offset:2px}
+  .why{font-size:14px;color:var(--soft);margin-top:4px}
+  table{border-collapse:collapse;width:100%;font-size:14px}
+  td,th{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
+  a{color:var(--ocreInk)}
+  .q{margin-bottom:18px}
+  .q .opt{display:block;border:1px solid var(--line);border-radius:4px;padding:10px 12px;margin:6px 0;cursor:pointer;background:#fff}
+  .q .opt:has(input:checked){border-color:var(--sapin);box-shadow:inset 0 0 0 1px var(--sapin)}
+  .q small{display:block;color:var(--soft)}
+  textarea{width:100%;min-height:110px;font:14px/1.4 ui-monospace,monospace;border:1px solid var(--line);border-radius:4px;padding:10px}
+  .copy{margin-top:8px;min-height:44px;padding:0 18px;border:1px solid var(--sapin);background:var(--sapin);color:#fff;border-radius:2px;font-weight:700;cursor:pointer}
+
+  .big{font:700 40px/1 var(--sans);font-variant-numeric:tabular-nums;margin:8px 0 2px}
+  .kv{display:flex;justify-content:space-between;padding:6px 0;border-top:1px solid var(--line);font-size:14px;font-variant-numeric:tabular-nums}
+  .muted{opacity:.5}
+  .state{display:flex;gap:8px;align-items:center;font-weight:600;margin-top:8px}
+  .dot{width:10px;height:10px;border-radius:50%;background:var(--soft)}
+  .dot.on{background:var(--ok)}
+  @media(prefers-reduced-motion:no-preference){.dot.on{animation:pulse 1.6s ease-in-out infinite}@keyframes pulse{50%{opacity:.35}}}
+  .dlg{background:#fff;border:1px solid rgba(60,54,36,.1);border-radius:14px;box-shadow:0 3px 16px rgba(60,54,36,.09);padding:16px 18px;font-variant-numeric:tabular-nums}
+  .dlg h3{font:600 20px/1.25 var(--serif);margin:0 0 8px}
+  .fir{min-height:44px;width:100%;border:0;border-radius:14px;background:#2F5D46;color:#fff;font:500 15px/1 var(--sans);cursor:pointer;margin-top:12px}
+  .fir:active{transform:scale(.98)}
+  .refus{margin-top:12px;padding:10px 12px;border-radius:10px;background:#F6E3E0;color:#7A2B24;font-size:14px}
+  .hist{font-size:13px;color:var(--soft);margin-top:10px}
+  input[type=text]{min-height:44px;border:1px solid var(--line);border-radius:4px;padding:0 10px;font:16px var(--sans);width:120px}
+  .err{color:#A8433A;font-size:14px;margin-top:4px}
+  .pick{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;min-height:48px;margin-top:8px;padding:8px 12px;border:1px solid rgba(60,54,36,.18);border-radius:14px;background:#fff;font:500 15px/1.3 var(--sans);text-align:left;cursor:pointer}
+  .pick.cur{border-color:#2F5D46;box-shadow:inset 0 0 0 1px #2F5D46;cursor:default}
+  .pick small{color:var(--soft)}
+  .push{margin-top:14px;background:#1d1f1c;color:#fff;border-radius:16px;padding:10px 14px;font-size:14px}
+  .push b{display:block}
+  .take{margin-top:14px;padding:12px;border-radius:14px;background:#F6E7D3}
+  .plain{min-height:44px;padding:0 14px;border:1px solid var(--sapin);background:#fff;color:var(--sapin);border-radius:2px;font-weight:700;cursor:pointer}
+
+  .tilebtn{font:600 14px var(--sans);width:100%;min-height:52px;margin-top:12px;background:var(--card);border:1px solid var(--line);border-radius:4px;color:var(--ink);cursor:pointer;display:flex;justify-content:space-between;align-items:center;padding:0 14px}
+  .notice{display:flex;gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:4px;padding:10px 12px;margin-top:12px;font-size:14.5px}
+  .bang{flex:none;width:22px;height:22px;border-radius:50%;background:#A8433A;color:#fff;font-weight:700;display:grid;place-items:center;font-size:14px}
+  .dawn{background:#26301f;color:#F5F0E6;border-radius:4px;padding:14px;margin-top:12px}.dawn .eyebrow{color:#E8C286}
+  .dawn b{display:block;font:400 21px var(--serif);margin:8px 0 12px}
+  .dawn .btn{width:100%;background:#E8C286;color:#161C16}
+  .wide{width:100%;margin-top:12px}.ghost{background:transparent;color:var(--sapin);border:1px solid var(--sapin)}
+  .screen{min-height:430px;padding-top:28px}.sheet{border-top:3px solid var(--ocre)}
+  .phone{position:relative}@media(min-width:900px){.phone{position:sticky}}
+  .hero{height:120px}.screen .stay{margin-top:-46px}
+  .ok{display:flex;gap:8px;align-items:center;background:var(--okSoft);color:var(--ok);font-weight:600;border-radius:4px;padding:12px;margin-top:12px}
+  .push{border:0;width:100%;text-align:left;cursor:pointer;font-family:var(--sans)}
+  .tag{color:var(--ocreInk);font-weight:600}
+</style></head><body><main>
+<div class="eyebrow">Appli séjour</div>
+<h1>Demander une recharge, et le départ la veille seulement</h1>
+<p class="lead">Changez le moment du séjour, appuyez sur les boutons du téléphone : à droite, ce que reçoit l'équipe. Pour la reprise : facturez Jean Martin, faites charger, arrêter, puis charger à nouveau.</p>
+<div class="grid"><div><div class="phone" aria-label="Aperçu de l'appli séjour"><div class="hero"><span class="eyebrow">Le Gîte</span><div class="greet" id="head"></div></div><div class="screen" id="guest" aria-live="polite"></div></div></div>
+<div>
+<div class="panel"><fieldset><legend>Moment du séjour (3 nuits, départ à 10 h)</legend><div class="seg" id="moments"></div></fieldset>
+<button class="plain" id="plug" onclick="act.plug()"></button> <button class="plain" id="later">+ 30 minutes</button> <span class="why">Il est <b id="clock"></b></span></div>
+<h2>Côté équipe</h2><div id="staff"></div>
+<h2>Ce qui est prévu</h2><div class="panel"><ul>
+<li>Le bouton apparaît quand le SAS d'arrivée est fait et disparaît à l'heure de départ du client. Un départ tardif réservé la décale.</li>
+<li>Il n'est proposé que lorsque vous êtes sur place : horaires de service du Studio, fermetures et absences comprises. Une charge déjà lancée continue.</li>
+<li>Une charge qui s'arrête puis reprend pose la question : le client ou vous ? Sans réponse, le client continue de payer. Si c'est vous, il ne paie rien depuis la reprise.</li>
+<li>« Prise VE » liste chaque charge : heures de début et de fin, kWh, payeur.</li>
+<li>Sur la prise du garage, une charge est finie après 30 minutes sans courant. Une pause plus courte ne pose pas de question.</li>
+<li>La notification ouvre « Prise VE » avec le séjour déjà sélectionné. Rien n'est facturé tant que vous n'avez pas validé.</li>
+<li>Deux appuis, ou deux téléphones du même séjour, n'envoient qu'une notification.</li></ul></div>
+<h2>Ce qui n'est pas prévu</h2><div class="panel"><ul><li>Allumer la prise depuis l'appli.</li><li>Prévenir le client par notification : l'appli séjour n'en envoie pas.</li></ul></div>
+<h2>À savoir</h2><div class="panel"><ul><li>La carte « Partir plus tard ? » attend la veille : le client en séjour ne peut plus réserver un départ tardif dans l'appli avant ce jour-là. Avant son arrivée, il le peut toujours.</li></ul></div>
+</div></div></main><script>
+const M=[['pre',"Avant le SAS d'arrivée",16*60],['mid','Milieu du séjour',18*60+42],['shut','Même jour, équipe absente',22*60+30],['eve','Veille du départ',17*60],['day','Jour du départ, 9 h',9*60],['out','Après 10 h',10*60+5]];
+let m='mid',t=18*60+42,page='home',ask=false,req=null,dlg=false,billed=false,car=0,q=null,qd=false,old=false;
+const $=i=>document.getElementById(i),hm=x=>Math.floor(x/60)+' h '+String(x%60).padStart(2,'0');
+M.forEach(([k,l,c])=>{const e=document.createElement('label');e.innerHTML=`<input type="radio" name="m" ${k===m?'checked':''}><span>${l}</span>`;e.firstChild.onchange=()=>{m=k;t=c;req=null;q=null;car=0;ask=dlg=billed=qd=old=false;draw()};$('moments').append(e)});
+$('later').onclick=()=>{t=Math.min(t+30,23*60+59);if(m==='day'&&t>=600)m='out',$('moments').querySelectorAll('input')[5].checked=true;draw()};
+const act={go(p){page=p;ask=false;draw()},ask(){ask=true;draw()},no(){ask=false;draw()},send(){req={at:t};ask=dlg=false;draw()},open(){dlg=true;draw()},bill(){billed=true;old=!!car;dlg=false;draw()},stop(){billed=false;req=q=null;draw()},plug(){if(car){car=0;t+=35}else{car=1;if(billed){if(old&&!q)q={at:t};old=true}}draw()},qopen(){qd=true;draw()},keep(){q=null;qd=false;draw()},mine(){q=null;qd=billed=old=false;req=null;draw()}};
+const open=()=>['mid','eve','day'].includes(m)&&t<1200;
+function guest(){
+ $('head').textContent=page==='home'?'Bonjour Jean':'Recharge';
+ if(page==='home'){
+  const eve=m==='eve';let h='';
+  if(m!=='pre'&&m!=='out')h+='<div class="notice"><span class="bang">!</span>Il vous reste 24 € à régler avant votre départ</div>';
+  if(m==='pre')h+='<div class="dawn"><span class="eyebrow">Vos horaires</span><b>Arrivée à 16 h · départ à 10 h</b><button class="btn" disabled>Modifier</button></div>';
+  if((eve&&t<1200))h+='<div class="dawn"><span class="eyebrow">Vos horaires</span><b>Départ à 10 h</b><button class="btn" disabled>Partir plus tard ?</button></div>';
+  if(billed)h+='<div class="offer">Recharge en cours · 0,0 kWh · 0,00 €</div>';
+  h+=`<button class="tilebtn" onclick="act.go('ev')"><span>Recharge</span><span>›</span></button>`;
+  if(eve)h+='<div class="offer">Départ demain : les consignes</div>';
+  return h}
+ let h='<div class="stay">';
+ if(billed)h+='<div class="eyebrow">Recharge en cours</div><div class="big">0,00 €</div><div class="s">0,0 kWh · 0,35 € le kWh</div>';
+ else{h+='<div class="eyebrow">Véhicule électrique</div><div class="big">0,35 €</div><div class="s">le kWh</div>';
+  if(m==='pre')h+="<p>La demande de recharge s'ouvre après votre accueil.</p>";
+  if((m==='shut'||(t>=1200&&['mid','eve'].includes(m)))&&!(req&&t-req.at<30))h+='<p>Demande possible demain à partir de 8 h.</p>';
+  if(open()||(req&&t-req.at<30)){const sent=req&&t-req.at<30;
+   h+=sent?`<div class="ok" role="status">✓ L'équipe est prévenue · ${hm(req.at)}</div>`:ask?'':'<button class="btn wide" onclick="act.ask()">Demander une recharge</button>'}}
+ h+='</div>';
+ if(ask&&open()&&!billed)h+=`<div class="offer sheet"><b>Demander une recharge ?</b><p>L'équipe est prévenue et vient vous voir.</p><button class="btn wide" onclick="act.send()">Confirmer</button><button class="btn wide ghost" onclick="act.no()">Annuler</button></div>`;
+ return h+`<button class="tilebtn" onclick="act.go('home')"><span>‹ Accueil</span></button>`}
+function staff(){
+ const wait=req&&!billed&&['mid','shut','eve','day'].includes(m);let h='';
+ if(q)h+=`<button class="push" onclick="act.qopen()"><b>Nouvelle recharge : pour qui ?</b>Jean Martin · Le Gîte, ou vous ? · ${hm(q.at)}</button>`;
+ if(wait)h+=`<button class="push" onclick="act.open()"><b>Recharge demandée — Le Gîte</b>Jean Martin · ${hm(req.at)}</button>`;
+ h+=`<div class="dlg" style="margin-top:14px"><div class="why">Prise VE</div><b>${billed?'Jean Martin · Le Gîte':'Votre véhicule'}</b>${q?`<div class="tag">Nouvelle recharge à ${hm(q.at)} : pour qui ?</div>`:''}${wait?`<div class="tag">Demandée par Jean Martin · Le Gîte · ${hm(req.at)}</div>`:''}<div class="why">${car?'En charge · 7,2 kW':'Pas de charge en cours'}</div>${billed?'<button class="pick" onclick="act.stop()">Arrêter la facturation</button>':''}</div>`;
+ if(dlg&&wait)h+='<div class="dlg" style="margin-top:14px"><h3>Prise VE</h3><div class="why">Qui paie la recharge ?</div><div class="pick">Votre véhicule</div><div class="pick cur"><span>Jean Martin<br><small>Le Gîte</small></span></div><button class="fir" onclick="act.bill()">Facturer à Jean Martin</button></div>';
+ if(qd&&q)h+=`<div class="dlg" style="margin-top:14px"><h3>Nouvelle recharge à ${hm(q.at)}</h3><div class="why">Pour qui ?</div><button class="pick" onclick="act.keep()"><span>Jean Martin<br><small>Le Gîte · la recharge reste sur sa note</small></span></button><button class="pick" onclick="act.mine()"><span>Votre véhicule<br><small>Jean Martin ne paie rien depuis ${hm(q.at)}</small></span></button><button class="pick"><span>Un autre séjour</span></button></div>`;
+ if(!req&&!billed)h+='<p class="why">Demandez une recharge sur le téléphone : la notification arrive ici.</p>';
+ return h}
+function draw(){$('guest').innerHTML=guest();$('staff').innerHTML=staff();$('clock').textContent=hm(t);$('plug').textContent=car?'La charge s’arrête (+ 35 min)':'Une voiture charge';}
+draw();
+</script></body></html>

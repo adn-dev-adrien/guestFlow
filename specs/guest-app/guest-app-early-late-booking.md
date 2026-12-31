@@ -45,7 +45,8 @@ booked is written on the fiche, blocks the other bookings, and shows in the app'
    EN: « Arrive earlier or leave later? », « What time do you expect to arrive? », « Arrival 1 pm · departure 12 pm », « Choose my times », « Change ».
 3. **Closable before J-2**: a cross hides it on that device until J-2 00:00 (local storage, nothing on the server); from J-2 no cross.
 4. **The arrival part goes** once the arrival SAS is done (`isArrivalValidated`), and on the eve of the departure for a stay of **2 nights or more**: card
-   and page then speak of the departure only. On a one-night stay the eve of the departure is the arrival day, so the arrival part stays until the SAS.
+   and page then speak of the departure only. Once the SAS is done the card waits for the eve of the departure, except while a card payment is
+   awaited (`specs/guest-app/guest-app-ev-charge-request.md` rule 22). On a one-night stay the eve of the departure is the arrival day, so the arrival part stays until the SAS.
 5. The demo plays it, writes nothing.
 
 ### 3.B The page « Vos horaires »
