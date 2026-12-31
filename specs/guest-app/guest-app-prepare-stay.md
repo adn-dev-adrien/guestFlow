@@ -26,12 +26,14 @@ per lodging. The card gives way to « Venir au domaine » two hours before the a
 ## 3. Functional rules
 
 1. The notification is a home card, « Préparer votre séjour ». No web push.
+   > **Sans test** — a choice of channel: the card itself is judged under rules 2 to 9, and no push is sent because no code sends one.
 2. It shows **from the booking** to a `preArrival` or `stay` session of a live stay. The operator may enter a number of days instead (`daysBefore`, 1 to 30, empty by
    default = from the booking): it then shows from J-N 00:00 Europe/Paris.
 3. It goes **H hours before the planned arrival** (`hoursBefore`, 0 to 24, 2 by default; a real duration, DST-safe). At exactly that instant it is gone.
    The planned arrival is the stay's own hour: the one the guest gave, else the lodging's check-in time, else 15:00. When it changes, the end follows.
 4. An arrival already validated (SAS, or check-in ticked) ends it at once.
 5. « Venir au domaine » keeps its own window (J-2): the J-2 e-mail opens the app on it, and a guest far away leaves well before H-2.
+   > **Sans test** — nothing changes here: that window belongs to `guest-app-come-to-estate.md` and its own suites.
 6. The card holds the title, one sentence (`intro`) and a button, « Voir la liste », which opens a sheet with up to three titled lists: « Sur place »,
    « À emporter », « Bon à savoir ». An empty list is not drawn.
 7. Texts are French and English. A line without English shows its French.
