@@ -2,11 +2,11 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Approved |
+| **Status** | Implemented |
 | **Branch** | `feature/guest-app-prepare-stay` (this spec); the code goes in the `guest-app` plugin's repository, same branch name |
 | **Created** | 2026-12-31 |
 | **Author** | Adrien |
-| **Related PR** | (link once opened) |
+| **Related PR** | plugin [#19](https://github.com/adn-dev-adrien/guestflow-plugin-guest-app/pull/19), published as guest-app 1.46.0 on 2026-12-31 |
 | **Summary for decision** | [`docs/specs/guest-app-prepare-stay.html`](../../docs/specs/guest-app-prepare-stay.html) |
 
 ---
@@ -29,7 +29,7 @@ per lodging. The card gives way to « Venir au domaine » two hours before the a
 2. It shows **from the booking** to a `preArrival` or `stay` session of a live stay. The operator may enter a number of days instead (`daysBefore`, 1 to 30, empty by
    default = from the booking): it then shows from J-N 00:00 Europe/Paris.
 3. It goes **H hours before the planned arrival** (`hoursBefore`, 0 to 24, 2 by default; a real duration, DST-safe). At exactly that instant it is gone.
-   The planned arrival is the stay's own hour: the one the guest gave, else the lodging's check-in time. When it changes, the end follows.
+   The planned arrival is the stay's own hour: the one the guest gave, else the lodging's check-in time, else 15:00. When it changes, the end follows.
 4. An arrival already validated (SAS, or check-in ticked) ends it at once.
 5. « Venir au domaine » keeps its own window (J-2): the J-2 e-mail opens the app on it, and a guest far away leaves well before H-2.
 6. The card holds the title, one sentence (`intro`) and a button, « Voir la liste », which opens a sheet with up to three titled lists: « Sur place »,
@@ -49,14 +49,16 @@ per lodging. The card gives way to « Venir au domaine » two hours before the a
     that went and comes back is new again. A change inside a card (its text, its state) does not move it.
 16. Cards first shown together keep the default order: notices, arrival hour, « Venir au domaine », « Préparer votre séjour », « Couchages », « Pour bébé », charge, bath.
 17. The server gives the order (`/me` → `cardOrder`, an array of keys, newest first); the app only follows it, and falls back to the default order without it (cached `/me`).
-18. A demo session and a visitor store nothing and get the default order. « Mon bain » is unchanged. The rows of a stay go with it, like the plugin's other per-stay rows.
+18. A demo session and a visitor store nothing and get the default order. « Mon bain » is unchanged. A deleted stay takes its rows with it.
     A failure to store never breaks `/me`: the default order is served.
 
 ### Studio
 
-12. The module « Préparer votre séjour » (on by default, no tile) switches the card per lodging, in the « Modules » screen.
+12. The module « Préparer votre séjour » (on by default, no tile) switches the card per lodging, in the « Modules » screen. GuestFlow's lodging declaration
+    names no such module: the plugin offers it wherever a lodging is offered « Venir au domaine ».
 13. Each lodging gets a screen « Avant l'arrivée »: the two durations, the sentence, and the three lists (20 lines at most each, 200 characters at most per
-    text, French required). Refusals are said under the field, in the server's words.
+    text, French required). Refusals are said under the field, in the server's words. The screen has no phone preview: the sample home is a
+    running stay, where the card never shows.
 
 **Edge cases:**
 - Booked less than H hours before the arrival → never shown.
@@ -69,20 +71,21 @@ per lodging. The card gives way to « Venir au domaine » two hours before the a
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| utils | `server/src/plugins/guest-app/prepareStay.js` (planned) | C | Pure: window (rules 2-4) and card view (rules 6-8) |
+| utils | `server/src/plugins/guest-app/prepareStay.js` | C | Pure: window (rules 2-4) and card view (rules 6-8) |
 | utils | `server/src/plugins/guest-app/modules.js` | T | The `prepareStay` module, card only |
+| studio | `server/src/plugins/guest-app/studio/fieldTypes/moduleList.js` | T | Offers the module to every lodging (rule 12) |
 | studio | `server/src/plugins/guest-app/studio/placeScreens.js` | T | The « Avant l'arrivée » screen, from the existing `number`, `bilingualText` and `rows` fields |
 | models | `server/src/plugins/guest-app/models/lodgingsModel.js` | T | Reads and saves the values of the screen |
 | controllers | `server/src/plugins/guest-app/controllers/sessionController.js` | T | `prepareStay` on `/me` |
 | wiring | `server/src/plugins/guest-app/index.js` | T | Builds the card from the stay, its marks and the lodging |
-| models | `server/src/plugins/guest-app/models/homeCardsModel.js` (planned) | C | First instant each card was shown, per stay (rules 15, 18) |
+| models | `server/src/plugins/guest-app/models/homeCardsModel.js` | C | First instant each card was shown, per stay (rules 15, 18) |
 | migrations | `server/src/plugins/guest-app/migrations.js` | T | The table `guest_home_cards` |
 
 ### 4.2 Client side (guest app, in the plugin)
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| components | `server/src/plugins/guest-app/apps/guest/src/components/PrepareStayCard.jsx` (planned) | C | The card and its sheet |
+| components | `server/src/plugins/guest-app/apps/guest/src/components/PrepareStayCard.jsx` | C | The card and its sheet |
 | pages | `server/src/plugins/guest-app/apps/guest/src/pages/HomePage.jsx` | T | Draws the cards above the tiles in the order of `cardOrder` |
 
 **Component reuse:** consumed `BottomSheet`, the « Couchages » card's styles; the Studio needs no new component (`RowsField`, `BilingualTextField`, `NumberField`).
