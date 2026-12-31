@@ -1,0 +1,1 @@
+- L'adresse « Utilisation de l'appli » nomme son module quand il n'est pas activé.

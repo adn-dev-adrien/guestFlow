@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Approved |
+| **Status** | Implemented |
 | **Branch** | `feature/guest-app-ev-charge-request` |
 | **Created** | 2026-12-30 |
 | **Author** | Adrien |
@@ -64,7 +64,7 @@ _(No rule 12: the departure rule is rule 22.)_
     nothing to answer. The question of rule 15 is a chance to change it, never a condition.
 15. **It asks**: push « Nouvelle recharge : pour qui ? », « Facturée à Jean Martin · Le Gîte · 9 h 15. Pour vous ? », on the channel « Recharge VE », instead
     of the announcement. It opens a dialog with two answers, none preselected: « Jean Martin · Le Gîte » and « Votre véhicule », and « Un autre séjour »
-    which leads to the « Prise VE » dialog. One push per resumed session.
+    which leads to the « Prise VE » dialog, where « À partir de quand ? » offers the resume, even once the car has gone. One push per resumed session.
     - **The guest** → nothing changes, the question closes.
     - **Votre véhicule** → the guest's charge is closed at the index held when that session started: what they charged before is billed to them, nothing
       after; the owner is the payer.
@@ -98,7 +98,7 @@ _(No rule 12: the departure rule is rule 22.)_
 
 ## 4. Architecture
 
-Everything lives in the `guest-app` plugin's repository; paths are those it is laid at. No core nor SDK change.
+Everything lives in the `guest-app` plugin's repository; paths are those it is laid at. In the core, only the two lists of the route census change (tests).
 
 ### 4.1 Server side
 
@@ -108,6 +108,7 @@ Everything lives in the `guest-app` plugin's repository; paths are those it is l
 | `server/src/plugins/guest-app/models/evChargesModel.js` | T | Insert, latest and pending requests, mark answered |
 | `server/src/plugins/guest-app/evCharging.js` | T | Window, state and words of the request; `setPayer` answers it in its transaction |
 | `server/src/plugins/guest-app/evSessions.js` | T | Rules 13-15, 18: tells a resumed session from a first one, asks once; opens and ends the rows |
+| `server/src/plugins/guest-app/evQuestion.js` | C | The session an open question is about, for a take-back after it ended |
 | `server/src/plugins/guest-app/serviceHours.js` | T | Rule 2a: on site now, or the next opening |
 | `server/src/plugins/guest-app/controllers/evChargingController.js` | T | Guest `POST`, push once stored; the operator's answer |
 | `server/src/plugins/guest-app/routes/public.js` | T | The route, behind the `evCharging` module and a stay session, rate limited |
