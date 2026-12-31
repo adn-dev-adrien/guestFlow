@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Draft |
+| **Status** | Approved |
 | **Branch** | `feature/e2e-repository` |
 | **Created** | 2026-12-31 |
 | **Author** | Adrien |
