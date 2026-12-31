@@ -22,6 +22,7 @@ const ALLOWED = new Map([
   ['domains/reservations/models/departureChargeLinesModel.js|DELETE FROM reservation_custom_options WHERE id = ?', 'the departure lines\' own writer'],
   // Built from the folder's name: a core test never names a plugin in a literal (plugin-core-hardening-floor).
   [`plugins/${['guest', 'app'].join('-')}/models/evChargesModel.js|FROM read_reservation_custom_options WHERE reservationId = ? AND fulfilmentRef`, 'one charge line found by its own fulfilmentRef: never a departure line'],
+  [`plugins/${['guest', 'app'].join('-')}/models/gamesModel.js|FROM read_reservation_custom_options WHERE reservationId = ? AND fulfilmentRef`, 'one game line found by its own fulfilmentRef: never a departure line'],
   ['domains/reservations/models/readViews.js|FROM reservation_custom_options', 'the published view itself: a projection of the table, no row read'],
   ['migrations/sasUpsellOptionMigration.js|DELETE FROM reservation_custom_options WHERE id = ?', 'deletes a row the migration read with sasArrivalOrigin = 1'],
 ]);
