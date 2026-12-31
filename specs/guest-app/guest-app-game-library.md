@@ -77,7 +77,8 @@ Rules marked (Qn) carry Adrien's answers of 2026-12-31 (§9). Rules marked (Pn) 
 
 22. A step « Jeux à rendre » appears only when the stay holds a game: « Avez-vous rapporté ces jeux ? », each with its photo, « Pas rendu » / « Rendu ».
     Each answer is written at once.
-23. « Suivant » waits for an answer per game, and the server refuses the departure (`GAMES_UNANSWERED`) while one is missing. « Pas rendu » is an answer: a guest is never held.
+23. The step says « Répondre pour chaque jeu avant de valider le départ. » while an answer is missing, and the server then refuses the departure (`GAMES_UNANSWERED`). « Suivant » itself stays active: it belongs to the `sas` plugin,
+    which lets no step hold it, and this feature stays in one plugin. The step sits just before the recap. « Pas rendu » is an answer: a guest is never held.
 24. « Pas rendu » marks the loan « Non rendu ». When the game has a replacement price, the step then asks « Ne pas facturer » / « Ajouter à la note » (Q7), an answer rule 23 waits for too. « Ajouter à la note » sells one line
     « <game> non rendu » at that price; changing the answer before the departure is validated removes it. Without a price nothing is asked. A game brought back later is « Rendu » as usual; the money is given back by hand from the fiche.
 
@@ -161,7 +162,7 @@ Everything lives in the `guest-app` plugin's own repository: one plugin to publi
 
 The filters run in the browser on a list the server shaped; no stock, right or date is judged there.
 
-**Components:** consumed `FormDialog`, `ConfirmDialog`, `SearchField`, `StatusBadge`, `useToast` (GuestFlow), `BottomSheet`, `PhotoViewer`, `Photo` (guest), `SortableList`, `PhotoDrop`, `BilingualField` (Studio);
+**Components:** consumed `FormDialog`, `ConfirmDialog`, `StatusBadge`, `useToast` (GuestFlow), `BottomSheet`, `PhotoViewer`, `Photo` (guest), `SortableList`, `PhotoDrop`, `BilingualField` (Studio);
 created generic: none; specific: the four above.
 
 ### 4.3 API contract
