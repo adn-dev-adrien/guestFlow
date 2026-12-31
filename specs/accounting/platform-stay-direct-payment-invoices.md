@@ -33,22 +33,32 @@ Every sum a platform guest pays directly to Solio gets its Qonto invoice, joined
 
 1. **Which payments.** On a stay whose platform is not a direct channel (`isDirectChannel`), only three kinds of ledger rows are invoiced:
    the complement (`complement`), the end-of-stay complement (`endOfStayComplement`) and each mid-stay note (`note-<id>`).
+   > **Sans test** — in the plugin's own repository: `stay-invoices.platform-direct-payments.unit.test.js`.
 2. **Never the platform's money.** The rows `deposit`, `balance` and `installment-<n>` of a platform stay get no invoice: the platform
    collects them and issues its own document, options sold with the booking included. An option bought afterwards from us (a cleaning in the
    guest app's shop) is paid to us, so it is invoiced (Adrien, 2026-12-30).
+   > **Sans test** — in the plugin's own repository: `stay-invoices.platform-direct-payments.unit.test.js`.
 3. **Every method**, as `stay-invoices.md` rule 3. A payment kept in the caisse interne gets none (its rule 19).
+   > **Sans test** — in the plugin's own repository: `stay-invoices.platform-direct-payments.unit.test.js`.
 4. **Start:** payments recorded from 2026-12-01 (Adrien, 2026-12-30), so both payments of §1 get their invoice.
+   > **Sans test** — in the plugin's own repository: `stay-invoices.platform-direct-payments.unit.test.js`.
 5. **Kind and heading.** Each one is a plain « Facture », never « de solde » nor « d'acompte », and carries no note about the total of the stay:
    the rest was not paid to Solio. An end-of-stay complement is billed as « Options », never as nights. Heading: « Facture · Note de séjour · Séjour HA-CLTSM7 · <property> ».
+   > **Sans test** — in the plugin's own repository: `stay-invoices.platform-direct-payments.unit.test.js`.
 6. **Client, lines, VAT, tourist tax:** unchanged (`stay-invoices.md` rules 5-6). Platforms often hide the address: « . » is sent.
+   > **Sans test** — nothing changes here: the plugin's suites of `stay-invoices.md` rules 5-6 hold it.
 7. **Joined to its credit** as `stay-invoices.md` rule 11. The reconciliation expects no receipt for a platform stay's complement paid by transfer,
    card or ordinary link: its credit is attached to the fiche by hand (« Rattacher un virement »), and the invoice follows.
+   > **Sans test** — nothing changes in the joining: the plugins' suites of `stay-invoices.md` rule 11 hold it.
 8. **A note paid by a guest-app link** carries its `paymentLinkId`, on a direct stay as on a platform one: the paid link whose basket has the
    note's `source` and `ref`. A complement carried by such a link (`carries`) names it too. The invoice then follows the credit reconciled under `basket-<link id>`.
 9. **Mail** (Adrien, 2026-12-30): sent by the `stay_invoice` mail as for a direct stay, when the client has an e-mail address. With none (Airbnb), nothing is sent and
    « Envoyer par mail » stays on the fiche.
+   > **Sans test** — in the plugin's own repository: `stay-invoices.platform-direct-payments.unit.test.js`.
 10. **Undo:** an undone payment cancels its invoice (`stay-invoices.md` rule 10).
+    > **Sans test** — in the plugin's own repository: `stay-invoices.platform-direct-payments.unit.test.js`.
 11. **Exports:** the invoice number fills `Pièce` and `pieceRef` as `stay-invoices.md` rule 16.
+    > **Sans test** — nothing changes here: the suites of `stay-invoices.md` rule 16 hold it.
 
 **Edge cases:**
 - A complement and a note paid by one link → one invoice each, both joined to the same credit.
