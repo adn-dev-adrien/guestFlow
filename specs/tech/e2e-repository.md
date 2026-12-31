@@ -82,8 +82,9 @@ merged without touching an E2E test.
 
 ### 3.D Living apart
 
-15. **`main` follows GuestFlow's `master`.** A GuestFlow pull request that changes a covered screen is merged without waiting. The session that knows a
-    test will break writes it in the release queue; otherwise the next run shows it.
+15. **`main` follows GuestFlow's `master`.** A GuestFlow pull request that changes a covered screen is merged without waiting for the E2E. The session
+    that makes the change also adapts its tests, on a branch of the **same name** in `guestflow-e2e`, merged right after the change (for a plugin:
+    once the lock names it), never before. *Amended 2026-12-31 (owner):* each session carries its own E2E changes to `guestflow-e2e`.
     > **Sans test** — a working convention.
 16. **The quality rules move with the tests**: refused patterns, no literal date, no machine path, zero retries, a spec red twice in 30 days for a test cause is
     deleted (`test-suite-diet` rules 4 to 10). `npm test` in `guestflow-e2e` checks them, with the unit tests of the tools; it needs no browser.
@@ -95,7 +96,7 @@ merged without touching an E2E test.
 - GuestFlow moves or renames a module the tests import → the E2E run fails naming the module; the import is fixed in `guestflow-e2e`.
 - A plugin is added → it enters the matrix by itself (the plugin list is read from the checkout).
 - A unit test of GuestFlow or of a plugin is red in a cell → fixed in its own repository (rule 13). This is the one link that remains: a cell replays the server tests without the plugin.
-- A branch cut before the move that changes `e2e/` → its merge stops on « modify/delete »; the change is carried to `guestflow-e2e`. One is known: `feature/reservation-fiche-declutter` (18 files).
+- A branch cut before the move that changes `e2e/` → its merge stops on « modify/delete »; the session that made the change carries it to `guestflow-e2e`, then keeps the deletion.
 
 ---
 
@@ -154,10 +155,10 @@ pattern gate (rule 16), the moved tests of the matrix and of the Playwright proj
 **Unit, in GuestFlow**: `verify` and `prepush` plan no E2E (rule 6), the release refuses when either proof is missing, red or of another tree (rule 11), the core kit still builds.
 
 **Real runs, before `e2e/` is deleted from GuestFlow**, on the same `master` commit:
-- [ ] Old and new give the same test list and the same verdict on smoke, bare and production build.
-- [ ] `removal:all` from `guestflow-e2e`: same jobs, same verdict as from GuestFlow.
-- [ ] A test broken on purpose → `local/e2e` red; repaired → green on the same SHA, `local/verify` untouched.
-- [ ] `npm run verify` green in GuestFlow without `e2e/`.
+- [x] Old and new give the same test list and the same verdict on smoke, bare and production build (214, 6 and 5 tests green from `guestflow-e2e`).
+- [x] `removal:all` from `guestflow-e2e`: same 26 jobs planned, all green (33 min).
+- [x] A test broken on purpose → `local/e2e` red; repaired → green on the same SHA, `local/verify` untouched.
+- [x] `npm run verify` green in GuestFlow without `e2e/`.
 
 **Order**: the repository is created and proved first; GuestFlow drops its copy afterwards, in one pull request.
 
