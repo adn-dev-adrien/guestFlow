@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-31T08:44:13.809Z",
+  "generatedAt": "2026-12-31T08:45:33.736Z",
   "plugins": {
     "airbnb-intake": [
       {
@@ -1103,6 +1103,76 @@
         },
         "publishedAt": "2026-12-30T21:34:33.501Z",
         "url": "https://github.com/adn-dev-adrien/guestflow-plugin-sas/releases/download/v1.22.0/sas-1.22.0.tgz"
+      }
+    ],
+    "stay-invoices": [
+      {
+        "version": "1.4.0",
+        "sha256": "c66801620ae00963d5d87d2bd63f2bda6e7034a4440f0262502db13463ac78c5",
+        "size": 14149,
+        "manifest": {
+          "id": "stay-invoices",
+          "name": "Factures de séjour",
+          "version": "1.4.0",
+          "description": "Une facture Qonto pour chaque paiement reçu d’un séjour direct, jointe au virement et envoyée au client.",
+          "icon": "receipt",
+          "group": "payment-insurance",
+          "surfaces": [
+            "La facture sous chaque paiement du séjour dans la fiche de réservation",
+            "Le mail « Facture d’un paiement du séjour »"
+          ],
+          "requires": [],
+          "guestflow": ">=3.18.0",
+          "sdk": "^2.102.0",
+          "changelog": {
+            "1.4.0": [
+              "La facture d'un paiement par chèque est jointe dans Qonto dès le rapprochement du chèque.",
+              "Ce qu'un voyageur de plateforme paie directement (compléments, notes de séjour) reçoit sa facture Qonto, depuis le 01/12/2026. Le séjour réglé par la plateforme n'en reçoit pas.",
+              "Demande le SDK 2.102.0 de GuestFlow."
+            ],
+            "1.3.0": [
+              "La facture d'un séjour assuré sépare la prime (hors TVA) des frais de gestion de l'assurance (au taux de la marge).",
+              "Une facture déjà émise sur un paiement ensuite classé « caisse interne » n'est plus annulée à la synchronisation suivante.",
+              "Demande le SDK 2.97.0 de GuestFlow."
+            ],
+            "1.2.0": [
+              "Le plugin se règle dans Paramètres › Plugins, avec les autres plugins.",
+              "Demande le SDK 2.92.0 de GuestFlow."
+            ],
+            "1.1.0": [
+              "Le rang du paiement (acompte, échéance 3/4, solde) figure dans le titre de la facture Qonto et dans son en-tête.",
+              "Demande le SDK 2.91.0 de GuestFlow."
+            ],
+            "1.0.0": [
+              "Première version : chaque paiement reçu d’un séjour direct reçoit sa facture Qonto, jointe au virement ou à l’encaissement en ligne et envoyée au client.",
+              "Chaque paiement reçu d’un séjour direct (acompte, échéance, solde) reçoit sa facture Qonto, créée à l’encaissement, jointe au virement ou à l’encaissement en ligne et envoyée au client.",
+              "La facture apparaît sous la ligne du paiement dans la fiche, avec « Voir la facture », « Ouvrir dans Qonto » et « Envoyer par mail ».",
+              "Demande le SDK 2.90.0 de GuestFlow."
+            ]
+          },
+          "hostImports": {
+            "@mui/material": [
+              "Alert",
+              "Box",
+              "Button"
+            ],
+            "guestflow/sdk": [
+              "InvoiceAttachmentBlock",
+              "api",
+              "useToast"
+            ],
+            "react": [
+              "lazy",
+              "useState"
+            ],
+            "react/jsx-runtime": [
+              "jsx"
+            ]
+          },
+          "contentHash": "65c78602b2366b1fd505f2ac58f5255a90b0e91d314c9c5883aace271b9c8829"
+        },
+        "publishedAt": "2026-12-31T08:45:33.735Z",
+        "url": "https://github.com/adn-dev-adrien/guestflow-plugin-stay-invoices/releases/download/v1.4.0/stay-invoices-1.4.0.tgz"
       }
     ]
   }
