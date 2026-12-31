@@ -47,7 +47,8 @@ import {
   visibleSettingsGroups, settingsGroupOf, SETTINGS_HOME_PATH, SETTINGS_PATHS, PROPERTIES_PATH, isSettingsPath, isEntrySelected,
   PLUGINS_PATH,
 } from './constants/settingsMenu';
-import { withPluginEntries } from './constants/navMenu';
+import { TOP_BAR_ENTRIES, withPluginEntries } from './constants/navMenu';
+import IconAction from './components/IconAction';
 import { isPluginEnabled, isRouteEnabled, SAS } from './constants/plugins';
 import { FINANCE_MENU, COMPENSATIONS_PATH, CHANNELS_AND_STAYS_PATH, canSeeFinanceEntry, isFinancePath } from './constants/financeMenu';
 import { OFFERS_MENU, OFFERS_PATH, isOffersPath } from './constants/offersMenu';
@@ -712,7 +713,13 @@ function AppShell() {
                 </Box>
               )}
               <Box data-topbar-spacer="" sx={{ flexGrow: 1 }} />
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, order: 2 }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 0, sm: 1 }, order: 2 }}>
+                {/* Plugin pages kept at hand (specs/planning/shell-and-home-day-first.md rule 27). */}
+                {TOP_BAR_ENTRIES.filter((entry) => canSeeRoute(user, entry.path)).map(({ path, label, Icon }) => (
+                  <IconAction key={path} label={label} component={Link} to={path} onClick={(e) => handleNavItemClick(e, path)}>
+                    <Icon />
+                  </IconAction>
+                ))}
                 {isMobile && canSearchReservations && (
                   <IconButton onClick={() => setSearchOpen(true)} aria-label="Rechercher une réservation">
                     <SearchIcon />
