@@ -34,7 +34,7 @@
  *                           split settlements; the host calls `closeSplit()` once its write is done
  *   renderBefore?           node drawn above the list (échéancier summary)
  *
- * A paid row of a direct stay carries `row.invoice` (the server's, stay-invoices rule 15): the `ledger.invoice` slot draws it under the row.
+ * A paid row carries `row.invoice` (the server's, stay-invoices rule 15): the `ledger.invoice` slot draws it under the row.
  */
 import React, { useEffect, useState } from 'react';
 import { Box, Button, Typography } from '@mui/material';
