@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Implemented; rules 31a-31e: Draft (2026-12-31) |
+| **Status** | Implemented; rules 31a-31f: Approved (2026-12-31) |
 | **Branch** | `feature/qonto-bank-reconciliation` (PR → `inte/plugins`) |
 | **Created** | 2026-10-22 |
 | **Author** | Adrien |
@@ -247,7 +247,7 @@ a short list of the gaps to fix on the fiches.
     the credit of its `#immediat` tranche is confirmed. These rows only feed the « Rapproché » badge
     of the visit's ledger; which proposals exist, their amounts and their order do not change.
 
-    > **Draft amendment, 2026-12-31 — the card batch reconciles itself.** Constat: the 147,20 € credited on 2026-12-31 (25,20 € complement of a
+    > **Amendment approved 2026-12-31 — the card batch reconciles itself.** Constat: the 147,20 € credited on 2026-12-31 (25,20 € complement of a
     > direct stay + 122,00 € end-of-stay complement of an Airbnb stay, both taken on 2026-12-30) got no proposal, for two reasons: rule 31
     > looked for payments dated the day of the reference, which is the credit's day; and a platform stay had one receipt only, its payout.
     >
@@ -265,8 +265,10 @@ a short list of the gaps to fix on the fiches.
     >   credit's proposal claims one of its payments. A batch that counts a sale outside a stay stays one click.
     > - **31e. The invoice follows.** The batch an on-site card payment's invoice is joined to (`findCardBatch`) is the first one dated
     >   **after** the payment, within 4 days, no longer the one dated the same day.
+    > - **31f. The next month is no gap.** A card payment credited within 4 days after its date is never « Date à corriger », even when the credit falls in
+    >   the next month (paid on the 31st, credited on the 1st).
     >
-    > Code: `server/src/plugins/online-payment/reconciliation/matcher.js` (31a, 31c), `server/src/plugins/online-payment/reconciliation/expectedReceipts.js`
+    > Code: `server/src/plugins/online-payment/reconciliation/receiptStates.js` (31f), `server/src/plugins/online-payment/reconciliation/matcher.js` (31a, 31c), `server/src/plugins/online-payment/reconciliation/expectedReceipts.js`
     > (31a, 31b), `server/src/plugins/online-payment/reconciliation/autoConfirm.js` (31d), `server/src/plugins/online-payment/invoiceIssuer.js` (31e).
     > No table, route, SDK or screen change: the plugin `online-payment` alone, no GuestFlow release.
     >
