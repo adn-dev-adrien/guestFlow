@@ -1,0 +1,1 @@
+- `publish-plugin.mjs publish wordpress` reads the released connector back through GitHub's redirect: it always failed there, and the version was never listed.

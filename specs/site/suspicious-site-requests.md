@@ -2,11 +2,11 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Approved |
+| **Status** | Implemented |
 | **Branch** | `feature/suspicious-site-requests` |
 | **Created** | 2027-01-01 |
 | **Author** | Adrien |
-| **Related PR** | (link once opened) |
+| **Related PR** | guestflow-plugin-website-booking #3, #5 · guestflow-wordpress #2 |
 
 ---
 
@@ -102,8 +102,8 @@ laid in this repository by `node scripts/fetch-plugins.mjs`.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| plugin | `server/src/plugins/website-booking/emailDomain.js` (planned) | C | `createEmailDomainCheck({ resolveMx, now })` → `unreachable(email)`: the lookup, its 2 s limit and its one-hour memory (rules 1, 2, 4). No database. |
-| plugin | `server/src/plugins/website-booking/requestTrust.js` (planned) | C | `isSetAside(req)` from the relayed header (rule 7) and the sentence put in the notes (rule 8). Pure. |
+| plugin | `server/src/plugins/website-booking/emailDomain.js` | C | `createEmailDomainCheck({ resolveMx, now })` → `unreachable(email)`: the lookup, its 2 s limit and its one-hour memory (rules 1, 2, 4). No database. |
+| plugin | `server/src/plugins/website-booking/requestTrust.js` | C | `isSetAside(req)` from the relayed header (rule 7) and the sentence put in the notes (rule 8). Pure. |
 | plugin routes | `server/src/plugins/website-booking/routes/bookingRequests.js` | T | The address check as a middleware, after the proof and before the controller, which stays synchronous. |
 | plugin routes | `server/src/plugins/website-booking/routes/contactMessages.js` | T | The same middleware. |
 | plugin controller | `server/src/plugins/website-booking/controllers/publicBookingRequestController.js` | T | Notes, mail not armed, answer without token nor id (rule 8); message only on an existing devis (rule 11). |
@@ -141,15 +141,15 @@ No schema change, no migration. The devis keeps its mark in its notes.
 ## 7. Test plan
 
 ### Server unit tests (in the plugin's repository)
-- [ ] `email-domain.unit.test.js` — unknown domain and null MX refused; no MX, timeout, resolver error and odd answer
+- [x] `email-domain.unit.test.js` — unknown domain and null MX refused; no MX, timeout, resolver error and odd answer
   accepted; the one-hour memory; an uncertain answer not remembered (rules 1, 2, 4).
-- [ ] `email-domain-routes.unit.test.js` — both routes answer `422` on the right field in French and English, create nothing
+- [x] `email-domain-routes.unit.test.js` — both routes answer `422` on the right field in French and English, create nothing
   and give the hit back; a malformed address keeps its current sentence (rules 3, 5, 13).
-- [ ] `set-aside-request.unit.test.js` — `missing` and `cross-site` set aside, `same-origin` and no header not; no token, no
+- [x] `set-aside-request.unit.test.js` — `missing` and `cross-site` set aside, `same-origin` and no header not; no token, no
   id, no mail armed, note first; an open devis left unchanged with the message added (rules 7-12).
 
 ### Connector test (in the connector's repository)
-- [ ] The header carries a known value as is, and `missing` for none or an unknown one (rule 6).
+- [x] The header carries a known value as is, and `missing` for none or an unknown one (rule 6).
 
 ### End to end
 - No suite of `guestflow-e2e` sends a public booking, so the manual check below is mandatory after installation.
