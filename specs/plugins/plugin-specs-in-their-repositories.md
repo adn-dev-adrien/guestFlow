@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Draft |
+| **Status** | Approved |
 | **Branch** | `feature/plugin-specs-in-their-repositories` |
 | **Created** | 2027-01-02 |
 | **Author** | Adrien |
@@ -126,5 +126,9 @@ No screen changes, on desktop or mobile.
 
 ## 9. Open questions
 
-1. Mixed specs: split by rule when both sides own rules (rule 5), or move whole to the main owner?
-2. Is the rule gate wanted in the plugins' `npm test` (rule 12)?
+None.
+
+**Resolved (2027-01-02, owner):**
+- Mixed specs are split by rule when both sides own rules (rule 5), not moved whole to the main owner.
+- The rule gate runs in the plugins' `npm test` (rule 12).
+- All the specs are handled in one go, without a pilot plugin first.
