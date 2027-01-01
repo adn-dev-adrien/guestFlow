@@ -52,9 +52,9 @@
     },
     "guest-app": {
       "repo": "adn-dev-adrien/guestflow-plugin-guest-app",
-      "version": "1.48.0",
-      "commit": "9902aeb96756d21f7b0fd7ce573f359a84fd2659",
-      "sha256": "3c31f8053a3bf7398acd21567210a91f44e7f64bc61d7e0a80a6f6a9f992caa0"
+      "version": "1.48.1",
+      "commit": "7f9261d76fe6589f81d85b2299c3ed995ab855d9",
+      "sha256": "31daac3bc1243ccf05027a647fa0cd95ff3afe5b8c0c1358d0d1109d5eda1aa3"
     },
     "hourly-resources": {
       "repo": "adn-dev-adrien/guestflow-plugin-hourly-resources",
