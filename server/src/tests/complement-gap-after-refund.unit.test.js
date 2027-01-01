@@ -99,8 +99,9 @@ test('the tourist tax that fell with a party, refunded, then back: the complemen
 // What the journal holds on the tax account (46710000) of a stay, over the months its entries fall in.
 function taxAccountOf(id) {
   let net = 0;
-  for (const day of [todayIso(), addDaysToIsoDate(row(id).startDate, 1)]) {
-    const [y, m] = day.split('-').map(Number);
+  // A Set: early in a month, both days fall in the same one, read once.
+  for (const month of new Set([todayIso(), addDaysToIsoDate(row(id).startDate, 1)].map((day) => day.slice(0, 7)))) {
+    const [y, m] = month.split('-').map(Number);
     let answer = null;
     const res = { setHeader() {}, status() { return res; }, json(b) { answer = b; return res; } };
     createAccountingController(createAccountingModel(db)).salesJson({ query: { year: y, month: m } }, res);
