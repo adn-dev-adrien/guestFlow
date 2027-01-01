@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Draft |
+| **Status** | Approved |
 | **Branch** | `feature/suspicious-site-requests` |
 | **Created** | 2027-01-01 |
 | **Author** | Adrien |
@@ -164,10 +164,10 @@ No schema change, no migration. The devis keeps its mark in its notes.
 
 ## 9. Open questions
 
-(To resolve before moving Status to Approved.)
+None.
 
-- Q1: Does the operator's notification e-mail also say « À vérifier » in its subject?
-  - Recommended: no for now. The notification is written by the core, so it would need a GuestFlow release; the devis notes
-    already say it.
-- Q2: Is a request set aside (rule 8), or only marked, keeping its payment link and its mail?
-  - Recommended: set aside. Marking alone would have let the 640.40 € link and the mail through.
+### Resolved (2027-01-01, Adrien)
+
+- Q1: Does the operator's notification e-mail also say « À vérifier » in its subject? → No: the devis notes say it, and no
+  GuestFlow release is needed.
+- Q2: Is a request set aside, or only marked? → Set aside (rule 8).
