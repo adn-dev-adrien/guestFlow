@@ -170,14 +170,16 @@ function prepareDemoDatabase() {
 
   const distDir = resolveDistDir(process.env);
   const shippedDir = resolveMode(process.env, distDir) === 'packages' ? distDir : path.join(SERVER_DIR, 'src', 'plugins');
-  for (const id of DEMO_PLUGINS.filter((plugin) => fs.existsSync(path.join(shippedDir, plugin)))) {
+  const plugins = DEMO_PLUGINS.filter((plugin) => fs.existsSync(path.join(shippedDir, plugin)));
+  for (const id of plugins) {
     pluginsModel.install(id);
     pluginsModel.markHooksPending(id);
   }
   writes.updateAppSettingsOnboardingCompletedAt(db);
+  return plugins;
 }
 
-async function seed(api, plan, report) {
+async function seed(api, plan, plugins, report) {
   const e = plan.establishment;
   await api.put('/api/settings', {
     company: { name: e.name, email: e.email, phone: e.phone, address: `${e.address}, ${e.postalCode} ${e.city}` },
@@ -267,12 +269,13 @@ async function seed(api, plan, report) {
     await api.put(`/api/properties/${id}/options`, { optionIds: [...Object.values(optionIds), linenId, breakfastId].filter(Boolean) }).catch((err) => report.warn(`options of ${p.name}: ${err.message}`));
   }
 
-  const resource = await api.post('/api/resources', {
+  // An hourly price needs its plugin: without it, the demo has no bath.
+  const resource = plugins.includes('hourly-resources') ? await api.post('/api/resources', {
     name: plan.resource.name, propertyIds: Object.values(propertyIds), price: plan.resource.price,
     quantity: plan.resource.quantity, priceType: 'per_hour', isComplex: true, showsPlanningCard: true,
     slotDuration: 60, minimumUsageMinutes: 60, hourlyNextDayRate: plan.resource.price, openTime: '10:00', closeTime: '22:00',
     openDays: [0, 1, 2, 3, 4, 5, 6], turnoverMinutes: 15,
-  });
+  }) : null;
 
   const clientIds = {};
   for (const c of plan.clients) {
@@ -308,7 +311,7 @@ async function seed(api, plan, report) {
       ],
       doubleBeds: stay.linen ? Math.ceil(stay.adults / 2) : 0,
       singleBeds: stay.linen ? stay.children : 0,
-      resources: stay.bath ? [{
+      resources: resource && stay.bath ? [{
         resourceId: resource.id, quantity: stay.bath.hours, sessions: [{ date: stay.bath.date, start: stay.bath.start, end: stay.bath.end }],
       }] : [],
       forceMinNights: true,
@@ -384,7 +387,7 @@ async function main() {
   };
 
   removeDemoDatabase();
-  prepareDemoDatabase();
+  const plugins = prepareDemoDatabase();
 
   const port = await freePort();
   const base = `http://127.0.0.1:${port}`;
@@ -394,7 +397,7 @@ async function main() {
     await waitForServer(base, child);
     const api = createApi(base);
     await api.post('/api/auth/login', { email: DEMO_CREDENTIALS.email, password: DEMO_CREDENTIALS.password });
-    result = await seed(api, plan, report);
+    result = await seed(api, plan, plugins, report);
   } finally {
     await stopServer(child);
     if (process.env.SEED_DEMO_DEBUG) console.error(child.logs());

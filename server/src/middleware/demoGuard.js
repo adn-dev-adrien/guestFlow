@@ -2,6 +2,8 @@
  * Public demo guard (specs/hosting/public-demo-mode.md rules 6-9). In demo mode it refuses what an
  * instance with a published password must not allow: taking over the account, uploading files,
  * changing plugins or wiring an outside connection. Everything else stays writable (rule 10).
+ * No plugin is named here: those with an outside connection are not installed by the seed (rule 17), nobody can
+ * install one, and an inactive plugin's routes answer 404.
  *
  * Mounted before every router, it refuses whole families rather than single routes, on the path
  * Express will route (any case, trailing slash). `error` is the French sentence the client shows.
@@ -19,17 +21,10 @@ const NO_WRITE = [
   '/api/users', '/api/plugins', '/api/system', '/api/push', '/api/support-access',
   // The start assistant writes the SMTP identity and installs plugins.
   '/api/onboarding',
-  // Plugins that hold a secret or an outside connection. Their settings under /api/plugins are refused above.
-  '/api/payments/qonto', '/api/google-calendar', '/api/google-vacation-rentals', '/api/neat', '/api/meetch',
-  '/api/booking-intake', '/api/airbnb-intake', '/api/abritel-intake', '/api/gites-de-france-intake',
-  '/api/settings/gate-connector', '/api/settings/website-connection',
 ];
 const AUTH_WRITES_ALLOWED = ['/api/auth/login', '/api/auth/logout'];
-// Refused whatever the method: a GET that signs in, stores tokens or returns a credential.
-const NO_ACCESS = [
-  '/api/auth/support', '/api/google-calendar/oauth', '/api/payments/qonto/authorize', '/api/payments/qonto/callback',
-  '/api/payments/qonto/refresh-connection', '/api/payments/qonto/credentials',
-];
+// Refused whatever the method: a GET that signs in.
+const NO_ACCESS = ['/api/auth/support'];
 const NO_WRITE_PATTERNS = [
   /^\/api\/settings\/smtp-(test|detect)$/,
   // iCal sources: create, change, synchronise. Removing one reaches nothing outside.

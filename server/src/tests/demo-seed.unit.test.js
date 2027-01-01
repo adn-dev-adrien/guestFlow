@@ -7,6 +7,9 @@ const Database = require('better-sqlite3');
 const sharp = require('sharp');
 const { tempDir, runSeed } = require('./demoServerFixture');
 
+// What this checkout ships: a plugin may be absent (rule 17), the demo is then built without it.
+const shipped = (ids) => ids.filter((id) => fs.existsSync(path.join(__dirname, '..', 'plugins', id)));
+
 // A database of somebody: a users table without the demo account.
 function realDatabase(file) {
   const db = new Database(file);
@@ -58,7 +61,7 @@ test('rules 12, 17, 18: a demo is built through the API, replaced by the next ru
   const all = (sql) => db.prepare(sql).all();
   assert.deepEqual(all("SELECT email, mustChangePassword AS must FROM users WHERE isSupportAccount = 0"), [{ email: 'demo@example.com', must: 0 }]);
   assert.deepEqual(all('SELECT id FROM plugins WHERE enabled = 1 ORDER BY id').map((p) => p.id),
-    ['accounting-export', 'gift-vouchers', 'hourly-resources', 'linen', 'promo-codes', 'sas', 'stay-invoices']);
+    shipped(['accounting-export', 'gift-vouchers', 'hourly-resources', 'linen', 'promo-codes', 'sas', 'stay-invoices']));
   // Nothing of a real establishment travels with the plugins installed (rule 15).
   // `soliomap_kept` is the name of a migration, in no screen.
   assert.equal(/solio(?!map_kept)|satillieu|estiva|granja/i.test(fs.readFileSync(target, 'latin1')), false);
@@ -67,7 +70,9 @@ test('rules 12, 17, 18: a demo is built through the API, replaced by the next ru
   assert.ok(count('cancelledAt IS NOT NULL') > 0);
   assert.ok(count('depositPaid = 1') > 0 && count('balancePaid = 1') > 0);
   assert.ok(count("kind = 'devis'") > 0);
-  assert.ok(all('SELECT sessions FROM reservation_resources').every((l) => JSON.parse(l.sessions).length === 1));
+  const baths = all('SELECT sessions FROM reservation_resources');
+  assert.equal(baths.length > 0, shipped(['hourly-resources']).length === 1);
+  assert.ok(baths.every((l) => JSON.parse(l.sessions).length === 1));
   // The photo is attached without touching the rest of the lodging.
   const [photo] = all('SELECT photo, name, depositPercent FROM properties ORDER BY id LIMIT 1');
   assert.deepEqual([photo.name, photo.depositPercent], ['Le Gîte du Four', 30]);

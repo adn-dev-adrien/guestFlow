@@ -61,14 +61,22 @@ test('rule 6: every protected family answers 403 demo_blocked, whatever the spel
     ['POST', '/api/support-access/1/decide'], ['POST', '/api/settings/smtp-test'], ['POST', '/api/settings/smtp-detect/'],
     ['POST', '/api/properties/1/ical-sources'], ['PUT', '/api/properties/1/ical-sources/1'], ['POST', '/api/properties/1/ical-sources/sync-all'],
     ['PUT', '/api/ical-listings/1/sources/airbnb'], ['POST', '/api/ical-listings/1/sources/airbnb/sync'],
-    ['GET', '/api/settings/website-connection'], ['HEAD', '/api/settings/gate-connector/secrets'],
-    ['GET', '/api/booking-intake/userscript.user.js'], ['POST', '/api/airbnb-intake/test-mailbox'],
-    ['GET', '/api/google-calendar/oauth/authorize'], ['GET', '/api/payments/qonto/credentials'], ['POST', '/api/payments/qonto/webhook'],
   ];
   for (const [method, url] of refused) {
     const res = await call(method, url, method === 'GET' || method === 'HEAD' ? undefined : {});
     assert.equal(res.status, 403, `${method} ${url}`);
     if (method !== 'HEAD') assert.deepEqual(res.body, { error: 'Désactivé dans la démo', code: 'demo_blocked' }, `${method} ${url}`);
+  }
+});
+
+test('rule 6: the routes of a plugin with an outside connection are not there', async () => {
+  for (const [method, url] of [
+    ['GET', '/api/settings/website-connection'], ['GET', '/api/settings/gate-connector/secrets'], ['POST', '/api/airbnb-intake/test-mailbox'],
+    ['GET', '/api/booking-intake/userscript.user.js'], ['GET', '/api/google-calendar/oauth/authorize'],
+    ['GET', '/api/payments/qonto/credentials'], ['POST', '/api/payments/qonto/webhook'], ['PUT', '/api/neat/settings'], ['PUT', '/api/meetch/settings'],
+  ]) {
+    const res = await call(method, url, method === 'GET' ? undefined : {});
+    assert.ok([403, 404].includes(res.status), `${method} ${url}: ${res.status}`);
   }
 });
 

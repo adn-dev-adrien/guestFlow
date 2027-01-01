@@ -43,7 +43,8 @@ or outlives the next reset.
    - every `multipart/form-data` request, whatever its path, and every other file upload (a write whose body is not JSON);
    - every write whose body exceeds 32 KB;
    - the SMTP test and detection; creating, changing or synchronising an iCal source or the sources of a listing;
-   - the settings of every plugin that holds a secret or an outside connection, and every read that returns a secret.
+   - the settings of every plugin, and every route a plugin declares as handing out a secret. The plugins with an outside connection are
+     not installed (rule 17) and nobody can install one: their routes answer 404.
 7. A save of Paramètres that also carries the SMTP group keeps the stored sending server, and saves the rest; one that carries nothing else is refused. (The weather key is a
    plugin setting, refused by rule 6.)
 8. `/public/**` and `/connector/**` answer 404.
@@ -67,7 +68,7 @@ or outlives the next reset.
     reserved for fiction (`01 99 00 xx xx`).
 16. Stays never overlap on a lodging.
 17. The plugins that work without any outside service are installed and active when the instance ships them: `sas`, `linen`, `hourly-resources`,
-    `accounting-export`, `stay-invoices`, `gift-vouchers`, `promo-codes`. The others are not installed; `tariff-recipes` in particular ships
+    `accounting-export`, `stay-invoices`, `gift-vouchers`, `promo-codes`. The others are not installed, and a missing one is skipped (no bath without `hourly-resources`); `tariff-recipes` in particular ships
     the real tariffs of a real establishment.
 18. Photos are not in this repository: `--photos <dir>` attaches those of a folder. The demo's uploads and generated secrets live in
     `<database>.data/`, never in `server/uploads` or `server/.env.local`, unless `GUESTFLOW_UPLOADS_DIR` / `GUESTFLOW_LOCAL_ENV` say
@@ -148,7 +149,7 @@ No schema change. The demo database is a separate file. `email_log.channel` take
 
 ## 7. Test plan
 
-- Automated: 27 server tests (`server/src/tests/demo-mode.unit.test.js`, `demo-email-simulated`, `demo-jobs`, `demo-dataset`, `demo-seed`,
+- Automated: 28 server tests (`server/src/tests/demo-mode.unit.test.js`, `demo-email-simulated`, `demo-jobs`, `demo-dataset`, `demo-seed`,
   `demo-server`) and 5 client tests (`DemoBanner`, `LoginPage.demo`, `EmailHistoryPage.simulated-channel`). Plugin jobs skipped (rule 5)
   have no test of their own.
 - Server: demo mode off changes nothing; outbound refusal; e-mail simulated; guard on each family of rule 6, allowed
