@@ -1,0 +1,1 @@
+- Guest app « Ludothèque » (plugin guest-app 1.47.0): one band to search a game by name or by who plays (players, youngest age), and its switch in each lodging’s « Modules » screen.

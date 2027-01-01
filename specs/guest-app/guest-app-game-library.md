@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Implemented — 2026-12-31 (guest-app 1.44.0) |
+| **Status** | Implemented — 2026-12-31 (guest-app 1.44.0), filter band and Modules switch 2027-01-01 (1.47.0) |
 | **Branch** | `feature/guest-app-game-library` |
 | **Created** | 2026-12-31 |
 | **Author** | Adrien |
