@@ -47,6 +47,7 @@ export default function LoginPage() {
   const [notice, setNotice] = useState(null);
   const [step, setStep] = useState(null);
   const [forgotAvailable, setForgotAvailable] = useState(false);
+  const [demoAccount, setDemoAccount] = useState(null);
   const [wait, setWait] = useState(0);
 
   useEffect(() => {
@@ -67,7 +68,16 @@ export default function LoginPage() {
   useEffect(() => {
     let alive = true;
     settingsApi.getAuthOptions()
-      .then((o) => { if (alive) setForgotAvailable(Boolean(o && o.forgotPassword)); })
+      .then((o) => {
+        if (!alive) return;
+        setForgotAvailable(Boolean(o && o.forgotPassword));
+        // A public demo publishes its account, filled in (specs/hosting/public-demo-mode.md rule 20).
+        const account = o && o.demo ? o.demoCredentials : null;
+        if (!account) return;
+        setDemoAccount(account);
+        setEmail(account.email);
+        setPassword(account.password);
+      })
       .catch(() => {});
     return () => { alive = false; };
   }, []);
@@ -108,6 +118,11 @@ export default function LoginPage() {
       <Box component="form" onSubmit={submit}>
         <Stack spacing={2}>
           {notice && <Alert severity={notice.severity} onClose={() => setNotice(null)}>{notice.text}</Alert>}
+          {demoAccount && (
+            <Alert severity="info">
+              Compte de démonstration : {demoAccount.email}, mot de passe {demoAccount.password}
+            </Alert>
+          )}
           {error && <Alert severity="error">{wait > 0 ? `Nouvel envoi du code possible dans ${wait} s.` : error}</Alert>}
           <TextField
             label="E-mail"

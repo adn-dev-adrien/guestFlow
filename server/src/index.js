@@ -4,6 +4,20 @@
 const { applyServerTimezone } = require('./shared/serverTimezone');
 const serverTimezone = applyServerTimezone().timezone;
 
+// Public demo (specs/hosting/public-demo-mode.md rules 2-3): before the bootstrap, so that nothing leaves
+// the machine and a real database is never touched. `.env.local` is read later and cannot turn it on.
+const { isDemo, installOutboundGuard, applyDemoEnv } = require('./shared/demoMode');
+const demo = isDemo();
+if (demo) {
+  installOutboundGuard();
+  const dbPath = require('./db/deploymentPaths').resolveDbPath();
+  if (!require('./domains/settings/utils/demoDatabase').isDemoDatabase(dbPath)) {
+    console.error(`[demo] GUESTFLOW_DEMO=1 refused: ${dbPath} does not hold the demo account (build it with scripts/seed-demo.js).`);
+    process.exit(1);
+  }
+  applyDemoEnv(dbPath);
+}
+
 // Before any module that prepares a statement at load time (specs/tech/architecture-boundaries.md rule 8).
 require('./db/bootstrap').bootstrap(require('./database'));
 // The legacy settings columns go once the update helper has verified this release (a rollback still needs them).
@@ -33,6 +47,10 @@ const {
 const { buildServer } = require('./domains/settings/utils/httpsBootstrap');
 
 loadLocalEnv();
+if (isDemo() !== demo) {
+  console.error('[demo] GUESTFLOW_DEMO belongs in the process environment, not in .env.local.');
+  process.exit(1);
+}
 const SqliteStore = require('better-sqlite3-session-store')(session);
 const db = require('./database');
 // specs/plugins/plugins-phase-1-sdk.md — plugin modules declare their routes, tables, jobs and handlers here;
@@ -74,6 +92,8 @@ const commitSha = String(
 const commitShaShort = commitSha ? commitSha.slice(0, 7) : null;
 
 const app = express();
+// Rule 9: no search engine indexes a demo, whatever answers.
+if (demo) app.use((req, res, next) => { res.setHeader('X-Robots-Tag', 'noindex, nofollow'); next(); });
 // `trust proxy` MUST match the real deployment. X-Forwarded-For is believed only when TRUST_PROXY_HOPS
 // is set to the exact number of trusted hops (Caddy in front: 1) — unset, no hop is trusted, so a direct
 // caller cannot spoof its address past the IP rate limiters (specs/site/public-online-payment.md §7). With
@@ -126,6 +146,10 @@ app.use(express.json({
   limit: '256kb',
   verify: (req, _res, buf) => { req.rawBody = buf; },
 }));
+
+// Public demo guard (specs/hosting/public-demo-mode.md rules 6-8): before every router, plugin ones
+// included; after the body parser, since it reads the settings body. A no-op outside demo mode.
+app.use(require('./middleware/demoGuard'));
 
 // Server-side sessions persisted in SQLite (survive restarts). Cookie is httpOnly + sameSite + Secure
 // when HTTPS is actually available — a Secure cookie over plain HTTP is silently dropped by the
@@ -435,7 +459,8 @@ const server = serverHandle.listen(...listenArgs, () => {
   // specs/hosting/self-update-and-releases.md §3.E rule 30 — stamp which version actually came up (the swap
   // helper reads this back to prove the update took effect), close out a finished update and prune
   // old releases. Must run before the scheduled tasks so the first version check sees clean state.
-  require('./domains/settings/controllers/systemController').initOnBoot();
+  // Not in a demo: it writes update state and prunes releases, which are a real instance's business.
+  if (!demo) require('./domains/settings/controllers/systemController').initOnBoot();
 
   try {
     const owed = require('./domains/payments/models/paymentLinksModel').listOwedDeactivations();
@@ -446,10 +471,10 @@ const server = serverHandle.listen(...listenArgs, () => {
 
   // Start scheduled tasks (like iCal auto-sync)
   startScheduledTasks();
-  pluginLoader.startJobs();
+  if (!demo) pluginLoader.startJobs(); // rule 5: no plugin job in a demo
   pluginLoader.runPendingInstallHooks(require('./domains/settings/models/pluginsModel')).catch((err) => console.error('[plugins] pending install hooks:', err && err.message ? err.message : err));
   // Rule 9 — the registry index at boot, then every 6 hours; rule 16 — the expired rollback copies.
-  pluginHost.startBackground({ model: require('./domains/settings/models/pluginsModel'), ids: require('./domains/settings/utils/pluginCatalogue').PLUGIN_IDS });
+  if (!demo) pluginHost.startBackground({ model: require('./domains/settings/models/pluginsModel'), ids: require('./domains/settings/utils/pluginCatalogue').PLUGIN_IDS });
 });
 
 function shutdown(signal) {

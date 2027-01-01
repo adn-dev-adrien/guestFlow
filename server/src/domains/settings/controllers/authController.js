@@ -14,6 +14,7 @@
  * session, so a plugin switched on or off shows at the next `/me`.
  */
 
+const { isDemo, DEMO_CREDENTIALS } = require('../../../shared/demoMode');
 const defaultUsersModel = require('../models/usersModel');
 const defaultSessionsModel = require('../models/sessionsModel');
 const { MIN_PASSWORD_LENGTH } = require('../constants/authDefaults');
@@ -95,7 +96,8 @@ function createAuthController(users, {
       return res.status(400).json({ error: 'MISSING_CREDENTIALS' });
     }
     const account = email.trim().toLowerCase();
-    const underLimit = attempts.hit(account);
+    // A demo's password is public: counting per account would only let one visitor lock out all the others.
+    const underLimit = isDemo() || attempts.hit(account);
     const checked = users.verifyCredentials(email, password);
     // Over the limit a right password still opens from a device that already passed the second step, so
     // guesses from elsewhere cannot lock the owner out; any other attempt gets the wrong-password answer.
@@ -149,7 +151,10 @@ function createAuthController(users, {
 
   // GET /api/auth/options — what the login page offers (rule 5).
   function options(req, res) {
-    return res.json(passwordReset ? passwordReset.options() : { forgotPassword: false });
+    const offered = passwordReset ? passwordReset.options() : { forgotPassword: false };
+    // A demo publishes its account (specs/hosting/public-demo-mode.md rule 20); the reset is refused there.
+    if (isDemo()) return res.json({ ...offered, forgotPassword: false, demo: true, demoCredentials: DEMO_CREDENTIALS });
+    return res.json(offered);
   }
 
   // POST /api/auth/forgot { email } — always the same answer (rules 1, 3).

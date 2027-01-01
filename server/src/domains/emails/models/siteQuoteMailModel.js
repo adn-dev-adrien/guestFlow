@@ -11,7 +11,7 @@ function clientRow(db, clientId) {
 function sentToAddressLastDay(db, stableKey, address) {
   return Number(db.prepare(`
     SELECT COUNT(*) AS n FROM email_log l JOIN email_templates t ON t.id = l.templateId
-     WHERE t.stableKey = ? AND l.status = 'sent' AND l.channel = 'smtp' AND lower(trim(l.recipientEmail)) = ? AND l.sentAt >= datetime('now', '-1 day')
+     WHERE t.stableKey = ? AND l.status = 'sent' AND l.channel IN ('smtp', 'simulated') AND lower(trim(l.recipientEmail)) = ? AND l.sentAt >= datetime('now', '-1 day')
   `).get(stableKey, address).n);
 }
 

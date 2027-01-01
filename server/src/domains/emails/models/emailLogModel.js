@@ -28,6 +28,7 @@ const { EVENT_TRIGGERED_STABLE_KEYS } = require('../utils/defaultEmailTemplatesR
 const { registerDirectChannelSql } = require('../../catalogue/utils/platformNameFormat');
 const { installmentLabel } = require('../../pricing/utils/installmentPlan');
 const { exportDefaultModel } = require('../../../shared/exportDefaultModel');
+const { isDemo } = require('../../../shared/demoMode');
 
 const INSTALLMENT_STABLE_KEY = 'installment_request';
 
@@ -98,7 +99,7 @@ function buildModel(database) {
 
   // specs/emails/stay-confirmation-calendar-invitation.md rules 5 and 8 — what GuestFlow itself sent counts; a failed row, or one marked sent by hand (`manual`, it left elsewhere, with no invitation), does not.
   function sentCountFor(templateId, reservationId) {
-    return Number(database.prepare("SELECT COUNT(*) AS n FROM email_log WHERE templateId = ? AND reservationId = ? AND status = 'sent' AND channel = 'smtp'").get(Number(templateId), Number(reservationId)).n);
+    return Number(database.prepare("SELECT COUNT(*) AS n FROM email_log WHERE templateId = ? AND reservationId = ? AND status = 'sent' AND channel IN ('smtp', 'simulated')").get(Number(templateId), Number(reservationId)).n);
   }
 
   function insert(payload) {
@@ -106,7 +107,8 @@ function buildModel(database) {
       templateId:      payload.templateId == null ? null : Number(payload.templateId),
       reservationId:   payload.reservationId == null ? null : Number(payload.reservationId),
       status:          String(payload.status || ''),
-      channel:         payload.channel === 'manual' ? 'manual' : 'smtp',
+      // In a public demo nothing is sent: an « smtp » row is a simulated one (specs/hosting/public-demo-mode.md rule 4).
+      channel:         payload.channel === 'manual' ? 'manual' : (isDemo() ? 'simulated' : 'smtp'),
       errorMessage:    String(payload.errorMessage || ''),
       renderedSubject: String(payload.renderedSubject || ''),
       renderedBody:    String(payload.renderedBody || ''),

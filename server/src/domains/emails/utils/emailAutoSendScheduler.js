@@ -16,6 +16,7 @@
  * got out of step with the templates must still send nothing but « auto » templates.
  */
 
+const { isDemo } = require('../../../shared/demoMode');
 const db = require('../../../database');
 const emailLogModel = require('../models/emailLogModel');
 const emailTemplatesModel = require('../models/emailTemplatesModel');
@@ -138,6 +139,8 @@ function isRunning() {
  * @returns {boolean} true when this call started the timer.
  */
 function start(deps = {}) {
+  // A demo runs no sending job (specs/hosting/public-demo-mode.md rule 5), whatever the templates say.
+  if (isDemo()) return false;
   if (intervalHandle) return false;
   intervalHandle = setInterval(() => tick(deps), TICK_INTERVAL);
   console.log('[email-auto-send] envoi automatique activé — passe quotidienne planifiée à 08:00');

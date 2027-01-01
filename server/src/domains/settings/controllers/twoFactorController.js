@@ -18,6 +18,7 @@
  * Every method takes plain values and throws `httpError`s; the HTTP glue lives in authController.
  */
 
+const { isDemo } = require('../../../shared/demoMode');
 const crypto = require('crypto');
 const QRCode = require('qrcode');
 const totp = require('../utils/totp');
@@ -168,7 +169,7 @@ function createTwoFactorController({
       emailAvailable: mailer.available(),
       reauthNeedsCode: enabled,
       // Rule 10: the dashboard card of an admin without a second step, unless « Plus tard ».
-      nudge: !enabled && !user.isSupport && userHasRole(user, ADMIN) && !(snoozed && snoozed > nowIso()),
+      nudge: !isDemo() && !enabled && !user.isSupport && userHasRole(user, ADMIN) && !(snoozed && snoozed > nowIso()),
       events: list,
       eventsCount: list.length,
     };
