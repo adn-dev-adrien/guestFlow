@@ -72,7 +72,9 @@ request looked unusual.
     the payment link. Nothing expires sooner; the 30-day purge of untouched requests applies unchanged.
 11. A request set aside for a stay that already has an open website devis never changes that devis: its message is added the
     way rule 21 of [public-request-abuse-and-grouping.md](public-request-abuse-and-grouping.md) adds it to a quote the
-    operator touched (`messageAdded`), even when the devis is an untouched draft.
+    operator touched (`messageAdded`), even when the devis is an untouched draft. The notes also say « À vérifier, devis non
+    modifié » with the party and times asked for, so the operator can apply them; options and codes are not copied. The same
+    request sent later from a browser is applied: it is never read as a double click of the one set aside.
 12. An ordinary request for a stay whose devis was set aside follows the existing rules for the same stay; it does not arm
     the mail. The operator decides.
 13. Contact messages are never set aside: they create nothing and reach the operator either way. Only part A applies.
@@ -82,6 +84,8 @@ request looked unusual.
 **Edge cases:**
 - A guest on an old iPhone (Safari before 16.4) → their request is set aside: they get the confirmation, the operator gets
   the request, and only the automatic mail and online payment are missing.
+- A gift voucher or promo code typed in a request set aside → held on the devis as today. The voucher's hold lapses after
+  72 hours: the operator handles the request before that, or the voucher is typed again.
 - A typo in a domain that exists (`gmial.com`) → accepted: the domain is real, the rule cannot know.
 - The server loses its DNS → every address is accepted, as today.
 - A tester who copies every browser header and uses a real mailbox → passes. Accepted: one request costs one deletion.
@@ -148,7 +152,7 @@ No schema change, no migration. The devis keeps its mark in its notes.
 - [ ] The header carries a known value as is, and `missing` for none or an unknown one (rule 6).
 
 ### End to end
-- [ ] `guestflow-e2e`: run the existing public booking suites unchanged, to show a browser request still pays.
+- No suite of `guestflow-e2e` sends a public booking, so the manual check below is mandatory after installation.
 
 ### Manual verification, after installation
 - [ ] A request from a desktop browser and from an iPhone: payment offered, mail armed.
