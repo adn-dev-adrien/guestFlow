@@ -41,6 +41,15 @@ test('rule 2: a demo refuses to boot on a database without the demo account, and
   assert.equal(fs.existsSync(missing), false);
 });
 
+test('rule 1: GUESTFLOW_DEMO set in the secrets file alone stops the boot instead of half-applying', async () => {
+  const env = path.join(dir, 'real.env.local');
+  fs.writeFileSync(env, 'GUESTFLOW_DEMO=1\n');
+  const refused = await startServer({ DB_PATH: path.join(dir, 'other.db'), GUESTFLOW_LOCAL_ENV: env });
+  await refused.stop();
+  assert.equal(refused.exited, 1);
+  assert.match(refused.log(), /belongs in the process environment/);
+});
+
 test('rule 6: every protected family answers 403 demo_blocked, whatever the spelling of the path', async () => {
   const refused = [
     ['POST', '/api/auth/change-password'], ['POST', '/API/Auth/Change-Password/'], ['POST', '/api/auth/forgot'],

@@ -142,7 +142,7 @@ No schema change. The demo database is a separate file. `email_log.channel` take
 
 ## 7. Test plan
 
-- Automated: 20 server tests (`server/src/tests/demo-mode.unit.test.js`, `demo-email-simulated`, `demo-jobs`, `demo-dataset`, `demo-seed`,
+- Automated: 21 server tests (`server/src/tests/demo-mode.unit.test.js`, `demo-email-simulated`, `demo-jobs`, `demo-dataset`, `demo-seed`,
   `demo-server`) and 5 client tests (`DemoBanner`, `LoginPage.demo`, `EmailHistoryPage.simulated-channel`). Plugin jobs skipped (rule 5)
   have no test of their own.
 - Server: demo mode off changes nothing; outbound refusal; e-mail simulated; guard on each family of rule 6, allowed
