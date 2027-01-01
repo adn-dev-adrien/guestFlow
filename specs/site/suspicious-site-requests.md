@@ -58,6 +58,7 @@ request looked unusual.
 6. The WordPress connector relays what the visitor's browser said in `Sec-Fetch-Site`, in a new header
    `X-GuestFlow-Visitor-Fetch-Site`: the value when it is one of `same-origin`, `same-site`, `cross-site`, `none`, else
    `missing`. It is sent on every call.
+   > **Sans test** — in the connector's own repository: `wordpress-plugin-visitor-fetch-site.unit.test.js`.
 7. A booking request is **set aside** when that header is present and is not `same-origin`. When the header is absent (a
    connector not updated yet), nothing is set aside: the two halves can be installed in any order.
 8. A request set aside is accepted with `201` and creates its client and devis as today, with its number and its CGV
@@ -80,6 +81,7 @@ request looked unusual.
 13. Contact messages are never set aside: they create nothing and reach the operator either way. Only part A applies.
 14. A suspicious request never counts more, costs more or is limited more than another: the proof of work and the limits are
     unchanged.
+    > **Sans test** — no code added: the limits and the proof of work keep their own suites.
 
 **Edge cases:**
 - A guest on an old iPhone (Safari before 16.4) → their request is set aside: they get the confirmation, the operator gets
