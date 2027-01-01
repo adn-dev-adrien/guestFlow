@@ -5,10 +5,11 @@ const fs = require('fs');
 const path = require('path');
 const Database = require('better-sqlite3');
 const sharp = require('sharp');
+const { listPlugins } = require('../plugins/sdk/testing');
 const { tempDir, runSeed } = require('./demoServerFixture');
 
 // What this checkout ships: a plugin may be absent (rule 17), the demo is then built without it.
-const shipped = (ids) => ids.filter((id) => fs.existsSync(path.join(__dirname, '..', 'plugins', id)));
+const shipped = (ids) => ids.filter((id) => listPlugins().includes(id));
 
 // A database of somebody: a users table without the demo account.
 function realDatabase(file) {
