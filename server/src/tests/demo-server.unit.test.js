@@ -92,6 +92,18 @@ test('rule 7: saving the settings keeps the stored sending server and saves the 
   assert.equal(body.company.name, 'Nouveau nom');
 });
 
+test('rule 7: a save of the sending server alone is refused, not silently dropped', async () => {
+  assert.equal((await call('PUT', '/api/settings', { smtp: { fromName: 'x' } })).status, 403);
+});
+
+test('rule 6: an oversized body is refused', async () => {
+  assert.equal((await call('POST', '/api/clients', { firstName: 'A', lastName: 'B', notes: 'x'.repeat(40000) })).status, 403);
+});
+
+test('rule 15: no tariff recipe of a real establishment is reachable', async () => {
+  assert.equal((await call('GET', '/api/tariff-recipes')).status, 404);
+});
+
 test('rules 8 and 9: the public trees are not there, and nothing is to be indexed', async () => {
   for (const url of ['/public/v1/properties', '/Public/v1/gate/keys', '/connector/accounting/receipts']) {
     const res = await call('GET', url);
@@ -112,10 +124,19 @@ test('rule 10: the rest is writable', async () => {
   assert.equal((await call('DELETE', `/api/clients/${created.body.id}`)).status, 200);
 });
 
-test('rule 11: wrong passwords are still rate limited', async () => {
+test('rule 11: wrong passwords are limited per address, and never lock the account for the others', async () => {
   let status;
   for (let i = 0; i < 11; i += 1) {
     status = (await call('POST', '/api/auth/login', { email: 'demo@example.com', password: 'wrong' })).status;
   }
   assert.equal(status, 429);
+  // Another server process: a fresh address counter, the account already attacked 25 times.
+  const roomy = await startServer({ GUESTFLOW_DEMO: '1', DB_PATH: dbPath, LOGIN_RATELIMIT_MAX: '100' });
+  const login = (password) => fetch(`${roomy.base}/api/auth/login`, {
+    method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: 'demo@example.com', password }),
+  });
+  for (let i = 0; i < 25; i += 1) await login('wrong');
+  const right = await login('Demo-2026!');
+  await roomy.stop();
+  assert.equal(right.status, 200);
 });

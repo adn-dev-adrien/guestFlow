@@ -31,6 +31,7 @@ test('rule 13: a file that is not a demo database is refused and left byte for b
     assert.equal(run.status, 1, run.stdout + run.stderr);
     assert.match(run.stderr, /not a demo database/);
     assert.ok(fs.existsSync(target));
+    assert.equal(fs.existsSync(`${target}.data`), false);
   }
   assert.deepEqual(fs.readFileSync(real), bytes);
   assert.equal(fs.readFileSync(text, 'utf8'), 'not a database');
@@ -57,7 +58,10 @@ test('rules 12, 17, 18: a demo is built through the API, replaced by the next ru
   const all = (sql) => db.prepare(sql).all();
   assert.deepEqual(all("SELECT email, mustChangePassword AS must FROM users WHERE isSupportAccount = 0"), [{ email: 'demo@example.com', must: 0 }]);
   assert.deepEqual(all('SELECT id FROM plugins WHERE enabled = 1 ORDER BY id').map((p) => p.id),
-    ['accounting-export', 'gift-vouchers', 'hourly-resources', 'linen', 'promo-codes', 'sas', 'stay-invoices', 'tariff-recipes']);
+    ['accounting-export', 'gift-vouchers', 'hourly-resources', 'linen', 'promo-codes', 'sas', 'stay-invoices']);
+  // Nothing of a real establishment travels with the plugins installed (rule 15).
+  // `soliomap_kept` is the name of a migration, in no screen.
+  assert.equal(/solio(?!map_kept)|satillieu|estiva|granja/i.test(fs.readFileSync(target, 'latin1')), false);
   const count = (where) => db.prepare(`SELECT COUNT(*) AS n FROM reservations WHERE ${where}`).get().n;
   assert.ok(count("kind = 'reservation'") > 100);
   assert.ok(count('cancelledAt IS NOT NULL') > 0);

@@ -41,21 +41,24 @@ or outlives the next reset.
    - every write under `/api/auth` except the login and the logout; every write under `/api/users`, `/api/plugins`,
      `/api/system`, `/api/push`, and the support access;
    - every `multipart/form-data` request, whatever its path, and every other file upload (a write whose body is not JSON);
+   - every write whose body exceeds 32 KB;
    - the SMTP test and detection; creating, changing or synchronising an iCal source or the sources of a listing;
    - the settings of every plugin that holds a secret or an outside connection, and every read that returns a secret.
-7. A save of Paramètres that also carries the SMTP group keeps the stored sending server, and saves the rest. (The weather key is a
+7. A save of Paramètres that also carries the SMTP group keeps the stored sending server, and saves the rest; one that carries nothing else is refused. (The weather key is a
    plugin setting, refused by rule 6.)
 8. `/public/**` and `/connector/**` answer 404.
 9. Every response carries `X-Robots-Tag: noindex, nofollow`.
 10. Everything else is writable. The data is shared by all visitors until the next reset.
-11. The login stays rate-limited as in production.
+11. Wrong passwords are limited per address as in production, but not per account: the password is public, and a per-account limit would let
+    one visitor lock out the others. One address gets 1000 requests per 15 minutes (`API_RATELIMIT_MAX` overrides it). Behind a proxy,
+    `TRUST_PROXY_HOPS` must be set, or all visitors count as one address.
 
 ### 3.B Fictional data (`server/scripts/seed-demo.js`)
 
 12. The script builds a whole database from nothing and creates the demo account (`demo@example.com`, administrator, never asked to
     change its password). The rest is created through the real API of a server started in demo mode: prices come from the
     pricing engine and availability from the real overlap check. What the API refuses is reported and skipped, never forced.
-13. It only ever replaces a demo database: the target comes from `--db` (default `server/guestflow-demo.db`), never from `DB_PATH`, and an
+13. It only ever replaces a demo database: the target comes from `--db` (default `server/demo-data/guestflow-demo.db`), never from `DB_PATH`, and an
     existing file that does not hold the demo account is refused, untouched.
 14. The plan is deterministic for a given `(seed, today)`, and dated relative to `today`: 12 months back, 6 months ahead.
     Whatever the day, one stay leaves, one arrives and one is under way. Every bath sold has its hour.
@@ -64,7 +67,8 @@ or outlives the next reset.
     reserved for fiction (`01 99 00 xx xx`).
 16. Stays never overlap on a lodging.
 17. The plugins that work without any outside service are installed and active when the instance ships them: `sas`, `linen`, `hourly-resources`,
-    `tariff-recipes`, `accounting-export`, `stay-invoices`, `gift-vouchers`, `promo-codes`. The others are not installed.
+    `accounting-export`, `stay-invoices`, `gift-vouchers`, `promo-codes`. The others are not installed; `tariff-recipes` in particular ships
+    the real tariffs of a real establishment.
 18. Photos are not in this repository: `--photos <dir>` attaches those of a folder. The demo's uploads and generated secrets live in
     `<database>.data/`, never in `server/uploads` or `server/.env.local`, unless `GUESTFLOW_UPLOADS_DIR` / `GUESTFLOW_LOCAL_ENV` say
     otherwise; the server and the seed resolve them alike.
@@ -144,7 +148,7 @@ No schema change. The demo database is a separate file. `email_log.channel` take
 
 ## 7. Test plan
 
-- Automated: 24 server tests (`server/src/tests/demo-mode.unit.test.js`, `demo-email-simulated`, `demo-jobs`, `demo-dataset`, `demo-seed`,
+- Automated: 27 server tests (`server/src/tests/demo-mode.unit.test.js`, `demo-email-simulated`, `demo-jobs`, `demo-dataset`, `demo-seed`,
   `demo-server`) and 5 client tests (`DemoBanner`, `LoginPage.demo`, `EmailHistoryPage.simulated-channel`). Plugin jobs skipped (rule 5)
   have no test of their own.
 - Server: demo mode off changes nothing; outbound refusal; e-mail simulated; guard on each family of rule 6, allowed

@@ -37,6 +37,9 @@ const NO_WRITE_PATTERNS = [
   { re: /^\/api\/ical-listings\/[^/]+\/sources(\/|$)/, except: 'DELETE' },
 ];
 
+// Free texts have no length limit of their own: past this, a body only serves to fill the disk.
+const MAX_BODY_BYTES = 32 * 1024;
+
 function isRefused(req, path) {
   const contentType = String(req.headers['content-type'] || '');
   // Every upload: multipart whatever the request, and any other non-JSON body on a write (CSV, zip, raw).
@@ -47,6 +50,7 @@ function isRefused(req, path) {
   // The routes each plugin declares as handing out a secret (`ctx.secretRoutes`).
   if (path.startsWith('/api/') && defaultIsSecretRoute(req.method, path.slice('/api'.length))) return true;
   if (!write) return false;
+  if (req.rawBody && req.rawBody.length > MAX_BODY_BYTES) return true;
   if (under(path, ['/api/auth'])) return !AUTH_WRITES_ALLOWED.includes(path);
   if (under(path, NO_WRITE)) return true;
   return NO_WRITE_PATTERNS.some((p) => (p.re ? p.except !== req.method && p.re.test(path) : p.test(path)));
@@ -57,8 +61,11 @@ function demoGuard(req, res, next) {
   const path = normalizePath(req.path);
   if (under(path, ['/public', '/connector'])) return res.status(404).json({ error: 'NOT_FOUND' });
   if (isRefused(req, path)) return res.status(403).json(BLOCKED);
-  // Rule 7: a save of Paramètres keeps the stored sending server and saves the rest.
-  if (req.method === 'PUT' && path === '/api/settings' && req.body && typeof req.body === 'object') delete req.body.smtp;
+  // Rule 7: a save of Paramètres keeps the stored sending server and saves the rest; with nothing else to save, it is refused.
+  if (req.method === 'PUT' && path === '/api/settings' && req.body && req.body.smtp !== undefined) {
+    if (Object.keys(req.body).length === 1) return res.status(403).json(BLOCKED);
+    delete req.body.smtp;
+  }
   return next();
 }
 

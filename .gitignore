@@ -211,3 +211,4 @@ core-kit-dist/
 
 # The public demo's uploads and secrets, beside its database (server/scripts/seed-demo.js)
 *.db.data/
+server/demo-data/

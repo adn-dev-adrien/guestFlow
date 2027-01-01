@@ -96,7 +96,8 @@ function createAuthController(users, {
       return res.status(400).json({ error: 'MISSING_CREDENTIALS' });
     }
     const account = email.trim().toLowerCase();
-    const underLimit = attempts.hit(account);
+    // A demo's password is public: counting per account would only let one visitor lock out all the others.
+    const underLimit = isDemo() || attempts.hit(account);
     const checked = users.verifyCredentials(email, password);
     // Over the limit a right password still opens from a device that already passed the second step, so
     // guesses from elsewhere cannot lock the owner out; any other attempt gets the wrong-password answer.

@@ -6,7 +6,7 @@ const serverTimezone = applyServerTimezone().timezone;
 
 // Public demo (specs/hosting/public-demo-mode.md rules 2-3): before the bootstrap, so that nothing leaves
 // the machine and a real database is never touched. `.env.local` is read later and cannot turn it on.
-const { isDemo, installOutboundGuard, applyDemoPaths } = require('./shared/demoMode');
+const { isDemo, installOutboundGuard, applyDemoEnv } = require('./shared/demoMode');
 const demo = isDemo();
 if (demo) {
   installOutboundGuard();
@@ -15,7 +15,7 @@ if (demo) {
     console.error(`[demo] GUESTFLOW_DEMO=1 refused: ${dbPath} does not hold the demo account (build it with scripts/seed-demo.js).`);
     process.exit(1);
   }
-  applyDemoPaths(dbPath);
+  applyDemoEnv(dbPath);
 }
 
 // Before any module that prepares a statement at load time (specs/tech/architecture-boundaries.md rule 8).

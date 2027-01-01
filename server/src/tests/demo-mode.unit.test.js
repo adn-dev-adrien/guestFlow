@@ -8,23 +8,24 @@ const os = require('os');
 const path = require('path');
 const nodemailer = require('nodemailer');
 const undici = require('undici');
-const { isDemo, applyDemoPaths, installOutboundGuard, BLOCKED_CODE } = require('../shared/demoMode');
+const { isDemo, applyDemoEnv, installOutboundGuard, BLOCKED_CODE } = require('../shared/demoMode');
 
 test('rule 1: demo mode is on only when GUESTFLOW_DEMO is exactly 1', () => {
   assert.equal(isDemo({ GUESTFLOW_DEMO: '1' }), true);
   for (const value of [undefined, '', '0', 'true', 'yes', ' 1']) assert.equal(isDemo({ GUESTFLOW_DEMO: value }), false, String(value));
 });
 
-test('the demo keeps its uploads and secrets beside its database, and a variable already set wins', () => {
+test('the demo keeps its uploads and secrets beside its database, whatever the environment says', () => {
   const db = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'demo-paths-')), 'demo.db');
   const env = {};
-  applyDemoPaths(db, env);
+  applyDemoEnv(db, env);
   assert.equal(env.GUESTFLOW_UPLOADS_DIR, `${db}.data/uploads`);
   assert.equal(env.GUESTFLOW_LOCAL_ENV, `${db}.data/env.local`);
   assert.ok(fs.existsSync(env.GUESTFLOW_UPLOADS_DIR));
-  const set = { GUESTFLOW_UPLOADS_DIR: path.dirname(db), GUESTFLOW_LOCAL_ENV: `${db}.secrets` };
-  applyDemoPaths(db, set);
-  assert.equal(set.GUESTFLOW_LOCAL_ENV, `${db}.secrets`);
+  const inherited = { GUESTFLOW_UPLOADS_DIR: '/srv/real/uploads', GUESTFLOW_LOCAL_ENV: '/srv/real/env', API_RATELIMIT_MAX: '50' };
+  applyDemoEnv(db, inherited);
+  assert.deepEqual(inherited, { ...env, API_RATELIMIT_MAX: '50' });
+  assert.equal(env.API_RATELIMIT_MAX, '1000');
 });
 
 const codeOf = (err) => (err && (err.cause ? codeOf(err.cause) : `${err.code} ${err.message}`)) || 'connected';

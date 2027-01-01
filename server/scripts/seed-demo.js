@@ -4,7 +4,7 @@
  *
  *   node scripts/seed-demo.js [--db <path>] [--seed <n>] [--today YYYY-MM-DD] [--photos <dir>]
  *
- * The target comes from --db only (default server/guestflow-demo.db), never from DB_PATH: the file is
+ * The target comes from --db only (default server/demo-data/guestflow-demo.db), never from DB_PATH: the file is
  * DELETED and recreated, and an existing file without the demo account is refused, untouched. The
  * script then starts the real server in demo mode on a free loopback port, signs in as the demo
  * account and creates everything through the API, as the UI would: prices come from the pricing
@@ -30,7 +30,7 @@ function parseArgs(argv) {
 
 const args = parseArgs(process.argv.slice(2));
 const SERVER_DIR = path.join(__dirname, '..');
-const DB_PATH = path.resolve(typeof args.db === 'string' ? args.db : path.join(SERVER_DIR, 'guestflow-demo.db'));
+const DB_PATH = path.resolve(typeof args.db === 'string' ? args.db : path.join(SERVER_DIR, 'demo-data', 'guestflow-demo.db'));
 const SEED = args.seed ? Number(args.seed) : undefined;
 const PHOTOS_DIR = args.photos ? path.resolve(args.photos) : null;
 
@@ -39,15 +39,15 @@ process.env.GUESTFLOW_DEMO = '1';
 process.env.DB_PATH = DB_PATH;
 delete process.env.PERSISTENT_DB;
 
-const { installOutboundGuard, applyDemoPaths, DEMO_CREDENTIALS } = require('../src/shared/demoMode');
+const { installOutboundGuard, applyDemoEnv, DEMO_CREDENTIALS } = require('../src/shared/demoMode');
 const { buildDemoDataset, addDays, tooFewStays } = require('../src/shared/demoDataset');
 const { isDemoDatabase } = require('../src/domains/settings/utils/demoDatabase');
 
-applyDemoPaths(DB_PATH);
 installOutboundGuard();
 
 // Rule 17 — the plugins that work without any outside service, when the instance ships them.
-const DEMO_PLUGINS = ['sas', 'linen', 'hourly-resources', 'tariff-recipes', 'accounting-export', 'stay-invoices', 'gift-vouchers', 'promo-codes'];
+// Not `tariff-recipes`: it ships the real tariffs of a real establishment.
+const DEMO_PLUGINS = ['sas', 'linen', 'hourly-resources', 'accounting-export', 'stay-invoices', 'gift-vouchers', 'promo-codes'];
 
 function localIsoToday() {
   const now = new Date();
@@ -60,6 +60,7 @@ function removeDemoDatabase() {
   if (fs.existsSync(DB_PATH) && !isDemoDatabase(DB_PATH)) {
     throw new Error(`${DB_PATH} is not a demo database (no ${DEMO_CREDENTIALS.email} account): refused, left untouched.`);
   }
+  applyDemoEnv(DB_PATH);
   for (const suffix of ['', '-wal', '-shm', '-journal']) fs.rmSync(DB_PATH + suffix, { force: true });
   fs.rmSync(path.join(`${DB_PATH}.data`, 'uploads'), { recursive: true, force: true });
 }
@@ -84,6 +85,7 @@ function startServer(port) {
       DB_PATH,
       GUESTFLOW_DEMO: '1',
       HTTPS_ENABLED: 'false',
+      API_RATELIMIT_MAX: '100000',
       GUESTFLOW_LISTEN_HOST: '127.0.0.1',
       GUESTFLOW_PROXY_SECRET: '',
     },

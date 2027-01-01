@@ -13,12 +13,14 @@ const DEMO_CREDENTIALS = Object.freeze({ email: 'demo@example.com', password: 'D
 
 const isDemo = (env = process.env) => env.GUESTFLOW_DEMO === '1';
 
-// The demo's uploads and generated secrets live beside its database, never in the checkout's own
-// `server/uploads` and `server/.env.local`. A variable already set wins.
-function applyDemoPaths(dbPath, env = process.env) {
+// The demo's uploads and generated secrets live beside its database, whatever the environment says: a
+// variable inherited from a real instance would publish its files. One visitor also gets a third of the
+// usual request allowance, unless the operator chose one (rule 11).
+function applyDemoEnv(dbPath, env = process.env) {
   const dir = `${dbPath}.data`;
-  env.GUESTFLOW_UPLOADS_DIR = env.GUESTFLOW_UPLOADS_DIR || `${dir}/uploads`;
-  env.GUESTFLOW_LOCAL_ENV = env.GUESTFLOW_LOCAL_ENV || `${dir}/env.local`;
+  env.GUESTFLOW_UPLOADS_DIR = `${dir}/uploads`;
+  env.GUESTFLOW_LOCAL_ENV = `${dir}/env.local`;
+  env.API_RATELIMIT_MAX = env.API_RATELIMIT_MAX || '1000';
   fs.mkdirSync(env.GUESTFLOW_UPLOADS_DIR, { recursive: true });
   fs.mkdirSync(path.dirname(env.GUESTFLOW_LOCAL_ENV), { recursive: true });
 }
@@ -63,4 +65,4 @@ function installOutboundGuard({ logger = console } = {}) {
   };
 }
 
-module.exports = { isDemo, applyDemoPaths, isLoopbackHost, installOutboundGuard, BLOCKED_CODE, DEMO_CREDENTIALS };
+module.exports = { isDemo, applyDemoEnv, isLoopbackHost, installOutboundGuard, BLOCKED_CODE, DEMO_CREDENTIALS };
