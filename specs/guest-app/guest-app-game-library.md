@@ -41,13 +41,17 @@ Rules marked (Qn) carry Adrien's answers of 2026-12-31 (§9). Rules marked (Pn) 
 ### 3.B The guest
 
 5. Module `games`, tile « Ludothèque » (EN « Games library »), on by default, shown once a game is online. Stay, pre-arrival and
-   visitor modes; not in « Mon bain ».
+   visitor modes; not in « Mon bain ». Its switch and its place in the order are in each lodging's « Modules » screen, like every other
+   module: the plugin offers it there itself, GuestFlow's lodging declaration naming no module newer than it.
 6. The page shows a photo shelf, two games per row (Q1), each with its name, ages, players, duration and state: « Disponible »,
    « Emprunté », « Réservé », « Chez vous », « À jouer ici ».
 7. Filters combine, apply at once and keep the scroll (Q2): « Le plus jeune a » (one age, 3 to 13, then 14 and over): a game
    matches when that age is inside its range, 14 and over matching every game without a maximum below 14; « Joueurs » (1 to 5, 6 and
    more); type (« Tout », « À emprunter » = copies > 0 except escape games, « Sur téléphone », « Escape games »). A type with no online game is not offered.
    No match: a sentence and « Effacer les filtres ».
+   **Proposed (2027-01-01, Q8)**: one bar « Qui joue ? », kept in sight while scrolling, replaces the three rows of chips. It opens a sheet
+   with the players and the age of the youngest, the type only when a phone or escape game is online, and « Voir N jeux ». The bar then
+   reads the choices (« 4 joueurs · dès 6 ans ») and clears them. Matching does not change.
 8. A game opens in a sheet: photos swiped sideways and opened full screen, facts, presentation, action.
 9. « Réserver » takes one free copy for the stay and names the pick-up place (Studio setting, default « Au bâtiment d’accueil »).
    Only a stay in residence (rule 14) reserves (Q3); before, the button is greyed with « À réserver dès votre arrivée ». One copy of a game per stay.
@@ -145,6 +149,7 @@ Everything lives in the `guest-app` plugin's own repository: one plugin to publi
 | controllers | `server/src/plugins/guest-app/controllers/ordersController.js` | T | A `game` order beside the arrival hour and the travellers: paid by card, abandoned, shown |
 | models | `server/src/plugins/guest-app/models/ordersModel.js` | T | `isGameOrder`; a game order prepares, delivers and stocks no article |
 | plugin | `server/src/plugins/guest-app/modules.js` | T | Module `games`, prerequisite `onlineGames > 0` |
+| plugin | `server/src/plugins/guest-app/studio/fieldTypes/moduleList.js` | T | Offers `games` in the lodging's « Modules » screen (rule 5) |
 | studio | `server/src/plugins/guest-app/studio/fieldTypes/games.js` | C | Field type `games` |
 | studio | `server/src/plugins/guest-app/studio/establishmentSubject.js` | T | Screen « Ludothèque », pick-up place, games at a time |
 | routes | `server/src/plugins/guest-app/routes/public.js`, `server/src/plugins/guest-app/routes/admin.js` | T | §4.3 |
@@ -217,7 +222,8 @@ Interactive mock-up: `docs/specs/guest-app-game-library.html` (the phone, the ho
 
 ## 9. Open questions
 
-None.
+- **Q8** The filters: one bar « Qui joue ? » (recommended) or one button per criterion; a search by name; a « Temps de jeu » filter.
+  Mock-up: `docs/specs/guest-app-game-library-filters.html`.
 
 ### Resolved (2026-12-31, Adrien)
 
