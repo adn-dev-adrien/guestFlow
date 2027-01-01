@@ -1,1 +1,0 @@
-- **A server reboot no longer brings back an old configuration**: each update now saves the PM2 process list, so the environment of `ecosystem.config.js` (plugin registry, HTTPS settings) survives a reboot.

@@ -1,1 +1,0 @@
-- Un plugin peut placer une de ses pages dans le bandeau supérieur ; « Studio de l'appli » quitte le menu latéral pour le bandeau (plugin Application clients 1.44.0).

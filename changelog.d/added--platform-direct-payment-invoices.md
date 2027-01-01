@@ -1,1 +1,0 @@
-- **Invoices for what a platform guest pays directly** (spec `platform-stay-direct-payment-invoices.md`): a mid-stay note paid from the guest app names its payment link, so its Qonto invoice reaches the right credit. The invoices themselves ship with the plugin `stay-invoices`. +1 server test.
