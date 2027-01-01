@@ -49,7 +49,7 @@ Rules marked (Qn) carry Adrien's answers of 2026-12-31 (§9). Rules marked (Pn) 
    matches when that age is inside its range, 14 and over matching every game without a maximum below 14; « Joueurs » (1 to 5, 6 and
    more); type (« Tout », « À emprunter » = copies > 0 except escape games, « Sur téléphone », « Escape games »). A type with no online game is not offered.
    No match: a sentence and « Effacer les filtres ».
-   One band holds it all (Q8) and stays in sight while scrolling: on the left a search by name (accents and case ignored), on the right « Qui joue ? »,
+   One band holds it all (Q8) and stays in sight while scrolling: on the left a search by name (accents, case and the kind of apostrophe ignored), on the right « Qui joue ? »,
    which opens a sheet with the players, the age of the youngest, the type only when an online phone or escape game makes it a choice, « Effacer » and
    « Voir N jeux ». A second tap on a choice removes it; a choice that would leave no game is dimmed, never blocked. Once chosen, the right side reads the
    choices (« 4 joueurs », « dès 6 ans ») with a cross that clears them and keeps the name typed; « Effacer les filtres » of the empty shelf clears everything.
