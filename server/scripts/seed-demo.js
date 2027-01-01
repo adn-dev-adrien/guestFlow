@@ -13,6 +13,9 @@
  * --photos: a folder of images, attached to the lodgings in alphabetical order.
  */
 
+// « Today » is the server's, whatever the host's zone: a payment dated tomorrow would be refused.
+require('../src/shared/serverTimezone').applyServerTimezone();
+
 const fs = require('fs');
 const net = require('net');
 const path = require('path');
