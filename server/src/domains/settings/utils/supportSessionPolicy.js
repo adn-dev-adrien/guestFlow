@@ -157,4 +157,4 @@ function forbiddenReason(method, rawPath, body = {}, {
   return null;
 }
 
-module.exports = { normalizePath, forbiddenReason, isRead };
+module.exports = { normalizePath, forbiddenReason, isRead, defaultIsSecretRoute };

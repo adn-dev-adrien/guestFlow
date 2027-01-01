@@ -18,6 +18,7 @@ const { testEmailBody } = require('./emailTemplates');
 const platformMail = require('./platformMail');
 const { outboxDir, writeMessageToOutbox } = require('./mailOutbox');
 const { ehloName } = require('./smtpEhloName');
+const { isDemo, DEMO_CREDENTIALS } = require('../../../shared/demoMode');
 
 // A login on a transport without implicit TLS requires STARTTLS: the UI promises it, and nodemailer would
 // otherwise send the password in clear to a server, or an on-path attacker, not offering the upgrade
@@ -41,8 +42,11 @@ function createEmailService(settings, {
   counterFile = null,
   now = () => new Date(),
 } = {}) {
+  // A public demo never sends (specs/hosting/public-demo-mode.md rule 4): nodemailer's JSON transport
+  // renders the message and opens no socket, so every flow runs to its end.
+  const demo = isDemo(env);
   const host = String(settings && settings.host || '').trim();
-  const fromEmail = String(settings && settings.fromEmail || '').trim();
+  const fromEmail = String(settings && settings.fromEmail || '').trim() || (demo ? DEMO_CREDENTIALS.email : '');
   const fromName = String(settings && settings.fromName || '').trim() || 'GuestFlow';
   // `passwordDecryptFailed` (set by settingsModel.decryptedSmtpSettings) signals that an
   // SMTP password IS persisted in the DB but the current `GUESTFLOW_ENCRYPTION_KEY` can't
@@ -51,13 +55,17 @@ function createEmailService(settings, {
   // `EMAIL_NOT_CONFIGURED` code to the caller, instead of letting nodemailer try to auth
   // with an empty password and crash with an opaque transport error.
   const passwordDecryptFailed = Boolean(settings && settings.passwordDecryptFailed);
-  const platform = host ? null : platformMail.config(env);
-  const isConfigured = platform ? true : Boolean(host) && Boolean(fromEmail) && !passwordDecryptFailed;
+  const platform = host || demo ? null : platformMail.config(env);
+  const isConfigured = platform || demo ? true : Boolean(host) && Boolean(fromEmail) && !passwordDecryptFailed;
 
   let transport = null;
   const outbox = outboxDir(env);
 
   function getTransport() {
+    if (demo) {
+      if (!transport) transport = nodemailer.createTransport({ jsonTransport: true });
+      return transport;
+    }
     if (outbox && isConfigured) {
       if (!transport) transport = { sendMail: async (message) => ({ messageId: await writeMessageToOutbox(outbox, message, now()), outbox: true }) };
       return transport;

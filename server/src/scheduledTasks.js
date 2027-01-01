@@ -12,6 +12,7 @@ const activeIcalSourcesModel = require('./domains/calendar/models/activeIcalSour
 const emailAutoSendScheduler = require('./domains/emails/utils/emailAutoSendScheduler');
 const emailLogModel       = require('./domains/emails/models/emailLogModel');
 const { localIsoDate } = require('./shared/localDate');
+const { isDemo } = require('./shared/demoMode');
 
 // Arrival/departure push (specs/guest-app/pwa-push-notifications.md §3.3).
 const reservationsModel = require('./domains/reservations/models/reservationsModel');
@@ -173,6 +174,14 @@ async function runDatesTakenNoticePass() {
 // reservations. The passes that remain send stay information, never a euro request.
 
 function startScheduledTasks() {
+  // A public demo keeps only the jobs that stay inside the machine (specs/hosting/public-demo-mode.md rule 5).
+  if (isDemo()) {
+    setInterval(tickEmailHistoryPurge, 60 * 60 * 1000);
+    setInterval(tickVatRateMirror, 60 * 60 * 1000);
+    setTimeout(tickEmailHistoryPurge, 100 * 1000);
+    return;
+  }
+
   // Sync iCal sources every 5 minutes (300000 ms)
   const SYNC_INTERVAL = 5 * 60 * 1000; // 5 minutes
 

@@ -14,6 +14,7 @@
  * session, so a plugin switched on or off shows at the next `/me`.
  */
 
+const { isDemo, DEMO_CREDENTIALS } = require('../../../shared/demoMode');
 const defaultUsersModel = require('../models/usersModel');
 const defaultSessionsModel = require('../models/sessionsModel');
 const { MIN_PASSWORD_LENGTH } = require('../constants/authDefaults');
@@ -149,7 +150,10 @@ function createAuthController(users, {
 
   // GET /api/auth/options — what the login page offers (rule 5).
   function options(req, res) {
-    return res.json(passwordReset ? passwordReset.options() : { forgotPassword: false });
+    const offered = passwordReset ? passwordReset.options() : { forgotPassword: false };
+    // A demo publishes its account (specs/hosting/public-demo-mode.md rule 20); the reset is refused there.
+    if (isDemo()) return res.json({ ...offered, forgotPassword: false, demo: true, demoCredentials: DEMO_CREDENTIALS });
+    return res.json(offered);
   }
 
   // POST /api/auth/forgot { email } — always the same answer (rules 1, 3).

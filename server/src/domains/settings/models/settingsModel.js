@@ -17,6 +17,7 @@
  *                                  service. Never exposed via HTTP.
  */
 
+const { isDemo } = require('../../../shared/demoMode');
 const db = require('../../../database');
 const { encrypt, decrypt, isEncrypted, safeDecrypt } = require('../utils/encryption');
 const { smtpPortForSecure } = require('../utils/settingsValidation');
@@ -275,6 +276,8 @@ function createSettingsModel(databaseInstance) {
     // A hosted instance without its own SMTP sends through the platform
     // (specs/hosting/hosting-h1-fleet-runtime.md rule 18): configured with nothing typed.
     smtpConfigured() {
+      // A demo simulates every send (specs/hosting/public-demo-mode.md rule 4): no flow stops for a missing server.
+      if (isDemo()) return true;
       const row = readRaw();
       const host = String(row.smtpHost || '').trim();
       if (!host) return require('../utils/platformMail').available();

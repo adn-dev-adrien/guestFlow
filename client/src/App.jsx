@@ -33,6 +33,7 @@ import theme from './theme';
 import DialogProvider from './components/DialogProvider';
 import EmailVerifyBanner from './components/EmailVerifyBanner';
 import SubscriptionBanner from './components/SubscriptionBanner';
+import DemoBanner from './components/DemoBanner';
 import PluginLoadBanner from './components/PluginLoadBanner';
 import SupportAccessBanner from './components/SupportAccessBanner';
 import SupportSessionBar, { SUPPORT_BAR_HEIGHT } from './components/SupportSessionBar';
@@ -769,6 +770,8 @@ function AppShell() {
         <PluginLoadBanner />
         {/* Subscription due, in grace or read-only (specs/hosting/control-plane-plans-and-access.md §6). */}
         <SubscriptionBanner />
+        {/* A public demo says so, on every screen (specs/hosting/public-demo-mode.md rule 21). */}
+        <DemoBanner />
         {/* The support asks for access (specs/hosting/hosting-h2-account-security.md rule 12). */}
         <SupportAccessBanner />
         {/* Self-update progress (specs/hosting/self-update-and-releases.md §6.3). Mounted at app level so it

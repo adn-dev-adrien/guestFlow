@@ -29,6 +29,8 @@ const PAGE_SIZE = 50;
 // Maps the email-log domain status to the shared StatusBadge (specs/design-system/ds-components.md §3.5 — the
 // page used to ship its own shadowing StatusBadge with a divergent outlined rendering).
 function EmailStatusBadge({ status, channel, statusLabel }) {
+  // A public demo renders the e-mail and sends nothing (specs/hosting/public-demo-mode.md rule 4): it says so first.
+  if (status === 'sent' && channel === 'simulated') return <StatusBadge status="info" label="Simulé" />;
   // The server names an exceptional send itself (specs/payments/payment-link-lifecycle.md rule 44).
   if (status === 'sent' && statusLabel) return <StatusBadge status="success" label={statusLabel} wrap />;
   if (status === 'sent') {
