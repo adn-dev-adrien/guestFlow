@@ -53,7 +53,7 @@
     "guest-app": {
       "repo": "adn-dev-adrien/guestflow-plugin-guest-app",
       "version": "1.47.0",
-      "commit": "",
+      "commit": "083308850fe9857c9f5c0c784c40df8dbd4eade9",
       "sha256": "7c409d067f0b607ec8739699d52d5c41ee82cd89292186eaae6d5625b0d06426"
     },
     "hourly-resources": {
