@@ -32,7 +32,8 @@ Rules marked (Qn) carry Adrien's answers of 2026-12-31 (§9). Rules marked (Pn) 
 
 1. One library for the whole establishment. A game: name (≤ 80), presentation (rich text), 1 to 10 photos in order (the first is the cover),
    type (`board`, `outdoor`, `digital`, `escape`), minimum age (0 to 18), optional maximum age, players from / to, duration (free text ≤ 20),
-   copies to borrow (0 to 20), optional `https` address, price for the guest and replacement price (each optional, up to 500 €, two decimals), online or draft, order.
+   copies to borrow (0 to 20), optional `https` address, price for the guest and replacement price (each optional, up to 500 €, two decimals), online or draft.
+   The library is in alphabetical order everywhere, accents and case aside: by French name in the Studio and for the operator, in the displayed language for the guest. Nothing is ordered by hand.
 2. What a guest can do follows two independent facts, never the type: copies > 0 → it can be reserved; an address → « Jouer » opens it in a
    new tab. An escape game may have both.
 3. Name and presentation are bilingual, French required, English falling back to French.
@@ -89,8 +90,8 @@ Rules marked (Qn) carry Adrien's answers of 2026-12-31 (§9). Rules marked (Pn) 
 
 ### 3.E The Studio
 
-25. Screen « Ludothèque » under Établissement: the list (thumbnail, name, online or draft, free / total) and the open game. « Enregistrer » is the bar's; the phone preview shows the draft.
-    The save deletes only the games removed on the screen: one imported meanwhile is kept, last. It is refused at « Exemplaires » when a copy left the stock while the screen was open.
+25. Screen « Ludothèque » under Établissement: the total « 64 jeux », then two sections, « En ligne · 12 » and « Brouillons · 52 », always shown, whose counts follow the draft; in each, the games (thumbnail, name, free / total, price, and a globe when online, a crossed one when not; a new or renamed game takes its place once saved) and the open game. « Enregistrer » is the bar's; the phone preview shows the draft.
+    The save deletes only the games removed on the screen: one imported meanwhile is kept. It is refused at « Exemplaires » when a copy left the stock while the screen was open.
 26. Several photos dropped at once, reordered by dragging, reduced like the estate map's. A refusal shows on its field.
 27. A game taken offline keeps its open loans, visible on the home and in the SAS; the guest who holds it still sees it.
 
@@ -189,7 +190,7 @@ created generic: none; specific: the four above.
 
 ## 5. Data model
 
-`guest_games`: `id`, `name`, `body` (bilingual JSON), `mediaIds` (JSON), `kind`, `minAge`, `maxAge`, `minPlayers`, `maxPlayers`, `duration`, `copies`, `url`, `priceCents`, `replacementCents`, `sortOrder`,
+`guest_games`: `id`, `name`, `body` (bilingual JSON), `mediaIds` (JSON), `kind`, `minAge`, `maxAge`, `minPlayers`, `maxPlayers`, `duration`, `copies`, `url`, `priceCents`, `replacementCents`, `sortOrder` (no longer read, rule 1),
 `published` (default 0), `createdAt`, `updatedAt`.
 `guest_game_loans`: `id`, `gameId`, `reservationId`, `status` (`reserved`, `out`, `returned`, `cancelled`), `reservedAt`, `outAt`, `missingAt`, `closedAt`, `orderId`, `billing` (`card`, `note`, `free`),
 `saleRef`, `replacementRef` (the note's lines, by stable key), `lastGesture` (`hand`, `gift`, `return`: what « Annuler » of the toast takes back, once). A paid game with no copy is known by its order alone. Index on `(gameId, status)`.
@@ -202,7 +203,7 @@ Interactive mock-up: `docs/specs/guest-app-game-library.html` (the phone, the ho
 - Guest: two columns on a phone, three from 900 px, four on a desktop; one sticky band for the name and « Qui joue ? », the same width as the shelf (mock-up `docs/specs/guest-app-game-library-filters.html`); the sheet becomes a centred dialog from 900 px.
 - Home line: buttons under the text on a phone; the dialog is full screen on `xs`; « Remis » / « Rendu » are 44 px high.
 - SAS: « Pas rendu » left, « Rendu » right, under the game on a phone.
-- Studio: list then editor, stacked below 1 100 px. Empty: « Aucun jeu » with « Ajouter un jeu ».
+- Studio: the list and the open game side by side from 1 100 px, each scrolling on its own in the height of the screen, so that the last game of a long list opens in view; stacked below, where choosing a game brings its editor to the screen. Empty: « Aucun jeu » with « Ajouter un jeu ».
 - No page is added to GuestFlow, so no `PageActionBar`.
 
 ## 7. Test plan
@@ -214,7 +215,8 @@ Interactive mock-up: `docs/specs/guest-app-game-library.html` (the phone, the ho
 - Studio: the lodging's « Modules » offers the library, read and saved; « Mon bain » does not.
 - Guest: the search by name (accents, case), each filter and their combination, the cross and « Effacer les filtres », bounds of an age range, empty result, each state of the action, offline.
 - GuestFlow: give in two touches, undo, a guest gone meanwhile; the SAS step hidden, waiting, answered.
-- Studio: refusals on their field, photos reordered, copies below the loans.
+- Order: accents, case, numbers; each language of the guest; a new game still open once saved. Counter: after a game goes online, then is removed.
+- Studio: each game opens from its top; refusals on their field, photos reordered, copies below the loans.
 - E2E: a guest reserves, the operator hands over, the departure SAS gets it back; a paid game added to the note.
 - By hand: a phone at ≤ 600 px, in the guest app and on the home.
 
@@ -229,6 +231,7 @@ None.
 
 ### Resolved (2027-01-01, Adrien)
 
+- **Q9** The Studio counts the games, in two sections, online and drafts, each game with its icon; the alphabetical order replaces the manual one, in the Studio and in the guest app.
 - **Q8** The filters: one band, the search by name beside « Qui joue ? »; no « Temps de jeu » filter. The library's switch is in « Modules » (rule 5).
 
 ### Resolved (2026-12-31, Adrien)
