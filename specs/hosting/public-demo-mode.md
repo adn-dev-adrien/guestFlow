@@ -58,6 +58,7 @@ or outlives the next reset.
 13. It only ever replaces a demo database: the target comes from `--db` (default `server/guestflow-demo.db`), never from `DB_PATH`, and an
     existing file that does not hold the demo account is refused, untouched.
 14. The plan is deterministic for a given `(seed, today)`, and dated relative to `today`: 12 months back, 6 months ahead.
+    Whatever the day, one stay leaves, one arrives and one is under way. Every bath sold has its hour.
 15. Everything is fictional: « Le Hameau des Sources », 4 lodgings, one hourly bath, options, two seasons, about 140 stays on the direct
     channel and four platforms, payments, cancellations, quotes. E-mails only at `example.com`, phones only in the range
     reserved for fiction (`01 99 00 xx xx`).
@@ -74,6 +75,7 @@ or outlives the next reset.
 20. The login page of a demo shows the demo e-mail and password, already filled in.
 21. Once signed in, a permanent band says « Démo : données fictives, remises à zéro chaque nuit. ».
 22. A refused action shows « Désactivé dans la démo » through the error display the page already has.
+    > **Sans test** — no code of its own: the server sentence is checked by the test of rule 6, the display is the pages' own.
 23. What would only lead to a refusal is not offered: « Mot de passe oublié ? » on the login page and the two-step verification
     suggestion of the home.
 
@@ -142,7 +144,7 @@ No schema change. The demo database is a separate file. `email_log.channel` take
 
 ## 7. Test plan
 
-- Automated: 21 server tests (`server/src/tests/demo-mode.unit.test.js`, `demo-email-simulated`, `demo-jobs`, `demo-dataset`, `demo-seed`,
+- Automated: 24 server tests (`server/src/tests/demo-mode.unit.test.js`, `demo-email-simulated`, `demo-jobs`, `demo-dataset`, `demo-seed`,
   `demo-server`) and 5 client tests (`DemoBanner`, `LoginPage.demo`, `EmailHistoryPage.simulated-channel`). Plugin jobs skipped (rule 5)
   have no test of their own.
 - Server: demo mode off changes nothing; outbound refusal; e-mail simulated; guard on each family of rule 6, allowed

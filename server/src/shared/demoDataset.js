@@ -40,15 +40,21 @@ const CITIES = [
   ['Val-des-Essais', '99400'], ['Bourg-Imaginaire', '99500'],
 ];
 
+// `bathStart`: one hour per lodging, so two stays never want the single bath at once. `aroundToday`: a stay
+// placed by its offset from today, so the demo always has a departure, an arrival and guests on site.
 const PROPERTIES = [
   { key: 'gite', name: 'Le Gîte du Four', capacityAdults: 6, capacityChildren: 2, basePrice: 120,
-    high: 165, defaultCheckIn: '16:00', defaultCheckOut: '10:00', stayNights: [2, 7], gapNights: [3, 16] },
+    high: 165, defaultCheckIn: '16:00', defaultCheckOut: '10:00', stayNights: [2, 7], gapNights: [3, 16],
+    bathStart: '10:00', aroundToday: [-4, 0] },
   { key: 'cabane', name: 'La Cabane perchée', capacityAdults: 2, capacityChildren: 0, basePrice: 95,
-    high: 130, defaultCheckIn: '17:00', defaultCheckOut: '11:00', stayNights: [1, 4], gapNights: [3, 14] },
+    high: 130, defaultCheckIn: '17:00', defaultCheckOut: '11:00', stayNights: [1, 4], gapNights: [3, 14],
+    bathStart: '19:00', aroundToday: [0, 2] },
   { key: 'roulotte', name: 'La Roulotte', capacityAdults: 2, capacityChildren: 2, basePrice: 85,
-    high: 115, defaultCheckIn: '16:00', defaultCheckOut: '10:30', stayNights: [2, 5], gapNights: [4, 18] },
+    high: 115, defaultCheckIn: '16:00', defaultCheckOut: '10:30', stayNights: [2, 5], gapNights: [4, 18],
+    bathStart: '13:00' },
   { key: 'lodge', name: 'Le Lodge des Prés', capacityAdults: 4, capacityChildren: 1, basePrice: 140,
-    high: 190, defaultCheckIn: '16:00', defaultCheckOut: '10:00', stayNights: [2, 7], gapNights: [3, 16] },
+    high: 190, defaultCheckIn: '16:00', defaultCheckOut: '10:00', stayNights: [2, 7], gapNights: [3, 16],
+    bathStart: '16:00', aroundToday: [-2, 3] },
 ];
 
 const OPTIONS = [
@@ -68,6 +74,13 @@ const PLATFORMS = [
 const DAY = 24 * 60 * 60 * 1000;
 const iso = (date) => date.toISOString().slice(0, 10);
 const addDays = (isoDate, n) => iso(new Date(Date.parse(`${isoDate}T00:00:00Z`) + n * DAY));
+
+// The day after the arrival, or the arrival evening of a one-night stay.
+function bathSession(property, startDate, endDate, hours) {
+  const nextDay = addDays(startDate, 1);
+  const [h, m] = property.bathStart.split(':');
+  return { date: nextDay < endDate ? nextDay : startDate, start: property.bathStart, end: `${Number(h) + hours}:${m}`, hours };
+}
 
 function buildDemoDataset({ seed = DEFAULT_SEED, today, clientCount = 60, monthsBack = 12, monthsAhead = 6 } = {}) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(String(today || ''))) throw new Error('buildDemoDataset: today must be YYYY-MM-DD');
@@ -108,9 +121,13 @@ function buildDemoDataset({ seed = DEFAULT_SEED, today, clientCount = 60, months
   const stays = [];
   for (const property of PROPERTIES) {
     let cursor = addDays(start, int(0, 6));
+    let anchor = property.aroundToday && property.aroundToday.map((offset) => addDays(today, offset));
     while (cursor < end) {
-      const nights = int(property.stayNights[0], property.stayNights[1]);
-      const endDate = addDays(cursor, nights);
+      let endDate = addDays(cursor, int(property.stayNights[0], property.stayNights[1]));
+      if (anchor && endDate >= anchor[0]) {
+        [cursor, endDate] = anchor;
+        anchor = null;
+      }
       if (endDate > end) break;
       const past = endDate < today;
       const ongoing = cursor <= today && endDate >= today;
@@ -129,7 +146,7 @@ function buildDemoDataset({ seed = DEFAULT_SEED, today, clientCount = 60, months
         children,
         platform,
         optionKeys: platform === 'direct' ? OPTIONS.filter(() => rand() < 0.35).map((o) => o.key) : [],
-        bathHours: platform === 'direct' && rand() < 0.3 ? int(1, 2) : 0,
+        bath: platform === 'direct' && rand() < 0.3 ? bathSession(property, cursor, endDate, int(1, 2)) : null,
         linen: rand() < 0.7,
         breakfast: rand() < 0.3,
         depositPaid: past || ongoing || rand() < 0.7,

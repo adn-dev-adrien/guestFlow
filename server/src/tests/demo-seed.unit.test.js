@@ -10,6 +10,7 @@ const { tempDir, runSeed } = require('./demoServerFixture');
 // A database of somebody: a users table without the demo account.
 function realDatabase(file) {
   const db = new Database(file);
+  // legacy schema: the seed must refuse any database, whatever its age
   db.exec("CREATE TABLE users (id INTEGER PRIMARY KEY, email TEXT); INSERT INTO users (email) VALUES ('owner@example.org')");
   db.close();
   return fs.readFileSync(file);
@@ -62,6 +63,7 @@ test('rules 12, 17, 18: a demo is built through the API, replaced by the next ru
   assert.ok(count('cancelledAt IS NOT NULL') > 0);
   assert.ok(count('depositPaid = 1') > 0 && count('balancePaid = 1') > 0);
   assert.ok(count("kind = 'devis'") > 0);
+  assert.ok(all('SELECT sessions FROM reservation_resources').every((l) => JSON.parse(l.sessions).length === 1));
   // The photo is attached without touching the rest of the lodging.
   const [photo] = all('SELECT photo, name, depositPercent FROM properties ORDER BY id LIMIT 1');
   assert.deepEqual([photo.name, photo.depositPercent], ['Le Gîte du Four', 30]);

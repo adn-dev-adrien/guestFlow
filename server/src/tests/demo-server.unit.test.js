@@ -101,6 +101,11 @@ test('rules 8 and 9: the public trees are not there, and nothing is to be indexe
   assert.equal((await call('GET', '/api/auth/options')).robots, 'noindex, nofollow');
 });
 
+test('rule 23: the login offers no reset, and the home suggests no second step', async () => {
+  assert.equal((await call('GET', '/api/auth/options')).body.forgotPassword, false);
+  assert.equal((await call('GET', '/api/auth/2fa/status')).body.nudge, false);
+});
+
 test('rule 10: the rest is writable', async () => {
   const created = await call('POST', '/api/clients', { firstName: 'Nouvelle', lastName: 'Cliente', email: 'nouvelle@example.com' });
   assert.equal(created.status, 200);

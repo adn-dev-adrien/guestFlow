@@ -306,7 +306,9 @@ async function seed(api, plan, report) {
       ],
       doubleBeds: stay.linen ? Math.ceil(stay.adults / 2) : 0,
       singleBeds: stay.linen ? stay.children : 0,
-      resources: stay.bathHours ? [{ resourceId: resource.id, quantity: stay.bathHours }] : [],
+      resources: stay.bath ? [{
+        resourceId: resource.id, quantity: stay.bath.hours, sessions: [{ date: stay.bath.date, start: stay.bath.start, end: stay.bath.end }],
+      }] : [],
       forceMinNights: true,
       unlockPast: true,
     };
