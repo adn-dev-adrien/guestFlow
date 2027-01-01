@@ -64,7 +64,11 @@ async function scratch(t) {
       for (const file of args.slice(3, args.indexOf('--repo'))) assets.set(`${args[2]}/${path.basename(file)}`, fs.readFileSync(file));
       return '';
     },
-    fetchImpl: async (url) => new Response(assets.get(url.split('/').slice(-2).join('/'))),
+    // GitHub answers a release asset with a redirect: a request that refuses them fails.
+    fetchImpl: async (url, { redirect } = {}) => {
+      if (redirect === 'error') throw new TypeError('fetch failed');
+      return new Response(assets.get(url.split('/').slice(-2).join('/')));
+    },
   };
   const bump = (version) => {
     write(clone, 'versions.d/wordpress--changed--x.md', '- Nouveau.\n');

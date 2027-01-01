@@ -666,7 +666,9 @@ export async function publish(id, { keyFile, dryRun = false, sdkReviewed = false
       '--title', title, '--notes', notes.map((l) => `- ${l}`).join('\n')],
     { cwd: root });
     try {
-      const back = sha256(await download(entry.url, { fetchImpl }));
+      // `download` follows GitHub's redirect for a plugin's .tgz only; the connector's zip is read as WordPress reads it.
+      const follow = (url, opts) => fetchImpl(url, { ...opts, redirect: 'follow' });
+      const back = sha256(await download(entry.url, { fetchImpl: connector ? follow : fetchImpl }));
       if (back !== entry.sha256) throw new Error(`the released asset reads back as ${back}, not ${entry.sha256}`);
       pushIndex(signed, { parent: registry.parent, keyFile, message: `publish: ${id} ${version}` }, deps);
     } catch (err) {
