@@ -203,7 +203,7 @@ Interactive mock-up: `docs/specs/guest-app-game-library.html` (the phone, the ho
 - Guest: two columns on a phone, three from 900 px, four on a desktop; one sticky band for the name and « Qui joue ? », the same width as the shelf (mock-up `docs/specs/guest-app-game-library-filters.html`); the sheet becomes a centred dialog from 900 px.
 - Home line: buttons under the text on a phone; the dialog is full screen on `xs`; « Remis » / « Rendu » are 44 px high.
 - SAS: « Pas rendu » left, « Rendu » right, under the game on a phone.
-- Studio: list then editor, stacked below 1 100 px. Empty: « Aucun jeu » with « Ajouter un jeu ».
+- Studio: the list and the open game side by side from 1 100 px, each scrolling on its own in the height of the screen, so that the last game of a long list opens in view; stacked below, where choosing a game brings its editor to the screen. Empty: « Aucun jeu » with « Ajouter un jeu ».
 - No page is added to GuestFlow, so no `PageActionBar`.
 
 ## 7. Test plan
@@ -216,7 +216,7 @@ Interactive mock-up: `docs/specs/guest-app-game-library.html` (the phone, the ho
 - Guest: the search by name (accents, case), each filter and their combination, the cross and « Effacer les filtres », bounds of an age range, empty result, each state of the action, offline.
 - GuestFlow: give in two touches, undo, a guest gone meanwhile; the SAS step hidden, waiting, answered.
 - Order: accents, case, numbers; each language of the guest; a new game still open once saved. Counter: after a game goes online, then is removed.
-- Studio: refusals on their field, photos reordered, copies below the loans.
+- Studio: each game opens from its top; refusals on their field, photos reordered, copies below the loans.
 - E2E: a guest reserves, the operator hands over, the departure SAS gets it back; a paid game added to the note.
 - By hand: a phone at ≤ 600 px, in the guest app and on the home.
 
