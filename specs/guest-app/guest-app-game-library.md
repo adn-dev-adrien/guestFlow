@@ -164,6 +164,7 @@ Everything lives in the `guest-app` plugin's own repository: one plugin to publi
 | GuestFlow | `client/src/plugins/guest-app/SasGamesStep.jsx` | C | Rules 22-24 |
 | GuestFlow | `client/src/plugins/guest-app/index.js` | T | The two contributions |
 | guest | `server/src/plugins/guest-app/apps/guest/src/pages/GamesPage.jsx` | C | Shelf, filters, sheet; lazy chunk |
+| guest | `server/src/plugins/guest-app/apps/guest/src/components/GameFilterBar.jsx` | C | The band: search by name, « Qui joue ? » and its sheet (rule 7) |
 | guest | `server/src/plugins/guest-app/apps/guest/src/App.jsx`, `server/src/plugins/guest-app/apps/guest/public/sw.js` | T | Route `/ludotheque`, offline read |
 | studio | `server/src/plugins/guest-app/apps/studio/src/components/fields/GamesField.jsx` | C | List and editor |
 
