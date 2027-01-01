@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2027-01-01T12:56:39.984Z",
+  "generatedAt": "2027-01-01T22:44:59.590Z",
   "plugins": {
     "airbnb-intake": [
       {
@@ -3116,5 +3116,100 @@
         "url": "https://github.com/adn-dev-adrien/guestflow-plugin-website-booking/releases/download/v1.19.0/website-booking-1.19.0.tgz"
       }
     ]
+  },
+  "connectors": {
+    "wordpress": {
+      "version": "1.46.0",
+      "url": "https://github.com/adn-dev-adrien/guestflow-wordpress/releases/download/v1.46.0/guestflow-booking-1.46.0.zip",
+      "sha256": "cc40c68ad74212b3ddb4826b2b2160df4391748d239f8de032915dcc0171bf48",
+      "publishedAt": "2027-01-01T22:44:59.589Z",
+      "notes": [
+        {
+          "version": "1.46.0",
+          "lines": [
+            "Les demandes envoyées hors d’un navigateur habituel sont signalées à GuestFlow."
+          ]
+        },
+        {
+          "version": "1.45.0",
+          "lines": [
+            "Les mises à jour sont désormais aussi acceptées depuis le dépôt propre de l’extension."
+          ]
+        },
+        {
+          "version": "1.44.0",
+          "lines": [
+            "Bain nordique : la ligne sous l'heure (offerte ou non) dit de la planifier dans l'appli séjour du domaine, dont le lien arrive par e-mail à la réservation, au lieu de « À planifier avec l'hôte »."
+          ]
+        },
+        {
+          "version": "1.43.0",
+          "lines": [
+            "Le calendrier de réservation s'ouvre sur le mois de réouverture quand le logement est fermé sur les deux premiers mois.",
+            "Le nombre de voyageurs est de nouveau déplié, placé après le calendrier."
+          ]
+        },
+        {
+          "version": "1.42.0",
+          "lines": [
+            "Le tiroir de réservation replie les voyageurs sur une ligne (« 2 adultes · 0 enfant ») au-dessus du calendrier et affiche la phrase « Vous économisez … » du récapitulatif.",
+            "La page bain dit le nombre de personnes comprises et le prix par personne en plus.",
+            "Le bon cadeau libre annonce le vrai minimum accepté, les montants ronds s’écrivent sans décimales et le bouton « Payer » reprend celui du tiroir.",
+            "Le dos du bon, quand GuestFlow n’envoie pas ses textes, ferme ses trois étapes par « Savourez votre parenthèse », sans région.",
+            "Le script du tiroir de réservation est réparti en quatre fichiers (même comportement) pour tenir sous le plafond de 1 500 lignes.",
+            "Le formulaire de séjour envoie le jeton de la demande en cours avec le calcul de prix, pour garder un code promo à usage limité.",
+            "La relance d’une commande de séance lit sa référence dans l’adresse seule, jamais dans le corps de la requête.",
+            "Le calendrier du tiroir ne reste plus vide : le défilement des mois n’entraîne plus le corps du tiroir.",
+            "Une page restée ouverte trop longtemps l’indique (« La page a expiré. Rechargez-la, votre saisie est conservée. ») au lieu d’un message d’erreur sans issue.",
+            "La barre de la page bain n’affiche plus « Choisissez un créneau » au-dessus du bouton « Choisir un créneau »."
+          ]
+        },
+        {
+          "version": "1.41.0",
+          "lines": [
+            "Bon cadeau, séance et séjour : le formulaire est gardé dans l’onglet quand le paiement n’aboutit pas.",
+            "Bon cadeau et séance : après un paiement en échec, « Envoyer ma demande » et « Réessayer le paiement » ou « Réserver une autre séance »."
+          ]
+        },
+        {
+          "version": "1.40.0",
+          "lines": [
+            "Le bloc d’assurance annulation affiche le lien « Notice d’information » fourni par GuestFlow.",
+            "Les pages et les appels du connecteur ne préparent plus la configuration quand ils ne l’affichent pas, et le navigateur garde cinq minutes les lectures du catalogue.",
+            "Les réglages de GuestFlow se trouvent maintenant dans Paramètres › Plugins › Réservation depuis le site : le texte d’aide de l’extension l’indique.",
+            "Le proxy du connecteur lit ses routes dans une seule table, sans changer ce qu’il accepte ni ce qu’il renvoie.",
+            "Les formulaires du site partagent une seule preuve anti-robot et les mêmes outils.",
+            "Le calendrier de disponibilités n'accepte plus qu'une période réelle, du mois en cours à 36 mois, et le cache ne peut plus être rempli sans limite.",
+            "Le montant affiché suit toujours les derniers choix, même quand une réponse arrive en retard.",
+            "Le suivi d'une séance ou d'un bon cadeau lit sa référence dans l'adresse seulement : un paramètre ajouté à l'URL ne peut plus la remplacer.",
+            "Deux routes internes inutilisées sont retirées."
+          ]
+        },
+        {
+          "version": "1.39.0",
+          "lines": [
+            "La séance réservée sur le site demande l’adresse de facturation (adresse, code postal, ville, pays) quand il reste quelque chose à payer.",
+            "Une fois un code postal français saisi, la ville est proposée automatiquement, sur la séance comme sur le bon cadeau.",
+            "Le bon cadeau acheté sur le site transmet de nouveau son adresse de facturation à GuestFlow (le relais du connecteur la perdait).",
+            "Le solde à régler s'affiche « jusqu'au » sa date limite.",
+            "Le champ « Bon cadeau » du tunnel de réservation a la même hauteur que les autres champs, et son bouton « Appliquer » s'affiche dans le tiroir du site."
+          ]
+        },
+        {
+          "version": "1.38.0",
+          "lines": [
+            "Bon cadeau : un groupe « Facturation » (nom, adresse, code postal, ville, pays) est demandé avant le paiement, en français et en anglais.",
+            "Mise à jour refusée si la version publiée ne porte pas la signature de GuestFlow.",
+            "Options à quatre prix (journée ou soirée, semaine ou week-end) : sur le site, avant le choix du créneau, la liste des ajouts affiche « dès » devant le prix le plus bas ; sur un bon cadeau, les ajouts sont affichés au prix de la tranche du bon et de la période choisie (semaine ou week-end). Les montants viennent de GuestFlow."
+          ]
+        },
+        {
+          "version": "1.37.0",
+          "lines": [
+            "Séance de bain : « Ajouter à la séance » n’est plus un repli unique. Les options sans catégorie s’affichent d’emblée, puis chaque catégorie (« Boissons », « Restauration »…) forme une section repliée, comme pour un logement, avec le nombre d’options choisies ; une option choisie reste toujours visible. Même présentation avec un bon cadeau. Les prix restent ceux de GuestFlow."
+          ]
+        }
+      ]
+    }
   }
 }
