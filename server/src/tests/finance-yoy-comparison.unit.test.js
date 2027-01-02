@@ -128,7 +128,7 @@ test('rule 6 — the month in progress without last year\'s snapshot compares on
   assert.equal(c.metrics.revenue.current, 200);
 });
 
-test('rule 10 — « Encaissé » a year ago is final: a payment received after the same day last year counts', () => {
+test('rule 10 — « Encaissé » a year ago stops on the same day: a payment received after it does not count', () => {
   const { db, dashboard } = freshDb();
   const knownN1 = yoy.shiftYear(TODAY, -1);
   const longAgo = `${Y - 3}-06-01 10:00:00`;
@@ -144,8 +144,8 @@ test('rule 10 — « Encaissé » a year ago is final: a payment received after 
   const d = dashboard.getDashboard({ fiscalYear: Y }).data;
   const m = d.comparison.metrics.collected;
   assert.equal(d.comparison.complete, true);
-  // specs/accounting/finance-last-year-whole-exercise.md rule 9 — last year's « Encaissé » is final: the late acompte counts.
-  assert.equal(m.previous, 500, 'last year\'s whole collected amount over the shifted window');
+  // specs/planning/mobile-dashboard-exercise-cash.md rule 23 — the acompte received a day later a year ago is left out.
+  assert.equal(m.previous, 400);
   assert.equal(m.current, d.tiles.collected.amount);
   assert.equal(d.comparison.metrics.revenue.previous, 500, 'the revenue of a stay known then counts whole, as on the hero badge');
 });

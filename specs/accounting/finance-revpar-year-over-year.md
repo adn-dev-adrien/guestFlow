@@ -119,6 +119,7 @@ server.
     payments received by `today − 1 year` only (the « Encaissé » ledger's dates), while the snapshot is
     known; otherwise (months over only) its final figure.
     > 2026-12-14: amended by specs/accounting/finance-last-year-whole-exercise.md rule 9 — « Encaissé » (and the caisse) of last year is the final amount over the shifted window, never the amount received by today − 1 year.
+    > 2027-01-02: amended by specs/planning/mobile-dashboard-exercise-cash.md rule 23 — « Encaissé » compares by the same day again (the caisse stays final).
 11. **The stays read covers the range.** The dashboard's single read of the stays' nights starts at
     the earliest of the window's start, last exercise's start and the comparable range's previous
     start, so that a custom window starting before last exercise (≤ 750 days, rule 51) reads its own

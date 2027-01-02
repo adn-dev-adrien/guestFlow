@@ -96,6 +96,7 @@ operator wants the year to read whole: last year as it ended, every month, next 
 9. **« Encaissé » last year** compares on last year's final collected amount over the shifted window
    (all payments received for it), not on the amount received by `today − 1 year`.
     > 2026-12-15: amended by specs/accounting/finance-channels-and-stays.md rule 2 — « Encaissé » of last year is its final collected amount over the same compared months, not the whole shifted window.
+    > 2027-01-02: amended by specs/planning/mobile-dashboard-exercise-cash.md rule 23 — what was received by the same day a year ago; final only once the exercise is over.
 10. **The accounting synthesis keeps its months-over comparison.** It reads `dashboard.lastYearRange`
    with `asItStood: true`: last year as it stood, months-over clamp, `notYetKnown` and `comparableFrom`
    as before. Its output is byte-identical to before this spec; on an ongoing window the synthesis and

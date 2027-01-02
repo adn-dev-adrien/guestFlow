@@ -56,6 +56,7 @@ while the charts show both years whole), read at a glance (aligned tiles, nothin
    tiles' pills (Encaissé, Caisse interne, Séjours), the logement table's change column, the « meilleur mois » insight
    (already on months over, unchanged), the ranking of « Canaux et séjours » (exercise totals' change and each
    channel's share points), and « Encaissé » last year (final collected amount over the same months).
+    > 2027-01-02: amended by specs/planning/mobile-dashboard-exercise-cash.md rule 23 — « Encaissé » compares what was received by the same day in both years, like « Trésorerie de l'exercice »; the other figures keep this rule.
 3. **What it does not change.** The figures themselves (hero revenue, tiles, ranking values) keep the whole window
    (13 948 € on 15/12). The charts keep last year over the whole exercise (#1332 rules 1-5). A month to come keeps its
    last-year value in a chart and in a monthly table, with no change figure (« — vs N-1 »).
