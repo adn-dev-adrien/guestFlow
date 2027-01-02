@@ -3,7 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 // specs/pricing/booking-pace.md — réservations à date vs the same date last year: what is on the books at a
-// date, the three figures per stay month, the non-comparable state, the pickup and the pickup curve.
+// date, the three figures per stay month, the non-comparable state and the pickup.
 const { freshDb, insert } = require('./financeDashboardFixture');
 const bookingPaceModel = require('../domains/finance/models/bookingPaceModel');
 const icalCancellationModel = require('../domains/calendar/models/icalCancellationModel');
@@ -145,22 +145,6 @@ test('29 February compares with 28 February', () => {
   assert.equal(data.months.find((m) => m.month === '2028-03').sameTimeLastYear, 1);
 });
 
-test('rule 13 — pickup curve: this year up to today, last year once booking dates are trusted', () => {
-  const { db, model } = setup();
-  seedImport(db);
-  insert(db, { startDate: '2025-12-05', endDate: '2025-12-07', createdAt: '2025-10-01 10:00:00' });
-  insert(db, { startDate: '2026-12-05', endDate: '2026-12-07', createdAt: '2026-08-15 10:00:00' });
-  const { curve } = model.getPaceMonth('2026-12', { today: TODAY, metric: 'reservations' }).data;
-  assert.equal(curve.today, TODAY);
-  assert.equal(curve.points.at(-1).date, '2026-12-31'); // date-literal-ok: pure inputs
-  const at = (d) => curve.points.filter((p) => p.date <= d).at(-1);
-  assert.equal(at('2026-09-30').current, 1); // date-literal-ok: pure inputs
-  assert.equal(at('2026-09-30').lastYear, 0); // date-literal-ok: pure inputs
-  assert.equal(at('2026-10-03').lastYear, 1); // date-literal-ok: pure inputs
-  assert.equal(at('2026-10-03').current, null); // date-literal-ok: pure inputs
-  assert.equal(at('2026-07-01').current, 0); // date-literal-ok: pure inputs
-});
-
 test('§5 — an approved iCal cancellation writes the ledger and keeps counting before it', () => {
   const { db, get } = setup();
   seedImport(db);
@@ -176,7 +160,7 @@ test('§5 — an approved iCal cancellation writes the ledger and keeps counting
   db.prepare("UPDATE booking_pace_cancellations SET cancelledAt = '2026-09-30 12:00:00'").run();
   // Cancelled today: no longer on the books today, but it was a month earlier.
   assert.equal(month(get().data, '2026-11').current, 0);
-  const { curve } = bookingPaceModel.buildModel(db).getPaceMonth('2026-11', { today: TODAY, metric: 'reservations' }).data;
+  const { curve } = get().data;
   assert.equal(curve.points.filter((p) => p.date <= '2026-08-26').at(-1).current, 1); // date-literal-ok: pure inputs
 });
 

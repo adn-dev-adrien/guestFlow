@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 // specs/pricing/booking-pace-readability.md — one answer, one curve, one row per month: the stay-year horizon,
-// the answer sentences, the cumulative curve and its comparable cut, the bullet rows, the month scope, the pickup
+// the answer sentences, the cumulative curve and its comparable cut, the bullet rows, the pickup
 // scoped to the horizon, and the `horizon` / default-measure contract. Pure inputs: the clock is a parameter.
 const { freshDb, insert } = require('./financeDashboardFixture');
 const bookingPaceModel = require('../domains/finance/models/bookingPaceModel');
@@ -155,18 +155,6 @@ test('rule 6 — « = » when the rounded values are equal, revenue included', (
   assert.equal(june.deltaLabel, '=');
 });
 
-test('rule 7 — a month scope: its own answer and curve, from 270 days before its first day to its last', () => {
-  const data = pace.buildMonthPace({ stays: comparableStays(), month: '2027-06', today: TODAY, metric: 'nights', coverageMonth: '2024-03' }); // date-literal-ok: pure inputs
-  assert.equal(data.label, 'juin 2027');
-  assert.equal(data.answer.change, 50);
-  assert.equal(data.answer.tone, 'success');
-  assert.equal(data.curve.from, '2026-09-04'); // date-literal-ok: pure inputs
-  assert.equal(data.curve.to, '2027-06-30'); // date-literal-ok: pure inputs
-  assert.equal(data.curve.stayFrom, '2027-06-01'); // date-literal-ok: pure inputs
-  assert.equal(data.curve.gap.label, '+2');
-  assert.equal(data.curve.finalLabel, '6');
-});
-
 test('rule 8 — the pickup is scoped to the horizon', () => {
   const stays = [...comparableStays(), stay({ startDate: '2026-12-20', endDate: '2026-12-22', bookedOn: '2026-12-05' })]; // date-literal-ok: pure inputs
   assert.equal(build(stays, { endMonth: 12 }).pickup.last7.current, 2, 'the exercise 2026 holds the December stay, not the June 2027 ones');
@@ -188,10 +176,3 @@ test('rules 3-4 — partly comparable horizon: the answer names its months, the 
   assert.equal(atToday.lastYear, lastYear);
   if (data.curve.gap) assert.deepEqual([data.curve.gap.current, data.curve.gap.lastYear], [own, lastYear]);
 });
-
-test('rule 4 (review of 2026-12-07) — a month more than 270 days away still has today in its window', () => {
-  const data = pace.buildMonthPace({ stays: comparableStays(), month: '2027-11', today: TODAY, metric: 'nights', coverageMonth: '2024-03' }); // date-literal-ok: pure inputs
-  assert.ok(data.curve.from <= TODAY);
-  assert.ok(data.curve.points.some((p) => p.date === TODAY && p.current != null));
-});
-
