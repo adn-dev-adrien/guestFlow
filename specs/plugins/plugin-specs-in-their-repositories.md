@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Approved |
+| **Status** | Implemented |
 | **Branch** | `feature/plugin-specs-in-their-repositories` |
 | **Created** | 2027-01-02 |
 | **Author** | Adrien |
