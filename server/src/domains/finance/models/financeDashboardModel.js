@@ -492,12 +492,12 @@ function createDashboardModel(database, finance) {
     const prepaidOf = () => {
       if (!prepaidByStay) {
         prepaidByStay = new Map();
-        database.prepare(`SELECT s.reservationId AS reservationId, t.source AS source, SUM(t.amountCents) AS cents
+        database.prepare(`SELECT s.reservationId AS reservationId, t.source AS source, SUM(t.amountCents) AS cents, MAX(s.paidDate) AS paidDate
           FROM read_payment_tenders t JOIN read_payment_settlements s ON s.id = t.settlementId
           WHERE t.method = 'prepaid' GROUP BY s.reservationId, t.source`).all()
           .forEach((row) => {
             const own = prepaidByStay.get(row.reservationId) || [];
-            own.push({ source: row.source, cents: Number(row.cents) || 0 });
+            own.push({ source: row.source, cents: Number(row.cents) || 0, paidDate: row.paidDate });
             prepaidByStay.set(row.reservationId, own);
           });
       }
@@ -521,6 +521,8 @@ function createDashboardModel(database, finance) {
         const ht = ttc ? round2((amount * Number(r.revenueHt || 0)) / ttc) : amount;
         entries.push({
           date: r.attributionDate, revenue: -amount, revenueHt: -ht, internalCash: 0, collected: -amount, toCollect: 0,
+          // shortcut: one date per stay, the last prepaid payment; one entry per payment if a stay ever spends two instruments months apart.
+          receivedOn: own.map((t) => t.paidDate).sort().pop(),
           ref: `/reservations/${r.id}`, label: r.reservationNumber ? `Séjour ${r.reservationNumber}` : 'Séjour', nature: `${instrument} sur le séjour, compté à sa vente`,
         });
       }
@@ -549,16 +551,18 @@ function createDashboardModel(database, finance) {
     // specs/planning/mobile-dashboard-exercise-cash.md rules 21-23 — the money received for the window's stays over the months last year has,
     // and last year's dated a year later: the one source of « Trésorerie de l'exercice » and of the « Encaissé » pill.
     const knownFrom = chart ? chart.range.current.from : null;
+    const byToday = (p) => p.date <= today;
+    const isOver = today >= exercise.to;
     const receipts = chart ? {
       current: receivedOf(staysIn ? summary.reservations.filter((r) => r.attributionDate >= knownFrom) : [], windowEntries.filter((e) => e.date >= knownFrom)),
-      previous: receivedOf(staysIn ? chart.prev.reservations : [], prevEntries).map((p) => ({ date: yoy.shiftYear(p.date, 1), amount: p.amount })),
+      // An exercise over reads last year's final amount; dates running past it are still under way, and stop on today.
+      previous: receivedOf(staysIn ? chart.prev.reservations : [], prevEntries).map((p) => ({ date: yoy.shiftYear(p.date, 1), amount: p.amount }))
+        .filter((p) => !isOver || win.to <= exercise.to || byToday(p)),
     } : null;
     if (comparable) {
-      // Rule 23 — by the same day in both years; inside an exercise already over, last year is final.
-      const isOver = today > exercise.to && win.to <= exercise.to;
       const total = (rows) => round2(rows.reduce((n, p) => n + p.amount, 0));
       cur.collected = total(receipts.current);
-      prev.collected = total(receipts.previous.filter((p) => isOver || p.date <= today));
+      prev.collected = total(receipts.previous.filter((p) => isOver || byToday(p)));
     }
     const stayCash = keep(summary.internalCashTotal);
     const domainRevenue = round2(keep(summary.revenueTotal) + plugin.revenue);
@@ -743,7 +747,8 @@ function createDashboardModel(database, finance) {
       revenueMonthsByNight,
       occupancy: occupancySeries,
       occupancyAll,
-      comparison: { ...status, metrics },
+      // Rule 23 — the notice names whole months; « Encaissé » stops on the same day.
+      comparison: { ...status, notice: status.comparable && status.span.to < win.to ? `${status.notice} « Encaissé » se compare à la même date.` : status.notice, metrics },
     };
     return { ok: true, data: withActivity(payload) };
   }
@@ -767,7 +772,7 @@ function createDashboardModel(database, finance) {
 
   // Rule 18 — « Trésorerie de l'exercice »: the window's stays, received and expected, on the exercise's months.
   // The scope's plugin activity entries (finance-internal-cash-and-plugin-activity rule 11) are received on their date, or expected there.
-  const receivedOf = (reservations, entries) => [...paymentsLedger(reservations), ...entries.filter((e) => e.collected).map((e) => ({ date: e.date, amount: e.collected }))];
+  const receivedOf = (reservations, entries) => [...paymentsLedger(reservations), ...entries.filter((e) => e.collected).map((e) => ({ date: e.receivedOn || e.date, amount: e.collected }))];
 
   function cashProjectionOf(reservations, { exercise, window: win, today, entries, previous }) {
     return buildCashProjection({

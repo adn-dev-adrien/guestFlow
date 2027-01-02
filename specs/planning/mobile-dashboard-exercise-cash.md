@@ -181,9 +181,11 @@ commissions, caisse interne excluded ([finance-overview-rework.md](../accounting
 23. **« Encaissé » compares by the same day** (Adrien, 2027-01-02: « aligne les pourcentages au plus logique ») — the tile's pill gives the
     change the sentence of rule 22 gives on today: what the window's stays had brought in by today against what last
     year's had brought in by the same day, the acomptes of the months to come included on both sides. « Encaissé » stops
-    on today, so it is never set against whole months of last year, the current one included. An exercise already over
-    (the page's dates inside it) reads last year's final amount; last year known in part, both years over the months it has; a plugin card, which has no
-    treasury chart, its entries by the same day. The home's « Encaissé ce mois » reads the same figure. The other figures (revenue, stays, nights,
+    on today, so it is never set against whole months of last year, the current one included. From the
+    exercise's last day on, both read last year's final amount (custom dates running past that exercise: still by the same day, in both places); last
+    year known in part, both years over the months it has; a plugin card, which has no treasury chart, its entries by the same day. A prepaid
+    instrument spent on a stay is taken back on the day it paid, not on the stay's date. The notice under the hero, which names whole months, ends
+    « « Encaissé » se compare à la même date. » when its span is shorter than the page's dates. The home's « Encaissé ce mois » reads the same figure. The other figures (revenue, stays, nights,
     occupancy, RevPAR, caisse interne) keep the whole months up to the current one
     ([finance-channels-and-stays.md](../accounting/finance-channels-and-stays.md) rule 1), and a page whose dates have not started still compares nothing.
 
@@ -289,8 +291,9 @@ See the interactive mock-up. Mobile specifics:
 - `server/src/tests/cash-projection-last-year.unit.test.js` — rules 21-22: the line, its start on the coverage, the pill's
   change up to today only, a partly known year compared over its own months like the « Encaissé » tile, last year's window on a month, a last year still running,
   the plugins' entries.
-- `server/src/tests/finance-collected-same-day.unit.test.js` (6) — rule 23: pill = sentence on an exercise under way, the current month, an exercise
-  over, a last year known in part; custom dates running past an exercise over; the plugins' entries and a plugin card.
+- `server/src/tests/finance-collected-same-day.unit.test.js` (9) — rule 23: pill = sentence on an exercise under way, the current month, an exercise
+  over and its last day, a last year known in part, custom dates running past an exercise over; a voucher spent on an acompte, the
+  plugins' entries and a plugin card, the notice.
 - `server/src/tests/finance-dashboard.unit.test.js` (existing file of the feature) — tiles on the
   window's stays, invariant Encaissé + Reste = revenue, logement filter; payload pin updated.
 

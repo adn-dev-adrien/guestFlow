@@ -1,6 +1,9 @@
 // specs/planning/mobile-dashboard-exercise-cash.md rule 23 — the « Encaissé » pill and the « Trésorerie de l'exercice » sentence give one change:
 // what was received by the same day in both years. Clock pinned in the middle of October 2026 (calendar exercises).
-require('node:test').mock.timers.enable({ apis: ['Date'], now: Date.UTC(2026, 9, 18, 11) });
+const { mock } = require('node:test');
+
+const NOON = Date.UTC(2026, 9, 18, 11);
+mock.timers.enable({ apis: ['Date'], now: NOON });
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const registry = require('../plugins/sdk/registry');
@@ -73,6 +76,47 @@ test('a last year known in part: both years over the months it has', () => {
 test('custom dates running past an exercise already over stop on the same day too', () => {
   const d = setup().dashboard.getDashboard({ fiscalYear: 2025, period: 'custom', from: '2026-03-01', to: '2026-12-31' }).data; // date-literal-ok: the pinned clock
   assert.deepEqual(pill(d), { current: 720, previous: 360, change: 100 });
+  const { daily } = d.cashProjection;
+  const end = daily.find((p) => p.date === '2025-12-31'); // date-literal-ok
+  assert.deepEqual([end.receivedCumulative, end.previous, end.previousChange], [720, 360, 100], 'the sentence gives the same change');
+});
+
+test('the exercise\'s last day: last year\'s late receipts sit on it, in the pill as in the sentence', (t) => {
+  t.after(() => mock.timers.setTime(NOON));
+  mock.timers.setTime(Date.UTC(2026, 11, 31, 11));
+  const { dashboard, stay } = setup();
+  stay('2025-12-15', '2025-12-17', 30, { depositAmount: 70, depositPaid: 1, depositPaidDate: '2026-01-08' }); // date-literal-ok
+  const d = dashboard.getDashboard({ fiscalYear: 2026 }).data;
+  assert.equal(pill(d).previous, 1160);
+  assert.deepEqual(sentence(d), pill(d));
+});
+
+test('a voucher spent on an acompte is taken back on the day it paid, in both years', (t) => {
+  t.after(() => registry.reset());
+  const { db, dashboard } = setup();
+  for (const [id, year] of [[9801, 2025], [9802, 2026]]) {
+    insert(db, { id, propertyId: 1, startDate: `${year}-12-15`, endDate: `${year}-12-17`, depositAmount: 300, depositPaid: 1, depositPaidDate: `${year}-09-10`, balanceAmount: 0, createdAt: KNOWN_SINCE });
+    const settlement = db.prepare("INSERT INTO payment_settlements (reservationId, targetKind, targetKey, paidDate, dueCents) VALUES (?, 'bucket', 'deposit', ?, 30000)").run(id, `${year}-09-10`);
+    db.prepare("INSERT INTO payment_tenders (settlementId, position, method, amountCents, source) VALUES (?, 0, 'prepaid', 30000, 'fakeVoucher')").run(settlement.lastInsertRowid);
+  }
+  const sale = (date) => ({ date, revenue: 300, revenueHt: 250, internalCash: 0, collected: 300, toCollect: 0, ref: null, label: 'Bon', nature: 'Bon cadeau' });
+  registry.reset();
+  registry.configure({ isActive: () => true, allows: () => true });
+  const ctx = createContext('fake-vouchers', { db: {} });
+  ctx.prepaid({ source: 'fakeVoucher', label: 'Bon cadeau', apply: () => null, held: () => 0, settle: () => null, release: () => null });
+  ctx.financeActivity(({ from, to }) => [{
+    key: 'vouchers', name: 'Bons cadeaux', order: 20, entries: [sale('2025-06-01'), sale('2026-06-01')].filter((e) => e.date >= from && e.date <= to), measure: null, caption: '', // date-literal-ok
+  }]);
+  const d = dashboard.getDashboard({ fiscalYear: 2026 }).data;
+  assert.deepEqual(pill(d), { current: 1020, previous: 660, change: 54.5 }, 'each voucher counts once: 720 + 300 and 360 + 300');
+  assert.deepEqual(sentence(d), pill(d));
+});
+
+test('the notice, which names whole months, says « Encaissé » compares by the same day', () => {
+  const { dashboard } = setup();
+  const notice = (q) => dashboard.getDashboard(q).data.comparison.notice;
+  assert.equal(notice({ fiscalYear: 2026 }), "Comparé à l'an dernier de janvier à octobre, mois en cours compris. « Encaissé » se compare à la même date.");
+  assert.doesNotMatch(notice({ fiscalYear: 2025 }) || '', /Encaissé/);
 });
 
 test('a plugin card, which has no treasury chart, compares its entries by the same day', (t) => {

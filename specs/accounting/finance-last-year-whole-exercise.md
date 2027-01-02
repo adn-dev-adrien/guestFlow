@@ -171,7 +171,7 @@ readable (dashed honey, ≥ 3:1). Colours from `theme.palette.chart` only (`curr
   come; a last-year stay created after the same day a year ago counted everywhere (revenue both modes,
   occupancy, badge, basket); gaps before coverage; cumulative previous over the whole window; `upcoming`
   after today only; the point on today and `toCome`; badge over the whole window; notices (coverage,
-  window not over for an exercise / a month, ending today, both, none); « Encaissé » final; the
+  window not over for an exercise / a month, ending today, both, none); « Encaissé » by the same day; the
   synthesis's `asItStood` clamp kept (`comparisonWindow` and `lastYearRange`).
 - Existing suites asserting the months-over clamp on the finance pages are updated in place
   (`finance-comparison-window`, `finance-comparison-review-fixes`, `finance-n1-tracking-start`,

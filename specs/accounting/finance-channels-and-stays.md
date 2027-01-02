@@ -150,7 +150,7 @@ while the charts show both years whole), read at a glance (aligned tiles, nothin
 | Layer | Path | Status | Responsibility |
 |---|---|---|---|
 | utils | `server/src/domains/finance/utils/financeComparison.js` | M | `comparisonWindow` clamps the span to the months up to the current month (rule 1), reason `notStarted` for a window to come, notice per rule 4; `asItStood` branch unchanged |
-| models | `server/src/domains/finance/models/financeDashboardModel.js` | M | Hero badge, hero metrics, tiles' pills, logement table and « Encaissé » last year over the clamped span (rules 1-2); figures and charts unchanged (rule 3) |
+| models | `server/src/domains/finance/models/financeDashboardModel.js` | M | Hero badge, hero metrics, tiles' pills, logement table over the clamped span (rules 1-2), « Encaissé » last year by the same day; figures and charts unchanged (rule 3) |
 | utils | `server/src/domains/finance/utils/platformMonthly.js` | M | Per cell and per ranking row: `stays` (counted at arrival) and `basket` (amount ÷ stays at arrival), their previous values and changes; the ranking's change and share points over the clamped span; no change on a month to come; every channel listed (rules 13-14, 16) |
 | models | `server/src/domains/finance/models/platformMonthlyModel.js` | M | Reads each stay's arrival date and whole net amount for the two new measures |
 | utils | `server/src/domains/reservations/utils/stayProfile.js` | M | Serves the « Répartition » dimensions (length, lead time, price band) for an exercise and a logement; the channel dimension and the basket leave its payload |
@@ -210,7 +210,7 @@ second; it is the fourth, rule 18). Tokens and variants of `DESIGN.md` only; `kp
 ### Server unit tests
 - `server/src/tests/finance-comparison-months-done.unit.test.js` (new, 9 tests): span up to the current month (whole current
   month, booked stays included), last year final on the same months, past window whole, window to come `notStarted`,
-  coverage clamp joined, notice wording (one month, several, with coverage), « Encaissé » last year on the span, the
+  coverage clamp joined, notice wording (one month, several, with coverage), « Encaissé » last year by the same day, the
   synthesis unchanged.
 - `server/src/tests/platform-monthly-stays-basket.unit.test.js` (new, 7 tests): stays at arrival (a stay across two months and
   across two exercises), basket = amount ÷ stays at arrival, `—` with no stay, no « Autres » group, ranking change on the
