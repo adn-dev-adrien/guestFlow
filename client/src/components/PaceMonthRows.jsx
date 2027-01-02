@@ -4,12 +4,13 @@
  * fill rising from the bottom (booked today), a 2 px ink tick (last year at the same date, only when the server
  * sends it), the month and « booked / last year's final » under. Every figure, height, tone, label and flag
  * (`past`: month over, muted) comes from the server; the whole column is the target (≥ 44 px wide, Enter / Space),
- * `aria-pressed` says it is the open month. From `sm` the twelve share the card's width; on `xs` the row scrolls
+ * `aria-expanded` says its list of stays is open. From `sm` the twelve share the card's width; on `xs` the row scrolls
  * sideways inside itself (52 px columns, opened on the first month not over). Feature-local.
  *
  * Props:
  *   months:        pace.months — { month, past, tick, figures, bar: { final, current, tick }, deltaLabel, tone, ariaLabel }
  *   selected:      string | null   the open month
+ *   panelId:       string          the id of that month's list (`aria-controls`)
  *   onSelectMonth: (month) => void
  */
 import React, { useEffect, useRef } from 'react';
@@ -19,7 +20,7 @@ import { chart as c } from '../utils/chartColors';
 const TONE_COLOR = { success: 'success.main', error: 'error.main' };
 const TRACK_HEIGHT = 88;
 
-export default function PaceMonthRows({ months, selected, onSelectMonth }) {
+export default function PaceMonthRows({ months, selected, panelId, onSelectMonth }) {
   const ref = useRef(null);
   const firstMonth = months[0] && months[0].month;
   useEffect(() => {
@@ -48,7 +49,9 @@ export default function PaceMonthRows({ months, selected, onSelectMonth }) {
           component="button"
           type="button"
           data-past={m.past ? 'true' : 'false'}
-          aria-pressed={selected === m.month}
+          data-month={m.month}
+          aria-expanded={selected === m.month}
+          aria-controls={selected === m.month ? panelId : undefined}
           aria-label={m.ariaLabel}
           onClick={() => onSelectMonth(m.month)}
           sx={{

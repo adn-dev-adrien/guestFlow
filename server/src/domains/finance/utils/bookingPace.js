@@ -3,7 +3,7 @@
 //
 // A stay is `{ propertyId, startDate, endDate, totalSejour, bookedOn, cancelledOn }`, dates as
 // YYYY-MM-DD. `bookedOn` is the day its fiche was created (rule 1); `cancelledOn` is null for a stay
-// still booked.
+// still booked. The list of a month also reads `{ id, clientName, platform, amountMissing }`.
 
 const { shiftYear, shiftMonth, change, snapshotKnownFrom } = require('./yearOverYear');
 const { formatDateLongFr } = require('../../../shared/dateFr');
@@ -14,9 +14,7 @@ const DAY = 86400000;
 const METRICS = ['reservations', 'nights', 'revenue'];
 const MONTHS_AHEAD = 12;
 const LEAD_DAYS = 270;
-const TODAY_MARGIN_DAYS = 30;
 const plural = (n, one, many) => `${n} ${n > 1 ? many : one}`;
-const DAILY_UNDER = 60;
 const CURVE_STEP = 3;
 const TONE_THRESHOLD = 0.05;
 
@@ -177,7 +175,7 @@ const horizonChoices = (today, endMonth) => ['fy', 'rolling'].map((kind) => {
   return { kind, label };
 });
 
-// Rule 3 — the sentence, its tone and its badge over `rows` (one month, or the horizon's).
+// Rule 3 — the sentence, its tone and its badge over the horizon's `rows`.
 function answerOf({ rows, today, metric, comparableFrom, comparableAsOf }) {
   const day = shortDate(today);
   const comparable = rows.filter((r) => r.sameTimeLastYear != null);
@@ -306,13 +304,10 @@ function buildRows({ stays, months, today, metric, coverageMonth, comparableAsOf
 function buildCurve({ stays, months, today, metric, coverageMonth, paceStart, answerFigures, tone, scopeMonths }) {
   const from = `${months[0]}-01`;
   const to = lastDayOf(months[months.length - 1]);
-  // Review of 2026-12-07 — today always stays in the window (a month more than LEAD_DAYS away would draw no line of this year).
-  const start = [addDays(from, -LEAD_DAYS), addDays(today, -TODAY_MARGIN_DAYS)].sort()[0];
-  const span = Math.round((toMs(to) - toMs(start)) / DAY);
-  const step = span < DAILY_UNDER ? 1 : CURVE_STEP;
-  const dates = new Set([to]);
-  for (let d = start; d < to; d = addDays(d, step)) dates.add(d);
-  if (today >= start && today <= to) dates.add(today);
+  // Both horizons hold today, so the window always does too.
+  const start = addDays(from, -LEAD_DAYS);
+  const dates = new Set([today, to]);
+  for (let d = start; d < to; d = addDays(d, CURVE_STEP)) dates.add(d);
   // Review of 2026-12-07 — the curve speaks of the answer's months: the comparable ones once there is a comparison, else all.
   const lineMonths = scopeMonths && scopeMonths.length ? scopeMonths : months;
   const coveredLastYear = lineMonths.filter((m) => Boolean(coverageMonth) && shiftMonth(m, -1) >= coverageMonth).map((m) => shiftMonth(m, -1));
@@ -405,12 +400,63 @@ function buildPace({ stays, today, metric, coverageMonth, horizon = 'fy', endMon
   };
 }
 
-/** Rule 7 — the answer and the curve of one stay month. */
-function buildMonthPace({ stays, month, today, metric, coverageMonth }) {
-  const { rows, answer, curve } = scopeOf(context({ stays, today, coverageMonth }), metric, [month]);
-  return { month, label: rows[0].label, answer, curve };
+// Rule 10 — one of the two lists of a month: the stays on the books today that the month's bar counts
+// (`metric`: an arrival in the month for « réservations », else at least one night in it).
+function monthList({ stays, month, today, metric, label, bookingTrustedFrom, emptyText }) {
+  const first = `${month}-01`;
+  const after = addDays(lastDayOf(month), 1);
+  const nightsIn = (s) => Math.max(0, nightsOf({ startDate: s.startDate < first ? first : s.startDate, endDate: s.endDate > after ? after : s.endDate }));
+  const counted = (s) => (metric === 'reservations' ? s.startDate.slice(0, 7) === month : nightsIn(s) > 0);
+  // A stay of the cancellation ledger has no fiche (no id): it is cancelled, never listed.
+  const listed = stays.filter((s) => s.id != null && isOnBooks(s, today) && counted(s))
+    .sort((a, b) => a.startDate.localeCompare(b.startDate) || a.id - b.id);
+  const rows = listed.map((s) => {
+    const total = nightsOf(s);
+    const inside = nightsIn(s);
+    // The booking date is one only from the day it is trusted and up to the arrival (a stay entered afterwards has none).
+    const dated = bookingTrustedFrom && s.bookedOn >= bookingTrustedFrom && s.bookedOn <= s.startDate;
+    const year = dated && s.bookedOn.slice(0, 4) !== s.startDate.slice(0, 4) ? ` ${s.bookedOn.slice(0, 4)}` : '';
+    return {
+      id: s.id,
+      clientName: s.clientName || 'Client inconnu',
+      platform: s.platform || null,
+      datesLabel: `${shortDate(s.startDate)} → ${shortDate(s.endDate)}`,
+      nightsLabel: inside < total ? `${inside} de ses ${plural(total, 'nuit', 'nuits')} ce mois-ci` : plural(total, 'nuit', 'nuits'),
+      bookedLabel: dated ? `réservé le ${shortDate(s.bookedOn)}${year}` : null,
+      amount: s.totalSejour,
+      amountMissing: Boolean(s.amountMissing),
+    };
+  });
+  return {
+    label,
+    countLabel: plural(rows.length, 'séjour', 'séjours'),
+    total: round2(rows.reduce((n, r) => n + Number(r.amount || 0), 0)),
+    emptyText: rows.length ? null : emptyText,
+    rows,
+  };
+}
+
+/**
+ * Rule 10 — the stays of `month` and of the same month a year earlier. `coverageMonth` as in `buildPace`;
+ * `bookingTrustedFrom` is the whole estate's tracking start, so a stay never loses its date under a logement filter.
+ */
+function buildMonthStays({ stays, month, today, metric, coverageMonth, endMonth, bookingTrustedFrom }) {
+  const lastYear = shiftMonth(month, -1);
+  const name = monthLabel(month).split(' ')[0];
+  const common = { stays, today, metric, bookingTrustedFrom };
+  return {
+    month,
+    title: `Séjours ${/^[aeiouy]/.test(name) ? "d'" : 'de '}${name}`,
+    thisYear: monthList({ ...common, month, label: `Exercice ${fiscalYear.containing(endMonth, `${month}-01`).label} · ${monthLabel(month)}`, emptyText: 'Aucun séjour.' }),
+    lastYear: monthList({
+      ...common,
+      month: lastYear,
+      label: `L'an dernier · ${monthLabel(lastYear)}`,
+      emptyText: coverageMonth && lastYear < coverageMonth ? `Aucune donnée avant ${monthLabel(coverageMonth)}.` : 'Aucun séjour.',
+    }),
+  };
 }
 
 module.exports = {
-  revenueOfNights, spreadOverNights, METRICS, isOnBooks, onBooksOver, paceStartOf, pickupOver, buildPace, buildMonthPace, addDays,
+  revenueOfNights, spreadOverNights, METRICS, isOnBooks, onBooksOver, paceStartOf, pickupOver, buildPace, buildMonthStays, addDays,
 };

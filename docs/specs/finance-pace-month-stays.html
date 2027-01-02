@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Réservations à venir : les séjours d'un mois</title>
+<meta name="claude:search" content="Maquette de décision pour le Suivi financier de GuestFlow. On touche un mois du graphique en barres et la liste de ses séjours s'ouvre dessous, cette année et l'an dernier, avec le client, la plateforme, les dates et le montant. Trois choix à cocher, puis un résumé à copier.">
+<style>
+:root{color-scheme:light;--fir:#2F5D46;--fir-dark:#214131;--honey:#B07F2E;--paper:#F8F5EF;--ink:#27251F;--muted:#6E6A5E;--last:#8E8470;--sand:#D9CFBA;--sel:#F6EDD7;--grid:#EFEBE3;--line:rgba(60,54,36,.1);--serif:"Source Serif 4",Georgia,"Times New Roman",serif}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 1rem/1.5 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;overflow-x:clip}
+main{max-width:1080px;margin:0 auto;padding:32px 24px 72px}
+h1,h2{font-family:var(--serif);font-weight:600;line-height:1.25;text-wrap:balance}h1{font-size:1.9rem;margin:0 0 8px}h2{font-size:1.3rem;margin:0}main>h2{margin:40px 0 8px}
+p{margin:0 0 12px;max-width:72ch}.muted{color:var(--muted)}.small{font-size:.85rem}
+.card{background:#fff;border-radius:14px;box-shadow:0 3px 16px rgba(60,54,36,.09);padding:20px;margin-bottom:16px}
+button{font:inherit;color:inherit;cursor:pointer}:focus-visible{outline:2px solid var(--fir);outline-offset:2px}
+.head{display:flex;flex-wrap:wrap;gap:8px 16px;justify-content:space-between;align-items:flex-start}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:12px;overflow:hidden}.seg button{border:0;background:none;color:var(--muted);padding:8px 14px;min-height:44px;font-weight:500;font-size:.9rem}.seg button[aria-pressed=true]{background:var(--fir);color:#fff;font-weight:600}
+svg{display:block;width:100%;margin-top:8px}svg text{font:500 11px Inter,-apple-system,system-ui,sans-serif;fill:var(--muted);font-variant-numeric:tabular-nums}
+.bars{position:relative;display:flex;gap:4px;margin-top:16px;overflow-x:auto;scroll-snap-type:x proximity;padding-bottom:4px}
+.m{flex:1 0 52px;border:0;background:none;border-radius:10px;padding:6px 2px;display:flex;flex-direction:column;align-items:center;gap:4px;scroll-snap-align:start}
+.m:hover{background:rgba(60,54,36,.05)}.m[aria-expanded=true]{background:var(--sel)}.m:focus-visible{outline-offset:-2px}
+.m .t{position:relative;width:60%;max-width:30px;height:88px}.m .t i{position:absolute;left:0;right:0;bottom:0;border-radius:5px;background:var(--fir)}.m .t i.l{background:var(--sand);opacity:.6}
+.m b{font-size:.78rem;font-weight:600}.m span{font-size:.72rem;color:var(--muted);font-variant-numeric:tabular-nums;text-align:center}.past>*{opacity:.6}
+.leg{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:.8rem;color:var(--muted);margin-top:8px}.leg span{display:inline-flex;align-items:center;gap:6px}.leg i{width:10px;height:10px;border-radius:3px;background:var(--c)}
+.panel{border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:16px}
+.panel .top{display:flex;gap:8px 16px;align-items:center;justify-content:space-between}
+.panel h3{margin-right:auto;font-size:1rem;font-weight:600;line-height:1.35;margin-block:0}
+.x{flex:none;border:1px solid var(--line);background:#fff;border-radius:99px;width:44px;height:44px;font-size:1.1rem;line-height:1}
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;margin-top:8px}.cols.one{grid-template-columns:minmax(0,1fr)}
+.sum{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 12px;padding-bottom:8px;font-size:.9rem;font-weight:600}.sum span:last-child{font-variant-numeric:tabular-nums;white-space:nowrap}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;width:100%;text-align:left;border:0;border-top:1px solid var(--line);background:none;padding:10px 4px;min-height:44px}
+.row:hover{background:rgba(60,54,36,.05)}.row .n{font-weight:600}.row .a{font-weight:700;font-variant-numeric:tabular-nums;text-align:right}
+.row .d{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;font-size:.85rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.chip{font-size:.75rem;font-weight:600;border-radius:99px;padding:2px 9px;color:#fff;background:var(--c)}
+.empty{border-top:1px solid var(--line);padding:16px 4px;color:var(--muted);font-size:.9rem}
+fieldset{border:0;padding:0;margin:0}legend{float:left;width:100%;font-weight:600;padding:0;margin-bottom:4px}
+.opt{clear:both;display:flex;gap:10px;border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-top:8px;cursor:pointer;min-height:44px}.opt:has(input:checked){border-color:var(--fir);background:#F1F6F2}.opt input{margin:4px 0 0;width:18px;height:18px;accent-color:var(--fir);flex:none}.opt small{display:block;color:var(--muted);font-size:.85rem}
+.copy{background:var(--fir);color:#fff;border:0;border-radius:12px;padding:10px 20px;min-height:44px;font-weight:600}.copy:hover{background:var(--fir-dark)}
+pre{white-space:pre-wrap;background:var(--paper);border-radius:12px;padding:14px;font:.88rem/1.55 ui-monospace,Menlo,monospace;margin:0 0 12px}
+@media(max-width:700px){main{padding:20px 12px 56px}h1{font-size:1.5rem}.card{padding:14px}.panel{padding:12px}.cols{grid-template-columns:minmax(0,1fr)}.copy{width:100%}}
+</style>
+</head>
+<body>
+<main>
+<h1>Toucher un mois ouvre la liste de ses séjours</h1>
+<p>La courbe du haut ne bouge plus : elle reste sur l'exercice entier. Sous les barres, tu vois les séjours du mois choisi et ceux du même mois un an plus tôt. Toucher une ligne ouvre la fiche.</p>
+<p class="muted small">Clients, dates et montants inventés. Essaie mai, à cheval sur deux mois, et février, vide cette année.</p>
+
+<section class="card">
+  <div class="head">
+    <div><h2>Réservations à venir, à date</h2><span class="muted small">Comparées à l'an dernier à la même date · un mois touché ouvre ses séjours</span></div>
+    <div class="seg" role="group" aria-label="Mesure" id="metric"></div>
+  </div>
+  <p style="margin:12px 0 0;font-weight:600" id="answer"></p>
+  <svg id="curve" role="img" aria-label="Réservations cumulées par date de réservation, exercice 2026-2027"></svg>
+  <div class="bars" id="bars"></div>
+  <div class="leg"><span><i style="--c:var(--sand)"></i>L'an dernier, au final</span><span><i style="--c:var(--fir)"></i>Réservé à date</span></div>
+  <div class="panel" id="panel" role="region" aria-live="polite" hidden></div>
+</section>
+
+<h2>Comment ça compte</h2>
+<p>La liste contient exactement les séjours comptés dans la barre : tous ceux qui ont au moins une nuit dans le mois. Un séjour à cheval apparaît donc dans ses deux mois, avec le nombre de nuits concernées. Les séjours annulés n'y sont pas. Le filtre de logement de la page s'applique aussi à la liste.</p>
+<p><b>Ce que tu perds :</b> la courbe d'un seul mois, que le clic affichait jusqu'ici.</p>
+
+<h2>Tes trois choix</h2>
+<p><b>Décision du 2 janvier 2027 :</b> côte à côte, total du séjour, arrivée et départ avec la date de réservation.</p>
+<p class="muted small">La maquette suit tes réponses.</p>
+<div id="qs"></div>
+<div class="card"><pre id="sum"></pre><button type="button" class="copy" id="copy">Copier mes choix</button> <span class="small muted" id="copied" role="status"></span></div>
+</main>
+<script>
+{
+const $=i=>document.getElementById(i),DAY=864e5,ms=d=>Date.parse(d+'T00:00:00Z'),eur=v=>Math.round(v).toLocaleString('fr-FR')+' €',pl=(n,w)=>`${n} ${w}${n>1?'s':''}`;
+const COL={Airbnb:'#C93848',Booking:'#1B3F8B',Direct:'#2F5D46',Abracadaroom:'#8A55B2',Pitchup:'#EF7D22'};
+// name, platform, arrival, departure, amount, booked on ('' = booked before GuestFlow kept the date)
+const S=[
+['Camille Roux','Airbnb','2026-10-09','2026-10-12',540,'2026-09-02'],['Hugo Lemaire','Direct','2026-10-23','2026-10-26',690,'2026-09-20'],['Inès Faure','Booking','2026-11-13','2026-11-15',410,'2026-10-05'],
+['Nora Petit','Direct','2026-12-24','2026-12-28',1180,'2026-10-18'],['Jules Garnier','Airbnb','2026-12-30','2027-01-02',1240,'2026-11-03'],['Léa Marchand','Booking','2027-01-22','2027-01-24',380,'2026-12-20'],
+['Thomas Vidal','Direct','2027-04-16','2027-04-19',620,'2026-12-11'],['Sarah Colin','Abracadaroom','2027-04-30','2027-05-03',780,'2026-12-02'],['Marc Delmas','Airbnb','2027-05-14','2027-05-17',710,'2026-12-27'],['Émilie Charpentier-Dubois','Booking','2027-05-28','2027-05-30',460,'2026-12-29'],
+['Paul Renard','Direct','2027-06-18','2027-06-21',650,'2026-11-28'],['Anaïs Morel','Airbnb','2027-07-10','2027-07-17',1890,'2026-12-15'],['Victor Blanc','Direct','2027-08-07','2027-08-12',1420,'2026-12-30'],
+['Julie Perrin','Airbnb','2025-10-17','2025-10-19',360,''],['Antoine Leroy','Direct','2025-11-07','2025-11-11',820,''],['Claire Noël','Booking','2025-12-26','2025-12-30',1090,''],['Maxime Henry','Airbnb','2026-01-16','2026-01-18',350,''],
+['Lucie Bernard','Direct','2026-02-13','2026-02-20',1510,''],['Karim Haddad','Booking','2026-03-20','2026-03-22',390,''],['Élodie Simon','Airbnb','2026-04-10','2026-04-14',860,''],['Romain Gauthier','Abracadaroom','2026-04-29','2026-05-03',940,'2026-04-12'],
+['Manon Lefèvre','Direct','2026-05-08','2026-05-11',690,'2026-04-20'],['Yanis Robin','Airbnb','2026-05-22','2026-05-25',720,'2026-05-02'],['Chloé Dumas','Booking','2026-06-12','2026-06-15',630,'2026-05-19'],['Pierre Masson','Direct','2026-06-26','2026-06-29',640,'2026-05-30'],
+['Sophie Aubert','Airbnb','2026-07-04','2026-07-11',1820,'2026-05-11'],['Nathan Giraud','Direct','2026-07-18','2026-07-25',1950,'2026-06-03'],['Laura Fontaine','Booking','2026-08-01','2026-08-08',1990,'2026-06-14'],['Adrien Caron','Pitchup','2026-08-10','2026-08-17',1640,'2026-06-28'],['Eva Lambert','Direct','2026-08-20','2026-08-27',1880,'2026-07-05'],['Louis Meyer','Airbnb','2026-09-11','2026-09-14',610,'2026-08-16']
+].map(([n,p,a,b,e,k])=>({n,p,a,b,e,k,t:(ms(b)-ms(a))/DAY}));
+const TODAY='2027-01-02',MON=Array.from({length:12},(_,i)=>new Date(Date.UTC(2026,9+i,1)).toISOString().slice(0,7));
+const back=m=>(+m.slice(0,4)-1)+m.slice(4),name=m=>new Date(ms(m+'-01')).toLocaleDateString('fr-FR',{month:'long',year:'numeric',timeZone:'UTC'});
+const nights=(s,m)=>{const f=ms(m+'-01'),d=new Date(f),t=Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,1);return Math.max(0,(Math.min(ms(s.b),t)-Math.max(ms(s.a),f))/DAY)};
+const inMonth=m=>S.filter(s=>nights(s,m)>0).sort((x,y)=>x.a<y.a?-1:1);
+const V={nuits:(m)=>inMonth(m).reduce((n,s)=>n+nights(s,m),0),resas:m=>S.filter(s=>s.a.slice(0,7)===m).length,ca:m=>inMonth(m).reduce((n,s)=>n+s.e*nights(s,m)/s.t,0)};
+const ML={nuits:'Nuits',resas:'Réservations',ca:'CA des nuits'};
+const Q=[
+ {k:'vue',t:'Les deux années',o:[['cote','Côte à côte (recommandé)',"Sur téléphone, l'une sous l'autre : cette année d'abord."],['bascule','Une à la fois, avec un bouton','Plus court sur téléphone, mais on ne compare plus d\'un coup d\'œil.']]},
+ {k:'montant',t:'Le montant de chaque séjour',o:[['total','Le total du séjour (recommandé)','Le même que sur la fiche. Pour un séjour à cheval, les nuits du mois sont précisées.'],['part','La part du mois seulement','Le total retombe sur la barre « CA des nuits », mais ne correspond plus à la fiche.']]},
+ {k:'date',t:'La date affichée',o:[['sejour','Arrivée et départ (recommandé)',''],['resa','Arrivée et départ, plus la date de réservation',"Inconnue pour les séjours d'avant le 10 avril 2026 : la ligne n'en dirait rien."]]}];
+const st={metric:'nuits',open:'2027-05',year:'now',vue:'cote',montant:'total',date:'resa'};
+try{const s=JSON.parse(localStorage.getItem('gf-pace')||'{}');for(const q of Q)if(q.o.some(o=>o[0]===s[q.k]))st[q.k]=s[q.k]}catch{}
+const day=d=>new Date(ms(d)).toLocaleDateString('fr-FR',{day:'numeric',month:'short',timeZone:'UTC'}).replace(/ /g,'\u00a0');
+function list(m,title){const r=inMonth(m),amt=s=>st.montant==='total'?s.e:s.e*nights(s,m)/s.t;
+ return `<div><div class="sum"><span>${title}</span><span>${r.length?`${pl(r.length,'séjour')} · ${eur(r.reduce((n,s)=>n+amt(s),0))}`:''}</span></div>${r.map(s=>{const k=nights(s,m);return `<button type="button" class="row" aria-label="Ouvrir la fiche de ${s.n}"><span class="n">${s.n}</span><span class="a">${eur(amt(s))}</span><span class="d"><span class="chip" style="--c:${COL[s.p]}">${s.p}</span><span>${day(s.a)} → ${day(s.b)} · ${k<s.t?`${k} de ses ${s.t} nuits ce mois-ci`:pl(s.t,'nuit')}</span>${st.date==='resa'&&s.k?`<span>réservé le ${day(s.k)}</span>`:''}</span></button>`}).join('')||'<div class="empty">Aucun séjour.</div>'}</div>`}
+function draw(){
+ $('metric').innerHTML=Object.entries(ML).map(([k,l])=>`<button type="button" data-k="${k}" aria-pressed="${st.metric===k}">${l}</button>`).join('');
+ const f=V[st.metric],fmt=v=>st.metric==='ca'?eur(v):Math.round(v),rows=MON.map(m=>[m,f(m),f(back(m))]),mx=Math.max(...rows.flatMap(r=>[r[1],r[2]]));
+ const tot=rows.reduce((n,r)=>n+r[1],0);$('answer').textContent=`${st.metric==='ca'?eur(tot)+' de CA des nuits':tot+(st.metric==='nuits'?' nuits réservées':' réservations')} au 2 janv.`;
+ const keep=$('bars').scrollLeft;
+ $('bars').innerHTML=rows.map(([m,a,b])=>`<button type="button" class="m ${m<TODAY.slice(0,7)?'past':''}" data-m="${m}" aria-expanded="${st.open===m}" aria-controls="panel" aria-label="${name(m)} : ${fmt(a)}, l'an dernier ${fmt(b)}. Voir les séjours"><div class="t"><i class="l" style="height:${b/mx*100}%"></i><i style="height:${a/mx*100}%"></i></div><b>${new Date(ms(m+'-01')).toLocaleDateString('fr-FR',{month:'short',timeZone:'UTC'})}</b><span>${fmt(a)} / ${fmt(b)}</span></button>`).join('');$('bars').scrollLeft=keep;
+ curve();
+ const p=$('panel');p.hidden=!st.open;if(!st.open)return sum();
+ const m=st.open,y=back(m),two=st.vue==='cote';
+ p.innerHTML=`<div class="top"><h3>Séjours ${(w=>(/^[ao]/.test(w)?"d'":'de ')+w)(new Date(ms(m+'-01')).toLocaleDateString('fr-FR',{month:'long',timeZone:'UTC'}))}</h3>${two?'':`<div class="seg" role="group" aria-label="Année"><button type="button" data-y="now" aria-pressed="${st.year==='now'}">${m.slice(0,4)}</button><button type="button" data-y="last" aria-pressed="${st.year==='last'}">${y.slice(0,4)}</button></div>`}<button type="button" class="x" aria-label="Fermer la liste">✕</button></div><div class="cols ${two?'':'one'}">${two?list(m,`Exercice 2026-2027 · ${name(m)}`)+list(y,`L'an dernier · ${name(y)}`):st.year==='now'?list(m,name(m)):list(y,name(y))}</div>`;
+ sum();
+}
+const sum=()=>$('sum').textContent='Réservations à venir, séjours d\'un mois :\n'+Q.map((q,i)=>`${i+1}. ${q.t} : ${q.o.find(o=>o[0]===st[q.k])[1].replace(' (recommandé)','')}`).join('\n');
+function curve(){const s=$('curve'),W=s.clientWidth||600,H=170,L=34,f0=ms('2026-04-10'),f1=ms('2027-09-30'),now=S.filter(x=>x.b>'2026-10-01'&&x.k),w=x=>st.metric==='nuits'?x.t:st.metric==='resas'?1:x.e,last=S.filter(x=>x.a<'2026-10-01').reduce((n,x)=>n+w(x),0),mx=last*1.15;
+ const X=t=>L+(t-f0)/(f1-f0)*(W-L-12),Y=v=>H-22-v/mx*(H-36);let v=0,d=`M${X(f0)},${Y(0)}`;for(const x of [...now].sort((a,b)=>a.k<b.k?-1:1)){v+=w(x);d+=`H${X(ms(x.k))}V${Y(v)}`}d+=`H${X(ms(TODAY))}`;
+ s.setAttribute('height',H);s.setAttribute('viewBox',`0 0 ${W} ${H}`);
+ s.innerHTML=`<rect x="${X(ms('2026-10-01'))}" y="10" width="${W-12-X(ms('2026-10-01'))}" height="${H-32}" fill="#F3EFE6" opacity=".6"/>${[0,.5,1].map(k=>`<line x1="${L}" x2="${W-12}" y1="${Y(last*k)}" y2="${Y(last*k)}" stroke="#EFEBE3"/>`).join('')}${['2026-07','2026-10','2027-01','2027-04','2027-07'].map(m=>`<text x="${X(ms(m+'-01'))}" y="${H-6}" text-anchor="middle">${new Date(ms(m+'-01')).toLocaleDateString('fr-FR',{month:'short',timeZone:'UTC'})}</text>`).join('')}<path d="${d}" fill="none" stroke="#2F5D46" stroke-width="2.6"/><line x1="${X(ms(TODAY))}" x2="${X(ms(TODAY))}" y1="10" y2="${Y(0)}" stroke="#B07F2E" stroke-width="1.5" stroke-dasharray="2 3"/><text x="${X(ms(TODAY))+6}" y="22" style="fill:#6F5112">aujourd'hui</text><circle cx="${X(f1)}" cy="${Y(last)}" r="4" fill="#fff" stroke="#8E8470" stroke-width="2"/><text x="${X(f1)-8}" y="${Y(last)+17}" text-anchor="end">final l'an dernier : ${st.metric==='ca'?eur(last):last}</text>`}
+$('qs').innerHTML=Q.map(q=>`<fieldset class="card"><legend>${q.t}</legend>${q.o.map(o=>`<label class="opt"><input type="radio" id="${q.k}-${o[0]}" name="${q.k}" value="${o[0]}" ${st[q.k]===o[0]?'checked':''}><span>${o[1]}${o[2]?`<small>${o[2]}</small>`:''}</span></label>`).join('')}</fieldset>`).join('');
+$('qs').onchange=e=>{st[e.target.name]=e.target.value;st.open||='2027-05';try{localStorage.setItem('gf-pace',JSON.stringify(Object.fromEntries(Q.map(q=>[q.k,st[q.k]]))))}catch{}draw()};
+$('metric').onclick=e=>{const k=e.target.dataset.k;if(k){st.metric=k;draw()}};
+$('bars').onclick=e=>{const m=e.target.closest('.m')?.dataset.m;if(m){st.open=st.open===m?null:m;draw();document.querySelector(`[data-m="${m}"]`).focus({preventScroll:true})}};
+$('panel').onclick=e=>{const y=e.target.dataset.y;if(y){st.year=y;draw()}else if(e.target.closest('.x')){st.open=null;draw()}};
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('sum').textContent);$('copied').textContent='Copié. Colle-le dans la conversation.'}catch{getSelection().selectAllChildren($('sum'));$('copied').textContent='Texte sélectionné : copie-le avec Cmd + C.'}};
+let w0=0;const ro=new ResizeObserver(()=>{const w=document.querySelector('main').clientWidth;if(w!==w0){w0=w;if(!$('bars').children.length){draw();const o=document.querySelector('[data-m="2027-04"]');$('bars').scrollLeft=o.offsetLeft}else curve()}});ro.observe(document.querySelector('main'));
+}
+</script>
+</body>
+</html>

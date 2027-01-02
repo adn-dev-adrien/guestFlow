@@ -24,7 +24,7 @@ test('the fill is the server height, grown from the bottom; a month over is flag
 test('the whole column is the button: click reports the month', async () => {
   const onSelectMonth = vi.fn();
   render(<PaceMonthRows months={months} selected="2026-12" onSelectMonth={onSelectMonth} />);
-  expect(screen.getByRole('button', { name: /^Décembre/ })).toHaveAttribute('aria-pressed', 'true');
+  expect(screen.getByRole('button', { name: /^Décembre/ })).toHaveAttribute('aria-expanded', 'true');
   await userEvent.click(screen.getByText('nov.'));
   expect(onSelectMonth).toHaveBeenCalledWith('2026-11');
 });

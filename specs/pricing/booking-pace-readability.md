@@ -49,7 +49,7 @@ date, sees it on one curve, and sees which months make the difference.
    29 nuits réservées, contre 27 l'an dernier à la même date. L'an dernier a fini à 324 : déjà 9 % atteints. » When not
    comparable: « 29 nuits réservées au 7 déc. » + « L'an dernier a fini à 324 nuits. » and the existing notice (rule 10) with
    its date.
-4. **The curve**: cumulative value on the books for the scope (the whole horizon, or one month when selected) **by booking
+4. **The curve**: cumulative value on the books over the whole horizon **by booking
    date**, from 270 days before the scope's first day to its last day. This year in solid fir up to today; last year (each date
    shifted one year) dashed `chart.lastYearEdge`; a « période du séjour » band behind the scope's stay dates; the « aujourd'hui »
    marker in `chart.today`; at today, both points and the gap between them labelled (« +2 »), coloured by tone; at the end, last
@@ -64,12 +64,27 @@ date, sees it on one curve, and sees which months make the difference.
    « = », nothing when not comparable or for a month over), coloured by tone; under it the month and « 9 / 62 ». The bars
    share one scale. From `lg` the twelve fit the card's width; below (the pickup chips and the sidebar leave under 44 px a column) each column is 52 px wide in a horizontally
    scrollable row (scroll-snap) opened on the current month — the page itself never scrolls sideways.
-7. **Tap a month** (whole column, ≥ 44 px wide, keyboard Enter/Space, `aria-pressed`) → the curve and the answer switch to that month
-   (the former « montée en charge » of rule 13, now drawn by the same curve); tap again → back to the horizon. The row's
-   `aria-label` reads its figures.
+7. **Tap a month** (whole column, ≥ 44 px wide, keyboard Enter/Space, `aria-expanded` + `aria-controls`) → the list of its stays opens
+   under the bars, inside the card (rule 10). The curve, the answer and the pickup chips **never change**. Tap the month again, or ✕ → the
+   list closes and the focus is on the month; another month → its list replaces the first. Changing the horizon closes the
+   list; changing the measure or the logement reloads it. The row's `aria-label` reads its figures. *(2027-01-02, Adrien: « voir la
+   liste des séjours au clic plutôt que changer l'affichage du graphique »; the month's own curve is removed.)*
 8. **Pickup** chips (« Pris ces 7 / 30 derniers jours », with last year) move beside the rows on md+ and under them on xs;
    values and rules unchanged (`booking-pace.md` rule 12), scoped to the horizon.
 9. When an activity card (bath, vouchers) is selected in the strip, the card is hidden (finance-internal-cash rule 12).
+10. **The stays of a month** (2027-01-02) — two lists: the month (« Exercice 2026-2027 · mai 2027 ») and the same month a year earlier
+    (« L'an dernier · mai 2026 »), side by side when the card is wide enough for two columns of 300 px, otherwise stacked, this year first.
+    - **Which stays**: exactly those the bar counts, on the books today (cancelled ones out), within the page's logement filter: at least one night
+      in the month for « Nuits » and « CA des nuits », an arrival in the month for « Réservations ». Sorted by arrival. A stay across two
+      months is in both.
+    - **Each line**: first name and last name; the platform badge; arrival → departure and its nights (« 3 nuits », or « 2 de ses 3 nuits ce
+      mois-ci » when it crosses the month); « réservé le 2 déc. » (with the year when it is not the arrival's); the stay's whole « total de séjour », the same as on its fiche
+      (« Montant à saisir » for a platform stay with no amount). The line opens the fiche.
+    - **The booking date is left out when it is not one**: a fiche created on the import day (`booking-pace.md` rule 8, read over the whole estate, so a stay never
+      loses its date under a logement filter), or created after the arrival (a stay entered afterwards).
+    - **Head of each list**: « 3 séjours · 1 950 € », the sum of the lines. It is not the bar's « CA des nuits » when a stay crosses the month.
+    - Nothing → « Aucun séjour. »; a last-year month before the coverage start (`finance-dashboard-redesign.md` rule 17) → « Aucune donnée avant juin 2025. ».
+    - Loading and error show inside the list's panel, with « Réessayer »; a late answer for a month or measure already left is dropped (`booking-pace.md` rule 16).
 
 > **Sans test** — carried by the page, already held by `FinancePage.activity-cards.test.jsx` (« the booking pace is asked for the logements only, never for a plugin card »).
 
@@ -78,26 +93,31 @@ date, sees it on one curve, and sees which months make the difference.
 ### 4.1 Server side
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `server/src/domains/finance/utils/` | `server/src/domains/finance/utils/bookingPace.js` | T | Horizon (fy / rolling), the exercise holding today (rule 1), cumulative series by booking date for a scope with the comparable cut (rules 4-5), answer sentence and tone (rule 3), rows' fields (rule 6) |
-| `server/src/domains/reservations/models/` | `server/src/domains/finance/models/bookingPaceModel.js` | T | `horizon` param; one payload carries the horizon curve; `/pace/:month` returns the month's curve in the same shape |
+| `server/src/domains/finance/utils/` | `server/src/domains/finance/utils/bookingPace.js` | T | Horizon (fy / rolling), the exercise holding today (rule 1), cumulative series by booking date for a scope with the comparable cut (rules 4-5), answer sentence and tone (rule 3), rows' fields (rule 6), the two lists of a month (rule 10) |
+| `server/src/domains/reservations/models/` | `server/src/domains/finance/models/bookingPaceModel.js` | T | `horizon` param; one payload carries the horizon curve; `/pace/:month` returns the month's stays, this year and last (rule 10) |
+| `server/src/domains/finance/models/` | `server/src/domains/finance/models/financeOutlookModel.js` | T | `getPaceStays` also carries each stay's id, client name, platform and « montant à saisir » |
 | `server/src/domains/finance/routes/`, `server/src/domains/finance/controllers/` | `server/src/domains/finance/routes/finance.js`, `server/src/domains/finance/controllers/financeController.js` | T | `horizon=fy\|rolling` (400 otherwise); default metric `nights` |
 
 ### 4.2 Client side
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `client/src/components/` | `client/src/components/BookingPaceCard.jsx` | T | Answer, horizon + measure switches, curve, rows, pickup; selected month |
+| `client/src/components/` | `client/src/components/BookingPaceCard.jsx` | T | Answer, horizon + measure switches, curve, rows, pickup; the open month and its request |
+| `client/src/components/` | `client/src/components/PaceMonthStays.jsx` | C | Finance-specific: the panel of rule 10, two lists of stays; draws the server's labels |
+| `client/src/pages/` | `client/src/pages/FinancePage.jsx` | T | Passes `onOpenReservation` to the card |
 | `client/src/components/` | `client/src/components/PaceCurveChart.jsx` | C | Finance-specific: the cumulative curve of rules 4-5 (replaces ~~`client/src/components/PickupCurveChart.jsx`~~) |
 | `client/src/components/` | `client/src/components/PaceMonthRows.jsx` | C | Finance-specific: the bullet rows of rule 6 (replaces ~~`client/src/components/PaceMonthChart.jsx`~~) |
 | `client/src/components/` | ~~`client/src/components/PaceMonthChart.jsx`~~, ~~`client/src/components/PickupCurveChart.jsx`~~ | removed | Superseded |
 
-Consumed: `YearOverYearBadge`, `LoadingState`, `ErrorAlert`, `useLatestRequest` (rule 16 of `specs/pricing/booking-pace.md` keeps holding).
+Consumed: `PlatformChip`, `YearOverYearBadge`, `LoadingState`, `ErrorAlert`, `useLatestRequest` (rule 16 of `specs/pricing/booking-pace.md` keeps holding).
 
 ### 4.3 API contract
 `GET /api/finance/pace?metric=nights&horizon=fy&propertyId=` →
 `{ asOf, horizon: { kind, label, from, to }, metric, comparable, comparableFrom, answer: { tone, title, change, text, notice },
 curve: { from, to, today, stayFrom, points: [{ date, current|null, lastYear|null }], finalLastYear }, months: [{ month, label,
 tick, current, sameTimeLastYear|null, lastYearFinal, delta|null, tone, ariaLabel }], pickup }` — a point every 3 days (daily
-under 60 days). `GET /api/finance/pace/:month` → `{ month, label, answer, curve }`.
+under 60 days). `GET /api/finance/pace/:month?metric=&propertyId=` (2027-01-02) → `{ month, title, thisYear, lastYear }`, each list
+`{ label, countLabel, total, emptyText|null, rows: [{ id, clientName, platform, datesLabel, nightsLabel, bookedLabel|null, amount, amountMissing }] }`
+(`title` « Séjours de mai », « Séjours d'avril »).
 
 Implemented payload, additions to the contract above: `horizons: [{ kind, label }]` (the switch's two labels, « Exercice 2026-2027 » /
 « 12 prochains mois »; `horizon.kind` is `fy` or `rolling`); `curve.finalLabel` (last year's final as printed on the marker) and `curve.gap: { current, lastYear,
@@ -112,12 +132,14 @@ None.
 ## 6. UI / UX
 As in the mock-up. xs: switches wrap under the title, the curve keeps 230 px height with quarter ticks every four months,
 rows stack, pickup under the rows. md/lg: rows and pickup side by side.
+The list of a month (rule 10): mock-up `docs/specs/finance-pace-month-stays.html`; a panel under the caption, lines ≥ 44 px high, ✕ 44 px;
+at 390 px the two lists stack and nothing scrolls sideways.
 
 ## 7. Test plan
-- `server/src/tests/booking-pace-readability.unit.test.js` (15 tests) — exercise horizon; curve points and the
-  comparable cut (no import step); answer tones and sentences; rows' écart « = »; month scope; `horizon` 400.
-- `client/src/components/__tests__/BookingPaceCard.readability.test.jsx` (10 tests; shared payloads in `bookingPaceFixtures.js`) — answer, switches, rows (tick only when comparable),
-  month tap toggles, aria.
+- `server/src/tests/booking-pace-readability.unit.test.js` (13 tests) — exercise horizon; curve points and the
+  comparable cut (no import step); answer tones and sentences; rows' écart « = »; `horizon` 400.
+- `client/src/components/__tests__/BookingPaceCard.readability.test.jsx` (7 tests; shared payloads in `bookingPaceFixtures.js`) — answer, switches, rows (tick only when comparable),
+  aria.
 - `server/src/tests/booking-pace-exercise-horizon.unit.test.js` (4 tests) — exercise bounds and label for a September and a December closing, months over flagged `past` with no écart, curve and pickup over a horizon starting in the past.
 - `client/src/components/__tests__/PaceMonthRows.bars.test.jsx` (2 tests) — fill height from the bottom, `past` flag, whole column as the button.
 - `client/src/pages/__tests__/FinancePage.pace-horizon.test.jsx` (2 tests) — `pace=` read from and written to the URL, no dashboard reload.
@@ -125,6 +147,11 @@ rows stack, pickup under the rows. md/lg: rows and pickup side by side.
   moved to the new payload; the tests of the removed components (`PaceMonthChart.touch-target`, the pace cases of
   `FinanceCharts.readability`) are deleted. Update or retire the tests of the removed components; E2E `pace-chart-phone` rewritten (removed 2026-12-27, `specs/tech/test-suite-diet.md` rule 5: pure geometry) for the
   rows (no horizontal scroll, one tap opens a month at 390 px).
+
+- `server/src/tests/booking-pace-month-stays.unit.test.js` — (7 tests) — rule 10: which stays (crossing, arrival only, cancelled, filter), labels, booking date left
+  out (import day, entered after the arrival), totals, uncovered last year, client name and platform from the database.
+- `client/src/components/__tests__/BookingPaceCard.month-stays.test.jsx` (7 tests) — rules 7 and 10: the curve and the answer stay, toggle, ✕ and focus, another
+  month, measure reload, horizon closes, line opens the fiche, error and retry, late answer dropped.
 
 ## 8. Out of scope
 Back-filling booking dates from platform exports (decision Q7: wait for 10 April 2027). Market data. The bath and vouchers.
@@ -136,6 +163,9 @@ Q5 stay year with a switch to rolling 12 months · Q6 nights by default · Q7 wa
 longer the calendar stay year (rule 1) · the months are standing bars side by side (rule 6) · the curve, the answer, the pickup
 chips and every other part of the card stay exactly as they are (place, height, format) · « 12 prochains mois » stays as the second horizon. The `year` horizon
 kind becomes `fy`; `horizons` reads « Exercice 2026-2027 » / « 12 prochains mois ».
+
+**Decisions of 2027-01-02** (mock-up `docs/specs/finance-pace-month-stays.html`): the two years side by side · the amount is the stay's whole total ·
+arrival and departure, plus the booking date. The curve of a single month is given up.
 
 ## 10. Implementation notes and deviations (2026-12-07)
 - **This year's line starts the day booking dates are trusted** (`paceStart`): before it, `current` is null in the points, so

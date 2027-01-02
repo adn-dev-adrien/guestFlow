@@ -128,8 +128,9 @@ function buildFinanceOutlook(ctx) {
     getPaceStays({ propertyId, withTax = false } = {}) {
       const scope = scopeSql({ propertyId });
       const rows = database.prepare(`
-        SELECT r.*, ${REFUND_COLS}
+        SELECT r.*, c.firstName, c.lastName, ${REFUND_COLS}
         FROM read_reservations r
+        LEFT JOIN read_clients c ON r.clientId = c.id
         WHERE r.kind IN ('reservation', 'cancelled')${scope.sql}
       `).all(...scope.params);
       const taxed = withTax ? new Map(ctx.model.withTouristTaxInTotal(rows).map((r) => [r.id, r.taxInTotal])) : null;
@@ -146,11 +147,17 @@ function buildFinanceOutlook(ctx) {
       });
       const stays = rows.map((r) => {
         const cancelledOn = r.kind === 'cancelled' ? bookingDayOf(r.cancelledAt) : null;
+        const total = totalSejour(cancelledOn ? { ...r, refundsBookTtc: 0 } : r);
         return {
+          id: r.id,
+          clientName: `${r.firstName || ''} ${r.lastName || ''}`.trim(),
+          platform: r.platform,
+          // 0 € on the books: « Montant à saisir » (the dashboard's unpriced test).
+          amountMissing: Math.round(Number(total || 0) * 100) === 0,
           propertyId: r.propertyId,
           startDate: r.startDate,
           endDate: r.endDate,
-          totalSejour: totalSejour(cancelledOn ? { ...r, refundsBookTtc: 0 } : r),
+          totalSejour: total,
           bookedOn: bookingDayOf(r.createdAt),
           cancelledOn,
           nightWeights: weights.get(r.id) || null,
