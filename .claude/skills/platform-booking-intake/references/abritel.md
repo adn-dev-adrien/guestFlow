@@ -1,6 +1,6 @@
 # Abritel (Vrbo)
 
-The `abritel-intake` plugin fills the fiche from the booking mail (`specs/platforms/abritel-mail-intake.md`). This page is for what
+The `abritel-intake` plugin fills the fiche from the booking mail (`../plugins/abritel-intake/specs/platforms/abritel-mail-intake.md`). This page is for what
 the mail does not carry — the guest's real e-mail — and for a fiche to fill or check by hand.
 
 ## Where things are (`abritel.fr`, owner area)

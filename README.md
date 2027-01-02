@@ -739,7 +739,7 @@ The full application is then available at `http://localhost:4000`.
 
 GuestFlow syncs all reservations to a Google Calendar of your choice — including a **private
 calendar** — by connecting your Google account with OAuth (no calendar sharing, no service
-account). Full spec: `specs/settings/google-calendar-oauth-rework.md`.
+account). Full spec: `https://github.com/adn-dev-adrien/guestflow-plugin-google-calendar/blob/main/specs/settings/google-calendar-oauth-rework.md`.
 
 > Procedure validated end-to-end on the production instance on 2026-07-21 (Google Workspace
 > domain, Internal consent screen). The ⚠️ notes mark the traps actually hit during that

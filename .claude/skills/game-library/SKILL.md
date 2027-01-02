@@ -6,7 +6,7 @@ description: Prepare games for the guest app's library (« Ludothèque ») as a 
 # Preparing games for the library
 
 A game is **data**. You write a recipe; GuestFlow judges it on import, all or nothing, and names every
-refused field. For any doubt about behaviour, read `specs/guest-app/guest-app-game-library.md`.
+refused field. For any doubt about behaviour, read `../plugins/guest-app/specs/guest-app/guest-app-game-library.md`.
 
 ## Steps
 
