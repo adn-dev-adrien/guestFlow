@@ -88,7 +88,7 @@ test('rule 12: a history cut before the common commit skips the gate; uncommitte
   assert.match(cloneGate(root).skipped, /no common history/);
 });
 
-test('rules 5, 12: a number the other half holds is refused, and a new spec needs its line in specs/INDEX.md', async (t) => {
+test('rules 5, 12: a number the other half holds is refused, and a new spec needs its index line', async (t) => {
   const half = doc(['1. Old, no test.', '3. Mine.', '> **Sans test** — wording.']).replace('\n\n## 3', '\n| **Split with** | `guestFlow`: rules 2-3 |\n\n## 3');
   assert.deepEqual(await failures(t, { [spec('a/s')]: half }), ['s: rule 3 belongs to the other half (« Split with »)']);
   const found = await failures(t, { [spec('INDEX')]: '- `s` — old.\n', [spec('a/new')]: doc([]) });

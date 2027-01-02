@@ -117,9 +117,10 @@ No screen changes, on desktop or mobile.
 
 ## 7. Test plan
 
-- [ ] Unit tests: a moved spec cited in GuestFlow is accepted, an unknown name refused, a duplicate name refused, a declared split accepted (rules 4, 5, 7-9).
-- [ ] Unit tests: links rewritten (rule 10); the gate on a clone refuses a rule without a test and accepts a tested one (rule 12); a package built from a clone with `specs/` contains none (rule 13).
-- [ ] The count of rule 15, and `npm test` in every plugin repository touched.
+- [x] `server/src/tests/plugin-specs-moved.unit.test.js` (8): moved, unknown, duplicate and split names, wide ranges, a laid plugin's own specs, relative links, no specs laid (rules 4, 5, 7-10, 13).
+- [x] `server/src/tests/plugin-specs-moved-clone-gate.unit.test.js` (9): the gate on a clone, in the kit, on a shallow clone (rules 5, 10, 12).
+- [x] The comparison of rule 15 over all the repositories: 9 241 rules before and after, no note changed.
+- [x] `npm test` in every plugin repository touched.
 
 ## 8. Out of scope
 

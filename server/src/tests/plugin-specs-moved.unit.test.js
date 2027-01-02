@@ -81,7 +81,7 @@ test('rules 5, 9: a split is accepted and its other half cited; a name taken wit
   assert.match(beyond.stderr, /halved\.md règle 12 \(règle inexistante\)/);
   const wide = gate(tree(t, (root) => {
     write(root, spec('a/halved'), doc(['1'], splitRow.replace('7-9', '7-90')));
-    write(root, 'server/src/tests/x.unit.test.js', `// ${spec('a/halved')} rule 60\n`);
+    write(root, 'server/src/tests/x.unit.test.js', `// ${spec('a/halved')} rule ${60}\n`);
   }));
   assert.equal(wide.status, 0, wide.stderr);
   const both = gate(tree(t, (root) => write(root, spec('a/halved'), doc(['1', '8'], splitRow))));
