@@ -149,7 +149,8 @@ commissions, caisse interne excluded ([finance-overview-rework.md](../accounting
       expected month by month is read in the details of « Encaissé » and « Reste à encaisser » (rules 16-17);
     - lines are **steps** (across, then up on the payment day), never diagonals; the dashed line leaves the solid one
       where it ends and steps up by what is late or due now; the y axis covers the highest value drawn, last year's
-      included, with the tightest round maximum (a curve ending at 15 k€ reads on a 16 k€ axis, not 40 k€);
+      included, with the tightest maximum whose quarters are round figures (a curve ending at 15 k€ reads on a 16 k€ axis, not 40 k€);
+     on a phone every other month is named, starting from the first month of the page's window;
     - a « Aujourd'hui » marker, only while today is inside the exercise;
     - a **date cursor** (tap / drag on the chart, or a date field) reading « D'ici le {date} :
       {cumulative} € encaissés, dont {expected} € encore attendus »; default cursor: the last payment (the exercise's end, « après » included, so the answer equals the revenue);
@@ -167,13 +168,15 @@ commissions, caisse interne excluded ([finance-overview-rework.md](../accounting
     day last year is covered (the comparison's coverage month,
     [finance-last-year-whole-exercise.md](../accounting/finance-last-year-whole-exercise.md) rule 1) or on the
     exercise's first day; a payment dated before that day counts on it, one dated after the exercise's last day
-    counts on the last day. Nothing comparable → no line, no legend entry.
+    counts on the last day. Last year still running (the next exercise picked in advance) → the line stops on
+    today's date a year later. Nothing comparable → no line, no legend entry. Its name sits above its end, or
+    under it where this year's line or « Aujourd'hui » would cross it.
 22. **Last year in the cursor's answer** (2027-01-02) — under the answer, « L'an dernier à la même date : {n} € »,
     « L'an dernier, au final : {n} € » when the cursor is on the end. Up to today (every date of a past
     exercise) a year-over-year pill follows, comparing what was **received** by that date in both years; after
-    today the amount stands alone, this year not being over. Last year at 0 €, or known only from a later month
-    than the exercise's first (twelve months against four would read « +621 % ») → no pill. Before the line starts,
-    the sentence is absent.
+    today the amount stands alone, this year not being over. Last year at 0 € → no pill. Last year known for a
+    part of the page's window only → no pill (twelve months against four would read « +621 % »), and the sentence says from
+    when: « L'an dernier, au final (depuis juin 2025) : {n} € ». Where the line is not drawn, the sentence is absent.
 
 **Edge cases:**
 - Exercise with no stay → tiles at 0 €, chart replaced by « Aucun séjour sur cet exercice ».
@@ -232,7 +235,7 @@ commissions, caisse interne excluded ([finance-overview-rework.md](../accounting
   "daily": [ { "date": "2026-01-04", "label": "4 janv. 2026", "x": 3, "received": 300.0, "expected": 0, "cumulative": 300.0,
                  "receivedCumulative": 300.0, "expectedCumulative": 0, "solid": 300.0, "dashed": null,
                  "previous": 120.0, "previousChange": 150.0 }, … ],   // rules 21-22; previousChange in %, null after today
-  "lateAmount": 480.0
+  "lateAmount": 480.0, "previousSince": null   // « juin 2025 » when last year is known for a part of the window only (rule 22)
 }
 ```
 
@@ -275,7 +278,8 @@ See the interactive mock-up. Mobile specifics:
 - `server/src/tests/cash-projection.unit.test.js` — monthly split, today split, « après » column,
   cumulative end = revenue, late counted on today, empty exercise.
 - `server/src/tests/cash-projection-last-year.unit.test.js` — rules 21-22: the line, its start on the coverage, the pill's
-  change up to today only, last year's window on a month, the plugins' entries.
+  change up to today only and never against a partly known year, last year's window on a month, a last year still running,
+  the plugins' entries.
 - `server/src/tests/finance-dashboard.unit.test.js` (existing file of the feature) — tiles on the
   window's stays, invariant Encaissé + Reste = revenue, logement filter; payload pin updated.
 
@@ -287,7 +291,8 @@ See the interactive mock-up. Mobile specifics:
 - `components/__tests__/PaymentDeadlinesAlert.fiche-link.test.jsx` — identity link, buttons don't
   navigate.
 - `components/__tests__/CashProjectionChart.test.jsx` — renders server series, cursor answer.
-- `components/__tests__/CashProjectionChart.last-year.test.jsx` — rules 21-22: line, legend, sentence, pill, tight axis.
+- `components/__tests__/CashProjectionChart.last-year.test.jsx` — rules 21-22: line, legend, sentence, pill, tight axis, the line's name
+  and the months named on a phone.
 - `components/__tests__/FinanceDetailPanel.exercise-cash.test.jsx` — month groups, order, totals.
 
 ### Manual / Playwright

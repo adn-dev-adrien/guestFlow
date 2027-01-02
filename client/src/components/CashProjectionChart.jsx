@@ -51,7 +51,7 @@ export default function CashProjectionChart({ projection, formatAmount, previous
 
   const phone = (measured || FALLBACK_WIDTH) < 520;
   const W = measured || FALLBACK_WIDTH;
-  const padL = phone ? 36 : 48;
+  const padL = phone ? 40 : 48;
   const plotW = Math.max(40, W - padL - PAD_R);
   const xOf = (offset) => padL + (offset / projection.xMax) * plotW;
   const { daily, months } = projection;
@@ -77,8 +77,12 @@ export default function CashProjectionChart({ projection, formatAmount, previous
   const solidPath = steps(solid, (p) => p.solid, (p) => p.solid);
   const dashedPath = steps(dashed, (p) => p.receivedCumulative, (p) => p.dashed);
   const lastYearEnd = lastYear[lastYear.length - 1];
-  const area = (path, points) => `${path} L${xOf(points[points.length - 1].x).toFixed(1)},${y(0)} L${xOf(points[0].x).toFixed(1)},${y(0)} Z`;
   const showToday = projection.todayMonth != null;
+  const todayRight = projection.todayX > projection.xMax / 2;
+  // The year's name sits above its line, under it where this year's line or « Aujourd'hui » would cross it.
+  const lift = lastYearEnd ? y(lastYearEnd.previous) - y(lastYearEnd.cumulative) : 0;
+  const nameUnder = lastYearEnd && ((lift > 0 && lift < 16) || (showToday && todayRight && y(lastYearEnd.previous) < top + 26));
+  const area = (path, points) => `${path} L${xOf(points[points.length - 1].x).toFixed(1)},${y(0)} L${xOf(points[0].x).toFixed(1)},${y(0)} Z`;
 
   const widthOf = (i) => (i + 1 < months.length ? months[i + 1].x : projection.xMax) - months[i].x;
 
@@ -110,7 +114,9 @@ export default function CashProjectionChart({ projection, formatAmount, previous
     if (g && !g.drag && Math.abs(e.clientX - g.x) <= SLOP && Math.abs(e.clientY - g.y) <= SLOP) moveTo(e);
   };
 
+  // A phone names every other month, starting from the window's first so the one picked is always named.
   const tickEvery = phone ? 2 : 1;
+  const tickFrom = Math.max(0, months.findIndex((m) => m.inWindow)) % tickEvery;
 
   return (
     <Box ref={boxRef} sx={{ position: 'relative', minWidth: 0 }}>
@@ -135,8 +141,8 @@ export default function CashProjectionChart({ projection, formatAmount, previous
           sx={{ ml: { sm: 'auto' }, minWidth: 150 }}
         />
         {selected.previous != null && (
-          <Typography variant="body2" color="text.secondary" sx={{ flexBasis: '100%', fontVariantNumeric: 'tabular-nums' }}>
-            {cursorDate === projection.end ? "L'an dernier, au final" : "L'an dernier à la même date"} : <b>{formatAmount(selected.previous)}</b>{' '}
+          <Typography variant="body2" color="text.secondary" sx={{ flexBasis: '100%', fontVariantNumeric: 'tabular-nums', '& b': { whiteSpace: 'nowrap' } }}>
+            {cursorDate === projection.end ? "L'an dernier, au final" : "L'an dernier à la même date"}{projection.previousSince ? ` (depuis ${projection.previousSince})` : ''} : <b>{formatAmount(selected.previous)}</b>{' '}
             {selected.previousChange != null && <YearOverYearBadge change={selected.previousChange} showEmpty />}
           </Typography>
         )}
@@ -149,7 +155,7 @@ export default function CashProjectionChart({ projection, formatAmount, previous
             <text x={padL - 6} y={y((maxV * i) / 4) + 4} textAnchor="end" fontSize={10.5} fill={c.tick}>{kilo((maxV * i) / 4)}</text>
           </g>
         ))}
-        {months.map((m, i) => (i % tickEvery === 0 ? (
+        {months.map((m, i) => (i % tickEvery === tickFrom ? (
           <text key={m.key} x={xOf(m.x + widthOf(i) / 2)} y={H - 6} textAnchor="middle" fontSize={10.5} fill={c.tick} opacity={m.inWindow ? 1 : 0.45}>{m.label}</text>
         ) : null))}
         {months.some((m) => m.key === 'after') && (
@@ -160,7 +166,7 @@ export default function CashProjectionChart({ projection, formatAmount, previous
         {lastYearEnd && (
           <g data-testid="cash-last-year">
             <path d={steps(lastYear, (p) => p.previous, (p) => p.previous)} fill="none" stroke={c.lastYearEdge} strokeWidth={1.5} strokeDasharray="4 3" strokeLinejoin="round" />
-            <text x={xOf(lastYearEnd.x) - 7} y={y(lastYearEnd.previous) - 4} textAnchor="end" fontSize={10.5} fill={c.tick}>{previousYear}</text>
+            <text x={xOf(lastYearEnd.x) - 7} y={y(lastYearEnd.previous) + (nameUnder ? 13 : -4)} textAnchor="end" fontSize={10.5} fill={c.tick}>{previousYear}</text>
           </g>
         )}
         {dashed.length > 0 && <path d={dashedPath} fill="none" stroke={c.upcoming} strokeWidth={2} strokeDasharray="5 4" strokeLinejoin="round" />}
@@ -168,7 +174,7 @@ export default function CashProjectionChart({ projection, formatAmount, previous
         {showToday && (
           <g data-testid="cash-today">
             <line x1={xOf(projection.todayX)} x2={xOf(projection.todayX)} y1={top} y2={y(0)} stroke={c.today} strokeDasharray="2 3" />
-            <text x={xOf(projection.todayX) + (projection.todayX > projection.xMax / 2 ? -4 : 4)} y={top + 9} textAnchor={projection.todayX > projection.xMax / 2 ? 'end' : 'start'} fontSize={10.5} fill="#6F5112">Aujourd'hui</text>
+            <text x={xOf(projection.todayX) + (todayRight ? -4 : 4)} y={top + 9} textAnchor={todayRight ? 'end' : 'start'} fontSize={10.5} fill="#6F5112">Aujourd'hui</text>
           </g>
         )}
         <line x1={xOf(selected.x)} x2={xOf(selected.x)} y1={top} y2={y(0)} stroke={c.value} data-testid="cash-cursor" />

@@ -139,6 +139,15 @@ test('rule 11 — without any plugin card the label stays « Tous les logements 
   expect(screen.queryByText(/Tout le domaine/)).not.toBeInTheDocument();
 });
 
+test('mobile-dashboard-exercise-cash rule 21 — the cash card names last year by its exercise', async () => {
+  const { cashProjection } = DASHBOARD;
+  financeApi.getFinanceDashboard.mockResolvedValue({
+    ...WITH_CASH, cashProjection: { ...cashProjection, daily: cashProjection.daily.map((d) => ({ ...d, previous: 100, previousChange: null })) },
+  });
+  renderPage();
+  expect(await screen.findByText('2025, encaissé cumulé')).toBeInTheDocument();
+});
+
 test('finance-dashboard-redesign rule 9 — the hero draws no curve above the exercise cash card, and keeps it without one', async () => {
   const user = userEvent.setup();
   renderPage();

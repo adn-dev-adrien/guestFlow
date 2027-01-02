@@ -654,14 +654,18 @@ function createDashboardModel(database, finance) {
         // specs/accounting/finance-insurance-commission.md rules 1-2 — shown beside the revenue, never added to it.
         const insurance = insuranceCommissionsModel.buildModel(database).read({ from: win.from, to: win.to, propertyId });
         if (insurance) out.tiles.insurance = { amount: insurance.amount, count: insurance.count, lines: insurance.rows.length };
-        // specs/planning/mobile-dashboard-exercise-cash.md rule 21 — last year's money for the same window, a year later.
+        // specs/planning/mobile-dashboard-exercise-cash.md rule 21 — last year's money for the same window, a year later,
+        // from the first covered day to today's date a year later (last year may still be running).
         let lastYear = null;
         if (chart) {
-          const covered = yoy.shiftYear(`${cover}-01`, 1);
-          lastYear = {
-            from: covered > exercise.from ? covered : exercise.from,
-            received: receivedOf(chart.prev.reservations, prevEntries).map((p) => ({ date: yoy.shiftYear(p.date, 1), amount: p.amount })),
-          };
+          const from = [yoy.shiftYear(`${cover}-01`, 1), exercise.from].sort()[1];
+          const to = [yoy.shiftYear(today, 1), exercise.to].sort()[0];
+          if (from <= to) {
+            lastYear = {
+              from, to, since: chart.range.complete ? null : cover,
+              received: receivedOf(chart.prev.reservations, prevEntries).map((p) => ({ date: yoy.shiftYear(p.date, 1), amount: p.amount })),
+            };
+          }
         }
         out.cashProjection = cashProjectionOf(summary.reservations, { exercise, window: win, today, entries: windowEntries, previous: lastYear });
       }

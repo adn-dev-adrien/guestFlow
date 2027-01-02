@@ -33,8 +33,9 @@ const dateLabel = (iso) => `${Number(iso.slice(8, 10))} ${MONTH_SHORT[Number(iso
  * @param {{ from: string, to: string }} input.exercise the exercise the x axis spans
  * @param {{ from: string, to: string }} input.window the page's window (months outside it are dimmed)
  * @param {string} input.today
- * @param {{ from: string, received: Array<{ date: string, amount: number }> }} [input.previous] last year's receipts
- *   shifted one year forward, and the first day of its line
+ * @param {{ from: string, to: string, since: string|null, received: Array<{ date: string, amount: number }> }} [input.previous]
+ *   last year's receipts shifted one year forward, the first and last day of its line, and the month last year is
+ *   known from when it does not cover the whole window (null otherwise)
  */
 function buildCashProjection({ received, expected, exercise, window: win, today, previous = null }) {
   const { from, to } = exercise;
@@ -53,12 +54,12 @@ function buildCashProjection({ received, expected, exercise, window: win, today,
   ].map((e) => ({ ...e, date: e.date > afterEnd ? afterEnd : e.date }));
   const lastYear = (previous ? previous.received : []).map((p) => {
     const date = p.date < previous.from ? previous.from : p.date;
-    return { date: date > to ? to : date, amount: p.amount };
+    return { date: date > previous.to ? previous.to : date, amount: p.amount };
   });
 
   const months = exerciseMonths(from, to).map((m) => ({
     key: m.month, label: m.short, title: m.label, x: daysBetween(from, `${m.month}-01` < from ? from : `${m.month}-01`),
-    received: 0, expected: 0, previous: previous && m.month >= previous.from.slice(0, 7) ? 0 : null, inWindow: `${m.month}-01` <= win.to && `${m.month}-31` >= win.from,
+    received: 0, expected: 0, previous: previous && m.month >= previous.from.slice(0, 7) && m.month <= previous.to.slice(0, 7) ? 0 : null, inWindow: `${m.month}-01` <= win.to && `${m.month}-31` >= win.from,
   }));
   const hasAfter = events.some((e) => e.date > to);
   if (hasAfter) months.push({ key: AFTER_KEY, label: 'après', title: 'Après l\'exercice', x: span, received: 0, expected: 0, previous: null, inWindow: true });
@@ -98,9 +99,9 @@ function buildCashProjection({ received, expected, exercise, window: win, today,
   // The anchors give the curve its start, the today marker and its end, even on days with no movement.
   const anchors = [from, to, now >= from ? now : null].filter(Boolean);
   if (previous) {
-    anchors.push(previous.from);
-    // The day after « now » has its own point, so a cursor set later never reads today's year-over-year change.
-    if (now >= from && now < to) anchors.push(addDaysToIsoDate(now, 1));
+    anchors.push(previous.from, previous.to);
+    // The day after « now », and after last year's line, has its own point: a cursor set later never reads what stops there.
+    for (const d of [now, previous.to]) if (d >= from && d < to) anchors.push(addDaysToIsoDate(d, 1));
   }
   for (const a of anchors) slotOf(a);
 
@@ -112,7 +113,7 @@ function buildCashProjection({ received, expected, exercise, window: win, today,
     cumulative = round2(cumulative + slot.received + slot.expected);
     receivedCumulative = round2(receivedCumulative + slot.received);
     previousCumulative = round2(previousCumulative + slot.previous);
-    const yearBefore = previous && date >= previous.from ? previousCumulative : null;
+    const yearBefore = previous && date >= previous.from && (date <= previous.to || previous.to === to) ? previousCumulative : null;
     return {
       date, label: dateLabel(date), x: Math.min(daysBetween(from, date), span + AFTER_DAYS),
       received: slot.received, expected: slot.expected,
@@ -120,8 +121,8 @@ function buildCashProjection({ received, expected, exercise, window: win, today,
       solid: date <= now ? receivedCumulative : null,
       dashed: date >= now ? cumulative : null,
       previous: yearBefore,
-      // Up to today only: this year is not over after it. Never against a year known from a later month only.
-      previousChange: yearBefore != null && previous.from <= from && date <= today ? change(receivedCumulative, yearBefore) : null,
+      // Up to today only: this year is not over after it. Never against a year known for a part of the window only.
+      previousChange: yearBefore != null && !previous.since && date <= today ? change(receivedCumulative, yearBefore) : null,
     };
   });
 
@@ -137,6 +138,7 @@ function buildCashProjection({ received, expected, exercise, window: win, today,
     total: round2(cumulative),
     empty: events.length === 0,
     lateAmount,
+    previousSince: previous && previous.since ? exerciseMonths(`${previous.since}-01`, `${previous.since}-01`)[0].label : null,
     months,
     daily,
   };

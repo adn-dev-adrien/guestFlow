@@ -10,7 +10,8 @@ const { insert } = require('./financeDashboardFixture');
 
 const exercise = { from: '2026-01-01', to: '2026-12-31' };
 const build = (previous, over = {}) => buildCashProjection({
-  received: [], expected: [], exercise, window: exercise, today: '2026-06-15', previous, ...over,
+  received: [], expected: [], exercise, window: exercise, today: '2026-06-15',
+  previous: previous && { to: exercise.to, since: null, ...previous }, ...over,
 });
 const at = (p, date) => p.daily.find((d) => d.date === date);
 const month = (p, key) => p.months.find((m) => m.key === key);
@@ -29,10 +30,11 @@ test('last year is merged into the daily series, with its change up to today onl
 });
 
 test('a line starting after the exercise\'s first day: nothing before it, earlier receipts counted on it', () => {
-  const p = build({ from: '2026-05-01', received: [{ date: '2026-03-10', amount: 80 }] }, { received: [{ date: '2026-05-10', amount: 200 }] });
+  const p = build({ from: '2026-05-01', since: '2025-05', received: [{ date: '2026-03-10', amount: 80 }] }, { received: [{ date: '2026-05-10', amount: 200 }] });
   assert.equal(at(p, '2026-01-01').previous, null);
   assert.equal(at(p, '2026-05-01').previous, 80);
   assert.ok(p.daily.every((d) => d.previousChange === null), 'twelve months are never compared with a partly known year');
+  assert.equal(p.previousSince, 'mai 2025');
   assert.deepEqual([month(p, '2026-04').previous, month(p, '2026-05').previous], [null, 80]);
 });
 
@@ -48,6 +50,20 @@ test('last year at 0 has no change; without last year everything is null', () =>
   const none = build(null, { received: [{ date: '2026-03-01', amount: 10 }] });
   assert.ok(none.daily.every((d) => d.previous === null && d.previousChange === null));
   assert.ok(none.months.every((m) => m.previous === null));
+});
+
+test('the change compares what was received, never what is late or due today', () => {
+  const p = build(
+    { from: '2026-01-01', received: [{ date: '2026-02-01', amount: 100 }] },
+    { received: [{ date: '2026-03-01', amount: 150 }], expected: [{ date: '2026-05-01', amount: 50, late: true }] },
+  );
+  assert.deepEqual([at(p, '2026-06-15').cumulative, at(p, '2026-06-15').previousChange], [200, 50]);
+});
+
+test('last year still running: its line stops on today\'s date, a year later', () => {
+  const p = build({ from: '2026-01-01', to: '2026-04-10', received: [{ date: '2026-02-01', amount: 100 }] });
+  assert.deepEqual([at(p, '2026-04-10').previous, at(p, '2026-04-11').previous, last(p).previous], [100, null, null]);
+  assert.deepEqual([month(p, '2026-04').previous, month(p, '2026-05').previous], [0, null]);
 });
 
 const line = (data) => data.cashProjection.daily.filter((d) => d.previous != null);
@@ -98,4 +114,40 @@ test('29 February of last year lands on the 28th', () => {
   const d = dashboard.getDashboard({ fiscalYear: 2025 }).data;
   assert.ok(at(d.cashProjection, '2025-02-28'));
   assert.equal(at(d.cashProjection, '2025-02-28').previous - at(d.cashProjection, '2025-01-01').previous >= 90, true);
+});
+
+test('the current exercise: last year is whole, the months still to come included', () => {
+  const { db, dashboard } = pinnedDashboard();
+  stay2023(db, { startDate: '2025-12-08', endDate: '2025-12-10', balanceAmount: 90, balancePaidDate: '2025-12-10' }); // date-literal-ok
+  const d = dashboard.getDashboard({ fiscalYear: 2026 }).data;
+  assert.equal(at(d.cashProjection, '2026-12-10').previous, 390);
+  assert.deepEqual([last(d.cashProjection).previous, last(d.cashProjection).previousChange, d.cashProjection.previousSince], [390, null, null]);
+});
+
+test('the next exercise: this one is not over, its line stops on today\'s date a year later', () => {
+  const { db, dashboard } = pinnedDashboard();
+  stay2023(db, { startDate: '2026-06-08', endDate: '2026-06-10', balanceAmount: 90, balancePaidDate: '2026-06-10' }); // date-literal-ok
+  stay2023(db, { id: 101, startDate: '2027-06-08', endDate: '2027-06-10', balancePaid: 0, balanceAmount: 90 }); // date-literal-ok
+  const d = dashboard.getDashboard({ fiscalYear: 2027 }).data;
+  assert.equal(line(d).at(-1).date, '2027-11-05');
+  assert.deepEqual([line(d).at(-1).previous, last(d.cashProjection).previous], [90, null]);
+});
+
+test('the change follows the page\'s window, not the exercise: a month known in both years has it, a partly known year has none', () => {
+  const { dashboard } = pinnedDashboard();
+  const july = dashboard.getDashboard({ fiscalYear: 2024, period: 'month', month: '2024-07' }).data.cashProjection;
+  assert.deepEqual([july.previousSince, last(july).previous, last(july).previousChange], [null, 500, 40]);
+  const year = dashboard.getDashboard({ fiscalYear: 2024 }).data.cashProjection;
+  assert.equal(year.previousSince, 'mai 2023');
+  assert.ok(year.daily.every((d) => d.previousChange === null));
+  const custom = dashboard.getDashboard({ fiscalYear: 2025, period: 'custom', from: '2024-03-01', to: '2025-12-31' }).data.cashProjection;
+  assert.equal(custom.previousSince, 'mai 2023');
+  assert.ok(custom.daily.every((d) => d.previousChange === null));
+});
+
+test('a window after the exercise, last year known from later than its end: no line', () => {
+  const { dashboard } = pinnedDashboard();
+  const d = dashboard.getDashboard({ fiscalYear: 2023, period: 'custom', from: '2024-05-01', to: '2024-12-31' }).data;
+  assert.equal(line(d).length, 0);
+  assert.ok(d.cashProjection.daily.every((p) => p.x <= d.cashProjection.xMax));
 });

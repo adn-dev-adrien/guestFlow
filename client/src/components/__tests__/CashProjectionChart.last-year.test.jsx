@@ -1,6 +1,7 @@
 // specs/planning/mobile-dashboard-exercise-cash.md rules 21-22 — last year's line and its sentence under the cursor's answer.
 import React from 'react';
 import { render, screen, fireEvent, within } from '@testing-library/react';
+import { vi } from 'vitest';
 import { ThemeProvider } from '@mui/material/styles';
 import theme from '../../theme';
 import CashProjectionChart from '../CashProjectionChart';
@@ -53,6 +54,37 @@ test('the axis is the tightest round maximum covering last year too', () => {
   renderChart();
   expect(screen.getByText('16 k€')).toBeInTheDocument();
   expect(screen.queryByText('40 k€')).toBeNull();
+});
+
+test('a year known from a later month says so', () => {
+  renderChart({ ...WITH_LAST_YEAR, previousSince: 'juin 2025' });
+  expect(answer()).toHaveTextContent("L'an dernier, au final (depuis juin 2025) : 14200 €");
+});
+
+test('the year\'s name leaves its place above the line when this year\'s line ends just over it', () => {
+  const nameY = (end) => {
+    const daily = WITH_LAST_YEAR.daily.map((d, i, all) => (i === all.length - 1 ? { ...d, cumulative: end, dashed: end } : d));
+    const { unmount } = renderChart({ ...WITH_LAST_YEAR, daily });
+    const value = Number(within(screen.getByTestId('cash-last-year')).getByText('2025').getAttribute('y'));
+    unmount();
+    return value;
+  };
+  expect(nameY(14900) - nameY(3600)).toBe(17);
+});
+
+test('on a phone the months are named from the window\'s first one', () => {
+  const months = ['janv.', 'févr.', 'mars', 'avr.'].map((label, i) => ({ ...CASH_PROJECTION.months[0], key: `m${i}`, label, x: i * 15, inWindow: i === 1 }));
+  vi.stubGlobal('ResizeObserver', class {
+    constructor(onSize) { this.onSize = onSize; }
+
+    observe() { this.onSize([{ contentRect: { width: 358 } }]); }
+
+    disconnect() { this.onSize = null; }
+  });
+  renderChart({ ...CASH_PROJECTION, months });
+  vi.unstubAllGlobals();
+  expect(screen.getByText('févr.')).toHaveAttribute('opacity', '1');
+  expect(screen.queryByText('janv.')).toBeNull();
 });
 
 test('without last year: no line, no legend entry, no sentence, no column', () => {
