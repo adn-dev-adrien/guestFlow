@@ -86,7 +86,7 @@ function StayList({ list, onOpen }) {
 export default function PaceMonthStays({ id, stays, error, onRetry, onClose, onOpenReservation }) {
   const titleId = `${id}-title`;
   return (
-    <Box id={id} role="region" aria-labelledby={titleId} sx={{ border: 1, borderColor: 'divider', borderRadius: '10px', p: { xs: 1.5, sm: 2 }, mt: 2 }}>
+    <Box id={id} role="region" aria-labelledby={titleId} sx={{ border: 1, borderColor: 'divider', borderRadius: '10px', p: { xs: 1.5, sm: 2 } }}>
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2 }}>
         <Typography id={titleId} component="h3" variant="subtitle1" sx={{ fontWeight: 600 }}>{stays ? stays.title : 'Séjours'}</Typography>
         <Tooltip title="Fermer la liste">

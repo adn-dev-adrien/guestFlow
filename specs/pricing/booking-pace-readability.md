@@ -132,7 +132,8 @@ None.
 ## 6. UI / UX
 As in the mock-up. xs: switches wrap under the title, the curve keeps 230 px height with quarter ticks every four months,
 rows stack, pickup under the rows. md/lg: rows and pickup side by side.
-The list of a month (rule 10): mock-up `docs/specs/finance-pace-month-stays.html`; a panel under the caption, lines ≥ 44 px high, ✕ 44 px;
+The list of a month (rule 10): mock-up `docs/specs/finance-pace-month-stays.html`; a panel right under the bars
+and their caption (before the pickup chips on xs, full width under both on md+), lines ≥ 44 px high, ✕ 44 px;
 at 390 px the two lists stack and nothing scrolls sideways.
 
 ## 7. Test plan

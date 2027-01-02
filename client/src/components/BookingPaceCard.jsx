@@ -182,24 +182,27 @@ export default function BookingPaceCard({ propertyId, refreshKey, horizon = 'fy'
               </Box>
             </Box>
 
-            <Box sx={{ display: 'flex', flexDirection: { xs: 'column', md: 'row' }, gap: { xs: 1.5, md: 3 }, mt: 2, alignItems: { md: 'flex-start' } }}>
-              <Box ref={rowsBox} sx={{ flex: 1, minWidth: 0 }}>
+            {/* The open list follows the bars it explains: before the pickup chips on a phone, full width under both from `md`. */}
+            <Box sx={{ display: 'flex', flexDirection: { xs: 'column', md: 'row' }, flexWrap: { md: 'wrap' }, gap: { xs: 1.5, md: 3 }, mt: 2, alignItems: { md: 'flex-start' } }}>
+              <Box ref={rowsBox} sx={{ flex: { md: '1 1 0' }, minWidth: 0 }}>
                 <PaceMonthRows months={pace.months} selected={selected} panelId={panelId} onSelectMonth={selectMonth} />
                 <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap', fontSize: 12, color: 'text.secondary', mt: 0.75, px: 0.75 }}>
                   <LegendItem swatch={{ bgcolor: chart.lastYear, opacity: 0.6 }} label="L'an dernier, au final" />
                   <LegendItem swatch={{ bgcolor: chart.current }} label="Réservé à date" />
                   {pace.comparable && <LegendItem swatch={{ bgcolor: chart.value, width: 3 }} label="L'an dernier à la même date" />}
                 </Box>
+                <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1, px: 0.75 }}>{CAPTIONS[metric]}</Typography>
               </Box>
+              {selected && (
+                <Box sx={{ order: { md: 1 }, flexBasis: { md: '100%' }, minWidth: 0 }}>
+                  <PaceMonthStays id={panelId} stays={month.data} error={month.error} onRetry={loadMonth} onClose={closeList} onOpenReservation={onOpenReservation} />
+                </Box>
+              )}
               <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row', md: 'column' }, gap: 1.25, width: { md: 250 }, flexShrink: 0 }}>
                 <PickupChip label="Pris ces 7 derniers jours" figure={pace.pickup.last7} formatValue={formatValue} />
                 <PickupChip label="Pris ces 30 derniers jours" figure={pace.pickup.last30} formatValue={formatValue} />
               </Box>
             </Box>
-            <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1 }}>{CAPTIONS[metric]}</Typography>
-            {selected && (
-              <PaceMonthStays id={panelId} stays={month.data} error={month.error} onRetry={loadMonth} onClose={closeList} onOpenReservation={onOpenReservation} />
-            )}
           </>
         )}
       </CardContent>
