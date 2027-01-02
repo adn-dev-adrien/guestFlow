@@ -1,0 +1,1 @@
+- Plugins page: « Tout mettre à jour » is back at the top from the first update on; it only showed from two.

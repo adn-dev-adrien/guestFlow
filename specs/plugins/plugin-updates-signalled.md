@@ -59,7 +59,9 @@ it is announced.
 10. **« Mettre à jour » acts at once**, from a tile, the panel or the plugin's page; « Nouveautés » beside it shows the notes first.
     The restart screen of phase 4 rule 13 follows, then the page comes back where it was with « Saisie Airbnb mis à jour en 1.8.1 ».
     An unsaved draft in the page asks before the restart.
-11. **« Tout mettre à jour »** stays above the tiles from two updates on; a single one is served by its own tile.
+11. **« Tout mettre à jour »** stays above the tiles from the first update on: with every theme on the page, the tile that
+    offers it may be far below.
+    > **2027-01-02 (owner):** it used to wait for two updates; with one, the owner looked for it at the top and found nothing.
 12. On a phone a tile keeps icon, name, version and state on the first line and the button full width under it, 44 px high.
 
 ### 3.C The site connector
@@ -144,8 +146,8 @@ Existing `POST /api/plugins/:id/update` and « update all » are unchanged.
 
 Client notes (2026-12-30): the notes of an update unfold in place everywhere, as in the mock-up, so the former update dialog
 is gone. An unsaved draft is detected as the browser detects it (the page's `beforeunload` warning). `update.installable`
-of `GET /api/plugins` decides whether « Mettre à jour » is drawn; « Tout mettre à jour » shows when the status counts two
-updates or more.
+of `GET /api/plugins` decides whether « Mettre à jour » is drawn; « Tout mettre à jour » shows when the status carries a
+banner (one update or more).
 
 ## 5. Data model
 
