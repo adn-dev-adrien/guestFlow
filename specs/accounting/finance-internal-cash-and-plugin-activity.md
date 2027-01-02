@@ -100,6 +100,7 @@ sees the nordic bath and the gift vouchers as cards of their own beside the loge
    exercise when the window is narrower), the cumulative curve, and N-1 (a call over the window shifted one year). A plugin card's
    N-1 is always its **final** value (no « as it stood » snapshot for plugins); the comparison label says so only when it
    differs from the logements' reading.
+    > 2027-01-02: amended by specs/planning/mobile-dashboard-exercise-cash.md rule 23 — « Encaissé » of a card compares by the same day; its other figures stay final.
 10. **Plugin cards in the strip**: after the logements, one `ChoiceCardStrip` card per contributed card, sorted by `order`:
     name, revenue, `caption`. The filter value is `activity:<pluginId>:<key>` in the same URL parameter `logement`; `context()`
     accepts it when a live plugin currently contributes that card, else 400 « Logement inconnu. » as today.
@@ -118,7 +119,8 @@ sees the nordic bath and the gift vouchers as cards of their own beside the loge
     and the instrument's own card counted it when it was sold. « Tout le domaine » therefore takes the share back once, dated on
     the stay's attribution date (HT in the stay's own HT/TTC ratio), only for the sources of a plugin that contributes a card. The
     logement's own figures and the voucher card alone are unchanged. The same entry takes the share off « Déjà payé » too (the
-    stay's collected includes the prepaid tender and the voucher card counted its sale), so revenue and collected both agree.
+    stay's collected includes the prepaid tender and the voucher card counted its sale), so revenue and collected both agree. On the
+    treasury chart and in « Encaissé » year over year, it is taken back on the day it paid (specs/planning/mobile-dashboard-exercise-cash.md rule 23).
     Example: a 300 € voucher sold, then spent on a 1 000 € stay
     → logement 1 000 €, « Bons cadeaux » 300 €, « Tout le domaine » 1 000 €.
 13. **Plugin switched off**: its cards, amounts and caisse leave the page and every total; nothing is stored by the core; its

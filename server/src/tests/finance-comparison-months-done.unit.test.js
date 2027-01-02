@@ -94,17 +94,17 @@ test('rules 1-3 — the dashboard: badge and metrics on the months done, the her
   assert.equal(d.hero.yoy.current, 230, 'March + the booked end of October; December is left out');
   assert.equal(d.hero.yoy.previous, 400, 'October 2025 final, both stays');
   assert.equal(d.comparison.span.to, '2026-10-31');
-  assert.equal(d.comparison.notice, "Comparé à l'an dernier de janvier à octobre, mois en cours compris.");
+  assert.equal(d.comparison.notice, "Comparé à l'an dernier de janvier à octobre, mois en cours compris. « Encaissé » se compare à la même date.");
   const cumulative = d.hero.cumulative;
   assert.equal(cumulative[cumulative.length - 1].previous, 600, 'the curve keeps last year whole');
   const december = d.revenueMonths.find((m) => m.month === '2026-12');
   assert.equal(december.previous, 200, 'a month to come keeps last year\'s value in the chart');
 });
 
-test('rule 2 — « Encaissé » of last year is its final amount over the same months', () => {
+test('rule 2 — « Encaissé » of last year is what was received by the same day', () => {
   const { dashboard } = setup();
   const m = dashboard.getDashboard({ fiscalYear: 2026 }).data.comparison.metrics.collected;
-  assert.equal(m.previous, 400, 'October 2025 only, December excluded');
+  assert.equal(m.previous, 300, 'the stay paid on 30 October 2025 and December are left out');
 });
 
 test('rule 1 — a window to come answers notStarted and compares nothing', () => {

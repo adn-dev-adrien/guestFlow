@@ -80,7 +80,7 @@ test('mobile-dashboard-exercise-cash rule 10 — the tile is « Encaissé » (no
   expect(screen.queryByText('Déjà payé')).toBeNull();
   fireEvent.click(screen.getByRole('button', { name: 'Définition : Encaissé' }));
   expect(screen.getByRole('tooltip')).toHaveTextContent(/^Sur les montants des séjours : paiements déjà reçus pour les séjours de la période/);
-  expect(screen.getByRole('tooltip')).toHaveTextContent('même période de l\'an dernier');
+  expect(screen.getByRole('tooltip')).toHaveTextContent('à la même date l\'an dernier');
 });
 
 test('finance-dashboard-redesign rule 55 — one logement: the « Logements » tile names it, the RevPAR stays in the hero', async () => {

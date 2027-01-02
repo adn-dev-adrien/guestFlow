@@ -143,10 +143,10 @@ test('rule 6 — the badge compares the months up to the current one, against la
   assert.equal(d.comparison.metrics.revenue.previous, 400);
 });
 
-test('rule 9 — « Encaissé » of last year is its final amount over the shifted window', () => {
+test('rule 9 — « Encaissé » of last year is what was received by the same day (specs/planning/mobile-dashboard-exercise-cash.md rule 23)', () => {
   const { dashboard } = setup();
   const m = dashboard.getDashboard({ fiscalYear: 2026 }).data.comparison.metrics.collected;
-  assert.equal(m.previous, 400, 'last year\'s payments of the compared months, final — not those received by today − 1 year');
+  assert.equal(m.previous, 400, 'February + October, paid by today − 1 year; the stays paid later are left out');
   assert.equal(m.current, 150);
 });
 

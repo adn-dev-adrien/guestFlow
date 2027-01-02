@@ -178,6 +178,17 @@ commissions, caisse interne excluded ([finance-overview-rework.md](../accounting
     part of the page's window only → both years are compared over the months it has (Adrien, 2027-01-02: « affiche-le sur les données que
     tu as »), on the same basis as the « Encaissé » tile, never twelve months against three: « L'an dernier, au final (depuis juillet 2025) :
     {n} € · ↑ +233,3 % · {m} € cette année sur les mêmes mois », {m} being this year's stays attributed to those months. Where the line is not drawn, the sentence is absent.
+23. **« Encaissé » compares by the same day** (Adrien, 2027-01-02: « aligne les pourcentages au plus logique ») — the tile's pill gives the
+    change the sentence of rule 22 gives on today: what the window's stays had brought in by today against what last
+    year's had brought in by the same day, the acomptes of the months to come included on both sides. « Encaissé » stops
+    on today, so it is never set against whole months of last year, the current one included. From the
+    exercise's last day on, both read last year's final amount (custom dates running past that exercise: still by the same day, in both places); last
+    year known in part, both years over the months it has; a plugin card, which has no treasury chart, its entries by the same day. A prepaid
+    instrument spent on a stay is taken back on the day it paid, not on the stay's date. The notice under the hero, which names whole months, ends
+    « « Encaissé » se compare à la même date. » when its span is shorter than the page's dates. The home's « Encaissé ce mois » reads the same figure. The other figures (revenue, stays, nights,
+    occupancy, RevPAR, caisse interne) keep the whole months up to the current one
+    ([finance-channels-and-stays.md](../accounting/finance-channels-and-stays.md) rule 1). On dates not started yet the tile
+    stays « — vs N-1 », like every figure of the page; the sentence alone says what was received by the same day.
 
 **Edge cases:**
 - Exercise with no stay → tiles at 0 €, chart replaced by « Aucun séjour sur cet exercice ».
@@ -199,7 +210,7 @@ commissions, caisse interne excluded ([finance-overview-rework.md](../accounting
 |---|---|---|
 | utils | `server/src/domains/payments/utils/expectedPayments.js` (**new**) | Pure: one stay row → its dated expected payments (rule 14), Σ = `remainingToPay(r)` guaranteed by a residual line. |
 | utils | `server/src/domains/finance/utils/cashProjection.js` (**new**) | Pure: ledger rows + expected payments + exercise months + today → monthly received/expected, daily cumulative series, « après » column, late total; last year's receipts merged into the daily series (rules 21-22). |
-| models | `server/src/domains/finance/models/financeDashboardModel.js` | Tiles `collected` / `toCollect` on the window's stays (rules 10–12); detail `toCollect` → expected payments grouped by month (rule 16); detail `collected` grouped by month (rule 17); `dashboard.cashProjection` payload (rule 18). |
+| models | `server/src/domains/finance/models/financeDashboardModel.js` | Tiles `collected` / `toCollect` on the window's stays (rules 10–12); detail `toCollect` → expected payments grouped by month (rule 16); detail `collected` grouped by month (rule 17); `dashboard.cashProjection` payload (rule 18); last year's receipts, read once for the chart and for the « Encaissé » pill (rules 21-23). |
 | models | `server/src/domains/finance/models/financeModel.js` | Unchanged: the expected payments read the unpaid installment rows themselves (`expectedOf` in `financeDashboardModel`, like `paymentsLedger` does for the paid ones). No rule moved. |
 | routes / controllers | unchanged | `/api/finance/dashboard` and `/detail/:tile` keep their shape, with the new fields. |
 
@@ -281,6 +292,9 @@ See the interactive mock-up. Mobile specifics:
 - `server/src/tests/cash-projection-last-year.unit.test.js` — rules 21-22: the line, its start on the coverage, the pill's
   change up to today only, a partly known year compared over its own months like the « Encaissé » tile, last year's window on a month, a last year still running,
   the plugins' entries.
+- `server/src/tests/finance-collected-same-day.unit.test.js` (9) — rule 23: pill = sentence on an exercise under way, the current month, an exercise
+  over and its last day, a last year known in part, custom dates running past an exercise over; a voucher spent on an acompte, the
+  plugins' entries and a plugin card, the notice.
 - `server/src/tests/finance-dashboard.unit.test.js` (existing file of the feature) — tiles on the
   window's stays, invariant Encaissé + Reste = revenue, logement filter; payload pin updated.
 

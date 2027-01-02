@@ -478,6 +478,7 @@ without losing anything today's page shows.
     so one word never names two figures (review R6-3: 786 € here, 861,86 € there, same month). The detail
     table's title follows. Tests: `pages/__tests__/FinancePage.review-fixes.test.jsx`,
     `tests/finance-yoy-comparison.unit.test.js` (source).
+    > 2027-01-02: amended by specs/planning/mobile-dashboard-exercise-cash.md rule 23 — the definition ends « comparés à ceux reçus à la même date l'an dernier ».
 55. **Rule 8, reading of 2026-11-06: six figures, none repeated by a tile** (review R3-4). The hero carries
     nuits vendues, taux d'occupation, revenu moyen / nuit, RevPAR · par nuit ouverte, en direct and nuits
     ouvertes (`specs/accounting/finance-revpar-year-over-year.md`). With one logement selected, the « Logements » tile

@@ -96,6 +96,7 @@ operator wants the year to read whole: last year as it ended, every month, next 
 9. **« Encaissé » last year** compares on last year's final collected amount over the shifted window
    (all payments received for it), not on the amount received by `today − 1 year`.
     > 2026-12-15: amended by specs/accounting/finance-channels-and-stays.md rule 2 — « Encaissé » of last year is its final collected amount over the same compared months, not the whole shifted window.
+    > 2027-01-02: amended by specs/planning/mobile-dashboard-exercise-cash.md rule 23 — what was received by the same day a year ago; final only once the exercise is over.
 10. **The accounting synthesis keeps its months-over comparison.** It reads `dashboard.lastYearRange`
    with `asItStood: true`: last year as it stood, months-over clamp, `notYetKnown` and `comparableFrom`
    as before. Its output is byte-identical to before this spec; on an ongoing window the synthesis and
@@ -170,7 +171,7 @@ readable (dashed honey, ≥ 3:1). Colours from `theme.palette.chart` only (`curr
   come; a last-year stay created after the same day a year ago counted everywhere (revenue both modes,
   occupancy, badge, basket); gaps before coverage; cumulative previous over the whole window; `upcoming`
   after today only; the point on today and `toCome`; badge over the whole window; notices (coverage,
-  window not over for an exercise / a month, ending today, both, none); « Encaissé » final; the
+  window not over for an exercise / a month, ending today, both, none); « Encaissé » by the same day; the
   synthesis's `asItStood` clamp kept (`comparisonWindow` and `lastYearRange`).
 - Existing suites asserting the months-over clamp on the finance pages are updated in place
   (`finance-comparison-window`, `finance-comparison-review-fixes`, `finance-n1-tracking-start`,
