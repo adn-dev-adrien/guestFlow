@@ -58,8 +58,8 @@
     },
     "hourly-resources": {
       "repo": "adn-dev-adrien/guestflow-plugin-hourly-resources",
-      "version": "1.52.2",
-      "commit": "d57c5389aa8a9478d2532ba791d578405f385511"
+      "version": "1.52.3",
+      "commit": "4c7f3dabfb1a11aaf1932012ab120019626a4764"
     },
     "linen": {
       "repo": "adn-dev-adrien/guestflow-plugin-linen",
@@ -79,7 +79,7 @@
     "online-payment": {
       "repo": "adn-dev-adrien/guestflow-plugin-online-payment",
       "version": "1.26.2",
-      "commit": "0d6f512353b107bd7fc669abebc6e2f740856be4",
+      "commit": "c37e16538d442b970ae10ea4c3c5fc36f652d63a",
       "sha256": "11b4d01036c817e658802a9be2a7b8d662b4af55c03a7d8240f27765779f378a"
     },
     "promo-codes": {
