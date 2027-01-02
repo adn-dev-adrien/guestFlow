@@ -57,8 +57,12 @@ test('the axis is the tightest round maximum covering last year too', () => {
 });
 
 test('a year known from a later month says so', () => {
-  renderChart({ ...WITH_LAST_YEAR, previousSince: 'juin 2025' });
+  const daily = WITH_LAST_YEAR.daily.map((d) => ({ ...d, compared: d.previousChange == null ? null : 2400 }));
+  renderChart({ ...WITH_LAST_YEAR, daily, previousSince: 'juin 2025' });
   expect(answer()).toHaveTextContent("L'an dernier, au final (depuis juin 2025) : 14200 €");
+  expect(answer()).not.toHaveTextContent('sur les mêmes mois');
+  pickDate('2026-06-15'); // date-literal-ok
+  expect(answer()).toHaveTextContent(/depuis juin 2025\) : 2500 € ↑ \+20,0 % 2400 € cette année sur les mêmes mois/);
 });
 
 test('the year\'s name leaves its place above the line when this year\'s line ends just over it', () => {

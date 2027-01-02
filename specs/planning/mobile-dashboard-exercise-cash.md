@@ -175,8 +175,9 @@ commissions, caisse interne excluded ([finance-overview-rework.md](../accounting
     « L'an dernier, au final : {n} € » when the cursor is on the end. Up to today (every date of a past
     exercise) a year-over-year pill follows, comparing what was **received** by that date in both years; after
     today the amount stands alone, this year not being over. Last year at 0 € → no pill. Last year known for a
-    part of the page's window only → no pill (twelve months against four would read « +621 % »), and the sentence says from
-    when: « L'an dernier, au final (depuis juin 2025) : {n} € ». Where the line is not drawn, the sentence is absent.
+    part of the page's window only → both years are compared over the months it has (Adrien, 2027-01-02: « affiche-le sur les données que
+    tu as »), on the same basis as the « Encaissé » tile, never twelve months against three: « L'an dernier, au final (depuis juillet 2025) :
+    {n} € · ↑ +233,3 % · {m} € cette année sur les mêmes mois », {m} being this year's stays attributed to those months. Where the line is not drawn, the sentence is absent.
 
 **Edge cases:**
 - Exercise with no stay → tiles at 0 €, chart replaced by « Aucun séjour sur cet exercice ».
@@ -234,7 +235,7 @@ commissions, caisse interne excluded ([finance-overview-rework.md](../accounting
               { "key": "after", "label": "après", … "received": 0, "expected": 640.0, "previous": null, "inWindow": true } ],
   "daily": [ { "date": "2026-01-04", "label": "4 janv. 2026", "x": 3, "received": 300.0, "expected": 0, "cumulative": 300.0,
                  "receivedCumulative": 300.0, "expectedCumulative": 0, "solid": 300.0, "dashed": null,
-                 "previous": 120.0, "previousChange": 150.0 }, … ],   // rules 21-22; previousChange in %, null after today
+                 "previous": 120.0, "previousChange": 150.0, "compared": null }, … ],   // rules 21-22; previousChange in %, null after today; compared: this year over the same months, when last year is known in part
   "lateAmount": 480.0, "previousSince": null   // « juin 2025 » when last year is known for a part of the window only (rule 22)
 }
 ```
@@ -278,7 +279,7 @@ See the interactive mock-up. Mobile specifics:
 - `server/src/tests/cash-projection.unit.test.js` — monthly split, today split, « après » column,
   cumulative end = revenue, late counted on today, empty exercise.
 - `server/src/tests/cash-projection-last-year.unit.test.js` — rules 21-22: the line, its start on the coverage, the pill's
-  change up to today only and never against a partly known year, last year's window on a month, a last year still running,
+  change up to today only, a partly known year compared over its own months like the « Encaissé » tile, last year's window on a month, a last year still running,
   the plugins' entries.
 - `server/src/tests/finance-dashboard.unit.test.js` (existing file of the feature) — tiles on the
   window's stays, invariant Encaissé + Reste = revenue, logement filter; payload pin updated.

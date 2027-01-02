@@ -144,6 +144,7 @@ export default function CashProjectionChart({ projection, formatAmount, previous
           <Typography variant="body2" color="text.secondary" sx={{ flexBasis: '100%', fontVariantNumeric: 'tabular-nums', '& b': { whiteSpace: 'nowrap' } }}>
             {cursorDate === projection.end ? "L'an dernier, au final" : "L'an dernier à la même date"}{projection.previousSince ? ` (depuis ${projection.previousSince})` : ''} : <b>{formatAmount(selected.previous)}</b>{' '}
             {selected.previousChange != null && <YearOverYearBadge change={selected.previousChange} showEmpty />}
+            {selected.previousChange != null && selected.compared != null && <> <b>{formatAmount(selected.compared)}</b> cette année sur les mêmes mois</>}
           </Typography>
         )}
       </Box>

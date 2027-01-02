@@ -33,9 +33,10 @@ const dateLabel = (iso) => `${Number(iso.slice(8, 10))} ${MONTH_SHORT[Number(iso
  * @param {{ from: string, to: string }} input.exercise the exercise the x axis spans
  * @param {{ from: string, to: string }} input.window the page's window (months outside it are dimmed)
  * @param {string} input.today
- * @param {{ from: string, to: string, since: string|null, received: Array<{ date: string, amount: number }> }} [input.previous]
- *   last year's receipts shifted one year forward, the first and last day of its line, and the month last year is
- *   known from when it does not cover the whole window (null otherwise)
+ * @param {{ from: string, to: string, since: string|null, received: Array<{ date: string, amount: number }>,
+ *   compared: Array<{ date: string, amount: number }>|null }} [input.previous]
+ *   last year's receipts shifted one year forward and the first and last day of its line. Known for a part of the window
+ *   only: `since`, the month it is known from, and `compared`, this year's receipts over the same months (else null)
  */
 function buildCashProjection({ received, expected, exercise, window: win, today, previous = null }) {
   const { from, to } = exercise;
@@ -55,6 +56,11 @@ function buildCashProjection({ received, expected, exercise, window: win, today,
   const lastYear = (previous ? previous.received : []).map((p) => {
     const date = p.date < previous.from ? previous.from : p.date;
     return { date: date > previous.to ? previous.to : date, amount: p.amount };
+  });
+
+  const compared = ((previous && previous.compared) || []).map((p) => {
+    const date = p.date > now ? now : p.date;
+    return { date: date < previous.from ? previous.from : date, amount: p.amount };
   });
 
   const months = exerciseMonths(from, to).map((m) => ({
@@ -84,7 +90,7 @@ function buildCashProjection({ received, expected, exercise, window: win, today,
 
   const moved = new Map();
   const slotOf = (date) => {
-    if (!moved.has(date)) moved.set(date, { received: 0, expected: 0, previous: 0 });
+    if (!moved.has(date)) moved.set(date, { received: 0, expected: 0, previous: 0, compared: 0 });
     return moved.get(date);
   };
   for (const e of events) {
@@ -95,6 +101,10 @@ function buildCashProjection({ received, expected, exercise, window: win, today,
   for (const e of lastYear) {
     const slot = slotOf(e.date);
     slot.previous = round2(slot.previous + e.amount);
+  }
+  for (const e of compared) {
+    const slot = slotOf(e.date);
+    slot.compared = round2(slot.compared + e.amount);
   }
   // The anchors give the curve its start, the today marker and its end, even on days with no movement.
   const anchors = [from, to, now >= from ? now : null].filter(Boolean);
@@ -108,11 +118,13 @@ function buildCashProjection({ received, expected, exercise, window: win, today,
   let cumulative = 0;
   let receivedCumulative = 0;
   let previousCumulative = 0;
+  let comparedCumulative = 0;
   const daily = [...moved.keys()].sort().map((date) => {
     const slot = moved.get(date);
     cumulative = round2(cumulative + slot.received + slot.expected);
     receivedCumulative = round2(receivedCumulative + slot.received);
     previousCumulative = round2(previousCumulative + slot.previous);
+    comparedCumulative = round2(comparedCumulative + slot.compared);
     const yearBefore = previous && date >= previous.from && (date <= previous.to || previous.to === to) ? previousCumulative : null;
     return {
       date, label: dateLabel(date), x: Math.min(daysBetween(from, date), span + AFTER_DAYS),
@@ -121,8 +133,9 @@ function buildCashProjection({ received, expected, exercise, window: win, today,
       solid: date <= now ? receivedCumulative : null,
       dashed: date >= now ? cumulative : null,
       previous: yearBefore,
-      // Up to today only: this year is not over after it. Never against a year known for a part of the window only.
-      previousChange: yearBefore != null && !previous.since && date <= today ? change(receivedCumulative, yearBefore) : null,
+      // Up to today only: this year is not over after it. Last year known in part: both years over the same months.
+      previousChange: yearBefore != null && date <= today ? change(previous.since ? comparedCumulative : receivedCumulative, yearBefore) : null,
+      compared: yearBefore != null && previous.since && date <= today ? comparedCumulative : null,
     };
   });
 

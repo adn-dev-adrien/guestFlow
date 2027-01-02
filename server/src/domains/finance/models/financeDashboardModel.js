@@ -661,8 +661,10 @@ function createDashboardModel(database, finance) {
           const from = [yoy.shiftYear(`${cover}-01`, 1), exercise.from].sort()[1];
           const to = [yoy.shiftYear(today, 1), exercise.to].sort()[0];
           if (from <= to) {
+            const { complete, current } = chart.range;
             lastYear = {
-              from, to, since: chart.range.complete ? null : cover,
+              from, to, since: complete ? null : cover,
+              compared: complete ? null : receivedOf(summary.reservations.filter((r) => r.attributionDate >= current.from), windowEntries.filter((e) => e.date >= current.from)),
               received: receivedOf(chart.prev.reservations, prevEntries).map((p) => ({ date: yoy.shiftYear(p.date, 1), amount: p.amount })),
             };
           }
