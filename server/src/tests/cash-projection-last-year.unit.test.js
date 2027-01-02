@@ -134,7 +134,7 @@ test('the next exercise: this one is not over, its line stops on today\'s date a
   stay2023(db, { startDate: '2026-06-08', endDate: '2026-06-10', balanceAmount: 90, balancePaidDate: '2026-06-10' }); // date-literal-ok
   stay2023(db, { id: 101, startDate: '2027-06-08', endDate: '2027-06-10', balancePaid: 0, balanceAmount: 90 }); // date-literal-ok
   const d = dashboard.getDashboard({ fiscalYear: 2027 }).data;
-  assert.equal(line(d).at(-1).date, '2027-11-05');
+  assert.equal(line(d).at(-1).date, `2027${d.cashProjection.today.slice(4)}`);
   assert.deepEqual([line(d).at(-1).previous, last(d.cashProjection).previous], [90, null]);
 });
 
