@@ -214,7 +214,7 @@ behind.
 | Method | Endpoint | Query | Response |
 |---|---|---|---|
 | GET | `/api/finance/pace` | `propertyId?`, `metric=reservations\|nights\|revenue` (default `reservations`) | see below |
-| GET | `/api/finance/pace/:month` | `propertyId?`, `metric` | the month's stays, this year and last: `booking-pace-readability.md` §4.3 |
+| GET | `/api/finance/pace/:month` | `propertyId?`, `metric` | the month's stays, this year and last: `specs/pricing/booking-pace-readability.md` §4.3 |
 
 ```json
 {

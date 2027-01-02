@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Approved (rules 7 and 10 amended 2027-01-02; the rest is implemented) |
+| **Status** | Implemented |
 | **Branch** | `feature/booking-pace-readability` |
 | **Created** | 2026-12-07 |
 | **Author** | Adrien |
@@ -136,10 +136,10 @@ The list of a month (rule 10): mock-up `docs/specs/finance-pace-month-stays.html
 at 390 px the two lists stack and nothing scrolls sideways.
 
 ## 7. Test plan
-- `server/src/tests/booking-pace-readability.unit.test.js` (15 tests) — exercise horizon; curve points and the
-  comparable cut (no import step); answer tones and sentences; rows' écart « = »; month scope; `horizon` 400.
-- `client/src/components/__tests__/BookingPaceCard.readability.test.jsx` (10 tests; shared payloads in `bookingPaceFixtures.js`) — answer, switches, rows (tick only when comparable),
-  month tap toggles, aria.
+- `server/src/tests/booking-pace-readability.unit.test.js` (13 tests) — exercise horizon; curve points and the
+  comparable cut (no import step); answer tones and sentences; rows' écart « = »; `horizon` 400.
+- `client/src/components/__tests__/BookingPaceCard.readability.test.jsx` (7 tests; shared payloads in `bookingPaceFixtures.js`) — answer, switches, rows (tick only when comparable),
+  aria.
 - `server/src/tests/booking-pace-exercise-horizon.unit.test.js` (4 tests) — exercise bounds and label for a September and a December closing, months over flagged `past` with no écart, curve and pickup over a horizon starting in the past.
 - `client/src/components/__tests__/PaceMonthRows.bars.test.jsx` (2 tests) — fill height from the bottom, `past` flag, whole column as the button.
 - `client/src/pages/__tests__/FinancePage.pace-horizon.test.jsx` (2 tests) — `pace=` read from and written to the URL, no dashboard reload.
@@ -148,9 +148,9 @@ at 390 px the two lists stack and nothing scrolls sideways.
   `FinanceCharts.readability`) are deleted. Update or retire the tests of the removed components; E2E `pace-chart-phone` rewritten (removed 2026-12-27, `specs/tech/test-suite-diet.md` rule 5: pure geometry) for the
   rows (no horizontal scroll, one tap opens a month at 390 px).
 
-- `server/src/tests/booking-pace-month-stays.unit.test.js` — rule 10: which stays (crossing, arrival only, cancelled, filter), labels, booking date left
+- `server/src/tests/booking-pace-month-stays.unit.test.js` — (7 tests) — rule 10: which stays (crossing, arrival only, cancelled, filter), labels, booking date left
   out (import day, entered after the arrival), totals, uncovered last year, client name and platform from the database.
-- `client/src/components/__tests__/BookingPaceCard.month-stays.test.jsx` — rules 7 and 10: the curve and the answer stay, toggle, ✕ and focus, another
+- `client/src/components/__tests__/BookingPaceCard.month-stays.test.jsx` (7 tests) — rules 7 and 10: the curve and the answer stay, toggle, ✕ and focus, another
   month, measure reload, horizon closes, line opens the fiche, error and retry, late answer dropped.
 
 ## 8. Out of scope
