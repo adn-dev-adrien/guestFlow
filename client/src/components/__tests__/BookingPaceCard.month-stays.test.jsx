@@ -52,6 +52,28 @@ test('rule 10 — two lists with their heads and lines; an empty one says so', a
   expect(within(region).getAllByRole('listitem')).toHaveLength(1);
 });
 
+test('rule 10 — this year comes first, each list under its own head', async () => {
+  financeApi.getFinancePaceMonth.mockResolvedValue(monthStaysFixture({
+    lastYear: stayList({ label: "L'an dernier · juin 2026", rows: [stayRow({ id: 12, clientName: 'Hugo Blin' })] }),
+  }));
+  render(card());
+  const region = await open();
+  const lists = within(region).getAllByRole('list');
+  expect(lists.map((l) => l.getAttribute('aria-label'))).toEqual(['Exercice 2026-2027 · juin 2027', "L'an dernier · juin 2026"]);
+  expect(within(lists[0]).getByText('Camille Roux')).toBeInTheDocument();
+  expect(within(lists[1]).getByText('Hugo Blin')).toBeInTheDocument();
+});
+
+test('rule 7 — another logement or a refresh reloads the open list', async () => {
+  const { rerender } = render(card());
+  await open();
+  rerender(card({ propertyId: '2' }));
+  await waitFor(() => expect(financeApi.getFinancePaceMonth).toHaveBeenLastCalledWith('2027-06', { propertyId: '2', metric: 'nights' }));
+  const calls = financeApi.getFinancePaceMonth.mock.calls.length;
+  rerender(card({ propertyId: '2', refreshKey: 1 }));
+  await waitFor(() => expect(financeApi.getFinancePaceMonth).toHaveBeenCalledTimes(calls + 1));
+});
+
 test('rule 10 — a line opens its fiche and names it; a stay without an amount says so', async () => {
   financeApi.getFinancePaceMonth.mockResolvedValue(monthStaysFixture({
     thisYear: stayList({ rows: [stayRow({ amountMissing: true, amount: 0, platform: null, bookedLabel: null })] }),
@@ -90,11 +112,14 @@ test('rule 7 — another month replaces the list, the measure reloads it, the ho
 });
 
 test('rule 10 — an error shows in the panel with « Réessayer »', async () => {
-  financeApi.getFinancePaceMonth.mockRejectedValueOnce({ error: 'x' });
+  let answer;
+  financeApi.getFinancePaceMonth.mockRejectedValueOnce({ error: 'x' }).mockReturnValueOnce(new Promise((r) => { answer = r; }));
   render(card());
   await userEvent.click(await screen.findByRole('button', { name: /^Juin 2027/ }));
   expect(await screen.findByText('Impossible de charger les séjours de ce mois.')).toBeInTheDocument();
   await userEvent.click(screen.getByRole('button', { name: /Réessayer/ }));
+  expect(screen.queryByText('Impossible de charger les séjours de ce mois.')).not.toBeInTheDocument();
+  await act(async () => { answer(monthStaysFixture()); });
   expect(await screen.findByRole('region', { name: 'Séjours de juin' })).toBeInTheDocument();
 });
 

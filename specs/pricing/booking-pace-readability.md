@@ -76,13 +76,13 @@ date, sees it on one curve, and sees which months make the difference.
     (« L'an dernier · mai 2026 »), side by side when the card is wide enough for two columns of 300 px, otherwise stacked, this year first.
     - **Which stays**: exactly those the bar counts, on the books today (cancelled ones out), within the page's logement filter: at least one night
       in the month for « Nuits » and « CA des nuits », an arrival in the month for « Réservations ». Sorted by arrival. A stay across two
-      months is in both.
+      months is in both. Two fiches on the same nights (an imported duplicate) are both listed, where « Nuits » counts the night once.
     - **Each line**: first name and last name; the platform badge; arrival → departure and its nights (« 3 nuits », or « 2 de ses 3 nuits ce
       mois-ci » when it crosses the month); « réservé le 2 déc. » (with the year when it is not the arrival's); the stay's whole « total de séjour », the same as on its fiche
       (« Montant à saisir » for a platform stay with no amount). The line opens the fiche.
     - **The booking date is left out when it is not one**: a fiche created on the import day (`booking-pace.md` rule 8, read over the whole estate, so a stay never
       loses its date under a logement filter), or created after the arrival (a stay entered afterwards).
-    - **Head of each list**: « 3 séjours · 1 950 € », the sum of the lines. It is not the bar's « CA des nuits » when a stay crosses the month.
+    - **Head of each list**: « 3 séjours · 1 950 € », the sum of the exact amounts, each shown to the euro. It is not the bar's « CA des nuits » when a stay crosses the month.
     - Nothing → « Aucun séjour. »; a last-year month before the coverage start (`finance-dashboard-redesign.md` rule 17) → « Aucune donnée avant juin 2025. ».
     - Loading and error show inside the list's panel, with « Réessayer »; a late answer for a month or measure already left is dropped (`booking-pace.md` rule 16).
 
@@ -114,8 +114,8 @@ Consumed: `PlatformChip`, `YearOverYearBadge`, `LoadingState`, `ErrorAlert`, `us
 `GET /api/finance/pace?metric=nights&horizon=fy&propertyId=` →
 `{ asOf, horizon: { kind, label, from, to }, metric, comparable, comparableFrom, answer: { tone, title, change, text, notice },
 curve: { from, to, today, stayFrom, points: [{ date, current|null, lastYear|null }], finalLastYear }, months: [{ month, label,
-tick, current, sameTimeLastYear|null, lastYearFinal, delta|null, tone, ariaLabel }], pickup }` — a point every 3 days (daily
-under 60 days). `GET /api/finance/pace/:month?metric=&propertyId=` (2027-01-02) → `{ month, title, thisYear, lastYear }`, each list
+tick, current, sameTimeLastYear|null, lastYearFinal, delta|null, tone, ariaLabel }], pickup }` — a point every
+3 days. `GET /api/finance/pace/:month?metric=&propertyId=` (2027-01-02) → `{ month, title, thisYear, lastYear }`, each list
 `{ label, countLabel, total, emptyText|null, rows: [{ id, clientName, platform, datesLabel, nightsLabel, bookedLabel|null, amount, amountMissing }] }`
 (`title` « Séjours de mai », « Séjours d'avril »).
 

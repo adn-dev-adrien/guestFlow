@@ -152,8 +152,8 @@ function buildFinanceOutlook(ctx) {
           id: r.id,
           clientName: `${r.firstName || ''} ${r.lastName || ''}`.trim(),
           platform: r.platform,
-          // 0 € on the books: « Montant à saisir » (the dashboard's unpriced test).
-          amountMissing: Math.round(Number(total || 0) * 100) === 0,
+          // A platform stay at 0 € was never priced; a direct one is free, or paid in the caisse interne.
+          amountMissing: !isDirectChannel(r.platform) && Math.round(Number(total || 0) * 100) === 0,
           propertyId: r.propertyId,
           startDate: r.startDate,
           endDate: r.endDate,

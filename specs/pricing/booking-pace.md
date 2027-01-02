@@ -176,7 +176,7 @@ behind.
 
 ## 4. Architecture
 
-> Fat backend: every figure, the comparability, the summary sentence and the pickup curve are
+> Fat backend: every figure, the comparability, the summary sentence and the curve are
 > computed on the server. The client draws bars and lines from ready values.
 
 ### 4.1 Server side (`server/src/`)
@@ -188,7 +188,7 @@ behind.
 | `server/src/domains/reservations/models/` | `server/src/domains/finance/models/bookingPaceModel.js` | C | Reads the stays (live rows + pace ledger), their « total de séjour » through `financeModel`'s helper, calls the pure utils, returns the payload |
 | `server/src/domains/finance/models/` | `server/src/domains/finance/models/financeModel.js`, `server/src/domains/finance/models/financeOutlookModel.js` | T | `getPaceStays({ propertyId })`: live + manually cancelled stays with their « total de séjour » (same refund / commission columns as `getSummary`), so pace never re-derives a stay's amount |
 | `server/src/domains/calendar/models/` | `server/src/domains/calendar/models/icalCancellationModel.js` | T | Before the `DELETE`, write the stay to the pace ledger (§5) |
-| `server/src/domains/finance/utils/` | `server/src/domains/finance/utils/bookingPace.js` | C | Pure: on-the-books at a date, night split per month, revenue spread, comparability, écart, reste à prendre, pickup windows, pickup curve; 2026-10-19 `months[].isCurrent`, `hasComparison` (rules 14-15) |
+| `server/src/domains/finance/utils/` | `server/src/domains/finance/utils/bookingPace.js` | C | Pure: on-the-books at a date, night split per month, revenue spread, comparability, écart, reste à prendre, pickup windows, curve; 2026-10-19 `months[].isCurrent`, `hasComparison` (rules 14-15) |
 | `server/src/database.js` | `server/src/database.js` | T | Table `booking_pace_cancellations` + index on `reservations(createdAt)` |
 
 ### 4.2 Client side (`client/src/`)
@@ -260,7 +260,7 @@ See the interactive mock-up. One card, full width, under « Revenu par mois » /
 - Two chips: « Pris ces 7 jours » / « ces 30 jours », with last year.
 - Tooltip: « Octobre 2026 · À date : 18 nuits · Octobre 2025 à la même date : 14 nuits · Octobre 2025
   au final : 21 nuits · Déjà 86 % du final de l'an dernier · reste 3 nuits ».
-- Click a month → its pickup curve below the chart, full width, on every breakpoint (2026-09-30:
+- *(Replaced 2027-01-02 by the list of its stays, `booking-pace-readability.md` rule 10.)* Click a month → its pickup curve below the chart, full width, on every breakpoint (2026-09-30:
   `FormDialog` always carries an « Enregistrer » action, meaningless on a read-only curve; the card
   is already full width on a phone). Clicking the same month closes it.
 - Not comparable: last year's same-date bar is absent, the month carries no écart (`booking-pace-readability` rule 6), rule 10 line.
@@ -274,7 +274,7 @@ See the interactive mock-up. One card, full width, under « Revenu par mois » /
 
 ## 7. Test plan
 
-### Server unit tests — `server/src/tests/booking-pace.unit.test.js` (12 tests)
+### Server unit tests — `server/src/tests/booking-pace.unit.test.js` (11 tests)
 
 - On the books at D: booked before / on / after D; cancelled before / on / after D; devis ignored.
 - Night split across a month boundary; revenue spread over nights, rounding sums back to the total.
@@ -282,7 +282,7 @@ See the interactive mock-up. One card, full width, under « Revenu par mois » /
 - Same date last year on 29 Feb.
 - Comparability: before `paceStart + 1 year` → no `sameTimeLastYear`, `lastYearFinal` still present.
 - Écart and % (0 → no %), reste à prendre never negative.
-- Pickup 7/30 days net of cancellations; pickup curve monotonic except cancellations.
+- Pickup 7/30 days net of cancellations; the curve monotonic except cancellations.
 - Ledger: an approved iCal cancellation writes its row and keeps counting before its `cancelledAt`.
 - Endpoint: `400` on a bad metric / month; logement filter.
 

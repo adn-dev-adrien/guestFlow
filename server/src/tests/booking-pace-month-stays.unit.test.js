@@ -38,6 +38,12 @@ test('reservations: the arrivals of the month only', () => {
   assert.equal(thisYear.countLabel, '1 séjour');
 });
 
+test('the second list holds the stays of the same month a year earlier, and only them', () => {
+  const { thisYear, lastYear } = build([stay(), stay({ clientName: 'Hugo Blin', startDate: '2026-05-08', endDate: '2026-05-11', totalSejour: 690, bookedOn: '2026-04-20' })], { coverageMonth: '2025-05' }); // date-literal-ok: pure inputs
+  assert.deepEqual([names(thisYear), names(lastYear)], [['Nora Petit'], ['Hugo Blin']]);
+  assert.deepEqual([lastYear.countLabel, lastYear.total, lastYear.rows[0].datesLabel], ['1 séjour', 690, '8 mai → 11 mai']);
+});
+
 test('cancelled stays and stays of the cancellation ledger are never listed', () => {
   const stays = [stay({ cancelledOn: '2026-12-20' }), stay({ id: undefined })]; // date-literal-ok: pure inputs
   assert.deepEqual(build(stays).thisYear.rows, []);
@@ -74,10 +80,13 @@ test('model: client name, platform, missing amount and the logement filter come 
   insert(db, { propertyId: 3, startDate: '2024-03-01', endDate: '2024-03-02', createdAt: '2024-01-01 10:00:00' }); // date-literal-ok: pure inputs
   const id = insert(db, { propertyId: 2, platform: 'airbnb', startDate: '2027-05-10', endDate: '2027-05-12', createdAt: '2026-12-01 10:00:00' }); // date-literal-ok: pure inputs
   insert(db, { startDate: '2027-05-20', endDate: '2027-05-22', createdAt: '2026-12-01 10:00:00', balanceAmount: 200 }); // date-literal-ok: pure inputs
-  insert(db, { kind: 'cancelled', propertyId: 2, startDate: '2027-05-14', endDate: '2027-05-16', createdAt: '2026-11-01 10:00:00', cancelledAt: '2026-12-01 10:00:00' }); // date-literal-ok: pure inputs
+  // Created after the listed stay, which stays the logement's earliest fiche: read per logement, its booking date would pass for an import day.
+  insert(db, { kind: 'cancelled', propertyId: 2, startDate: '2027-05-14', endDate: '2027-05-16', createdAt: '2026-12-01 11:00:00', cancelledAt: '2026-12-01 10:00:00' }); // date-literal-ok: pure inputs
   const model = bookingPaceModel.buildModel(db);
   const { data } = model.getPaceMonth('2027-05', { today: TODAY, propertyId: '2' });
   assert.deepEqual(data.thisYear.rows.map((r) => [r.id, r.clientName, r.platform, r.amount, r.amountMissing, r.bookedLabel]),
     [[id, 'Jean Dupont', 'airbnb', 0, true, 'réservé le 1 déc. 2026']]);
   assert.equal(model.getPaceMonth('2027-05', { today: TODAY }).data.thisYear.total, 200);
+  insert(db, { propertyId: 1, platform: 'direct', startDate: '2027-05-25', endDate: '2027-05-26', createdAt: '2026-12-01 10:00:00' }); // date-literal-ok: pure inputs
+  assert.equal(model.getPaceMonth('2027-05', { today: TODAY }).data.thisYear.rows.at(-1).amountMissing, false, 'a free direct stay is priced');
 });

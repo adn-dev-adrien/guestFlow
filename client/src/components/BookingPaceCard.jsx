@@ -130,6 +130,10 @@ export default function BookingPaceCard({ propertyId, refreshKey, horizon = 'fy'
     setSelected((current) => (current === next ? null : next));
     focusMonth(next); // Safari gives a clicked button no focus
   };
+  const retryMonth = () => {
+    setMonthAnswer({ key: null, data: null, error: false });
+    loadMonth();
+  };
   const closeList = () => {
     focusMonth(selected);
     setSelected(null);
@@ -195,7 +199,7 @@ export default function BookingPaceCard({ propertyId, refreshKey, horizon = 'fy'
               </Box>
               {selected && (
                 <Box sx={{ order: { md: 1 }, flexBasis: { md: '100%' }, minWidth: 0 }}>
-                  <PaceMonthStays id={panelId} stays={month.data} error={month.error} onRetry={loadMonth} onClose={closeList} onOpenReservation={onOpenReservation} />
+                  <PaceMonthStays id={panelId} stays={month.data} error={month.error} onRetry={retryMonth} onClose={closeList} onOpenReservation={onOpenReservation} />
                 </Box>
               )}
               <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row', md: 'column' }, gap: 1.25, width: { md: 250 }, flexShrink: 0 }}>
