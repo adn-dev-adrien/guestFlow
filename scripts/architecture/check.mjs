@@ -221,7 +221,7 @@ export function checkSpecs(specs, tree, indexCited = {}) {
   for (const s of specs) for (const c of s.cited) judge(s, '§4', c);
   for (const [id, list] of Object.entries(indexCited)) {
     const domain = id.split('/')[0];
-    const s = statusOf.get(id);
+    const s = statusOf.get(id) || (list.movedTo && { id, status: list.status });
     if (!s) { errors.push(`✗ specs/${domain}/INDEX.md: the \`Code:\` line of \`${id.slice(domain.length + 1)}\` matches no spec (${id}).\n  → fix the id of the line, or add the spec file ${domain}/${id.slice(domain.length + 1)}.md`); continue; }
     for (const c of list) judge({ ...s, path: `specs/${domain}/INDEX.md (${id})` }, 'its `Code:` line', c);
   }

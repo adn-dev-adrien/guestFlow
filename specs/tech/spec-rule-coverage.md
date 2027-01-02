@@ -189,6 +189,13 @@ no test?** » — and prevent a **new** rule from being delivered without its te
     deletes or renames (one reverse lookup over `git diff --name-status -M`: a `D` or `R` old path that no longer exists), because
     deleting the code is what breaks the link and #1182 did so unseen. The older broken links of the tree stay out of the gate
     (the report lists them). Test: `tests/spec-rule-coverage-gone-links.unit.test.js`.
+23. **A spec may live in a plugin's repository** (added 2027-01-02,
+    `specs/plugins/plugin-specs-in-their-repositories.md`). A spec named by a domain `INDEX.md` line with ``Repo:`` exists: its
+    path is not stale, its citations are not orphans; a file here under that name fails the gate unless its header carries the
+    `Split with` row, whose rules are the other half's. The core kit runs the added-rule gate in the plugin's clone
+    (`cloneGate`: rules 8, 14, 17 and 22, against `origin/main`). Tests: `tests/plugin-specs-moved.unit.test.js`,
+    `tests/plugin-specs-moved-clone-gate.unit.test.js`.
+    > **Sans test** — the rules and their tests are those of `plugin-specs-in-their-repositories.md`.
 
 **Edge cases:**
 

@@ -5,6 +5,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import { movedSpecsIn } from '../lib/movedSpecs.mjs';
 
 /**
  * One list of what a repository file ends with, shared with `check.mjs` (member exemption): the code and config extensions
@@ -116,7 +117,9 @@ export function parseIndexCitations(domain, markdown) {
   for (const line of String(markdown).split('\n')) {
     const m = line.match(/^\s*[-*]\s+`([^`]+)`.*?\bCode:\s*(.*)$/);
     if (!m) continue;
-    out[`${domain}/${m[1]}`] = pathTokens([m[2]]);
+    // A moved spec has no file here (specs/plugins/plugin-specs-in-their-repositories.md rule 7): its line says how strict to be.
+    const moved = movedSpecsIn(domain, line)[0];
+    out[`${domain}/${m[1]}`] = Object.assign(pathTokens([m[2]]), moved && { movedTo: moved.repo, status: line.includes('[Draft]') ? 'Draft' : 'Implemented' });
   }
   return out;
 }

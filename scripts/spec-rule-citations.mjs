@@ -19,7 +19,7 @@ const CITATION = new RegExp(
 
 // « 4-5 » désigne les règles 4 ET 5 ; « 28 + 30b » en désigne deux. Une plage entre deux identifiants
 // suffixés (« 2bis-4 ») n'a pas de sens : on ne garde alors que les bornes.
-function expandGroup(group) {
+export function expandGroup(group) {
   const out = [];
   const parts = String(group).split(/\s*(?:[+,]|et|and)\s*/i).filter(Boolean);
   for (const part of parts) {

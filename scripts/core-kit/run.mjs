@@ -16,6 +16,7 @@ import { keepOnlyPlugins } from '../plugin-removal.mjs';
 import { classifyClientImport, clauseNames, rewriteServerRequires } from '../build-plugin-packages.mjs';
 import { coreRangeViolations, sdkVersionOf } from '../check-plugin-versions.mjs';
 import { modulesOf, readsOf } from '../lib/coreModuleReads.mjs';
+import { cloneGate } from '../check-spec-coverage.mjs';
 
 const KIT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const SKIPPED = new Set(['node_modules', '.git', 'dist', '.core']);
@@ -202,11 +203,14 @@ export function runKit({ kit, clone, deps }) {
   const wanting = suites.flatMap((suite) => suite.counts.wanting);
   const own = fs.existsSync(path.join(clone, 'package.json')) ? readJson(path.join(clone, 'package.json')) : {};
   const reach = reachVerdict(reachingFiles(core, dirs).length, own.coreReach);
-  const ok = reach.ok && suites.every((suite) => suite.status === 0);
+  // specs/plugins/plugin-specs-in-their-repositories.md rule 12
+  const rules = cloneGate(clone);
+  const ok = reach.ok && suites.every((suite) => suite.status === 0) && !rules.failures?.length;
   if (wanting.length) console.log(`\nskipped for want of another plugin:\n  ${wanting.join('\n  ')}`);
   console.log(`\n${id} · core ${version} · ${ok ? 'green' : 'RED'}`);
   console.log(`tests: ${sum('passed')} passed, ${sum('failed')} failed, ${sum('skipped')} skipped (${wanting.length} for want of another plugin)`);
   console.log(reach.line);
+  console.log(rules.skipped ? `spec rule gate skipped: ${rules.skipped}` : ['spec rule gate: ' + (rules.failures.length ? 'RED' : 'green'), ...rules.failures].join('\n  '));
   if (!ok) return 1;
   // Rule 2: a red run leaves the folder to look into; a green one leaves nothing (guest-app installs 600 MB there).
   fs.rmSync(core, { recursive: true, force: true });

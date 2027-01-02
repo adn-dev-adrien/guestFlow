@@ -17,12 +17,14 @@
  * that plugin, which must then carry a new version (specs/plugins/plugins-phase-4-registry.md rule 28).
  *
  * A path it cannot resolve (a deleted spec) is listed and left as is: that one needs a human choice.
+ * A spec that went to a plugin's repository keeps its path (specs/plugins/plugin-specs-in-their-repositories.md rule 8).
  */
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { laidFiles } from './lib/pluginLockFiles.mjs';
+import { readMovedSpecs } from './lib/movedSpecs.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SPECS = path.join(ROOT, 'specs');
@@ -51,6 +53,7 @@ export function specIndex(specsDir = SPECS) {
     if (!f.endsWith('.md') || path.basename(f) === 'INDEX.md') continue;
     byName.set(path.basename(f, '.md'), posix(path.relative(path.dirname(specsDir), f)));
   }
+  for (const moved of readMovedSpecs(specsDir).values()) if (!byName.has(moved.name)) byName.set(moved.name, moved.path);
   return byName;
 }
 
@@ -116,6 +119,8 @@ export function rewrite(text, fileRel, index, fileExists = (rel) => exists(path.
 function main() {
   const check = process.argv.includes('--check');
   const index = specIndex();
+  const moved = new Set([...readMovedSpecs(SPECS).values()].map((m) => m.path));
+  const has = (rel) => moved.has(rel) || exists(path.join(ROOT, rel));
   const named = process.argv.slice(2).filter((a) => !a.startsWith('--'));
   const laid = new Set(named.length ? [] : laidFiles(ROOT));
   const files = named.length ? named : [...execFileSync('git', ['ls-files', '-z'], { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
@@ -129,7 +134,7 @@ function main() {
     let text;
     try { text = fs.readFileSync(abs, 'utf8'); } catch { continue; }
     if (text.includes('\0') || !worthReading(rel, text)) continue;
-    const r = rewrite(text, rel, index);
+    const r = rewrite(text, rel, index, has);
     for (const u of r.unresolved) unresolved.push(`${rel} → ${u}`);
     if (r.changed === 0) continue;
     total += r.changed;
