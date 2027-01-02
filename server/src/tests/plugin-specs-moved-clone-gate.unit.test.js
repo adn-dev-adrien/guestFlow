@@ -26,7 +26,7 @@ const doc = (rules, { status = 'Implemented', more = '' } = {}) => `# T\n\n| **S
 function clone(t, files) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'gf-clone-gate-'));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
-  write(root, { 'specs/a/s.md': doc(['1. Old, no test.']), '.gitignore': '.core/\n' });
+  write(root, { [spec('a/s')]: doc(['1. Old, no test.']), '.gitignore': '.core/\n' });
   git(root, 'init', '-q');
   commit(root);
   git(root, 'update-ref', 'refs/remotes/origin/main', 'HEAD');
@@ -34,7 +34,7 @@ function clone(t, files) {
   commit(root);
   return root;
 }
-const added = { 'specs/a/s.md': doc(['1. Old, no test.', '2. New.']) };
+const added = { [spec('a/s')]: doc(['1. Old, no test.', '2. New.']) };
 const failures = async (t, files) => (await load('check-spec-coverage.mjs')).cloneGate(clone(t, files)).failures;
 
 test('rule 12: a rule added without a test is refused; only the rules of the diff are asked', async (t) => {
@@ -52,12 +52,12 @@ test('rule 12: the core laid in .core/ proves nothing, and « Sans test » or a 
   write(root, { '.core/client/src/__tests__/x.test.js': `// ${spec('a/s')} rule 2\n` });
   const { cloneGate } = await load('check-spec-coverage.mjs');
   assert.equal(cloneGate(root).failures.length, 1);
-  assert.deepEqual(await failures(t, { 'specs/a/s.md': doc(['1. Old, no test.', '2. New.', '> **Sans test** — wording.']) }), []);
-  assert.deepEqual(await failures(t, { 'specs/a/draft.md': doc(['1. Planned.'], { status: 'Draft' }) }), []);
+  assert.deepEqual(await failures(t, { [spec('a/s')]: doc(['1. Old, no test.', '2. New.', '> **Sans test** — wording.']) }), []);
+  assert.deepEqual(await failures(t, { [spec('a/draft')]: doc(['1. Planned.'], { status: 'Draft' }) }), []);
 });
 
 test('rule 10: a relative link of a spec pointing to no file of the clone is refused', async (t) => {
-  const link = (target) => ({ 'specs/a/s.md': doc(['1. Old, no test.'], { more: `\n[x](${target})\n` }) });
+  const link = (target) => ({ [spec('a/s')]: doc(['1. Old, no test.'], { more: `\n[x](${target})\n` }) });
   assert.deepEqual(await failures(t, link('../../.gitignore')), []);
   for (const target of ['../core/gone.md', '../../../outside.md']) {
     const found = await failures(t, link(target));
@@ -71,7 +71,7 @@ test('rule 12: without specs/, without git or without origin/main the gate is sk
   const bare = fs.mkdtempSync(path.join(os.tmpdir(), 'gf-clone-gate-'));
   t.after(() => fs.rmSync(bare, { recursive: true, force: true }));
   assert.deepEqual(cloneGate(bare), { skipped: 'no specs/' });
-  write(bare, { 'specs/a/s.md': doc([]) });
+  write(bare, { [spec('a/s')]: doc([]) });
   assert.deepEqual(cloneGate(bare), { skipped: 'not a git clone' });
   git(bare, 'init', '-q');
   assert.deepEqual(cloneGate(bare), { skipped: 'no origin/main' });
