@@ -10,18 +10,20 @@
  *     last day once the exercise is over; one dated before the exercise starts on its first day;
  *   - what lands after the exercise ends sits in the « après » column, on at most AFTER_DAYS extra days.
  *
+ * Last year's receipts (rules 21-22), dates already shifted a year forward, are merged into the same daily series.
+ *
  * Pure: rows in, series out.
  */
 
 const { exerciseMonths, MONTH_SHORT } = require('./exerciseOverview');
 const { addDaysToIsoDate } = require('../../pricing/utils/devisHelpers');
+const { change } = require('./yearOverYear');
 const { roundMoneyOrZero: round2 } = require('../../../shared/money');
 
 const AFTER_DAYS = 31;
 const AFTER_KEY = 'after';
 
 const daysBetween = (from, to) => Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86400000);
-const monthEnd = (ym) => `${ym}-${String(new Date(Date.UTC(Number(ym.slice(0, 4)), Number(ym.slice(5, 7)), 0)).getUTCDate()).padStart(2, '0')}`;
 const dateLabel = (iso) => `${Number(iso.slice(8, 10))} ${MONTH_SHORT[Number(iso.slice(5, 7)) - 1]} ${iso.slice(0, 4)}`;
 
 /**
@@ -31,8 +33,10 @@ const dateLabel = (iso) => `${Number(iso.slice(8, 10))} ${MONTH_SHORT[Number(iso
  * @param {{ from: string, to: string }} input.exercise the exercise the x axis spans
  * @param {{ from: string, to: string }} input.window the page's window (months outside it are dimmed)
  * @param {string} input.today
+ * @param {{ from: string, received: Array<{ date: string, amount: number }> }} [input.previous] last year's receipts
+ *   shifted one year forward, and the first day of its line
  */
-function buildCashProjection({ received, expected, exercise, window: win, today }) {
+function buildCashProjection({ received, expected, exercise, window: win, today, previous = null }) {
   const { from, to } = exercise;
   const span = daysBetween(from, to) + 1;
   const afterEnd = addDaysToIsoDate(to, AFTER_DAYS);
@@ -44,25 +48,30 @@ function buildCashProjection({ received, expected, exercise, window: win, today 
 
   const place = (iso) => (iso < from ? from : iso);
   const events = [
-    ...received.map((p) => ({ date: place(p.date > now ? now : p.date), received: p.amount, expected: 0, late: 0 })),
-    ...expected.map((p) => ({ date: place(isNow(p) ? now : p.date), received: 0, expected: p.amount, late: p.late ? p.amount : 0 })),
+    ...received.map((p) => ({ date: place(p.date > now ? now : p.date), received: p.amount, expected: 0 })),
+    ...expected.map((p) => ({ date: place(isNow(p) ? now : p.date), received: 0, expected: p.amount })),
   ].map((e) => ({ ...e, date: e.date > afterEnd ? afterEnd : e.date }));
+  const lastYear = (previous ? previous.received : []).map((p) => {
+    const date = p.date < previous.from ? previous.from : p.date;
+    return { date: date > to ? to : date, amount: p.amount };
+  });
 
   const months = exerciseMonths(from, to).map((m) => ({
     key: m.month, label: m.short, title: m.label, x: daysBetween(from, `${m.month}-01` < from ? from : `${m.month}-01`),
-    end: monthEnd(m.month) > to ? to : monthEnd(m.month),
-    received: 0, expected: 0, late: 0, inWindow: `${m.month}-01` <= win.to && `${m.month}-31` >= win.from,
+    received: 0, expected: 0, previous: previous && m.month >= previous.from.slice(0, 7) ? 0 : null, inWindow: `${m.month}-01` <= win.to && `${m.month}-31` >= win.from,
   }));
   const hasAfter = events.some((e) => e.date > to);
-  if (hasAfter) months.push({ key: AFTER_KEY, label: 'après', title: 'Après l\'exercice', x: span, end: afterEnd, received: 0, expected: 0, late: 0, inWindow: true });
+  if (hasAfter) months.push({ key: AFTER_KEY, label: 'après', title: 'Après l\'exercice', x: span, received: 0, expected: 0, previous: null, inWindow: true });
   const monthOf = (iso) => months.find((m) => m.key === (iso > to ? AFTER_KEY : iso.slice(0, 7)));
   for (const e of events) {
     const m = monthOf(e.date);
     m.received = round2(m.received + e.received);
     m.expected = round2(m.expected + e.expected);
-    m.late = round2(m.late + e.late);
   }
-  for (const m of months) m.upcoming = round2(m.expected - m.late);
+  for (const e of lastYear) {
+    const m = monthOf(e.date);
+    m.previous = round2(m.previous + e.amount);
+  }
   let running = 0;
   let runningReceived = 0;
   for (const m of months) {
@@ -73,28 +82,46 @@ function buildCashProjection({ received, expected, exercise, window: win, today 
   }
 
   const moved = new Map();
+  const slotOf = (date) => {
+    if (!moved.has(date)) moved.set(date, { received: 0, expected: 0, previous: 0 });
+    return moved.get(date);
+  };
   for (const e of events) {
-    const slot = moved.get(e.date) || { received: 0, expected: 0 };
+    const slot = slotOf(e.date);
     slot.received = round2(slot.received + e.received);
     slot.expected = round2(slot.expected + e.expected);
-    moved.set(e.date, slot);
+  }
+  for (const e of lastYear) {
+    const slot = slotOf(e.date);
+    slot.previous = round2(slot.previous + e.amount);
   }
   // The anchors give the curve its start, the today marker and its end, even on days with no movement.
   const anchors = [from, to, now >= from ? now : null].filter(Boolean);
-  for (const a of anchors) if (!moved.has(a)) moved.set(a, { received: 0, expected: 0 });
+  if (previous) {
+    anchors.push(previous.from);
+    // The day after « now » has its own point, so a cursor set later never reads today's year-over-year change.
+    if (now >= from && now < to) anchors.push(addDaysToIsoDate(now, 1));
+  }
+  for (const a of anchors) slotOf(a);
 
   let cumulative = 0;
   let receivedCumulative = 0;
+  let previousCumulative = 0;
   const daily = [...moved.keys()].sort().map((date) => {
     const slot = moved.get(date);
     cumulative = round2(cumulative + slot.received + slot.expected);
     receivedCumulative = round2(receivedCumulative + slot.received);
+    previousCumulative = round2(previousCumulative + slot.previous);
+    const yearBefore = previous && date >= previous.from ? previousCumulative : null;
     return {
       date, label: dateLabel(date), x: Math.min(daysBetween(from, date), span + AFTER_DAYS),
       received: slot.received, expected: slot.expected,
       cumulative, receivedCumulative, expectedCumulative: round2(cumulative - receivedCumulative),
       solid: date <= now ? receivedCumulative : null,
       dashed: date >= now ? cumulative : null,
+      previous: yearBefore,
+      // Up to today only: this year is not over after it.
+      previousChange: yearBefore != null && date <= today ? change(receivedCumulative, yearBefore) : null,
     };
   });
 

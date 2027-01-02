@@ -654,7 +654,16 @@ function createDashboardModel(database, finance) {
         // specs/accounting/finance-insurance-commission.md rules 1-2 — shown beside the revenue, never added to it.
         const insurance = insuranceCommissionsModel.buildModel(database).read({ from: win.from, to: win.to, propertyId });
         if (insurance) out.tiles.insurance = { amount: insurance.amount, count: insurance.count, lines: insurance.rows.length };
-        out.cashProjection = cashProjectionOf(summary.reservations, { exercise, window: win, today, entries: windowEntries });
+        // specs/planning/mobile-dashboard-exercise-cash.md rule 21 — last year's money for the same window, a year later.
+        let lastYear = null;
+        if (chart) {
+          const covered = yoy.shiftYear(`${cover}-01`, 1);
+          lastYear = {
+            from: covered > exercise.from ? covered : exercise.from,
+            received: receivedOf(chart.prev.reservations, prevEntries).map((p) => ({ date: yoy.shiftYear(p.date, 1), amount: p.amount })),
+          };
+        }
+        out.cashProjection = cashProjectionOf(summary.reservations, { exercise, window: win, today, entries: windowEntries, previous: lastYear });
       }
       return out;
     };
@@ -722,7 +731,6 @@ function createDashboardModel(database, finance) {
       revenueMonthsByNight,
       occupancy: occupancySeries,
       occupancyAll,
-      cashProjection: cashProjectionOf(summary.reservations, { exercise, window: win, today }),
       comparison: { ...status, metrics },
     };
     return { ok: true, data: withActivity(payload) };
@@ -747,11 +755,13 @@ function createDashboardModel(database, finance) {
 
   // Rule 18 — « Trésorerie de l'exercice »: the window's stays, received and expected, on the exercise's months.
   // The scope's plugin activity entries (finance-internal-cash-and-plugin-activity rule 11) are received on their date, or expected there.
-  function cashProjectionOf(reservations, { exercise, window: win, today, entries = [] }) {
+  const receivedOf = (reservations, entries) => [...paymentsLedger(reservations), ...entries.filter((e) => e.collected).map((e) => ({ date: e.date, amount: e.collected }))];
+
+  function cashProjectionOf(reservations, { exercise, window: win, today, entries, previous }) {
     return buildCashProjection({
-      received: [...paymentsLedger(reservations), ...entries.filter((e) => e.collected).map((e) => ({ date: e.date, amount: e.collected }))],
+      received: receivedOf(reservations, entries),
       expected: [...expectedOf(reservations, today), ...entries.filter((e) => e.toCollect).map((e) => ({ date: e.date, amount: e.toCollect }))],
-      exercise, window: win, today,
+      exercise, window: win, today, previous,
     });
   }
 
