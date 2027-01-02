@@ -197,7 +197,8 @@ All four require the session guard already applied to `/api/payments/**` (rule 1
 
 ## 5. Data model
 
-New `app_settings` columns, added by an idempotent block in `server/src/database.js`:
+New `app_settings` columns, added by an idempotent block in `server/src/database.js`. _(The `qonto*` ones now live, under the
+same names, in the settings of the plugin `online-payment`: rule 1.)_
 
 | Column | Type | Default | Encrypted | Role |
 |---|---|---|---|---|

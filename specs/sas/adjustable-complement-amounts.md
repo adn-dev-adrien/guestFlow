@@ -228,13 +228,14 @@ ajusté, sans écriture compensatoire.
 35. Ajustement **à la hausse** sans aucune prestation à proratiser → le surplus va sur `70600010`, le
     poste naturel d'un extra vendu sur place.
 36. La ventilation est **calculée à l'enregistrement de la fiche et stockée** (§5). L'export la lit
-    telle quelle au lieu de la dériver de `totalPrice − acompte − solde` comme aujourd'hui
-    ([accountingModel.js](../../server/src/plugins/accounting-export/accountingModel.js) `computeBucketTtcsFromContribs`), et
+    telle quelle ([accountingOutput.js](../../server/src/domains/finance/utils/accounting/accountingOutput.js)) au lieu de la dériver
+    de `totalPrice − acompte − solde` comme pour un complément non ajusté
+    ([legacyBucketSplit.js](../../server/src/domains/pricing/utils/legacyBucketSplit.js) `computeBucketTtcsFromContribs`), et
     ne fait plus que le découpage TTC → HT + TVA au taux général.
-37. **Aucun écart d'ajustement ne tombe dans la ligne de résidu de l'export.** Aujourd'hui
-    [accountingExport.js:192](../../server/src/plugins/accounting-export/accountingExport.js#L192) rattrape la différence
+37. **Aucun écart d'ajustement ne tombe dans la ligne de résidu de l'export.** L'export
+    ([journalLines.js](../../server/src/domains/finance/utils/accounting/journalLines.js) `absorbResidue`) rattrape la différence
     entre Σ crédits et le débit sur le **dernier** crédit — qui se trouve être la ligne `46710000`. Sur
-    le complément de 93,60 € ci-dessus annoncé 85 €, la taxe de séjour serait passée de 9,60 € à
+    le complément de 93,60 € ci-dessus annoncé 85 €, sans la ventilation stockée, la taxe de séjour serait passée de 9,60 € à
     1,00 € : écriture équilibrée, taxe fausse. Avec la ventilation stockée, Σ crédits = débit par
     construction et le résidu redevient ce qu'il doit être — deux centimes d'arrondi.
 

@@ -402,8 +402,9 @@ all-inclusive pricing as the first such recipe.
     replayed, so re-applying a recipe leaves `storedDrift` false; and a platform stay is compared with the
     « Prix plateformes » grid of its channel (rules 31-34bis), never with the direct tariff, so a recipe
     change that moves the grid moves the check only for the nights priced on today's seasons.
-69. **An option save keeps the free units its rows hold** (audit R24-DB-1, 2026-11-05). `property_option_prices.freeUnits` is
-    written by the recipe (rule 51) and never shown nor sent by the option editor, whose save replaces the per-property prices:
+69. **An option save keeps the free units its rows hold** (audit R24-DB-1, 2026-11-05). `property_option_prices.freeUnits`
+    (rule 51) was set once, by the setup script `configure-aventura-lodge-2026.mjs` (now in the private `solio-site` repository): applying
+    a recipe does not write it, and the option editor, whose save replaces the per-property prices, neither shows nor sends it:
     each row it writes again keeps the free units it held. A save that would drop a row holding free units (its price blanked,
     the property no longer proposed, a price type with no per-property price) is refused 422 on `propertyPrices.<propertyId>`
     with « Prix requis : unités offertes », nothing written. `GET /api/options/:id` carries `propertyFreeUnits`
