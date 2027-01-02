@@ -8,7 +8,7 @@
 | **Author** | Adrien |
 | **Related PR** | |
 | **Summary for review** | [`docs/specs/2026-12-29-plugin-updates-signalled.html`](../../docs/specs/2026-12-29-plugin-updates-signalled.html) |
-| **Builds on** | [`plugin-repositories.md`](../plugins/plugin-repositories.md), [`wordpress-plugin-self-update.md`](wordpress-plugin-self-update.md) |
+| **Builds on** | [`plugin-repositories.md`](../plugins/plugin-repositories.md), [`wordpress-plugin-self-update.md`](https://github.com/adn-dev-adrien/guestflow-wordpress/blob/main/specs/site/wordpress-plugin-self-update.md) |
 
 ## 1. Context
 

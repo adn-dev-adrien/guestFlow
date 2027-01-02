@@ -3,6 +3,7 @@
 | Field | Value |
 |---|---|
 | **Status** | Implemented |
+| **Split with** | `guestflow-plugin-accounting-export`: rules 3, 4, 10-17, 17b, 18-21, 23 |
 | **Branch** | `feature/accounting-platform-commission-and-no-deposit` _(user-managed)_ |
 | **Created** | 2026-06-04 |
 | **Author** | Adrien |
@@ -154,38 +155,6 @@ Make every monthly CSV match the écriture model the accountant validated:
    - Never deletes — a platform that no longer has any iCal source or
      reservation stays visible (operator can manually delete from the new
      page if they want).
-3. *(Amended: since `specs/plugins/plugins-phase-2-hosts.md` rule 19 these two values are settings of the `accounting-export` plugin, stored in `plugin_settings` with the defaults below; the `app_settings` columns remain only as the copy source of migration `settings_from_app_settings_v1`.)* **Two settings**:
-   - `defaultCommissionAccountNumber TEXT NOT NULL DEFAULT '622600'` — fallback
-     when a platform has `commissionAccountNumber = NULL`.
-   - `vatRateCommission REAL NOT NULL DEFAULT 20` — **the** global VAT rate
-     applied to platform commissions (single rate across all platforms; lives
-     on the Plan comptable page, `settings-rationalization.md` rule 14). When fiscal rates change, the operator updates
-     this one value.
-4. **Resolution at export time** for a reservation entry:
-   - Look up the reservation's `platform` string → find `platforms.name` match.
-   - `commissionAccount = platforms.commissionAccountNumber ??
-      settings.defaultCommissionAccountNumber`.
-   - `hasVat = platforms.hasVatOnCommission` (per-platform binary — no global
-     default; the row is auto-created with `hasVatOnCommission = 0`, the
-     operator opts in for the platforms whose commission IS VAT-subject
-     — typically Gîtes de France, Stripe-via-Greengo).
-   - When `hasVat = true`: `commissionHt = commissionTtc / (1 +
-     settings.vatRateCommission / 100)`; `commissionVat = commissionTtc -
-     commissionHt`. **One VAT line on 44566000.**
-   - When `hasVat = false` (Airbnb / Abritel / other non-VAT operators):
-     `commissionHt = commissionTtc`; no VAT line. The full commission TTC
-     hits the 6226xx charge account as HT (consistent with the comptable's
-     instruction for non-EU operators).
-   - The actual commission TTC is the **operator-entered** per-échéance amount
-     (`acompteCommissionAmount` on the acompte, `platformCommissionAmount` on the solde;
-     `specs/platforms/platform-commission-line.md` revision 2026-06-21, `platform-per-echeance-commission.md`), no longer
-     `clientGrossAmount − finalPrice`. The table's `commissionPercent` column (a later, functional addition:
-     `platform-price-from-commission.md`) is not read by the journal.
-   - Under « Sans TVA » `hasVat` is forced off: the commission is booked TTC on its account with no 44566 line
-     (`vat-optional-mode.md` rule 12g).
-   - `'direct'` matches `platforms.name = 'direct'` whose fields are never
-     written — commission = 0 always.
-
 ### 3.2 Data model — `clientGrossAmount` on direct bookings
 
 24. (Test: `client-gross-on-every-stay.unit.test.js`.) `reservations.clientGrossAmount` is now **populated for every reservation**
@@ -237,124 +206,6 @@ Make every monthly CSV match the écriture model the accountant validated:
      commission). This is acceptable per Adrien's call on 2026-06-04 (the past
      CSV was already imprecise per the accountant's feedback; a one-shot wave of
      corrected lines is the cleanest break).
-10. **Backward compatibility** — `accountingModel.encaissementsByMonth` no
-    longer emits a deposit entry when `depositAmount = 0` (already true today;
-    explicitly verified after the migration).
-
-### 3.5 Accounting engine — write the new balanced entry
-
-11. **Commission resolution** for an encaissement:
-    - *(Amended.)* `commissionTtc` of an entry = the operator-entered commission of its échéance: the acompte
-      commission on the **deposit** entry, `commissionTtcTotal − acompte commission` (= the solde commission) on the **balance**
-      entry, 0 on the **complement** entry (on-site extras have no commission). The legacy `clientGrossAmount` model
-      (no entered commission, stored gross > finalPrice) derives it as `clientGrossAmount − finalPrice`, all on the balance.
-    - For directs: `commissionTtc = 0` for every entry → no commission line.
-12. **Balanced double-entry per encaissement**:
-    - **Debit `C<NAME>`** for the **NET** the owner actually banked:
-      `encaissementNetTtc = encaissementGrossTtc - commissionTtc`. This matches
-      the bank movement (626 € in the GdF example).
-    - **Debit commission HT** on `commissionAccount` (per §3.1) for
-      `commissionHt = hasVat ? commissionTtc / (1 + settings.vatRateCommission /
-      100) : commissionTtc` — when the platform isn't VAT-subject the full
-      TTC is booked as HT.
-    - **Debit commission VAT** on `44566000` for `commissionVat = commissionTtc
-      - commissionHt`, **only when `hasVat = true`**.
-    - **Credit 70xxxx** revenue lines per bucket (accommodation / options /
-      resources / custom options) pro-rated within the destination the entry
-      collects (*amended:* `accounting-books-the-money-collected.md` rules 5-7 and
-      `accounting-encaissement-effective-percent.md` rule 1 replace the `totalStayGrossTtc` denominator; stored échéances are the money
-      that moved, so ratio 1 on every current-engine row).
-    - **Credit 44571x** VAT lines per rate (10 % / 20 %) following the same
-      pro-rata.
-    - **Credit 46710000** tourist-tax pass-through unchanged.
-    - Sum check: `Σ debits == Σ credits == encaissementGrossTtc` (the brut).
-    - Rounding: residue absorbed in the **last credit line**, same as today, so
-      the entry balances to the cent.
-13. **Tourist tax interaction.** *(Amended 2026-11-26.)* When the tax is collected on arrival (owner-collect non-direct,
-    `taxRoutedToComplement`) it rides on the complement, which carries no commission; the deposit and balance carry none of it. The carve-out
-    of `accountant-accounting-export.md` rule 30 is itself superseded (pure-tax complement kept, rule 15b).
-
-### 3.6 CSV columns
-
-14. The 9 SOLIO columns stay byte-for-byte identical: `Jour ; Mois  ; Année ;
-    Journal ; Pièce ; Libellé de l'écriture ; Compte ; Débit ; Crédit`. The
-    new commission debit lines slot in alongside the existing credits, sorted
-    after the CCLIENT debit and before the 70xxx credits — same line ordering
-    convention as the accountant's example.
-15. The 3 GuestFlow extension columns (`Plateforme ; Prix payé client ;
-    Commission`) stay on the CCLIENT debit row only. The `Commission` value
-    becomes the **TTC** commission (= sum of the new commission debit + VAT
-    debit lines) — was already the case in spirit but now matches the actual
-    journal line totals.
-
-### 3.7 Dedicated "Plan comptable" page (admin + accountant)
-
-16. **New page** at **`/comptabilite/plateformes`** — a dedicated read-write
-    table where both **admin** and **accountant** roles can configure the
-    commission accounting for every **platform** (deduplicated across all
-    iCal sources, regardless of property). NOT placed inside Paramètres → iCal
-    (the accountant can't reach Paramètres). NOT placed inside the existing
-    `/comptabilite` page either, to keep that one focused on the month export.
-17. **Page layout** — `PageActionBar title="Plan comptable"`,
-    Save / Cancel canonical actions:
-    - **Top card "Compte par défaut"**: a single number input "Compte
-      commission par défaut" (8 chiffres, default `622600`). Persists to
-      the plugin's `defaultCommissionAccountNumber` setting (rule 3). Helper text: *"Utilisé
-      pour les plateformes qui n'ont pas leur propre compte commission
-      renseigné."* *(Amended: the commission VAT rate is edited on this page since `settings-rationalization.md` rule 14, rule 17b.)*
-    - **Bottom card "Par plateforme"**: a `TableCard` listing every row of the
-      `platforms` table (auto-deduped — see §3.1 rule 2). Columns:
-      - *Plateforme* (read-only label, e.g. "Airbnb", "Gîtes de France",
-        "Direct").
-      - *Compte commission* (text input, 6–8 digits, placeholder shows the
-        resolved fallback `"622600 (défaut)"` when empty).
-      - *TVA déductible* (Switch — ON for platforms whose commission carries
-        French VAT, OFF for Airbnb/Abritel and other non-EU/non-VAT operators).
-        The rate itself (currently 20 %) is read from
-        `settings.vatRateCommission` at export time — not editable here.
-    - The page does NOT store a per-platform commission rate (column was
-      dropped on 2026-06-04 as useless — the actual commission TTC is derived
-      from the operator-entered commission of each reservation, rule 4).
-17b. *(Moved 2026-10-28, `specs/settings/settings-rationalization.md` rule 14.)* The commission VAT rate (« TVA déductible commissions », default 20 %)
-    is no longer a field of Settings → Général: it is edited on the Plan comptable page, next to the accounts, and saved with
-    `PUT /api/accounting/platform-accounts` (`vatRateCommission`, required 0-100). **Amended 2026-10-28** (`specs/settings/settings-input-guards.md`
-    rules 32-34): « Compte par défaut » and « Indemnités d'annulation » sit inside the « Comptes » card, group « Commissions et produits divers ».
-
-18. **`Direct` row is always present + always disabled**:
-    - Auto-inserted into `platforms` at boot if absent (rule 2).
-    - Every input on the Direct row is rendered disabled with a muted
-      caption *"Pas de commission sur les réservations directes"*.
-    - Server PUT silently ignores any field write on the `direct` row (it's
-      kept in the response shape just to keep the row visible).
-19. **Role access** (server-side, fail-closed):
-    - `GET /api/accounting/platform-accounts` — admin **or** accountant.
-      Returns `{ defaultAccount, vatRateCommission, platforms: [{ id, name,
-      commissionAccountNumber, hasVatOnCommission, isDirect }, …] }`. The
-      `vatRateCommission` is included for read-only display in the page's
-      caption; the canonical write surface stays `PUT /api/settings` which
-      is admin-only.
-    - `PUT /api/accounting/platform-accounts` — admin **or** accountant. Body
-      = `{ defaultAccount, platforms: [{ id, account, hasVat }, …] }`.
-    - `POST /api/accounting/platform-accounts/refresh` — admin **or**
-      accountant. No body. Returns `{ defaultAccount, vatRateCommission,
-      platforms, newCount }`. Triggers the union rescan (rule 2).
-    - Other `/api/ical-sources/*` routes stay **admin-only**. *(Amended: the `vatRateCommission` write goes through the same
-      `PUT /api/accounting/platform-accounts`, so the accountant can edit it — rule 17b.)*
-20. **Sidebar wiring**:
-    - **Admin**: new sub-item *"Plan comptable"* under the
-      existing **Suivi financier** group (next to *Comptabilité*).
-    - **Accountant**: minimal sidebar — *Comptabilité*, **NEW** *Plan comptable
-      plateformes*, *Mot de passe*, *Se déconnecter*. The accountant's
-      client-side redirect rule is widened by one path
-      (`/comptabilite/plateformes`).
-21. **Validation**:
-    - `defaultCommissionAccountNumber`: required, 3–12 digits, digits-only (*amended:* `plugins-phase-p-productisation.md` rule 28).
-    - Per-platform `commissionAccountNumber`: optional. If provided, 3–12
-      digits, digits-only. Empty = uses the default.
-    - Per-platform `hasVatOnCommission`: boolean (Switch).
-    - `vatRateCommission` (edited on this page, rule 17b): required, 0–100, decimal comma accepted, default 20.
-    - The Direct row's fields are server-side ignored (rule 18).
-
 ### 3.8 Reservation form UI
 
 25. **FinanceSection** — when `platform !== 'direct'`:
@@ -405,18 +256,9 @@ Make every monthly CSV match the écriture model the accountant validated:
 
 **Review fixes (2026-10-18, mega review #5)**
 
-23. **A platform is shown by its display label, never its key** (2026-10-18, mega review #5): the Plan
-    comptable table reads « Direct », not « direct » (`formatPlatformLabel`, also in its switches'
-    accessible names).
-
 ---
 
 ## 4. Architecture
-
-> **Fat backend, thin frontend.** All journal-line generation, commission
-> resolution per platform, pro-rata splitting, rounding, account mapping +
-> CSV serialization live on the server. The client only renders fields and
-> calls endpoints.
 
 ### 4.1 Server side (`server/src/`)
 
@@ -428,178 +270,30 @@ Make every monthly CSV match the écriture model the accountant validated:
 | `server/src/domains/settings/models/settingsModel.js` | T | Read/write `defaultCommissionAccountNumber` + `vatRateCommission`. The latter sits alongside the existing two VAT rates in the Settings → Général card. |
 | `server/src/domains/settings/controllers/settingsController.js` | T | Accept/validate the new `vatRateCommission` (0–100) alongside the existing VAT fields. |
 | `client/src/components/SettingsVatSection.jsx` | T | Add a third number field "TVA déductible commissions" (% default 20) — same shape as the existing two. |
-| `server/src/plugins/accounting-export/platformAccountsModel.js` | C | Aggregator model for the dedicated page: `getAll()` returns `{ defaultAccount, defaultHasVat, platforms: [{id, name, account, hasVat, ratePercent, isDirect}] }`; `saveAll(payload)` writes the settings row + the per-platform rows in a single SQLite transaction; ignores writes targeting the `'direct'` row (rule 18); rolls back atomically on validation failure. |
-| `server/src/plugins/accounting-export/platformAccountsController.js` | C | Thin GET / PUT pair. Validates 8-digit account format. Surfaces the model output. |
 | `server/src/domains/finance/routes/accounting.js` | T | Mount two new routes `/api/accounting/platform-accounts` (GET + PUT). Both gated by the accountant allow-list (see `server/src/middleware/enforceRoleAccess.js`). |
 | `server/src/middleware/enforceRoleAccess.js` | T | Allow-list extension: add `GET /api/accounting/platform-accounts` and `PUT /api/accounting/platform-accounts` for the accountant role. |
 | `server/src/domains/reservations/models/reservationsModel.js` | T | Enforce `depositAmount = 0` server-side when `platform !== 'direct'` on insert/update. Populate `clientGrossAmount = finalPrice` for directs at save time. |
 | `server/src/domains/reservations/controllers/reservationsController.js` | T | Plumb the platform → no-deposit enforcement through the create/update paths. |
 | ~~`server/src/controllers/icalSourcesController.js`~~ | T | Accept/validate the two new fields on PATCH. |
 | `server/src/domains/settings/controllers/settingsController.js` | T | Accept/validate the two new fields on PATCH. |
-| `server/src/plugins/accounting-export/accountingModel.js` | T | `buildEntry` now: (a) reads `clientGrossAmount` (defaulted to `finalPrice` if NULL) instead of `finalPrice` for the gross; (b) for the balance entry of a non-direct reservation, computes `commissionTtc = grossEntryPortion - netEntryPortion`; (c) resolves `(commissionAccount, hasVat)` from `platformsModel.findByName(reservation.platform)` with the settings fallback; (d) emits the new commission debit line(s); (e) keeps the CCLIENT debit at the net (= owner-banked) amount. |
-| `server/src/plugins/accounting-export/accountingExport.js` | T | `buildRows` + `buildStructuredEntries`: emit the new commission debit lines between CCLIENT and the 70xxx credits. Update `accountLabel` map: `622600 → 'Frais plateforme générique'`, `62260300 → 'Frais Airbnb'`, etc.; `44566000 → 'TVA déductible commission'`. The `accountLabel` for the dynamic 622600x codes is resolved from a function (not a hard-coded map) since the operator can plug any account. |
-| `server/src/plugins/accounting-export/accountPlan.js` | T | New constants: `DEFAULT_COMMISSION_ACCOUNT = '622600'`, `VAT_DEDUCTIBLE_COMMISSION_ACCOUNT = '44566000'`. Helper `commissionAccountLabel(num)` returning the human label per the well-known map + a `'Frais commission (' + num + ')'` fallback. |
 | `server/src/tests/` | C | New test files (see §7). |
 
 ### 4.2 Client side (`client/src/`)
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `client/src/plugins/accounting-export/PlatformAccountsPage.jsx` | C | NEW dedicated `/comptabilite/plateformes` page. Top "Valeurs par défaut" card + bottom `TableCard` row-per-iCal-source. PageActionBar with Save/Cancel canonical actions. Accessible to admin + accountant. |
 | `client/src/App.jsx` (routing + sidebar) | T | New route `/comptabilite/plateformes`. Sidebar wiring: admin sub-item under Suivi financier; accountant gets the link in the minimal sidebar; redirect-rule allow-list extended. |
 | `client/src/components/reservation/FinanceSection.jsx` | T | Hide Acompte block when platform !== direct; surface the resolved commission account + computed TTC/HT/VAT under the gross field. |
 | `client/src/pages/ReservationPage.jsx` | T | Client-side auto-collapse deposit → balance on platform change + snackbar for the opposite direction (rule 22). |
-| `client/src/plugins/accounting-export/AccountingPage.jsx` | T | Journal preview now renders the new commission debit lines (color per Q3). |
 | `client/src/services/financeApi.js` | T | New `getPlatformAccounts()` / `savePlatformAccounts({…})` clients. |
-
-**Component reuse declaration:**
-- **Consumed (existing generic)**: `PageActionBar`, `HelpedTextField`,
-  `TableCard`, `DataPageScaffold`, the existing Switch pattern. Mirror the
-  shape of ~~`client/src/components/SettingsAccountantAccessSection.js`~~ for the page card layout
-  rationale.
-- **Created (new generic)**: none.
-- **Specific (kept feature-local)**: `PlatformAccountsPage` itself (the
-  whole page) + the "Commission preview caption" under the gross input in
-  FinanceSection.
-
-### 4.3 API contract changes
-
-| Method | Endpoint | Role | Request changes | Response changes |
-|---|---|---|---|---|
-| GET | `/api/accounting/platform-accounts` | admin **or** accountant | — | `{ defaultAccount, defaultHasVat, platforms: [{ id, name, account, hasVat, ratePercent, isDirect }, …] }` |
-| PUT | `/api/accounting/platform-accounts` | admin **or** accountant | `{ defaultAccount, defaultHasVat, platforms: [{ id, account, hasVat, ratePercent }, …] }` (writes targeting `isDirect=true` row are silently ignored) | updated `{ … }` |
-| GET | `/api/settings` | admin | — | unchanged externally (defaults are read via the dedicated endpoint above) |
-| GET | `/api/accounting/sales.csv` | admin **or** accountant | — | CSV now includes commission debit lines on non-direct entries |
-| GET | `/api/accounting/sales` | admin **or** accountant | — | JSON mirror — `entries[i].lines[]` includes lines with `type='commission_charge' / 'commission_vat'`; existing revenue / vat / tax_pass_through line types unchanged |
-
-The `/api/accounting/platform-accounts` endpoints are gated by the existing
-`enforceRoleAccess` middleware extension: the accountant allow-list grows by
-two routes (one GET + one PUT). The PUT writes the same `app_settings` +
-`ical_sources` rows the admin can also reach via the legacy Settings / iCal
-admin endpoints — there's a single source of truth, two HTTP surfaces.
-
----
 
 ## 5. Data model
 
-```sql
--- Idempotent boot migrations
-CREATE TABLE IF NOT EXISTS platforms (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  name TEXT UNIQUE NOT NULL,
-  commissionAccountNumber TEXT,
-  hasVatOnCommission INTEGER NOT NULL DEFAULT 0
-);
--- The legacy `commissionRatePercent` column (early-draft, judged useless on 2026-06-04)
--- is dropped on subsequent boots if found via PRAGMA table_info.
-
--- Always-present 'direct' row (UI-disabled, never used at export time)
-INSERT OR IGNORE INTO platforms (name) VALUES ('direct');
-
--- Auto-seed from existing iCal sources
-INSERT OR IGNORE INTO platforms (name)
-  SELECT DISTINCT platform FROM ical_sources WHERE platform IS NOT NULL;
-
-ALTER TABLE app_settings ADD COLUMN defaultCommissionAccountNumber TEXT NOT NULL DEFAULT '622600';
-ALTER TABLE app_settings ADD COLUMN vatRateCommission REAL NOT NULL DEFAULT 20;
-
--- One-shot migration table (idempotency guard for the platform→no-deposit sweep)
-CREATE TABLE IF NOT EXISTS migrations (
-  name TEXT PRIMARY KEY,
-  ran_at TEXT NOT NULL DEFAULT (datetime('now'))
-);
-
--- Migration: collapse legacy platform deposits into balance
--- (only fires if migrations row absent)
-INSERT INTO migrations (name) VALUES ('platform_no_deposit_v1');
-UPDATE reservations
-   SET balanceAmount = balanceAmount + depositAmount,
-       depositAmount = 0,
-       depositPaid = 0,
-       depositPaidDate = NULL,
-       depositDueDate = NULL
- WHERE kind = 'reservation'
-   AND platform IS NOT NULL
-   AND platform != 'direct'
-   AND depositAmount > 0;
-
--- Migration: populate clientGrossAmount for direct bookings
-UPDATE reservations
-   SET clientGrossAmount = finalPrice
- WHERE kind = 'reservation'
-   AND clientGrossAmount IS NULL
-   AND (platform IS NULL OR platform = 'direct');
-```
-
-**Data impact summary:**
-- New `platforms` table — auto-seeded from `'direct'` + existing iCal sources.
-  Idempotent CREATE + INSERT OR IGNORE → safe to re-run on every boot.
-- app_settings (singleton): 2 new defaulted columns.
-- `ical_sources` is **read-only** for this spec — no schema change there. The
-  iCal source create/update path gains a one-line side-effect call to
-  `platformsModel.upsertByName(platform)` after a successful write.
-- Reservations:
-  - Direct rows: `clientGrossAmount` becomes non-NULL (= `finalPrice`).
-  - Legacy platform rows with deposits: `depositAmount` collapsed into
-    `balanceAmount`, deposit flags cleared. **Past CSV exports change
-    retroactively** — acceptable per Adrien's 2026-06-04 call.
-  - Per-line `acompteContribTtc` snapshots on the migrated platform
-    reservations are nulled out → those reservations fall back to the
-    legacy pro-rata path in `buildEntry`. Marginal accuracy loss
-    (the snapshot precision was already irrelevant since the deposit
-    vanished).
+See the other half.
 
 ## 6. UI / UX
 
-- **Nouveau page `/comptabilite/plateformes`** ("Plan comptable")
-  — accessible aux deux rôles (admin + comptable). `PageActionBar` avec Save /
-  Cancel. Deux cartes:
-  - **Compte par défaut** (carte du haut): un seul `HelpedTextField` "Compte
-    commission par défaut" (8 chiffres, default `622600`). Helper text:
-    *"Utilisé pour les plateformes qui n'ont pas leur propre compte
-    commission renseigné."* Le taux TVA n'est PAS sur cette page — il vit
-    dans Réglages → Général → Taux de TVA, en cohérence avec les deux autres
-    taux (hébergement 10 %, standard 20 %).
-  - **Par plateforme** (carte du bas): un `TableCard` listant chaque ligne de
-    la table `platforms`. Colonnes:
-    - *Plateforme* (libellé read-only)
-    - *Compte commission* (input 6–8 digits, placeholder = valeur par défaut)
-    - *TVA déductible* (Switch — quand ON, l'engine applique le taux global
-      `settings.vatRateCommission`)
-
-    La ligne *Direct* est toujours présente, tous les champs grisés avec un
-    caption *"Pas de commission sur les réservations directes"*.
-    Tri par nom (avec Direct en première position pour rappel visuel).
-    Validation visuelle inline (rouge si le compte n'est pas 6–8 chiffres).
-
-    Un caption read-only au-dessus de la table montre le taux TVA actif:
-    *"TVA déductible commissions appliquée: 20 %  (modifiable dans Réglages
-    → Général)"*. Pour les admins, le `20 %` est un lien vers `/settings`;
-    pour le comptable c'est du texte simple (il ne peut pas y aller).
-  - **Sidebar admin**: nouveau sous-item *"Plan comptable"* sous
-    *Suivi financier* (à côté de *Comptabilité*). **Sidebar comptable**:
-    *Comptabilité* → *Plan comptable* → *Mot de passe* → *Se
-    déconnecter*.
-- **Paramètres (admin) → Général → Taux de TVA** — la carte existante
-  `SettingsVatSection` gagne **un 3ème champ** *"TVA déductible commissions"*
-  (% number input, default 20). Même shape `HelpedTextField` que les deux
-  champs existants. Helper text: *"Taux appliqué aux commissions plateforme
-  marquées 'TVA déductible' dans le Plan comptable."*
-- **Reservation FinanceSection** —
-  - Direct booking: unchanged.
-  - Platform booking: Acompte block replaced by a single-line caption ("Pas
-    d'acompte (réservation plateforme — virement unique)"). The Solde block
-    becomes the primary encaissement. Below the "Prix payé par le client"
-    input, a green "Commission journalisée: 61,00 € TTC = 50,83 € HT + 10,17 €
-    TVA · compte 62260500" caption surfaces the live preview.
-- **AccountingPage journal cards** — new line types render with a charge
-  color (proposed: a muted brick `#a36b3b` for commission HT, a darker brick
-  for commission VAT). The total line count grows by 1 (no-VAT) or 2 (VAT
-  case) per platform encaissement. The pro-rata percentage caption still
-  reflects the **gross** denominator.
-- **Mobile (xs)**: FinanceSection Acompte-hidden state needs the caption to
-  wrap cleanly; AccountingPage journal cards already reflow per the original
-  spec.
+See the other half.
 
 ## 7. Test plan
 
@@ -614,107 +308,16 @@ UPDATE reservations
 | `accounting-platform-accounts-endpoint.unit.test.js` (C) | (1) GET as admin returns default account + platforms list. (2) GET as accountant returns the same shape. (3) GET as unknown role → 403. (4) PUT as accountant updates default account + per-platform rows. (5) PUT with invalid 8-digit account → 400. (6) PUT with empty per-platform account → falls back to default at export time. (7) Default account cannot be cleared (rule 21). (8) PUT silently ignores writes to the Direct row. (9) PUT with rate > 100 → 400. (10) `vatRateCommission` is NOT in the response or write payload (it's in /api/settings). | Rules 16–21. |
 | `settings-vat-rate-commission.unit.test.js` (C) | (1) Default 20. (2) Range 0–100 validated. (3) PUT round-trips. (4) Used by the engine in `commissionHt` extraction. | Rules 3, 17b. |
 
-### 7.2 Existing server suite
-
-Stays green. The original `accounting-export.unit.test.js` may have 2-3 cases
-that need their expected output updated (now includes commission lines for
-platform fixtures); they get updated atomically with this spec, not
-relaxed away.
-
 ### 7.3 Client Vitest tests (new)
 
 | Test file | Cases | Pins |
 |---|---|---|
 | `FinanceSection.platform-no-deposit.test.js` (C) | (1) Direct: Acompte block visible. (2) Platform: Acompte block hidden + caption present. (3) Direct → platform: deposit collapsed into balance client-side. (4) Commission preview caption shows resolved account + HT/TTC/VAT. | Rules 18–19. |
 
-### 7.4 E2E suite (PR #110)
-
-Unchanged. Stays at **18 passed / 1 skipped / 0 failed**.
-
-### 7.5 Manual smoke after deploy
-
-- Trigger a boot → migration log shows `[migration:platform-no-deposit]
-  migrated N reservation(s)`.
-- Past month CSV: previously-platform-deposit reservations now have a single
-  balance line with commission instead of split deposit+balance.
-- Open a fresh platform reservation: Acompte block hidden, the "Brut payé"
-  preview surfaces the commission account + HT/TTC.
-- Paramètres → iCal: edit a source, set commission account + has-VAT, save,
-  reopen → values persist.
-- Paramètres → Compta: edit default fallback values, save, reload → values
-  persist.
-- AccountingPage: download CSV, open in Excel, verify the GdF-shaped écriture
-  matches the accountant's example numerically.
-
-### 7.6 Rollback path
-
-The migration is destructive (deposit collapsed into balance). Rollback
-requires either:
-- a DB snapshot before the deploy (recommended), or
-- a manual SQL to re-split the lines using `reservation_history` audit
-  entries (slow, partial).
-
-Document in the CHANGELOG: "Before deploying this PR to prod, snapshot the
-SQLite DB."
-
 ## 8. Out of scope
 
-- Other commission accounts (e.g. host fees beyond platform commission) —
-  outside the scope; if the accountant adds a new charge category, it gets
-  its own follow-up spec.
-- Auto-detection of which iCal source a manual non-iCal platform reservation
-  belongs to (today an iCal source is linked via `reservations.icalSourceId`;
-  if a platform booking was entered manually without an iCal source, the
-  fallback settings values are used — no UI to pick a source on the
-  reservation form for now).
-- Per-platform commission **rate** auto-fill (e.g. "Airbnb commission =
-  3 %"). Today the operator types the gross; the commission is derived. A
-  follow-up spec could auto-fill from a rate table.
-- Pièce numbering scheme (still open from the original spec §10) — separate
-  follow-up when the accountant decides.
+See the other half.
 
 ## 9. Open questions
 
-(Resolved before Status → Approved.)
-
-- **Q1** (resolved 2026-06-04): **Keep "Solde"** label on platform
-  reservations. The caption "Pas d'acompte — virement unique" gives enough
-  context; the DB field is still `balanceAmount`, no cognitive shift.
-- **Q2** (resolved by the platforms-table revision): the per-platform config
-  lives in the new `platforms` table keyed by name, so the iCal source link
-  is not needed to resolve the account — every reservation whose `platform`
-  string matches a row in `platforms` picks up that row's config. Manually
-  entered platforms (no iCal link) inherit the same row as their iCal-imported
-  cousins of the same name. **No alias resolution needed.**
-- **Q6** (added 2026-06-04 after the spec update): Where do we surface the
-  global default values (`defaultCommissionAccountNumber` /
-  `defaultHasVatOnCommission`) — only on the new `/comptabilite/plateformes`
-  page (single source of truth) or also mirrored read-only inside Paramètres
-  → Compta so the admin sees them at a glance?
-  - Proposed: **only on the new page**. Mirroring elsewhere creates two
-    places to look (= drift risk). The admin sidebar link is one click away
-    anyway.
-- **Q7** (resolved 2026-06-04 during implementation): The
-  `commissionRatePercent` column was dropped from `platforms`. The
-  informational column on the dedicated page was judged useless by Adrien
-  on 2026-06-04 (commission TTC is operator-typed via `clientGrossAmount -
-  finalPrice`, no real need to also store a typical rate). A follow-up
-  spec can re-add it if auto-fill of the gross from a per-platform rate
-  becomes desired.
-- **Q8** (added 2026-06-04): A platform name in `ical_sources` that's later
-  renamed in the iCal source admin — do we rename the corresponding
-  `platforms` row, or leave the old name visible as a "ghost" until manually
-  deleted?
-  - Proposed: **leave as ghost** for v1. Auto-rename is fragile (multi-source
-    rename, mid-month reservations). The dedicated page can grow a
-    "Supprimer" button per-row in a follow-up if ghosts accumulate.
-- **Q3** (resolved 2026-06-04): Journal preview color for commission lines —
-  **brick tones** `#a36b3b` (HT) / `#7d4c1f` (VAT). Easy to revisit visually
-  after the first real CSV.
-- **Q4** (resolved 2026-06-04): **3 commits** on the branch — (1) backend
-  (schema + models + controllers + tests), (2) client UI (settings + new
-  page + finance section), (3) smoke tests + spec status flip + CHANGELOG.
-  Squashed on merge per CLAUDE.md §5.3.
-- **Q5** (resolved 2026-06-04): Bundle budget **≤ +10 kB gzip** vs the
-  post-React-19 baseline (462.15 kB). New page + 2-3 fields + caption; should
-  easily fit.
+See the other half.

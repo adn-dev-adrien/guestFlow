@@ -134,7 +134,7 @@ signed-off releases over HTTPS, when the operator asks for it.
      `package.json`), no `node_modules`, no database, no uploads;
    - `SHA256SUMS` — the SHA-256 of every other asset, one per line;
    - `guestflow-booking-<pluginVersion>.zip` — the WordPress plugin
-     (see [wordpress-plugin-self-update.md](../site/wordpress-plugin-self-update.md)).
+     (see [wordpress-plugin-self-update.md](https://github.com/adn-dev-adrien/guestflow-wordpress/blob/main/specs/site/wordpress-plugin-self-update.md)).
 8. The full test suite (server `node --test`, client Vitest, client build, Playwright E2E) runs in
    the release workflow before packaging. A red suite blocks the release — this archive installs
    itself in production, it does not get a lighter gate than a PR.
@@ -1259,7 +1259,7 @@ Only possible on the production host, after `bootstrap-vm.sh` (see §10):
 - A push notification when a version is published (the infra exists — `web-push` — but the
   dashboard alert covers the need; can be a follow-up).
 - The WordPress plugin's own update path — separate spec,
-  [wordpress-plugin-self-update.md](../site/wordpress-plugin-self-update.md).
+  [wordpress-plugin-self-update.md](https://github.com/adn-dev-adrien/guestflow-wordpress/blob/main/specs/site/wordpress-plugin-self-update.md).
 
 ---
 

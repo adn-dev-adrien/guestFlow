@@ -9,7 +9,7 @@
 | **Created** | 2026-08-17 |
 | **Author** | Adrien |
 | **Related PR** | (link once opened) |
-| **Extends** | [planning-chronological-day-ordering.md](planning-chronological-day-ordering.md), [resource-hourly-scheduling.md](../resources/resource-hourly-scheduling.md) |
+| **Extends** | [planning-chronological-day-ordering.md](planning-chronological-day-ordering.md), [resource-hourly-scheduling.md](https://github.com/adn-dev-adrien/guestflow-plugin-hourly-resources/blob/main/specs/resources/resource-hourly-scheduling.md) |
 
 ---
 

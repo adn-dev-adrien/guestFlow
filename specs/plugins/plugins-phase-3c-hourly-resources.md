@@ -9,7 +9,7 @@
 | **Related PR** | — (target `inte/plugins`) |
 | **Parent study** | [`docs/rapports/plugins-inventory.md`](../../docs/rapports/plugins-inventory.md) — §6 extension points, §11 risk 3, phasing §12 |
 | **Previous phase** | [`specs/plugins/plugins-phase-3b-neat.md`](plugins-phase-3b-neat.md) (PR #652) |
-| **Feature specs** | [`specs/resources/resource-hourly-scheduling.md`](../resources/resource-hourly-scheduling.md), [`specs/resources/hourly-resource-quantity-and-sas-scheduling.md`](../resources/hourly-resource-quantity-and-sas-scheduling.md) — their rules hold, except where §3.C below corrects them |
+| **Feature specs** | [`specs/resources/resource-hourly-scheduling.md`](https://github.com/adn-dev-adrien/guestflow-plugin-hourly-resources/blob/main/specs/resources/resource-hourly-scheduling.md), [`specs/resources/hourly-resource-quantity-and-sas-scheduling.md`](../resources/hourly-resource-quantity-and-sas-scheduling.md) — their rules hold, except where §3.C below corrects them |
 | **Summary for review** | [`docs/specs/2026-10-05-plugins-phase-3c-hourly-resources.html`](../../docs/specs/2026-10-05-plugins-phase-3c-hourly-resources.html) |
 
 > **Reviewed 2026-11-26 (spec reorganization).** Rule 11: pointer to the following-hours price grid. Still governs: `ctx.priceLineContributor`, the SAS commit contract, the `hourly-resources` plugin boundary, what hides while it is off.

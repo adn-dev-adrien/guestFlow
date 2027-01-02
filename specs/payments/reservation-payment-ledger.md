@@ -1054,7 +1054,7 @@ shown nowhere. The block also spread over two lines (« Détail (2 nuits) » und
 | Category | Components | Notes |
 |---|---|---|
 | **Consumed (existing generic)** | `StatusBadge`, `ArithmeticTextField`, `DateField`, `ConfirmDialog`, `PageActionBar` | `PageActionBar` untouched. |
-| **Created (new generic)** | `LedgerList`, `LedgerAmountEditor` | Generic because the same « row = amount + state + one action » shape is wanted by the SAS recap payments ([sas-recap-payment-buttons.md](../sas/sas-recap-payment-buttons.md)) and the finance « paiements à venir » table; neither knows about reservations. |
+| **Created (new generic)** | `LedgerList`, `LedgerAmountEditor` | Generic because the same « row = amount + state + one action » shape is wanted by the SAS recap payments ([sas-recap-payment-buttons.md](https://github.com/adn-dev-adrien/guestflow-plugin-sas/blob/main/specs/sas/sas-recap-payment-buttons.md)) and the finance « paiements à venir » table; neither knows about reservations. |
 | **Specific (kept feature-local)** | `FinanceSection` | Reservation-specific orchestration only. `ComplementCard` and `ArrivalPaymentCard` become the `detail` content of their rows. |
 
 ### 4.3 API contract
@@ -1345,7 +1345,7 @@ is now also the reference of the fiche's price check — rules 59-60 here) and
 
 **D20 (2026-11-06, rule 68)** adds readings dated 2026-11-06 to [single-payment-from-the-fiche.md](single-payment-from-the-fiche.md)
 rule 2bis (the end of stay is a bucket after the check-out only), [defer-arrival-complement-to-checkout.md](../sas/defer-arrival-complement-to-checkout.md)
-rule 8 (the merged card waits for the check-out while it holds an end of stay), [qonto-bank-reconciliation.md](../accounting/qonto-bank-reconciliation.md)
+rule 8 (the merged card waits for the check-out while it holds an end of stay), [qonto-bank-reconciliation.md](https://github.com/adn-dev-adrien/guestflow-plugin-online-payment/blob/main/specs/accounting/qonto-bank-reconciliation.md)
 rule 34 (an end-of-stay receipt is confirmed after the check-out) and [mid-stay-extras-to-end-of-stay-complement.md](../sas/mid-stay-extras-to-end-of-stay-complement.md)
 rule 20 (N4: the admin-unlock question answered by D20), and [finance-dashboard-redesign.md](../accounting/finance-dashboard-redesign.md) rule 15
 (« Tout solder » sends the server's `settleAllFields`).

@@ -73,7 +73,7 @@ A visitor also has to remember the slot and find the place. Nothing in the mail 
    Conditions are single-level (`emailTemplateRenderer`: `{{#if}} … {{else}} … {{/if}}`, never nested).
 3. **What the visitor took decides « Dans votre sac » and « Compris »**, computed by the server, never by the template:
    - **Bathrobes provided** = the resource has a per-person equipment (`equipmentArticleRef`,
-     [per-person-equipment.md](../resources/per-person-equipment.md)): an outside customer always gets one per
+     [per-person-equipment.md](https://github.com/adn-dev-adrien/guestflow-plugin-hourly-resources/blob/main/specs/resources/per-person-equipment.md)): an outside customer always gets one per
      person (included up to `equipmentIncludedExternal`, billed beyond). Its quantity is `people`, its label the
      article's name in the mail's language, plural from the catalogue (« 4 peignoirs »).
    - **Towels provided** = a line of the order (bought add-on, or included in the voucher) whose article is a towel

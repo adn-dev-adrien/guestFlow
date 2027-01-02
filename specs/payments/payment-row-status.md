@@ -3,6 +3,7 @@
 | Field | Value |
 |---|---|
 | **Status** | Implemented |
+| **Split with** | `guestflow-plugin-hourly-resources`: rules 2-5, 13 |
 | **Branch** | `feature/payment-row-status` |
 | **Created** | 2026-12-28 |
 | **Author** | Adrien |
@@ -37,25 +38,9 @@ bank account, or done.
 ## 3. Functional rules
 
 ### One line per payment
-
 1. A fiche's « Paiements » block lists each due once (stay: acompte, solde, échéance n/N, compléments, notes en séjour,
    caution, remboursements; session: « Séance » and its compléments). The money received for a due is told **on that
    due's row** — its date, its tenders, its bank state, « Modifier » — never as a row of its own.
-2. Session fiche: the separate payment rows (`ledger.payments`) disappear. Each payment is drawn on the bucket row it
-   settled, in the order SETTLEMENT already files it (sale order). One payment that settles a bucket exactly → that
-   bucket's row carries it (the common case: « Encaisser » is pressed on a bucket row). What a payment received beyond the
-   shares it filed on the buckets (a bucket lowered after it was paid) is a « Trop-perçu » row (warning, « À rembourser »,
-   the payment's source and day in its detail): the rows always add up to what was received.
-3. A payment that settles **several buckets at once** (« Encaisser » on a complement while the Séance was still owed)
-   → the buckets it fully settled merge into **one row**, labelled with the buckets joined by « + »
-   (« Séance + complément d'arrivée », amount = the payment). _(Q1, resolved.)_
-4. A bucket paid **in several payments**, or **in part** → one row per payment received for it (label = the bucket,
-   amount = the share that payment brought), then one row « <bucket> — reste » with the amount still owed and
-   « Encaisser ». A due is never shown twice at the same amount.
-5. The « Montant ajusté » pencil stays on the bucket's row (rule 37 of the outside-booking spec) while the bucket is one
-   row; on a split or merged row the amount is frozen (« Montant figé : réparti sur plusieurs paiements »), the pencil
-   coming back once a single row holds the bucket again.
-
 ### The colour is the status
 
 6. Each row has one status, from this ladder, decided on the server; the badge colour follows it, the badge words say it:
@@ -87,13 +72,6 @@ bank account, or done.
     but some of it is still awaited by the bank, it reads « Tout est perçu · 50,00 € attendu en banque » (info).
 
 ### The reconciliation card of a stay
-
-13. Under a stay's ledger, the « Rapprochement bancaire » card no longer repeats the échéances: it shows **only what asks
-    for an action** — a proposal to confirm or set aside, a gap to resolve, a credit to link, a penalty to declare — with
-    the same buttons as today. When nothing asks for an action, the card is not drawn — except while a collected due is
-    still awaited by the bank, or the last read failed: the card then holds only its footer (« Un virement manque… » /
-    « Rattacher des virements ») and the read error. « Défaire » of a reconciled line is not on the fiche (it stays on the
-    « Rapprochement bancaire » page). _(Q2, resolved.)_
 14. The home's « Échéances » and the « Rapprochement bancaire » page are unchanged.
 
 ### The source is always named
@@ -170,9 +148,6 @@ three installments, session with a complement, payment over two buckets, reconci
 
 ## 7. Test plan
 
-- Server unit (7) — `server/src/plugins/hourly-resources/tests/visitLedger.paymentOnRow.unit.test.js`: one payment = one row; payment over two buckets
-  merged; bucket in two payments + reste; partial payment; awaited / done / cash tones; closing line words; sources named (rule 15); cancelled sale.
-  The existing `outside-booking-fiche-page.*` and `cheque-planned-bank-date.visit` suites read `ledger.rows` instead of `ledger.payments`.
 - Server unit (6) — `server/src/tests/reservationLedger.bankState.unit.test.js`: no provider = same rows (only « plusieurs moyens » named); the decorator's `awaited`,
   `done`, `gap` and `warning`; a row not named stays green; closing line; only `tone` / `stateLabel` / `bank` move; a throwing provider.
 - Server unit (5 + 6 + 4) — `server/src/plugins/online-payment/tests/ledger-bank-states.unit.test.js`: `ledgerBankStates` (awaited, then done with the credit's day; off = null), `bankStateOf` gaps, `buildFicheBlock` keeps only action lines;

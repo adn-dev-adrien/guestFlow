@@ -186,6 +186,7 @@ export function checkSpecs(specs, tree, indexCited = {}) {
   const statusOf = new Map(specs.map((s) => [s.id, s]));
   const judge = (spec, where, c) => {
     if (c.gone || NOT_TRACKED.test(c.token)) return;
+    if (indexCited[c.token.replace(/^specs\/|\.md$/g, '')]?.movedTo) return; // it lives in a plugin's repository
     const strict = BLOCKING_STATUSES.has(spec.status);
     const anchored = isAnchored(c.token);
     if (anchored) {
@@ -221,7 +222,7 @@ export function checkSpecs(specs, tree, indexCited = {}) {
   for (const s of specs) for (const c of s.cited) judge(s, '§4', c);
   for (const [id, list] of Object.entries(indexCited)) {
     const domain = id.split('/')[0];
-    const s = statusOf.get(id);
+    const s = statusOf.get(id) || (list.movedTo && { id, status: list.status });
     if (!s) { errors.push(`✗ specs/${domain}/INDEX.md: the \`Code:\` line of \`${id.slice(domain.length + 1)}\` matches no spec (${id}).\n  → fix the id of the line, or add the spec file ${domain}/${id.slice(domain.length + 1)}.md`); continue; }
     for (const c of list) judge({ ...s, path: `specs/${domain}/INDEX.md (${id})` }, 'its `Code:` line', c);
   }

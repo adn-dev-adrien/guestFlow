@@ -399,7 +399,7 @@ Rules are numbered for identity; new ones are appended at the end, never inserte
     are cleared (review of #897: the guest coming back from the provider is exactly the one who may have
     just paid). Plugin
     1.19.0, English « This payment link has expired. Please book again from the accommodation's page. »
-    ([wordpress-plugin.md](../site/wordpress-plugin.md) rule 34).
+    ([wordpress-plugin.md](https://github.com/adn-dev-adrien/guestflow-wordpress/blob/main/specs/site/wordpress-plugin.md) rule 34).
 
 ### 3.K Decisions of 2026-10-30 (appended; rule numbers are identities)
 

@@ -1,0 +1,1 @@
+- Guest app Studio (plugin guest-app 1.49.0): an icon in the top bar opens the guest app’s demo in a new tab.

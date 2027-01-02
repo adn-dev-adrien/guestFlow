@@ -8,7 +8,7 @@
 | **Author** | Adrien |
 | **Related PR** | (link once opened) |
 | **Decision page** | [docs/specs/2026-11-30-ical-date-change-auto-approval.html](../../docs/specs/2026-11-30-ical-date-change-auto-approval.html) |
-| **Amends** | [ical-sync-override-locked-dates.md](ical-sync-override-locked-dates.md) (rules 1, 4, 8), [booking-extranet-intake.md](booking-extranet-intake.md) (rule 17, §8), [airbnb-mail-intake.md](airbnb-mail-intake.md) |
+| **Amends** | [ical-sync-override-locked-dates.md](ical-sync-override-locked-dates.md) (rules 1, 4, 8), [booking-extranet-intake.md](https://github.com/adn-dev-adrien/guestflow-plugin-booking-intake/blob/main/specs/platforms/booking-extranet-intake.md) (rule 17, §8), [airbnb-mail-intake.md](airbnb-mail-intake.md) |
 
 ---
 
@@ -32,7 +32,7 @@ automatically is there.
 
 The Booking amounts are the second half of the problem. A longer stay costs more; the « Paiement
 plateforme » block still holds the old Montant total, taxe and virement. The Booking intake script
-([booking-extranet-intake.md](booking-extranet-intake.md)) can read the new figures, but:
+([booking-extranet-intake.md](https://github.com/adn-dev-adrien/guestflow-plugin-booking-intake/blob/main/specs/platforms/booking-extranet-intake.md)) can read the new figures, but:
 
 - it finds the fiche by **same arrival and departure** (rule 13) — while the drift is pending, the
   fiche still holds the old dates and the script answers « Aucune fiche du 11/06 au 13/06 »;

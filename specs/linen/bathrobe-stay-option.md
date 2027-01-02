@@ -3,6 +3,7 @@
 | Field | Value |
 |---|---|
 | **Status** | Implemented |
+| **Split with** | `guestflow-plugin-linen`: rules 8-19 |
 | **Branch** | `feature/bathrobe-stay-option` |
 | **Created** | 2026-12-03 |
 | **Author** | Adrien |
@@ -18,7 +19,7 @@ bathrobe to work the same way, everywhere bath linen is proposed.
 
 A bathrobe already exists for the nordic bath: an article « Peignoir », priced per unit, is the
 « équipement par personne » of the bath resource
-([per-person-equipment.md](../resources/per-person-equipment.md)). That article cannot carry a
+([per-person-equipment.md](https://github.com/adn-dev-adrien/guestflow-plugin-hourly-resources/blob/main/specs/resources/per-person-equipment.md)). That article cannot carry a
 per-person price (rule 1 of that spec), hence a count of units; its stay lines follow the session counts by delta (rule 20), and
 none of its bathrobes reaches the laundry or the stock.
 
@@ -41,7 +42,7 @@ followed at the laundry and in the stock.
 2. **Two prices, with the existing per-property price**: the price on the property (5 € on the gîte and on
    L'Estiva) is what a hosted guest pays, for the stay and for the bathrobes of their bath sessions; the
    article's base price, unchanged, is what an outside bath customer pays
-   ([per-person-equipment.md](../resources/per-person-equipment.md) rule 3 is amended: a hosted guest pays
+   ([per-person-equipment.md](https://github.com/adn-dev-adrien/guestflow-plugin-hourly-resources/blob/main/specs/resources/per-person-equipment.md) rule 3 is amended: a hosted guest pays
    the property's price).
 3. The operator links the article to the gîte and L'Estiva; nothing shows elsewhere.
 
@@ -65,7 +66,6 @@ followed at the laundry and in the stock.
    it (« + 3 pour le bain »). A session's counter still starts at 0, even if the stay has bathrobes.
 
 ### 3.B Where guests and the team see it
-
 20. Website (booking drawer, quote), guest-app shop, reservation fiche, devis PDF, invoice and reports read
    the catalogue: the option appears once its properties are set (and « Vendu dans l’app » for the app).
    No code names the bathrobe there. Tests pin the site projection and the shop. **Exception (2026-12-18):
@@ -73,54 +73,11 @@ followed at the laundry and in the stock.
    and in the guest app. `publicSelectableOptions` leaves out every `countsAsBathrobe` option: not listed by
    `GET /properties/:id/options`, refused by `POST /quote` and `POST /booking-requests` (422), absent from
    the quote's `optionCounts`.
-8. **Arrival SAS** — the « Linge de toilette » step becomes « Linge de toilette et peignoirs » when both are
-   offerable. One page, one row per article: price, add toggle and, once added, a − n + count; then
-   « Continuer ». Only one offerable: that article alone, same row. None offerable: no step.
-9. The bathrobe is offerable when the option is linked to the reservation's property, is not archived, is
-   not on the fiche already, and its price for the stay is above 0. A row the SAS itself added stays
-   offerable, so it can be undone.
-10. The bathrobe is the third SAS upsell (`bathrobe`, next to `cleaning` and `bathLinen`): same tri-state
-   answer (`bathrobeAdded`; absent = untouched) plus a count (`bathrobeCount`, `bathLinenPersons`), same « offert » reference, same routing to the arrival
-   complement, the same recap, frozen-complement, reopen and history behaviour. The plugin `linen` off
-   hides it, as it hides bath linen, and an existing SAS row is then left untouched.
-11. **Departure SAS** — the missing-items list is operator-managed (`linen_priced_items`, family
-    « Serviettes »). A « Peignoir » item is added there by the operator; the step reads
-    « Serviettes, peignoirs et draps » and the family in Réglages « Serviettes et peignoirs ».
 11bis. **Emails** (J-2 only, decided 2026-12-03) — new typed role `bathrobes`:
     - J-2: when booked, one confirmation line (`booked.bathrobes`), orderable with the others
       (`confirmationOrder`; absent from a stored order → at the end).
     - Included by default, or only on bath sessions: no line.
     - The text is editable on the texts page, FR and EN.
-
-### 3.C Laundry and stock
-
-12. `bathrobe` is the eighth linen type (towel family). Key `bathrobes` in the laundry blocks.
-13. A stay contributes its stay bathrobes (row units minus the units managed by its sessions), dirty at
-    departure. Offered units count. An internal default counts adults + teens. SQL windows and the stock
-    engine give the same figure.
-14. The bathrobe counts on « À apporter », « À récupérer », « Encore à la blanchisserie », the available
-    stock line, manual additions and removals, extra trips (early pick-up, per-type quantities), skipped
-    trips, and the shortage alert (« peignoirs »).
-15. Stock « Peignoirs » (`towelStockBathrobe`, 0–999, 0 = not tracked) on the linen stock page, in the card
-    renamed « Serviettes et peignoirs ».
-16. On one line, the laundry reads « 3 grandes · 3 petites · 2 tapis · 4 peignoirs ».
-
-### 3.D The bathrobes of bath sessions
-
-17. Stays and sessions share one stock. Each live session of a resource whose equipment is the bathrobe
-    article hands out its count (per-person-equipment rule 22: hosted = typed, outside = people): out on
-    the session's date, dirty at the end of that day. No extra switch.
-18. `hourly-resources` declares these counts through an SDK hook; `linen` reads it and names no resource.
-    Plugin absent or off: no session bathrobe.
-19. A bathrobe is counted once: the sessions' units of the fiche's row are never counted as stay bathrobes.
-    Units sold at the arrival SAS on a session (rule 20) are session units. A bathrobe sold alone on a
-    visit counts on the visit's date.
-
-**Edge cases:**
-- Plugin `linen` off → the option is still sold; the laundry, stock and SAS linen steps are absent.
-- Existing reservations, trips and stocks → figures unchanged, bathrobe = 0.
-- Stay with bathrobes that also books the bath → the session count stays typed by the operator (0 by default).
-- Session cancelled or moved → its bathrobes leave or follow it.
 
 ## 4. Architecture
 
@@ -137,11 +94,8 @@ followed at the laundry and in the stock.
 | `server/src/domains/reservations/models/` | `server/src/domains/reservations/models/bookingLinesModel.js`, `server/src/domains/calendar/models/propertyIcalModel.js` | T | The flag joins the linen option columns |
 | `server/src/domains/emails/models/`, `server/src/domains/emails/controllers/` | `server/src/domains/emails/models/emailMentionsModel.js`, `server/src/domains/emails/controllers/emailMentionsController.js` | T | `bathrobes` in the confirmation order and preview |
 | `server/src/plugins/sas/` | `server/src/plugins/sas/controller.js`, `server/src/plugins/sas/sasFlags.js`, `server/src/plugins/sas/sasAudit.js` | T | Offer, flag, offered reference, history |
-| `server/src/plugins/linen/` | `server/src/plugins/linen/laundryModel.js`, `server/src/plugins/linen/laundryTripLedger.js`, `server/src/plugins/linen/linenInventory.js`, `server/src/plugins/linen/linenInventoryModel.js`, `server/src/plugins/linen/manualAdditionsModel.js`, `server/src/plugins/linen/extraTripsModel.js`, `server/src/plugins/linen/settings.js`, `server/src/plugins/linen/migrations.js`, `server/src/plugins/linen/shortageController.js`, `server/src/plugins/linen/planningController.js` | T | Eighth type, session source |
 | `server/src/plugins/hourly-resources/` | `server/src/plugins/hourly-resources/index.js`, `server/src/plugins/hourly-resources/equipment.js` | T | Hook « bathrobes handed out per day » |
 | `server/src/plugins/sdk/` | `server/src/plugins/sdk/createContext.js` | T | Hook contract, SDK minor bump |
-
-Plugins touched (`linen`, `sas`, `hourly-resources`, `website-booking`, `guest-app`, WordPress connector): version bump, French changelog, « Demande le SDK … ».
 
 ### 4.2 Client side (`client/src/`)
 
@@ -149,53 +103,27 @@ Plugins touched (`linen`, `sas`, `hourly-resources`, `website-booking`, `guest-a
 |---|---|---|---|
 | `client/src/pages/options/` | `client/src/pages/options/OptionEditorPanel.jsx`, `client/src/pages/options/OptionSpecialSections.jsx`, `client/src/pages/options/optionForm.js` | T | Switch « Peignoir » (count UI in `client/src/components/reservation/OptionRow.jsx`) |
 | `client/src/plugins/sas/` | `client/src/plugins/sas/ReservationSasDialog.jsx`, `client/src/plugins/sas/arrivalDraft.js`, `client/src/plugins/sas/SettingsBillableAmountsSection.jsx` | T | Rules 7, 9, 10 |
-| `client/src/plugins/linen/` | `client/src/plugins/linen/LinenStockPage.jsx`, `client/src/plugins/linen/LaundryDayCard.jsx`, `client/src/plugins/linen/LaundryExtraTripDialog.jsx`, ~~`client/src/plugins/linen/LaundryManualAdditionsDialog.jsx`~~, `client/src/plugins/linen/LinenShortageAlert.jsx`, `client/src/plugins/linen/formatLinen.js` | T | Eighth type |
 | `client/src/components/` | `client/src/components/EmailMentionsPanel.jsx` | T | Label of the new confirmation item |
-
-**Component reuse:** consumed only (`SidePanel`, `StatusBadge`, MUI fields). No new component except
-`SasOfferRow` (generic: a priced offer with an add toggle, usable by any SAS upsell).
-
-### 4.3 API contract
-
-| Method | Endpoint | Change |
-|---|---|---|
-| GET/PUT | `/api/options` | + `countsAsBathrobe` |
-| GET | arrival SAS payload | + `bathrobe` offer (same shape as `bathLinen`) |
-| POST | arrival SAS preview/commit | + `bathrobeAdded`, offered `{ kind: 'upsell', key: 'bathrobe' }` |
-| GET/PUT | `/api/plugins/linen/settings` | + `towelStockBathrobe` |
-| GET/PUT | laundry endpoints | + `bathrobes` |
-| POST | `/api/reservations` (create, update, price, mid-stay note), devis | + optional `stayCount` on a bathrobe option line: the stay part; the server adds the sessions' units (§10 « The preview is the save ») |
-| POST | `/public/v1/**` quote, booking | + optional `persons` on an option line (bath linen); count omitted = server default. Additive: a connector that sends neither keeps today's result |
 
 ## 5. Data model
 
-`options.countsAsBathrobe INTEGER DEFAULT 0`, `reservation_options.countFollowsParty INTEGER DEFAULT 0`;
-`laundry_trip_manual_additions.bathrobes`, `laundry_extra_trips.bathrobes` (INTEGER DEFAULT 0, plugin
-migration). Additive, existing
-rows unchanged.
+See the other half.
 
 ## 6. UI / UX
 
-Interactive summary: `docs/specs/2026-12-03-bathrobe-stay-option.html`. SAS: rows stack on xs, « Continuer »
-last and full width. Stock: fields stack on xs. No new page, no new `PageActionBar` action.
+See the other half.
 
 ## 7. Test plan
 
-Server, one file per subject: default count and follow rule, bounds, two prices (hosted stay, hosted session, outside), stay part vs sessions part never counted twice,
-options CRUD, SAS offer / commit / offered / reopen / frozen complement, laundry windows, stock engine =
-laundry figure, manual additions, extra trips, session source, emails, site projection, shop. Client: SAS
-step (both, one, none), stock page, laundry card, option editor. Full suites, E2E, then the app at 390,
-900 and 1280 px.
+See the other half.
 
 ## 8. Out of scope
 
-Sizes of bathrobes; free session bathrobes for a stay that already has some; any change to bath prices.
+See the other half.
 
 ## 9. Open questions
 
-None. Resolved 2026-12-03 by Adrien: one article, one stock, two prices (a hosted guest always pays the property's
-price, the bath's base price stays as is); sessions counted at the laundry; J-2 only; 5 € on the gîte and L'Estiva
-(L'Estiva is the new name of the Lodge); counts adjustable, bath linen too; session counter stays at 0.
+See the other half.
 
 ## 10. Server details settled during implementation (2026-12-03)
 

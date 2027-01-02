@@ -1,5 +1,9 @@
 # Calendar invitations — stay confirmation, and cancellation for stays and sessions
 
+| Field | Value |
+|---|---|
+| **Split with** | `guestflow-plugin-hourly-resources`: rules 10-13 |
+
 **Status:** Implemented
 **Date:** 2026-12-10
 **Mock-up:** `docs/specs/2026-12-10-stay-confirmation-calendar-invitation.html`
@@ -79,7 +83,6 @@ mechanics and the review fixes of #1243.
    No confirmation sent → the notice leaves as today, with nothing for the calendar. Its text does not move.
 
 ### Session cancellation
-
 9. **New outside-stay mail « Annulation de séance »** (`session_cancellation_notice`), FR/EN, editable in Mails,
    recorded in the « Historique des emails » with « Renvoyer », carrying the cancel of the session's event
    (same `UID` as its confirmation: `session-<order ref>` for a site order, `voucher-use-<id>` for « Mon bain »).
@@ -96,28 +99,6 @@ mechanics and the review fixes of #1243.
    {{senderName}}
    ```
    EN in the same shape. No sentence about the calendar (decided 2026-12-10: Gmail shows the event cancelled rather than removing it).
-10. **Sent only by the operator's choice** (no-automatic-email-without-approval): the delete confirmation of a
-    session fiche shows « Prévenir le client par email » **unticked**, only when the session is a booked website order or a booked « Mon bain » use (or, with no order and no live voucher owner, as rule 13 says) and the client has an address.
-    _Amended 2026-12-10 (loop 2 r4, emails-e1): the offer no longer reads the mail history — its stay-less rows are purged 30 days after they were sent (outside-stay-email-log rule 15), which hid the box
-    for a session booked more than 30 days ahead; the confirmations of those two are the automatic ones (outside-stay-email-log rule 22), and a notice for a confirmation never sent still tells the guest the truth
-    (the cancel of an unknown UID is ignored by calendars)._ Test: `session-cancellation-mail.unit.test.js`. _Same date (emails-e2):_ the mode of `session_cancellation_notice` is shown, not offered
-    (« Sur ma confirmation »; `PUT` answers 409 `SEND_MODE_LOCKED`), as for `cancellation_notice`. Ticked → the
-    session is deleted, then the mail leaves; a failed send never undoes the deletion and is reported to the
-    operator (« Séance supprimée, mais le mail n'est pas parti. »), recorded `failed` in the history.
-11. A session deleted with the box unticked, or one never confirmed by mail, sends nothing, as today.
-12. **« Renvoyer » says the hours the notice cancelled** _(2026-12-10, loop 2 r4, hourly-resources-e3)_. When the notice leaves, the live slot (day, start, end, people) it states is first written on the order, so the resend, read from the order once the booking is gone, repeats the same hours in the text and the calendar file, even for a session moved after it was booked.
-13. **A team-made session offers the notice too** _(2026-12-10, loop 2 r4, hourly-resources-e6)_. When a session with neither order nor voucher use is deleted, `cancellationOf` offers the notice if the client has an e-mail address and the old « Envoyer la confirmation » invitation is recorded on the booking (`resource_bookings.invitationSentAt`, copied once by the plugin's migration `resource_bookings_invitation_sent_v23` from the `session-booking:booking-<id>` rows of `email_log` with status `sent`, so it survives the log's 30-day purge); it cancels the event with the same uid `session-booking-<id>` (mail key `session-cancellation:booking-<id>`). « Renvoyer » of that row is refused: the session is gone and no order keeps its hours. The same fact answers for a session WITH a voucher use whose resend owner is not live, or that has no address on the use: the plugin's old confirmation may be in the guest's calendar whatever the use _(2026-12-10, round 4 pass 4)_.
-
-**Edge cases:**
-- Stay crossing the October DST change → each end at its own Paris offset (VTIMEZONE).
-- Names or addresses with `;` `,` or accents → escaped and folded.
-- Dates changed after the confirmation → the guest's event is stale until the confirmation is re-sent (same UID,
-  higher SEQUENCE, the event moves).
-- Confirmation re-sent twice, then cancelled → the cancel's `SEQUENCE` is above both requests (the plain count: 0, 1, then 2 for the cancel; a stay's e-mail rows are kept until arrival + 3 days, so the count never falls
-  before a cancel that matters — _corrected 2026-12-10, loop 2 r4, emails-e3: the clock floor is the session path's, purged at 30 days_). A confirmation re-sent after the cancel (crafted API call on a cancelled stay) ties with the cancel's figure.
-- Stay cancelled before any confirmation (devis, platform stay) → no cancel part.
-- « Renvoyer » of a session cancellation → the same mail and cancel again.
-
 ## 4. Architecture
 
 ### 4.1 Server side (`server/src/`)
@@ -133,8 +114,6 @@ mechanics and the review fixes of #1243.
 | models | `server/src/domains/emails/models/emailLogModel.js` (edit) | `sentCountFor(templateId, reservationId)` → SEQUENCE and « was a confirmation sent ». |
 | utils | `server/src/domains/emails/utils/defaultEmailTemplatesRegistry.js`, `server/src/domains/emails/utils/templateTokens.js`, `server/src/domains/emails/utils/templateWhen.js`, `server/src/domains/emails/utils/outsideMailSamples.js` (edit) | Rule 9: the new template, its plugin owner (`hourly-resources`, `gift-vouchers`), chips, « À la suppression de la séance », sample. Seeded by the existing registry seed. |
 | plugins/sdk | `server/src/plugins/sdk/createContext.js` (edit) | `sendTemplate({ invitation: { …, cancel: true } })` builds the cancel; SDK MINOR bump. |
-| plugins | `server/src/plugins/hourly-resources/bookingsModel.js`, `controller.js` (edit) | `DELETE /:id` body `{ notifyClient }`; the booking payload gains `cancellationMail: { offered, to }` (rule 10). Facts captured before the delete, mail sent after. |
-| plugins | `server/src/plugins/hourly-resources/publicSessionService.js` (edit) | `sendCancellation(order)` and its « Renvoyer » handler (site orders). |
 | plugins | `server/src/plugins/gift-vouchers/useService.js`, `index.js` (edit) | Same for « Mon bain » uses, reached through the existing `voucherOwner` hand-off. |
 | plugins | both `manifest.json` (edit) | Version bump, SDK range, FR changelog. |
 
@@ -144,7 +123,6 @@ No schema change, no setting.
 
 | Layer | File | Responsibility |
 |---|---|---|
-| plugins | `client/src/plugins/hourly-resources/OutsideBookingPage.jsx` (edit) | Delete confirmation: the « Prévenir le client par email » box in the existing `ConfirmDialog` `details` slot, shown per `booking.cancellationMail.offered`; sends `notifyClient`; reports a failed mail. |
 | — | `api.js` (edit) | `deleteResourceBooking(id, { notifyClient })`. |
 
 No new component: the box is the same `FormControlLabel` + `Checkbox` as the stay's cancel dialog.

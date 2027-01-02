@@ -3,6 +3,7 @@
 | Field | Value |
 |---|---|
 | **Status** | Implemented |
+| **Split with** | `guestflow-plugin-accounting-export`: rules 21-26, 47 |
 | **Branch** | `feature/reservation-refunds` |
 | **Created** | 2026-08-10 |
 | **Author** | Adrien |
@@ -229,56 +230,6 @@ and the monthly accounting export carries a **reversed journal entry (avoir)** d
     _(Reviewed 2026-11-26: a second surface also reads `refundDate`. The VAT-franchise turnover subtracts
     non-`internal` refunds on their own date ([vat-optional-mode.md](../accounting/vat-optional-mode.md) rule 37 c).)_
 
-### 3.4 Accounting — the avoir
-
-21. Every **non-`internal`** refund emits **one journal entry** of kind **`refund`** in the month of
-    its `refundDate`, sourced by a dedicated `refundsByMonth()` query (a real table, so the month
-    filter is a plain range predicate — no `LIKE` scan like the notes register needs).
-22. The entry is the **exact mirror** of an encaissement:
-
-    | Side | Account | Amount |
-    |---|---|---|
-    | **Crédit** | `C<NOM>` (client auxiliary) | refund total TTC |
-    | **Débit** | `70600000` / `70600010` / `70601000` per bucket | HT of that bucket's lines |
-    | **Débit** | `44571100` / `44571200` per rate | VAT of those lines |
-    | **Débit** | `46710000` | tourist-tax lines, in full (no VAT) |
-
-    Σ débits = Σ crédits = refund TTC, the rounding residue absorbed on the **last debit** line (the
-    encaissement path absorbs it on the last credit).
-    _(Reviewed 2026-11-26: three later rules depart from the line-by-line mirror. (1) A refund that gives back the
-    last of a stay's book money debits what is left on each sale account instead of its own lines
-    (`closeStayBooks`, [mixed-method-payments.md](mixed-method-payments.md) rules 56 and 58). (2) Lines taken from a
-    cancellation indemnity debit the indemnity account (rule 48). (3) On a stay whose sale lines are read, the avoir
-    is cut by `vatOf` ([pricing-components.md](../pricing/pricing-components.md) rule 61). The account numbers and
-    the `VT` journal of rules 22 and 24 are the account plan's defaults, which the operator can rename.)_
-23. **No commission line, ever** — the owner refunds the guest directly, out of their own bank
-    account, whatever the platform of the original sale.
-24. Journal `VT`, `Pièce` empty, libellé = the same uppercased « PRÉNOM NOM » as the sale's entries
-    — so the accountant reads the avoir next to the invoice it corrects.
-25. The visual journal preview on `/comptabilite` shows the refund as its own card, flagged
-    « Remboursement », built from the very same row walk as the CSV (the existing
-    `entryToStructured` guarantee that preview == export must keep holding).
-26. **`internal` refunds never reach the export nor the preview**, exactly like a cash complement or
-    a caisse-interne note.
-
-**Edge cases:**
-
-- **The trigger case** — early departure, night billed, 2 breakfasts (2 × 12 €) refunded by transfer:
-  the sale stays at its full price, the solde stays « payé » at its full amount, one refund of 24 €
-  is recorded → the fiche shows « Remboursements −24,00 € », the CA of the transfer's month drops by
-  21,82 € HT + 2,18 € de TVA, and the accountant gets a balanced avoir.
-- **Refund recorded before the money is fully collected**: refused above what was collected
-  (rule 50, D10 of 2026-11-05, reversing the earlier « allowed, warning only »); within it, the fiche's
-  « reste à payer » is unaffected.
-- **A refunded line is later shrunk or removed on the fiche**: existing refunds keep their money (it
-  physically left the bank). `refundableTtc` clamps to 0, so no *further* refund is possible on that
-  key.
-- **Tourist-tax refund**: single debit on `46710000`, no VAT, no revenue account touched.
-- **Reservation deleted**: refunds cascade away (`ON DELETE CASCADE`).
-- **Devis (`kind='devis'`)**: no refunds. The endpoints answer 404 « Réservation non trouvée », because
-  `getByIdWithDetails` reads no devis, as every stay write does for a devis id
-  ([reservations-backend-mvc.md](../tech/reservations-backend-mvc.md) rule 25; reviewed 2026-11-26, it used to say 400).
-
 ### 3.5 Taxe de séjour — remboursement et déclaration
 
 27. The tourist tax is refunded **by night, never as a loose amount**: its refundable line carries
@@ -482,14 +433,6 @@ and the monthly accounting export carries a **reversed journal entry (avoir)** d
     > mixed one keeps « Rendu le … » and names its indemnity lines « Hébergement · sur l'indemnité : − 60,00 € ».
     > `METHOD_LABELS` gains `retained: 'acompte conservé'` as a fallback, so no raw code reaches the screen.
     > *Why:* the cancelled fiche said money was given back that was kept, in an English code.
-47. **A `retained` avoir is split HT / VAT line by line in the export (review of PR #921, 2026-11-01).**
-    `accountingModel.buildRefundEntry` splits each line of a `retained` refund on its own and sums the HT
-    and the VAT per bucket; a real refund keeps one split per bucket and rate. A cancellation's avoir
-    reverses encaissements line for line (`specs/payments/direct-installments.md` rule 46, reading of 2026-11-01),
-    so this is the split each encaissement was booked with, and the accounts net to the cent. Every
-    `retained` avoir booked before carries at most one line per bucket and rate, where both splits are the
-    same numbers: no exported month moves. *Why:* 2 × 351,38 € of options split into 2 × 319,44 € HT on
-    the installments, but 702,76 € split at once gave 638,87 € HT: 70600010 kept 0,01 €.
 48. **On a cancelled stay, a refund gives back money collected, and reduces the indemnity first kept (audit
     R14-M1, Adrien's decision 2026-11-02: « Réduire l'indemnité »).** A cancellation moved the money it kept out
     of 706 + VAT into the indemnity (payment-schedule spec §3.6). On a stay with `kind = 'cancelled'`:
@@ -762,7 +705,6 @@ and the monthly accounting export carries a **reversed journal entry (avoir)** d
     refunded part is booked as a reduction of revenue so that the tax account equals the declaration (accounting-books rule 27). Over-collection of a euro or more (a party corrected: 2,40 €) stays
     absorbed whole (rule 55). Tests: `plugins/accounting-export/tests/tourist-tax-refund-partial-night`.
 
-
 > **Amendment 2026-11-12 — PR B of the pricing refonte** ([pricing-components.md](../pricing/pricing-components.md) §9 Q16, rules 72
 > and 75-79; the rules live there, in the spec that delivers them). Not renumbered here: it describes what changes
 > in this spec's rules and data model.
@@ -782,7 +724,6 @@ and the monthly accounting export carries a **reversed journal entry (avoir)** d
 >   (`given`, `journal`, `turnover`, `commune`) through `refunds.totals` / `scopeSql`; the un-tick and the correction of a split payment
 >   share one guard (`takeBackRefusal`), judged in cents on the amount collected before and after the gesture.
 
-
 57. **A cancelled stay's insurance line stays acquired** _(2026-12-26, loop dec3 r3, owner decision; [cancellation-insurance.md](cancellation-insurance.md) rule 38)_. `refundable()` flags a processor-priced insurance line (`acquired: true`) on a cancelled stay and offers the collected money on every other line first, the insurance line last; it stays listed and tickable by hand (rule 37's premium / margin cut applies). The dialog prints « conservée par l'établissement » under it. Test: `server/src/tests/cancelled-stay-insurance-acquired.unit.test.js`.
 ---
 
@@ -795,10 +736,8 @@ and the monthly accounting export carries a **reversed journal entry (avoir)** d
 | `server/src/domains/reservations/routes/` | `server/src/domains/reservations/routes/reservations.js` | T | 3 thin routes: `GET /:id/refunds`, `POST /:id/refunds`, `DELETE /:id/refunds/:refundId` → refundsController |
 | `server/src/domains/finance/controllers/` | `server/src/domains/finance/controllers/refundsController.js` | C | Orchestrates: load reservation, build refundable lines, validate the payload (rules 10–15), persist, return the fresh register + lines |
 | `server/src/domains/finance/models/` | `server/src/domains/finance/models/refundsModel.js` | C | DB access: `listByReservation`, `create` (header + lines in one transaction), `remove`, `totalsByReservation` (book / with-cash split), `refundedByKey`, `refundsByMonth` |
-| `server/src/domains/finance/models/` | `server/src/plugins/accounting-export/accountingModel.js` | T | New `refundsByMonth({month, year})` → `refund` entries (bucket HT/VAT already split, `direction: 'refund'`); `encaissementsByMonth` untouched |
 | `server/src/domains/finance/models/` | `server/src/domains/finance/models/financeModel.js`, `server/src/domains/finance/models/financeTouristTaxModel.js`, `server/src/domains/finance/models/financeReadHelpers.js` | T | `totalSejour` / `comptaCollected` subtract the book refunds; `getTouristTaxExtraction` deducts the refunded nights from the declaration (row, per-property recap, month totals) and exposes `refundedTaxNights` / `refundedTaxAmount` |
 | `server/src/domains/reservations/models/` | `server/src/domains/reservations/models/reservationsModel.js` | T | `getById` joins the refund register + totals into the payload consumed by the fiche |
-| `server/src/plugins/accounting-export/` | `server/src/plugins/accounting-export/controller.js` | T | Merges encaissement + refund entries, sorted by date, for both `sales.csv` and `sales` |
 | `server/src/domains/reservations/controllers/` | `server/src/domains/reservations/controllers/reservationsController.js` | T | Feeds `refundsTotal` into the quote inputs (like `midStayQuoteInputs`) and exposes `refundableLines` on `GET /:id` |
 | `server/src/domains/finance/utils/` | `server/src/domains/pricing/utils/refunds.js` | C | **Pure**: `buildRefundableLines(...)` (incl. the per-night tourist-tax line), `validateRefundPayload(...)` (derives the quantity from the amount) _(`refundedTouristTax` was removed on 2026-11-11 by pricing-components PR A: nothing read it; the tourist-tax declaration reads the refunded nights per line)_ |
 | `server/src/domains/finance/utils/` | `server/src/domains/pricing/utils/refunds.js` | T | Rule 49 readings of 2026-11-05 (R23) — `PLAN_BUCKET_LINES`, `collectedAfterArrival`, both read by `collectedByLine` and `collectedLinesGone`; rule 51 — `applyLiveCollected` (`availableTtc`, `sharedBucketTtc`), the line check of `validateRefundPayload` |
@@ -817,7 +756,6 @@ and the monthly accounting export carries a **reversed journal entry (avoir)** d
 | `server/src/domains/finance/controllers/` | `server/src/domains/finance/controllers/refundsController.js` | T | Rule 48 — on `kind = 'cancelled'`, passes the budget to both and answers `collectedTtc` = the budget |
 | `server/src/domains/finance/utils/` | `server/src/domains/pricing/utils/refunds.js` | T | Rule 53 — `lastBookPaymentDateOf(row, { installments, settlements })`; `validateRefundPayload({ lastBookPaymentDate })` refuses `REFUND_BEFORE_PAYMENT` |
 | `server/src/domains/finance/controllers/` | `server/src/domains/finance/controllers/refundsController.js` | T | Rule 53 — hands the stay's installments and settlements to `lastBookPaymentDateOf` on create |
-| `server/src/plugins/accounting-export/` | `server/src/plugins/accounting-export/accountingModel.js`, `server/src/plugins/accounting-export/accountingExport.js` | T | Rule 48 — `buildRefundEntry` carries `indemnity` (account + rate of the compensation settings); `refundEntryToRows` debits it |
 | `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/reservationLedger.js` | T | Rule 46 reading of 2026-11-02 — « Acompte conservé » / « Échéances conservées » row, « Rendu sur l'indemnité » |
 | `server/src/domains/finance/utils/` | `server/src/domains/pricing/utils/refunds.js` | T | Rule 6 reading (R15-C1) — `refundDeletionRefusal`, `madeAfterCancellation`; rule 48 readings — `cancelledRefundBudget({ cashCollectedTtc })` (`cashLeftTtc`, the `commission` lines out of `indemnityLeftTtc`), `collectedByLine({ cash })`, the lines' `cashTtc`, `splitOnIndemnity` per method (`REFUND_CASH_ONLY_IN_CASH`) |
 | `server/src/domains/reservations/utils/` | `server/src/domains/pricing/utils/reservationSettlement.js` | T | Rule 48 reading (R15-L1) — `cashCollected(row)`: what the caisse interne collected on a stay |
@@ -831,7 +769,6 @@ and the monthly accounting export carries a **reversed journal entry (avoir)** d
 | `server/src/domains/finance/models/` | `server/src/domains/finance/models/financeDashboardModel.js`, `server/src/domains/finance/models/vatFranchiseModel.js` (via `server/src/domains/settings/utils/vatFranchise.js`) | T | Rule 48 — the franchise turnover subtracts a refund's indemnity share at face value |
 | `server/src/domains/finance/models/` | `server/src/domains/finance/models/vatRegimeSwitchModel.js` | T | Rule 48 — a switch never re-rates an `indemnity` line |
 | `client/src/components/` | `client/src/components/CancellationCompensationsSection.jsx` | T | Rule 48 — « Rouvrir » warns when refunds already reduced the indemnity |
-| `server/src/domains/finance/utils/` | `server/src/plugins/accounting-export/accountingExport.js` | T | `refundEntryToRows()` (credit client / debit revenue+VAT+pass-through, residue on the last debit) routed from `entryToRows` on `entry.direction === 'refund'`; `entryToStructured` inherits it for free |
 | `server/src/domains/pricing/utils/` | `server/src/domains/pricing/utils/pricing.js` | T | New input `refundsTotal`; new output `refundsTotal` + `sejourNetTotal` net of refunds (single subtraction, no other engine change) |
 | `server/src/domains/finance/` | `server/src/domains/finance/routes/accounting.js` | T | `REFUND_BUCKET_TO_ACCOUNT` (adds `touristTax → 46710000` on top of the existing `BUCKET_TO_ACCOUNT`) |
 | `server/src/domains/reservations/utils/` | `server/src/domains/pricing/utils/reservationSettlement.js` | T | Gains `comptaCollected` / `midStayNotesTotal` / `refundsBook` (extracted from `financeModel` so the fiche's « encaissé » caption and the finance views share ONE authority), all three net of refunds |
@@ -852,7 +789,6 @@ and the monthly accounting export carries a **reversed journal entry (avoir)** d
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
 | `client/src/pages/` | `client/src/pages/ReservationPage.jsx` | T | Refund dialog open/close state, create/delete handlers, refetch after mutation |
-| `client/src/pages/` | `client/src/plugins/accounting-export/AccountingPage.jsx` | T | Renders `refund` entries as avoir cards (chip « Remboursement », inverted debit/credit reading) |
 | `client/src/pages/` | `client/src/pages/TouristTaxPage.jsx` | T | Annotates a row whose tax was partly refunded (« ↳ dont 1 nuit remboursée (− 4,40 €) »), desktop table + mobile card |
 | `client/src/components/reservation/` | `client/src/components/reservation/FinanceSection.jsx` | T | New « Remboursements » block: total, « Nouveau remboursement » button, collapsible history with per-refund delete |
 | `client/src/components/reservation/` | `client/src/components/reservation/RefundDialog.jsx` | C | Feature-local dialog: refundable-line picker + free lines + date + means + reason + live total |
@@ -1015,12 +951,6 @@ like « Nouvelle note », not a page-level one).
 ## 7. Test plan
 
 ### Server unit tests (38 new — full suite 2421 ✅)
-- [x] `tests/live-refund-per-line.unit.test.js` (18) — rule 51 (D15). `tests/untick-with-open-refund.unit.test.js` (24),
-      `plugins/online-payment/tests/reconciliation-undo-open-refund.unit.test.js` (4) — rule 52.
-      `plugins/accounting-export/tests/cancelled-register-plan-and-eos-lines.unit.test.js` (11) — rule 49 readings N5, N6 and D15's
-      give-back. Client: `RefundDialog.line-collected.test.jsx` (6). The auditor's unheld lines (R23-S3):
-      `complement-split-stamped-on-every-flip` (+5), `cancelled-register-complement-no-split` (+2), `removed-line-contribs` (+4),
-      `platform-added-guests-tourist-tax-books` (+1).
 - [x] `tests/trop-percu-refund-books.unit.test.js` (1) — rule 36: 465,60 € paid, 6 → 2 adults, 409
       `OVERPAID` 110,40 € (options 96 + taxe 14,40), forced save keeps the paid solde at 465,60 €, the
       refund of the two lines → journal client account 355,20 €, 46710000 7,20 € with no negative
@@ -1054,8 +984,6 @@ like « Nouvelle note », not a page-level one).
       refund paths as admin-only (rule 15).
 
 Round 35c (2026-11-09): `reservation-refunds-before-last-payment` (5, rule 53); client `RefundDialog.before-payment` (1).
-
-Round 22 (2026-11-05): `live-refund-above-collected` (6, rule 50), `plugins/accounting-export/tests/cancelled-register-complement-before-solde` (10, rule 49 reading), `cancelled-register-lowered-line` (5, rule 49 reading), `cancelled-register-complement-no-split` (10, the same readings on a complement with no split, as every production complement has today); `refunds-model` and `refund-exceeds-overpayment` reviewed: their stubs now hold a paid solde, the assertions unchanged.
 
 ### Client tests (`npx vitest run` — 15 new, full suite 820 ✅)
 - [x] `RefundDialog.test.jsx` — line selection drives the total, free line adds up, future date

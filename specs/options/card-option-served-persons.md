@@ -7,7 +7,7 @@
 | **Created** | 2026-08-20 |
 | **Approved** | 2026-08-20 |
 | **Author** | Adrien |
-| **Amends** | [sas-breakfast-and-catering-upsell.md](../sas/sas-breakfast-and-catering-upsell.md) §3.1-§3.3 + §4.3, [option-planning-card.md](option-planning-card.md) §3.4, [breakfast-option-planning-card.md](breakfast-option-planning-card.md) rule 3, [arrival-departure-sas.md](../sas/arrival-departure-sas.md) §3.7 |
+| **Amends** | [sas-breakfast-and-catering-upsell.md](https://github.com/adn-dev-adrien/guestflow-plugin-sas/blob/main/specs/sas/sas-breakfast-and-catering-upsell.md) §3.1-§3.3 + §4.3, [option-planning-card.md](option-planning-card.md) §3.4, [breakfast-option-planning-card.md](breakfast-option-planning-card.md) rule 3, [arrival-departure-sas.md](../sas/arrival-departure-sas.md) §3.7 |
 | **Related PR** | _(opened at the end of implementation)_ |
 
 > **Reviewed 2026-11-26 (spec reorganization).** Code paths refreshed to the current plugin layout (linen/sas/hourly-resources plugins, .jsx files); no behaviour change found.
@@ -35,7 +35,7 @@ Two options are configured that way today, both in the « Restauration » catego
 | **Petit déjeuner** (`autoOptionType = 'breakfast'`) | 8,00 €/pers./matin | `once_per_day`, 09:00 |
 | **Le repas des trappeurs** | 25,00 €/pers./repas | `multiple_per_day`, 12:00 + 19:30 |
 
-Since [sas-breakfast-and-catering-upsell.md](../sas/sas-breakfast-and-catering-upsell.md) the arrival SAS can
+Since [sas-breakfast-and-catering-upsell.md](https://github.com/adn-dev-adrien/guestflow-plugin-sas/blob/main/specs/sas/sas-breakfast-and-catering-upsell.md) the arrival SAS can
 sell both at the door: the operator ticks the moments and the money joins the arrival complement.
 
 **The limitation this spec removes:** the number of covers is not a decision anybody can make. A party
@@ -113,7 +113,7 @@ planning card and the kitchen prep all follow that number instead of the party s
 11. **Page « Quels matins ? »** (breakfast) and **page « Restauration »** (each card option) gain the
     same stepper, right under the moment grid: « Personnes servies », pre-filled with the party size —
     or with what **this** SAS already sold when a committed check-in is re-opened
-    ([reopen-completed-sas.md](../sas/reopen-completed-sas.md)).
+    ([reopen-completed-sas.md](https://github.com/adn-dev-adrien/guestflow-plugin-sas/blob/main/specs/sas/reopen-completed-sas.md)).
 12. The intent the wizard sends gains the count — still no price, ever
     ([CLAUDE.md](../../CLAUDE.md) §6.0):
     `soldOptions: [{ optionId, occurrences: [{date,time}], persons }]`. The server resolves the option,
@@ -122,7 +122,7 @@ planning card and the kitchen prep all follow that number instead of the party s
     pers. servies) = 50,00 € ») — the server re-prices every line at commit, exactly as today.
 14. Re-running the SAS **replaces** the sale, so changing the served count on a re-open re-prices the
     line and moves the complement by the delta — it never stacks a second line
-    ([sas-breakfast-and-catering-upsell.md](../sas/sas-breakfast-and-catering-upsell.md) §3.3 rule 11).
+    ([sas-breakfast-and-catering-upsell.md](https://github.com/adn-dev-adrien/guestflow-plugin-sas/blob/main/specs/sas/sas-breakfast-and-catering-upsell.md) §3.3 rule 11).
 15. The check-in history line « **Prestations vendues au check-in** » spells the count out:
     « Le repas des trappeurs — 1 moment × 2 pers. servies = 50,00 € ».
 
@@ -161,7 +161,7 @@ planning card and the kitchen prep all follow that number instead of the party s
   count stays `NULL`; the operator sets it when scheduling the real slots.
 - Welcome-pack auto options and every non-per-person card option → `NULL`, untouched.
 - Sale on a **frozen** arrival complement → unchanged route
-  ([sas-breakfast-and-catering-upsell.md](../sas/sas-breakfast-and-catering-upsell.md) §3.4): the line is
+  ([sas-breakfast-and-catering-upsell.md](https://github.com/adn-dev-adrien/guestflow-plugin-sas/blob/main/specs/sas/sas-breakfast-and-catering-upsell.md) §3.4): the line is
   written with its served count and the money joins the end-of-stay complement.
 - Property capacity not configured (`maxGuests = 0`) → the stepper stops at the party size (rule 3).
 

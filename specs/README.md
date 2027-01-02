@@ -21,6 +21,20 @@ one-off reports to `docs/rapports/`.
   end, or use a suffix (`12bis`, `20c`). A retired rule keeps its number, with its text replaced by
   `*(Retired <date> — <why>)*` and a `> **Sans test** — retired rule` line under it.
 
+## A plugin's specs
+
+A rule lives with the code that carries it out: if removing the plugin removes the behaviour, its spec lives in the plugin's
+repository (`guestflow-wordpress` for the connector), at the same path `specs/<domain>/<name>.md`, with one line per spec in
+that repository's `specs/INDEX.md` (`specs/plugins/plugin-specs-in-their-repositories.md`). The plugin engine, the SDK, the
+design system and the tooling stay here.
+
+- A moved spec keeps its line in the domain `INDEX.md` here, ending with ``Repo: `guestflow-plugin-<id>`.``: its path and name
+  stay valid to cite. A spec created later in a plugin needs no line here unless GuestFlow cites it.
+- A name is unique across GuestFlow and the plugins. Only a spec split between the two repeats it, and each half says so in its
+  header table, naming the rules the **other** half holds: ``| **Split with** | `guestflow-plugin-<id>`: rules 3, 7-12 |``.
+  A rule keeps its number and lives in one half only.
+- The plugin's `npm test` refuses a rule added without a test, against its `origin/main`.
+
 ## Workflow
 
 1. Pick the domain folder (create one only when no existing domain fits; then add it to `INDEX.md`).

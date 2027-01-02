@@ -3,6 +3,7 @@
 | Field | Value |
 |---|---|
 | **Status** | Implemented |
+| **Split with** | `guestflow-plugin-website-booking`: rules 2-4, 19, 22-25 |
 | **Branch** | `feature/site-quote-email` |
 | **Created** | 2026-11-28 |
 | **Author** | Adrien |
@@ -56,17 +57,6 @@ question or extra request.
 
 1. The AUTOMATIC mail concerns a devis created by the website booking request (`requestOrigin='public'`).
    The operator can also send it by hand for a devis typed in the app. *(Amended 2026-12-18: the operator's send from the fiche is not limited to a website devis — see [devis-send-by-email](../devis/devis-send-by-email.md).)*
-2. **The mail leaves at the end of the request's 15-minute window**, the same window as the
-   operator's grouped notification — not at the instant of the request. One reason: most visitors
-   who pay do it within minutes, and a paid request is already answered by the « Confirmation de
-   réservation ». _(Arbitrage A1 — the alternative is « immediately ».)_
-3. **A request updated in place** (« demande mise à jour », same stay, same e-mail) *before the mail left* starts
-   the window again: the mail leaves 15 minutes after the last update and carries the devis as it stands then.
-   A visitor who changes their request three times receives one mail, not three. *(Reread 2026-11-29, rule 23: it
-   postpones, it never arms — nothing once the mail left or was given up.)*
-4. ~~An update that arrives after the mail left arms a new mail.~~ **Superseded 2026-11-29 (Adrien, rule 23):** an update
-   after the mail left sends nothing more. « Votre devis mis à jour » remains the subject of an operator's manual send
-   once a first mail left (`isQuoteUpdate`).
 5. **No mail** when, at sending time, the devis:
    - was converted into a reservation (paid online, or accepted by the operator);
    - was deleted;
@@ -227,82 +217,10 @@ question or extra request.
 18. A sent mail writes an `email_log` row on the devis (template, recipient, date) and shows in the
     devis e-mail history. *(Reread 2026-11-29, loop r3: the row keeps the devis id, so the history is listed under the devis and
     does not follow the converted reservation.)*
-19. Best effort, never in the way: the booking-request response never waits for the mail and never
-    fails because of it. ~~A send that fails is retried by the same tick, at most 3 attempts.~~ **Superseded 2026-11-29 (Adrien,
-    rule 23):** a send that fails (SMTP down, refused) is logged `failed` and given up; the operator is not mailed about it.
 20. No mail without SMTP configured: ~~the entry waits~~ the attempt is logged `failed` (`EMAIL_NOT_CONFIGURED`) and the entry is dropped (rule 23).
 21. The guest's e-mail preferences (marketing opt-out of the season mails) do not apply: this is a
     transactional answer to their own request.
     > **Sans test** — a negative: the send path (`sendReservationTemplateEmail`) reads no e-mail preference, as for every transactional guest mail.
-
-### On the site
-
-22. **The site is unchanged** (decided 2026-11-28, A4): the acknowledgement keeps « Demande envoyée !
-    Référence : %s. Nous vous recontactons rapidement. » No change to the WordPress connector nor to
-    the public API.
-
-### Once per devis
-
-23. *(Added 2026-11-29, loop r3 RL3-1 / RL3-2, Adrien.)* **The automatic quote mail goes out ONCE per site request.**
-    - It is armed by the request that creates the devis and by nothing else: a later request for the stay (a message, a change of
-      party, a message past the cap of the abuse spec) never sends another — it only postpones a mail that has not left yet
-      (rule 3). The `site_quote_mails` row stays after the send, so nothing re-arms it.
-    - A failed delivery (SMTP down or refused, SMTP not configured) is logged `failed` and given up: no retry, nothing queued.
-    - An address receives **at most one automatic quote mail per 24 h**; the next is dropped (logged `failed`, `RECIPIENT_CAP`),
-      not queued, and mints no link. The address is not verified, and that is accepted: the cost of a stranger using the form is one
-      mail a day to an address of their choice, under the establishment's brand, with the visitor's own first name in the greeting.
-    - The operator's manual send (« Emails à envoyer ») is not capped: it is a deliberate act. It is counted, though: a quote
-      the operator sent from GuestFlow uses the address's daily automatic mail up (a « marked as sent » row is no mail and does not).
-      The history shows the dropped one as « Non envoyé : un devis a déjà été envoyé à cette adresse dans les dernières 24 h. ».
-    - Which request of an address goes when several wait is rule 24 (the most recent one that can still be sent).
-
-24. *(Added 2026-11-29, loop r4 emails-r4-1 / wordpress-site-8, Adrien; rewritten 2026-11-29, loop r5 emails-r5-2 / wordpress-site-10, Adrien.)*
-    **When several requests from the same address are waiting for their quote mail, only the MOST RECENT ONE THAT CAN STILL BE SENT
-    is sent.** A visitor who corrects their dates, or asks for the other lodging, gets the quote they want now, not the superseded
-    one. The tick looks at every unsent `site_quote_mails` row of an address (lower-cased, trimmed), not only the due ones.
-    - A request counts as newer only when its devis can still be sent (`sendable`: not converted, not handled by the operator, not
-      expired, dates still bookable, an address): a refused newest request never makes an older, sendable one be given up. Newer =
-      later `dueAt` (ties: the higher devis id). A throw while judging one row makes that row not sendable; it never aborts the tick.
-    - The due entries of an address are judged newest first. An older one is given up (deleted, its devis logs `failed` /
-      `SUPERSEDED`, « Non envoyé : une demande plus récente de cette adresse a remplacé celle-ci. », nothing minted or queued; the
-      operator still answers it by hand from the fiche) only once a newer sendable one has LEFT (sent or queued).
-    - While a newer sendable request is still inside its window, the older due ones stay pending, neither sent nor deleted; if the
-      newer one then drops out (refused, deleted, failed delivery), the older becomes the newest and leaves in the same tick.
-    - In `manual` mode nothing is superseded and nothing waits: every devis is queued for the operator at its own due time, whatever
-      newer request of its address is still inside its window (`siteQuoteMail.autoSends`).
-    The 24 h cap and once-per-request (rule 23) are unchanged.
-25. *(Added 2026-11-29, loop r4 wordpress-site-9, decided by the dev, no owner call needed.)* **The cap and the grouping of rule 24
-    are per literal address** (lower-cased, trimmed). `visitor+1@…` and `visitor+2@…`, or two addresses of a catch-all domain,
-    are separate addresses although they reach one inbox. Accepted: normalising a `+tag` is a partial answer (it does nothing
-    for catch-all domains or Gmail dots) and would change the grouping of the abuse spec's rule 7; the IP limiter and the proof of
-    work still bound the rate, and no money is at stake.
-
-    > **Sans test** — a documented limit of the cap, not a behaviour to assert.
-
-**Edge cases:**
-- A crash between the SMTP acceptance and the moment the entry is settled can send the mail once more after the restart (accepted).
-- Visitor pays 4 minutes after the request → devis converted → no quote mail (rule 5); the
-  confirmation is the mail they receive.
-- Visitor pays 40 minutes after the request → they received the quote at +15 min, then the
-  confirmation. Expected.
-- Operator edits the devis in the app inside the window → the mail carries the edited devis (rule
-  11: the PDF of the moment).
-- Operator deletes a spam request inside the window → nothing sent, no link minted.
-- Visitor clicked « Payer » on the site, did not pay, link 10 min old → the mail reuses it (24 h+
-  left). Link 20 h old → retired, a fresh 36 h link goes in the mail.
-- Visitor pays through the link of the mail → the existing paid-link effect converts the devis and
-  sends the confirmation; nothing new.
-- Link lapsed, visitor replies → the operator sends « Envoyer la demande d'acompte » as today.
-- Arrival in 6 days, solde due 30 days before → single payment, `full` link, no « trois fois »
-  sentence.
-- Template in `manual` and the operator never clicks → the queue row stays until the devis is
-  converted, deleted or expired, then disappears (rule 5 applies to the queue too).
-- *(2026-11-29, loop r3 RL3-20)* The preview of the manual send shows the placeholders of the link and its validity in French on an
-  English mail (`(lien de paiement créé à l'envoi)`): they are replaced at the send, and a hard guard refuses any send that still
-  holds one. Accepted, as for every manual e-mail.
-- Server restart inside the window → the pending entry is in the database; the next tick sends it.
-- English visitor, template without English text (operator emptied it) → no mail, per
-  [email-language-fr-en.md](email-language-fr-en.md); logged.
 
 ## 4. Architecture
 
@@ -313,9 +231,6 @@ question or extra request.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `server/src/plugins/website-booking/` | `server/src/plugins/website-booking/quoteMail.js` | C | The clock: table `site_quote_mails` (created by the plugin migration `site_quote_mails_v1`, `ON DELETE CASCADE` on the devis), `arm(devisId)` (rules 2, 23: insert-or-ignore `dueAt = now + 15 min`, called only by the request that created the devis), `postpone(devisId)` (rules 3, 23: `dueAt = now + 15 min` on an unsent row only), `flushDue()` (one pass per tick: due entries → the core's `dispatch`, flagging those superseded by a later request of the same address — rule 24; sent or queued → `sentAt` set, anything else deletes the row: no retry — rules 19-20, 23). |
-| `server/src/plugins/website-booking/` | `server/src/plugins/website-booking/index.js` | T | Migration, the `site-quote-mail` job (every minute, first pass 50 s after boot) and the table in `ctx.data`. |
-| `server/src/plugins/website-booking/controllers/` | `server/src/plugins/website-booking/controllers/publicBookingRequestController.js` | T | Calls `quoteMail.arm` after a devis is created and `quoteMail.postpone` after a request changed it in place (never for a message appended to a touched devis); `email_log` rows of `site_quote` no longer count as « touched » when a later request looks for the open quote of the same stay. Receipt unchanged (rule 22). |
 | `server/src/plugins/sdk/` | `server/src/plugins/sdk/index.js`, `server/src/plugins/sdk/coreModules.json`, `server/src/plugins/sdk/coreModuleHistory.json`, `server/src/plugins/sdk/version.js` | T | SDK 2.39.0: the core module `siteQuoteMail` (`defaultDeps`, `dispatch`, `pruneQueue`). The plugin asks `^2.39.0`, version 1.10.0. |
 | `utils/` | `server/src/domains/emails/utils/siteQuoteMail.js` | C | Core, so the operator's manual send does not depend on the plugin: `ineligibleReason` (rule 5), `pdfOf` (rule 11), `resolveLink` / `canMint` (rules 14-14c), `contextExtras` (the link and the flags of the template), `deliver` (auto send), `dispatch` (send, queue or drop; rules 5, 8, 20) and `pruneQueue`. |
 | `utils/` | `server/src/domains/payments/utils/publicDevisPaymentLink.js` | C | The pieces of the site's « Payer » that the quote mail shares with `POST /public/v1/booking-requests/:id/pay` — `payRefusal`, `planFor` (acompte or single payment, prepaid money), `retireOtherPublicLink`, `ensureLink`, `returnUrlFor`. The `pay` handler of `server/src/domains/payments/controllers/public/publicPaymentController.js` now calls them: one rule, not two. |
@@ -375,7 +290,6 @@ created before the release get no mail (no back-fill).
 
 ## 7. Test plan
 
-Server unit tests in `server/src/plugins/website-booking/tests/site-quote-email.unit.test.js` (the plugin's own folder: the suite runs only while the plugin ships):
 - arm at creation sets `dueAt = createdAt + 15 min`; an in-place update moves it; an update after
   sending arms nothing (rules 2–4, 23: `site-quote-email.once.unit.test.js`);
 - no send when converted / deleted / expired / no e-mail (rule 5);

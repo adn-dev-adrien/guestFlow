@@ -3,6 +3,7 @@
 | Field | Value |
 |---|---|
 | **Status** | Implemented |
+| **Split with** | `guestflow-wordpress`: rules 15, 18-27, 31 |
 | **Branch** | `feature/cancellation-insurance` _(Claude-managed)_ |
 | **Created** | 2026-08-19 |
 | **Author** | Adrien |
@@ -43,7 +44,7 @@ What already exists and is reused rather than rebuilt:
 - **A public catalogue + quote API.** `GET /public/v1/properties/:id/options` returns a grouped,
   render-ready payload and `POST /public/v1/quote` returns a full projection
   ([public-api.md](../site/public-api.md)); the WordPress widget
-  ([wp-booking-widget-redesign.md](../site/wp-booking-widget-redesign.md)) renders whatever it receives —
+  ([wp-booking-widget-redesign.md](https://github.com/adn-dev-adrien/guestflow-wordpress/blob/main/specs/site/wp-booking-widget-redesign.md)) renders whatever it receives —
   option labels and unit texts are **computed server-side** in
   [`publicProjections.js`](../../server/src/plugins/website-booking/publicProjections.js).
 - **Boot-time seeds.** [`breakfastSeed.js`](../../server/src/domains/catalogue/models/breakfastSeed.js) is the reference
@@ -168,14 +169,6 @@ site the visitor must say **oui** or **non** before paying: the choice can no lo
     title, description, price type, price, per-property prices, applicability, EN title. Réglages →
     Options is the single place where its tariff is set: type (« Par jour » by default), amount,
     and per-property amounts.
-15. **Unconfigured = invisible to the guest.** While the effective price/percentage for a property is
-    `≤ 0`, the insurance is **not** returned by the public API and its block is **not** rendered on
-    the site, so no choice is required. It stays visible in the admin catalogue so Adrien can price
-    it.
-    *(Amended — [neat-cancellation-insurance-subscription.md](../plugins/neat-cancellation-insurance-subscription.md)
-    rule 13: when the Neat-derived price is live (`dynamicPrice`), a static tariff of 0 no longer hides the
-    block, the price being Neat's premium plus margin; the label then reads « Tarif calculé pour vos dates
-    de séjour ». `toPublicCancellationInsurance`.)*
 16. **Admin side it is an option like any other**: it can be added to a reservation or a devis from
     the fiche, it prints on the devis PDF, it feeds the accounting exactly like the other extras. Its
     amount follows §3.1.
@@ -188,9 +181,9 @@ site the visitor must say **oui** or **non** before paying: the choice can no lo
     `frozenOptions`.)*
 17. **Never sold once the stay has started.** There is nothing left to cancel, so the insurance is
     excluded from **both** in-stay selling surfaces (the SAS write path too since 2026-11-03,
-    [sas-breakfast-and-catering-upsell.md](../sas/sas-breakfast-and-catering-upsell.md) rule 15):
+    [sas-breakfast-and-catering-upsell.md](https://github.com/adn-dev-adrien/guestflow-plugin-sas/blob/main/specs/sas/sas-breakfast-and-catering-upsell.md) rule 15):
     - the SAS upsell catalogue
-      ([sas-breakfast-and-catering-upsell.md](../sas/sas-breakfast-and-catering-upsell.md)) — enforced by an
+      ([sas-breakfast-and-catering-upsell.md](https://github.com/adn-dev-adrien/guestflow-plugin-sas/blob/main/specs/sas/sas-breakfast-and-catering-upsell.md)) — enforced by an
       **explicit guard** in `sasOptionSale.sellable` rather than left to the « Restauration »
       category filter, so miscategorising the insurance cannot put it on the check-in screen;
     - the mid-stay note dialog ([complement-buckets-by-moment.md](../sas/complement-buckets-by-moment.md)) —
@@ -210,67 +203,7 @@ site the visitor must say **oui** or **non** before paying: the choice can no lo
     - on the public site nothing changes: the insurance is already pulled out of the lists and
       rendered in its own block (rule 18).
 
-### 3.3 Public API
-
-18. `GET /public/v1/properties/:id/options` **removes the insurance from `ungrouped` / `groups`** and
-    returns it under a new top-level key, so no consumer can render it twice:
-
-    ```jsonc
-    {
-      "ungrouped": [ … ], "groups": [ … ],
-      "cancellationInsurance": {            // null when unconfigured / not applicable
-        "optionId": 42,
-        "title": "Assurance annulation",
-        "titleEn": "Cancellation insurance",
-        "description": "Garantie annulation : …",
-        "priceType": "percent_of_stay",
-        "percent": 4,                        // null for a fixed-price insurance
-        "price": 4,
-        "priceLabel": "4 % du montant du séjour",  // server-computed, rendered as-is
-        "documentsUrl": null                  // the insurer's information notice, when the pricing plugin's offer carries one
-      }
-    }
-    ```
-19. `POST /public/v1/quote` gains a `cancellationInsurance` block, **always priced** — whether or not
-    the visitor selected it — so the site can display the real amount beside the Oui / Non choice:
-
-    ```jsonc
-    "cancellationInsurance": {
-      "optionId": 42, "title": "Assurance annulation", "description": "…",
-      "priceLabel": "4 % du montant du séjour",
-      "amount": 38.4,        // what it costs for THIS stay
-      "selected": false      // is it in the quoted options?
-    }
-    ```
-    `null` when unconfigured. With a processor's `offer()` (`specs/plugins/meetch-cancellation-insurance.md` rule 12), the blocks of rules 18 and 19 state `priceType: "percent_of_stay"`, the offer's total `percent`, the percentage `priceLabel` (« 6,5 % du montant du séjour ») instead of « Tarif calculé pour vos dates de séjour », and `documentsUrl`; the site links it as « Notice d'information ». The amount comes from the same engine helper as the billed line — the
-    preview and the invoice can never diverge.
-20. `POST /public/v1/booking-requests` is **unchanged**: the insurance travels as a normal
-    `options: [{ optionId, quantity: 1 }]` entry and is priced by the engine server-side. No new
-    field, no client-side amount ever trusted.
-
 ### 3.4 WordPress booking funnel
-
-21. **A dedicated block** « Assurance annulation », rendered between « Options & suppléments » and the
-    price summary — never inside the supplements list.
-22. It shows the title, the description, the **amount for this stay** (from `/quote`), and two
-    mutually exclusive buttons **« Oui, j'assure mon séjour » / « Non merci »**. **Nothing is
-    preselected.**
-23. **The choice is mandatory.** Submitting without an answer is **refused on click**, with the
-    inline notice « Merci d'indiquer si vous souhaitez l'assurance annulation. » and a scroll back to
-    the block — exactly how the widget already handles its required contact fields. Deliberately
-    **not** a disabled button: a greyed-out button never gets to say why it is inert, and the
-    disabled state stays reserved for what the visitor cannot fix by answering (unavailable dates,
-    min-nights breach).
-24. « Oui » adds `{ optionId, quantity: 1 }` to the `/quote` and `/booking-requests` payloads; the
-    summary then shows the insurance line like any other extra. « Non » removes it. Switching back
-    and forth re-quotes (existing 400 ms debounce).
-25. **Before the dates are picked** there is no amount to show: the block displays the `priceLabel`
-    (« 4 % du montant du séjour ») instead of a €amount, and the choice is already answerable.
-26. **No block, no obligation**: when the API returns `cancellationInsurance: null` the section is not
-    rendered and the submit button is gated by the existing rules only.
-27. All new strings are added to the plugin's i18n table (`class-gf-blocks.php`), FR by default and
-    translatable like every other widget string.
-
 29. **Direct stays only while a processor is live** *(2026-12-26, loop dec3 insurance-4)*: a plugin subscribes policies of direct stays only, so a platform
     stay cannot gain the line (`insuranceOffer.gateSelection`, 422 « Assurance réservée aux séjours en direct. »); a line it already carries is left alone.
 30. **The insured amount is what the guest really pays for the accommodation** *(2026-12-26, loop dec3 insurance-1, decided by the owner)*: after the
@@ -283,9 +216,6 @@ site the visitor must say **oui** or **non** before paying: the choice can no lo
     to the cent: 1 000 € under a 50 % code → base 500 → 32,50 at 5 % + 1,5 pt. Without a ready processor the line stays a covered line (devis-discount-line
     rule 2). On a composed stay the net line total sums the line of every property.)_
     _(2026-12-29, meetch rule 31: a processor declaring `insuresBooking` insures the whole booking instead, `cancellationInsuredBookingAmount`: accommodation, options and resources net of every discount, without the insurance line, tourist tax nor deposit; its caption reads « du séjour ». Neat keeps the accommodation.)_
-
-31. **No insurance line from the arrival day** *(2026-12-26, loop dec3 insurance-3)*: a policy is bought before the arrival, so a public quote or booking request
-    whose arrival is today or earlier drops the line sent by a stale page (`dropInsuranceFromArrivalDay`), whatever the catalogue's question said.
 
 36. **A processor-priced line is one line for the guest and two parts for the VAT and the books** *(2026-12-26, loop dec3 insurance-8, decided by the owner:
     « prime hors TVA, marge à part », margin rate « réglage, 20 % par défaut »)*. The guest's line, its price and its place on every screen do not move; the
@@ -361,8 +291,6 @@ site the visitor must say **oui** or **non** before paying: the choice can no lo
     **409 `AUTO_OPTION_NON_DELETABLE`** like the typed seeds (rule 14) — it archived it; and a percentage
     with more than 2 decimals (4.333) is refused **422 `VALIDATION_FAILED`** (rule 2) — it was accepted.
 
----
-
 ## 4. Architecture
 
 > **Fat backend, thin frontend — holds.** The percentage, its base, the amount, the unit label and
@@ -408,16 +336,6 @@ public preview — that is what makes rule 19's "can never diverge" true. No new
 | **Consumed (existing generic)** | `PricedItemsPage`, `PropertiesMultiSelect`, `OptionPropertyDefaultsMirror`, `FormDialog` | All pre-existing. |
 | **Created (new generic)** | — | None. The percentage input is a prop on `OptionsPage`'s own `PriceInputRow`; nothing here is reusable outside the options catalogue. |
 | **Specific (kept feature-local)** | — | None. |
-
-### 4.3 WordPress plugin (`integrations/wordpress/guestflow-booking/`)
-
-| File | T/C | Responsibility |
-|---|---|---|
-| `integrations/wordpress/guestflow-booking/blocks/booking/view.js` | T | Reads `cancellationInsurance` from the options payload and from each `/quote`; renders the dedicated block with the Oui / Non choice; gates the submit button; injects the option in the payloads. |
-| `integrations/wordpress/guestflow-booking/includes/class-gf-blocks.php` | T | New i18n strings (title, yes/no labels, mandatory-choice notice, price-label fallback). |
-| `integrations/wordpress/guestflow-booking/assets/style.css` | T | `.gf-insurance` block + choice buttons (≥44 px targets, full-width stacked on mobile). |
-| `integrations/wordpress/guestflow-booking/guestflow-booking.php` | T | Version bump `1.4.0` → `1.5.0` (header + `GF_BOOKING_VERSION`, which busts the asset cache). |
-| `integrations/wordpress/guestflow-booking/includes/class-gf-rest-proxy.php` | — | Untouched: the proxy relays the whole response body. |
 
 ### 4.4 API contract
 

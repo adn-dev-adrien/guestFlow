@@ -3,6 +3,7 @@
 | Field | Value |
 |---|---|
 | **Status** | Implemented (2026-12-24) |
+| **Split with** | `guestflow-plugin-online-payment`: rules 11-15, 27 |
 | **Branch** | `claude/eloquent-faraday-b9evsp` |
 | **Created** | 2026-12-24 |
 | **Author** | Adrien |
@@ -24,7 +25,7 @@ single date per payment, the day it is received, and most of the time does not e
   ([journal-on-bank-credit-day.md](../accounting/journal-on-bank-credit-day.md) rule 1). An unreconciled cheque, however, is
   booked on the day it was received (its rule 5, last sentence), then moves once the credit is matched.
 - The reconciliation expects a cheque on the day it was received, and calls it « Saisi, rien sur le compte » 7 days later
-  ([qonto-bank-reconciliation.md](../accounting/qonto-bank-reconciliation.md) rule 19), even when the operator agreed to deposit it later.
+  ([qonto-bank-reconciliation.md](https://github.com/adn-dev-adrien/guestflow-plugin-online-payment/blob/main/specs/accounting/qonto-bank-reconciliation.md) rule 19), even when the operator agreed to deposit it later.
 
 **Decisions (Adrien, 2026-12-24; D4-D6 on the summary page):**
 
@@ -91,16 +92,6 @@ date and means are its settlement's).
     the single payment and for « Régler séparément »: pending, listed in « Chèques à déposer » and booked like any cheque.
     « Modifier » on an installment keeps `paidMethod` in step: the method of its one kind of line, else `mixed`.
 
-### 3.3 Bank reconciliation
-
-11. The cheque line of a payment is **a receipt of its own** (`settlement-<id>-cheque`, « Chèque »), expected on its planned date. The card
-    and transfer lines of the same payment keep their own receipt: the cheque is credited apart from them.
-12. The proposals look for its credit around the **planned** date, in the existing window (±30 days). Only a credit the bank calls a cheque
-    is ever confirmed alone: a transfer naming the stay may pay something else of the same amount, so it waits for a click.
-13. A cheque not credited is « Attendu le 15/01 » until its planned date + 7 days, then « Saisi, rien sur le compte ».
-14. A cheque received in one month and credited in another is « Rapproché », never « Date à corriger »: the gap is normal.
-15. Confirming writes no date on the payment: the actual date is **read** from the credit. No screen lets it be typed.
-
 ### 3.4 Accounting
 
 16. **A cheque is booked on the Paris day of its bank credit** — the latest one when several credits cover it — **or on the day
@@ -158,8 +149,6 @@ pending from that day on.
 
 26. A cheque taken on a standalone sale carries its planned date in the payment's tenders; rules 3-5, 8-10 apply to its payment as
     written on the visit's fiche. No table changes: `standalone_sale_payments.tendersJson` holds it.
-27. The reconciliation now expects that cheque: one receipt per payment, `sale:standalone:<saleId>:cheque-<paymentId>`, with rules 12-15.
-    Its confirmation writes the bank proof only. The payment's badge reads « À rapprocher », then « Rapproché ».
 28. In the journal, the cheque's part of a sale day is an entry of its own, dated by rules 16-17 and 22; the rest of the day keeps its entry.
     The two add up to the uncut day to the cent, per VAT class and rate, and the VAT is cut in the order the money was written, as today.
 29. Correcting or removing a payment whose cheque is reconciled is refused, like a payment covered by a card batch.
@@ -218,7 +207,6 @@ The accounting exports are unchanged. §8 no longer leaves the cheque number out
 | models | `server/src/domains/finance/models/financeModel.js` | T | The pending share of a stay, refunds included. |
 | utils | `server/src/plugins/accounting-export/settings.js` | T | Each download keeps the cheques it held (rule 23). |
 | plugin | `server/src/plugins/accounting-export/index.js` | T | Hands the downloaded entries to it. |
-| plugin | `server/src/plugins/online-payment/reconciliation/receiptsExportReader.js` | T | Breakdown of a sale's cheque receipt. |
 | plugin | `server/src/plugins/hourly-resources/bookingsModel.js` | T | A refused payment names its field. |
 | utils | `server/src/domains/pricing/utils/paymentTenders.js` | T | Validates the planned date (rules 4-5), the cheque share of a settlement, the history wording. |
 | models | `server/src/domains/payments/models/paymentSettlementsModel.js` | T | Reads and writes `plannedBankDate`. |
@@ -236,7 +224,6 @@ The accounting exports are unchanged. §8 no longer leaves the cheque number out
 | utils | `server/src/domains/reservations/utils/chequeWording.js` | C | The sentences of rules 8-9 and 31. |
 | controllers | `server/src/domains/reservations/controllers/reservationCancellationController.js` | T | `chequeNotice` in the preview (rule 31). |
 | ports | `server/src/domains/reservations/ports/finance.js` | T | `withChequeBankDays`, `pendingChequesOfStay`. |
-| plugin | `server/src/plugins/online-payment/reconciliation/autoConfirm.js` | T | Rule 12: never a cheque on a transfer. |
 | controllers | `server/src/domains/dashboard/controllers/chequesToDepositController.js` | C | The « Chèques à déposer » subject (rule 25). |
 | plugin | `server/src/plugins/sas/chequeSettlement.js` | C | A SAS or pending-card cheque recorded as a one-line settlement; what a commit replaces or refuses. |
 | models | `server/src/domains/payments/models/accountingDownloadsModel.js` | C | What the accountant's downloads hold (rule 23). |
@@ -244,9 +231,6 @@ The accounting exports are unchanged. §8 no longer leaves the cheque number out
 | sdk | `server/src/plugins/sdk/index.js` | T | Exposes the downloads model to the accounting plugin. |
 | plugin | `server/src/plugins/accounting-export/accountingModel.js` | T | Finds a stay by its cheque credit, beyond the 62 days (rule 19). |
 | plugin | `server/src/plugins/accounting-export/controller.js` | T | Adds `pendingCheques` to the month payload (rule 21). |
-| plugin | `server/src/plugins/online-payment/reconciliation/expectedReceipts.js` | T | The cheque's own receipt (rule 11). |
-| plugin | `server/src/plugins/online-payment/reconciliation/receiptStates.js` | T | Rules 13-14. |
-| plugin | `server/src/plugins/online-payment/reconciliation/salesExportReader.js` | T | Publishes the cheque's key to the sales connector. |
 | utils | `server/src/domains/finance/utils/accounting/standaloneDocuments.js` | T | The cheque's own entry on a sale day (rule 28). |
 | utils | `server/src/domains/payments/utils/salePaymentReconciliation.js` | T | Badge and « already reconciled » guard of a cheque payment (rules 27, 29). |
 | utils | `server/src/domains/payments/utils/standaloneSale.js` | T | Validates the planned date on a sale's payment (rule 26). |

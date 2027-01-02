@@ -120,7 +120,7 @@ the new invariant.
    reservation could be counted while having its bed counts wiped on every save, contributing 0
    sheets forever with the form's bed inputs hidden. Observed on prod (Aventura lodge, #22194 /
    #22208 / #22212). Fixed at the *other* end by
-   [laundry-counts-explicit-option-only.md](laundry-counts-explicit-option-only.md): the
+   [laundry-counts-explicit-option-only.md](https://github.com/adn-dev-adrien/guestflow-plugin-linen/blob/main/specs/linen/laundry-counts-explicit-option-only.md): the
    aggregation now uses the same explicit-row rule as this invariant, so the two agree —
    no option ⇒ no linen counted **and** no bed counts stored.
    **`babyBeds` is exempt (follow-up #6, 2026-06-08):** it is kept

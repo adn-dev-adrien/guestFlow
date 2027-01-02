@@ -521,7 +521,7 @@ Optional: a plugin that declares nothing reads « Actif ».
     ([public-api.md](../site/public-api.md) rule 24, [public-online-payment.md](../site/public-online-payment.md) rule 17). A MINOR bump
     (a name added to a core module); on an older core the plugin would load and throw on its first quote, hence the
     floor. Tests: `plugin-core-hardening-floor.unit.test.js`, `plugins-sdk-core-module-floor.unit.test.js`.
-41. *(Added 2026-11-05, [accounting-synthesis.md](../accounting/accounting-synthesis.md) rules 7-9, SDK 2.23.0.)* **`coreModule()` hands
+41. *(Added 2026-11-05, [accounting-synthesis.md](https://github.com/adn-dev-adrien/guestflow-plugin-accounting-export/blob/main/specs/accounting/accounting-synthesis.md) rules 7-9, SDK 2.23.0.)* **`coreModule()` hands
     the accounting synthesis the core's own finance readings**: `financeModel` (the stays' revenue of a window,
     `getSummary`, and the tourist-tax extraction's rows `getTouristTaxRows`, with `withTouristTaxInTotal` listed in the
     contract since 2026-11-06, V2-8), `financeDashboardModel` (`lastYearRange`, the one reading of

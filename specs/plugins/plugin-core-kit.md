@@ -63,6 +63,10 @@ A simulator written by hand would be 150 modules to imitate and keep true. It wo
 9. **GuestFlow keeps the whole proof**: `npm run verify` still lays the 23 plugins and runs everything, tests across plugins included, before a lock
    moves; publishing still tests the plugin in the released GuestFlow and in `master` (`plugin-repositories.md` rule 6).
    **Sans test** — the absence of a change to `verify` and to the publication.
+9bis. **The kit judges the plugin's specs too** (added 2027-01-02, `specs/plugins/plugin-specs-in-their-repositories.md`
+   rule 12): `npm test` fails when a rule is added to a spec of the clone without a test citing it, against the clone's
+   `origin/main`; without `specs/`, git or `origin/main` it says the gate was skipped.
+   > **Sans test** — proven by `plugin-specs-in-their-repositories.md` rule 12.
 
 ### 3.C Where it runs
 

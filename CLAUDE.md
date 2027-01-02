@@ -72,6 +72,7 @@ After spec validation, drive the implementation end-to-end without checking in f
 
 - **Location:** `/specs/<domain>/<short-kebab-name>.md`, versioned with the code. The name is unique across `specs/` (it is the spec's identity for the coverage script). Only Markdown lives in `specs/`: mock-ups and HTML summaries go to `docs/specs/`, studies and one-off reports to `docs/rapports/`. Method: `specs/README.md`.
 - **Finding a spec — read the index, not the folder:** open `specs/INDEX.md` (domains, with keywords), then the domain's `INDEX.md` (one line per spec: what it governs, key code paths), then only the spec you need. Never grep the whole of `specs/` or open specs one after another to find the right one.
+- **A plugin's spec lives in the plugin's repository** (same path; `guestflow-wordpress` for the connector), changed in the same pull request as its code; its line stays in the domain `INDEX.md` here with ``Repo: `guestflow-plugin-<id>`.`` (`specs/README.md` "A plugin's specs").
 - **Index maintenance:** every commit that creates, deletes, renames or changes what a spec governs updates its line in the domain `INDEX.md` in the same commit. A spec replaced by a later one is deleted (git keeps it) and its citations redirected; one only amended is updated in place. After moving a spec or merging master into an old branch, `node scripts/rewrite-spec-paths.mjs <files>` fixes the stale paths in the files named (the `spec rules` job refuses a citation to a path that does not exist).
 - **Template:** every spec uses `/specs/TEMPLATE.md`. Mandatory sections: Context, Goal, Functional Rules, **Architecture (Server / Client / API)**, Data Model, UI / UX, Test Plan, Out of Scope, Open Questions.
 - **Architecture section is non-negotiable:** every spec must list explicitly which server layers (routes/controllers/models/middleware/utils/tasks/database) and which client layers (pages/components/hooks/services/utils/constants) are touched or created, with a one-line responsibility each. A reader should be able to picture the full code map before reading any code.
@@ -179,6 +180,7 @@ GuestFlow uses (`specs/plugins/plugin-repositories.md`).
 - **A merge that stops on « modify/delete » under a plugin folder** (a branch older than the move): `scripts/carry-plugin-changes.mjs <from> <to>`
   takes the changes to the clones; commit them there, then move the lock.
 - **A change that also touches the core or the SDK** still needs a release: core first, then the plugin.
+- **A plugin's specs are in its repository** (`specs/plugins/plugin-specs-in-their-repositories.md`): its `npm test` refuses a rule added without a test; a specs-only change needs no fragment and no publication.
 - **In a plugin's clone, `npm test` before its pull request is merged** (the core kit, `specs/plugins/plugin-core-kit.md`); for a core not
   released yet, `npm run plugin:test -- <clone>` from GuestFlow.
 

@@ -139,6 +139,9 @@ Plugins page without a GuestFlow release.
 12c. **Before a plugin becomes a public repository**, its fixtures lose what identifies a real booking or place: the real
    Airbnb confirmation code, booking and dossier numbers, street address. Its pending `versions.d/` fragments are applied first.
    **Sans test** — checked by hand before the import (2026-12-29).
+12d. **A plugin's specs live in its repository** (2027-01-02, `specs/plugins/plugin-specs-in-their-repositories.md`). A change
+   that only touches them needs no `versions.d/` fragment and no publication; they are neither packaged nor laid here.
+   > **Sans test** — proven by `plugin-specs-in-their-repositories.md` rule 13.
 13. **A new plugin still needs one release**, because the core lists the plugin ids it knows (phase 4 rule 10).
    **Sans test** — the limit of phase 4 rule 10, which has its own test.
 

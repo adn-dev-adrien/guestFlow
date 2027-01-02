@@ -7,7 +7,7 @@ description: Prepare a card of the guest app's estate map (« Le domaine ») as 
 
 A card is **data**. You write a recipe; GuestFlow judges it on import. Read
 `docs/estate-map-card-recipe.md` for the format. For any doubt about behaviour, read
-`specs/guest-app/guest-app-estate-map.md`.
+`../plugins/guest-app/specs/guest-app/guest-app-estate-map.md`.
 
 ## Steps
 

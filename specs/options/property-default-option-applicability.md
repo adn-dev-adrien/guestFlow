@@ -3,6 +3,7 @@
 | Field | Value |
 |---|---|
 | **Status** | Implemented |
+| **Split with** | `guestflow-plugin-website-booking`: rules 4 |
 | **Branch** | `fix/property-default-option-applicability` _(user-managed)_ |
 | **Created** | 2026-06-11 |
 | **Author** | Adrien |
@@ -83,10 +84,6 @@ the WordPress public booking flow continues **not** to show that included option
    recomputes via the engine (rule 1). In practice the only configured default in prod is the Gîte's
    offered linen, so this materialises the bed-linen line on the ~22 existing Gîte reservations and
    changes no money.
-4. **WordPress stays clean.** Because rule 1 now makes the linen option *applicable* to the Gîte, it
-   would otherwise start showing on the public booking form. So `listOptions` explicitly filters out
-   **any option that is an *offered default*** for the property (it's included in the price, not a
-   client choice). The public quote endpoint never merges defaults, so it's unaffected.
 5. **Laundry unchanged.** The weekly laundry aggregation already joins `property_option_defaults`
    directly ([laundryModel.js:70](../../server/src/plugins/linen/laundryModel.js#L70)); this change does not
    alter those counts. It only makes the *editing UI* for bed counts reachable.
@@ -113,7 +110,6 @@ the WordPress public booking flow continues **not** to show that included option
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
 | `server/src/domains/catalogue/models/` | `server/src/domains/catalogue/models/propertyOptionDefaultsModel.js` | T | `set()` also upserts a `property_options` applicability row (a default implies applicability — rule 1). Guarded for schemas without the table. |
-| `server/src/domains/catalogue/controllers/` | `server/src/plugins/website-booking/controllers/publicCatalogController.js` | T | `listOptions` filters out options that are *offered defaults* for the property (rule 4). |
 | `server/src/database.js` | `server/src/database.js` | T | Two idempotent migrations: `property_defaults_imply_applicability_v1` (backfills `property_options` for existing defaults — rule 1) and `backfill_property_default_options_v1` (runs the util above — rule 3). Guarded by the `migrations` table; no schema change. |
 
 **Notes:** routes stay thin. The applicability change is one `Set` lookup (guarded). The backfill

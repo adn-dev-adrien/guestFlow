@@ -1,0 +1,1 @@
+- Each plugin's specs can now live in the plugin's own repository: GuestFlow's indexes keep a `Repo:` line, citations of a moved spec stay valid, and a plugin's `npm test` refuses a rule added without a test.

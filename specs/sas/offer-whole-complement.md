@@ -13,7 +13,7 @@
 ## 1. Context
 
 The SAS recaps let the operator offer a line of the complement (geste commercial,
-[sas-offer-complement-lines.md](sas-offer-complement-lines.md)), but only a line that points at a stored row
+[sas-offer-complement-lines.md](https://github.com/adn-dev-adrien/guestflow-plugin-sas/blob/main/specs/sas/sas-offer-complement-lines.md)), but only a line that points at a stored row
 (a catalogue option, a resource, a custom line, an end-of-stay line). Everything the engine **derives** is
 read-only (rule 7 of that spec):
 

@@ -3,6 +3,7 @@
 | Field | Value |
 |---|---|
 | **Status** | Implemented |
+| **Split with** | `guestflow-plugin-online-payment`: rules 12, 13 |
 | **Branch** | `feature/settings-one-save-fewer-knobs` |
 | **Created** | 2026-09-16 |
 | **Author** | Adrien |
@@ -108,12 +109,6 @@ which « Enregistrer » writes which field.
 
 **One card for the bank connection**
 
-12. Réglages → Paiements shows a single « Connexion bancaire » card, in this order: the redirect URI to
-    declare at Qonto, the credentials, the date of the last verification, then the actions. The Qonto
-    hosts GuestFlow calls, the mode, the credentials-present line and the provider line are not shown:
-    the diagnosis already names whichever of them is the problem.
-13. The card offers exactly two actions, side by side: « Connexion » then « Test ». Both are
-    unavailable while the page holds an unsaved change, and hovering one says to save first.
 14. A successful Qonto authorisation is followed, server-side and before the operator is sent back, by
     a real connection test whose outcome becomes the recorded state. The page therefore opens on what is
     true now, never on the failure that preceded the repair. A test that fails does not undo the
@@ -203,7 +198,6 @@ which « Enregistrer » writes which field.
 | `server/src/domains/settings/models/` | `server/src/domains/settings/models/settingsModel.js` | T | Reads/writes the subscription record; stores a generated webhook secret (rules 9, 10) |
 | `server/src/domains/payments/utils/` | `server/src/domains/payments/utils/qonto/qontoWebhookRegistrar.js` | C | `ensureWebhookSubscription()` — the whole of rules 7–11, pure of HTTP, client injected, single-flight per settings store; `forgetWebhookSubscription()` — rule 10's reading, after any check in flight |
 | `server/src/domains/settings/utils/` | `server/src/domains/settings/utils/settingsValidation.js` | T | `smtpPortForSecure(secure)` — the pure derivation of rule 5; `validateSmtpPort` stays for the stored value _(2026-10-27: there is no stored value left and `validateSmtpPort` no longer exists; `smtpPortForSecure` is the one in use)_ |
-| `server/src/domains/payments/utils/` | `server/src/plugins/online-payment/paymentPollSchedule.js` | C | `resolvePaymentPollTickMs(env)` — the tick of `payment-polling-fair-use` rule 11 |
 | `server/src/scheduledTasks.js` | `server/src/scheduledTasks.js` | T | Poll tick 15 min → 8 h; calls the registrar at the start of a pass (rule 11) |
 | `server/src/database.js` | `server/src/database.js` | T | Idempotent block adding the two subscription columns |
 
@@ -220,10 +214,8 @@ which « Enregistrer » writes which field.
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
 | `client/src/pages/` | ~~`client/src/pages/SettingsPage.jsx`~~ | T | Bar Save also saves the Neat card; tracks its dirty state for the bar and the guard (rules 1–4) |
-| `client/src/pages/` | `client/src/plugins/online-payment/PaymentsSettingsPage.jsx` | T | Owns the credentials draft; bar Save writes credentials + timings; drops the old status card and the webhook action |
 | `client/src/components/` | `client/src/plugins/neat/SettingsNeatSection.jsx` | T | Loses its three Save buttons; reports dirtiness and exposes `save()` to the page (rules 1–3) |
 | `client/src/components/` | `client/src/components/SettingsSmtpSection.jsx` | T | Loses the Port field; the security select carries the port in its helper (rule 5) |
-| `client/src/components/` | `client/src/plugins/online-payment/QontoConnectionCard.jsx` | C | Renamed from `QontoApplicationCard.jsx`: the single « Connexion bancaire » card of rules 12–13 |
 | `client/src/components/` | ~~`client/src/components/QontoApplicationCard.jsx`~~ | — | Removed (renamed) |
 | `client/src/services/settingsApi.js` | `client/src/services/settingsApi.js` | T | Drops `registerQontoWebhook` |
 
@@ -345,11 +337,6 @@ Neat card and one field from the SMTP card shortens both on mobile.
     test's outcome — an error recorded before the repair is gone
   - a test that fails after a successful exchange keeps the tokens and still redirects to `connected`
   - the webhook check runs after the test and its failure changes neither
-- [x] `plugins/online-payment/tests/qonto-consent-resubscribes.unit.test.js` — rules 8, 10 (readings of 2026-11-05)
-- [x] `plugins/online-payment/tests/qonto-webhook-failure-stays.unit.test.js` — rule 15 (audit R24 E24-2)
-  - switch then consent: one create on the new account, then free; same account: adopted, no create
-  - a list refused at the consent leaves the record empty and the next check heals it; a refused consent keeps it
-  - two checks at once share one list and one create; a check in flight cannot write over a fresh consent
 - [x] `tests/settings-smtp-port-derived.unit.test.js` — rule 5
   - saving `secure: true` stores 465, `secure: false` stores 587
   - a `port` in the payload is ignored, whatever its value
@@ -375,11 +362,6 @@ Neat card and one field from the SMTP card shortens both on mobile.
   - the bar's Save is enabled by a change made inside the Neat card, and pressing it saves that card
   - leaving the page with only a Neat change still raises the confirmation dialog
 
-- [x] `plugins/online-payment/tests/qonto-advice-reachable.unit.test.js` — rule 16 (audit R25, 5)
-  - the `public_url_missing` action names Paramètres → Système and « Test »; no Qonto message names
-    « Envoi d’emails » or « Paramètres » alone; the check's stored failure names the page
-  - provider pending: « Test » runs the check once the address is set, the badge then reads `provider_not_connected`
-  - a « Test » whose Qonto call failed runs no check
 - [x] `tests/public-address-advice-wording.unit.test.js` — rule 17 (audit R26, 2): the two messages found are caught,
   and no quoted public-address message of the server or client sources names another page
 - [x] `plugins/google-calendar/tests/public-url-advice.unit.test.js` — rule 16 (1): the Google consent refused for a

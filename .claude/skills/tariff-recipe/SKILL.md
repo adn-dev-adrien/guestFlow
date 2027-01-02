@@ -111,7 +111,7 @@ Nights past the last declared one fall to the engine's carry-forward: **the last
    labels the property already uses, or the operator will hit a wall on day one.
 10. **Never delete linen or cleaning options** because a document says the fees are removed. The
     laundry engine counts linen from the option ticked on the reservation
-    (`specs/linen/laundry-counts-explicit-option-only.md`). Mark them included in the rate instead — which
+    (`../plugins/linen/specs/linen/laundry-counts-explicit-option-only.md`). Mark them included in the rate instead — which
     also makes them deductible from the percentage-mode tourist-tax base.
 11. **Archived and internal options must never become defaults.** An archived duplicate or an
     internal counter (`displayToClient = 0`, e.g. « Tapis de bain ») produces a phantom line on the

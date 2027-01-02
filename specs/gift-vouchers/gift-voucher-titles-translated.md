@@ -3,6 +3,7 @@
 | Field | Value |
 |---|---|
 | **Status** | Implemented |
+| **Split with** | `guestflow-plugin-gift-vouchers`: rules 6-9 |
 | **Branch** | `feature/gift-voucher-titles-english` |
 | **Created** | 2026-12-04 |
 | **Author** | Adrien |
@@ -54,31 +55,6 @@ other label — by giving plugins a way to declare their own translatable labels
 5. **In the file, plugin rows come after the core rows**, grouped by kind, in the order the plugins
    registered; nothing else about the file changes (columns, encoding, import rules).
 
-### 3.B Gift voucher titles
-
-6. **The `gift-vouchers` plugin declares its campaign titles**: every campaign that is not a one-shot
-   (`oneShot = 0`), whatever its state (draft, on sale, closed), with a non-empty title. Kind
-   `gift-vouchers.campaign.title`, label `Bon cadeau · nom`.
-7. **Every public answer of `/public/v1/gift-vouchers/**` asked in English names a campaign by its English
-   title** when the catalogue has one, and by its French title otherwise (translation-catalogue rule 14:
-   never an empty label, never a key). Concretely: `GET /offer` (each `campaigns[].title`), the
-   amount line of a lodging voucher priced by `POST /offer/price` (its label is the campaign title), and
-   the order status `GET /orders/:id` (`voucher.title`, the « Merci » screen). The content lines of an
-   issued voucher (`contentLines`, frozen in French at the sale like the PDF) are not translated.
-   A French answer is unchanged and does not read the catalogue.
-8. **Only the title shown by the site is translated.** The voucher itself — its card back (preview and
-   PDF), its e-mail, the back-office, the books — keeps the French title (see §8).
-
-### 3.C Filling the translations
-
-9. **No default is invented.** The three current titles start untranslated; after the release is
-   installed, Claude imports them with the production Claude account (owner decision of 2026-12-04):
-   « Bain nordique en journée » → « Nordic bath by day », « Bain nordique sous les étoiles » → « Nordic bath
-   under the stars », « Bon cadeau » → « Gift voucher ». The operator can correct them in the CSV like any
-   other row.
-
-   > **Sans test** — a one-off data import done in production after the release is installed; nothing in the code to run.
-
 ## 4. Architecture
 
 ### 4.1 Server side (`server/src/`)
@@ -94,11 +70,6 @@ other label — by giving plugins a way to declare their own translatable labels
 | `server/src/domains/emails/models/` | `server/src/domains/emails/models/translationsModel.js` | T | `collect(sources, { keep })`: never removes an entry for which `keep(entryKey)` is true (rule 4). |
 | `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/translationCsv.js` | T | `serialise(entries, languages, pluginKinds)` — « Type » column: core labels, then the plugin labels; plugin kinds sorted after the core kinds (rule 5). |
 | `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/translationResolver.js` | T | `forLang(lang)` gains `label(entryKey, french)`: the translation or the French, never empty (rule 7). |
-| `server/src/plugins/gift-vouchers/` | `server/src/plugins/gift-vouchers/index.js` | T | Declares the campaign-title source (rule 6). |
-| `server/src/plugins/gift-vouchers/` | `server/src/plugins/gift-vouchers/translationKeys.js` | C | `campaignTitleKey(id)`, `KIND`, `KIND_LABEL` — the one place that spells the key, shared by the source and the controller. |
-| `server/src/plugins/gift-vouchers/models/` | `server/src/plugins/gift-vouchers/models/campaignsModel.js` | T | `titles()` — `id, title` of the non-one-shot campaigns, for the source. |
-| `server/src/plugins/gift-vouchers/controllers/` | `server/src/plugins/gift-vouchers/controllers/publicOrdersController.js` | T | English answers: campaign titles through `names('en').label(...)` (rule 7). |
-| `server/src/plugins/gift-vouchers/` | `server/src/plugins/gift-vouchers/manifest.json` | T | Version 1.16.0, `"sdk": "^2.58.0"`, French changelog line + « Demande le SDK 2.58.0 de GuestFlow. ». |
 
 ### 4.2 Client side (`client/src/`)
 
@@ -140,9 +111,6 @@ removed by a failing plugin source.
 - [x] `tests/plugin-translation-sources.unit.test.js` (9 tests) — rules 1–5 and the resolver (rule 7): declaration and prefix refusal, core-prefix ids refused, keys,
       a deactivated or unregistered plugin keeps its entries, a failed registration and a throwing source keep entries and translations, plugin
       rows after the core rows in the CSV with their French type.
-- [x] `plugins/gift-vouchers/tests/gift-voucher-titles-translated.unit.test.js` (5 tests) — rules 6–8: one-shot campaigns excluded,
-      renamed campaign flagged « à revérifier », `/offer?lang=en` English title when translated and French
-      otherwise, French answer unchanged, the amount line of `/offer/price`, the order status, the PDF/mail title stays French.
 - [x] SDK pin updated for 2.58.0 (`sdk-mail-record`) and the plugin range (`gift-voucher-plugin`).
 
 ### Manual verification

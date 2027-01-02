@@ -48,7 +48,7 @@ arrives at 23 h, a night that went wrong, a regular one rewards, a rounded amoun
 | « Prix hébergement ajusté » (`customPrice`) | Rewrites the accommodation price silently. No line says a reduction was granted, and none of it reaches the Comptabilité. |
 | `discountPercent` | A rate on the tariff — a grid decision taken before the stay, not a gesture at the door. |
 | Ajustement de complément ([adjustable-complement-amounts.md](adjustable-complement-amounts.md)) | Corrects an **announced amount** and absorbs the écart with no compensating line (rule 5). It deliberately refuses the accommodation first (§3.6 rule 32). |
-| « Offrir » une ligne ([sas-offer-complement-lines.md](sas-offer-complement-lines.md)) | All-or-nothing on one prestation, and only on the lines the SAS knows. |
+| « Offrir » une ligne ([sas-offer-complement-lines.md](https://github.com/adn-dev-adrien/guestflow-plugin-sas/blob/main/specs/sas/sas-offer-complement-lines.md)) | All-or-nothing on one prestation, and only on the lines the SAS knows. |
 | Un remboursement ([reservation-refunds.md](../payments/reservation-refunds.md)) | Money that actually left the bank, with a date and a means. Nothing left the bank here: it was never collected. |
 
 So the operator either types a `customPrice` nobody can trace, or collects the full amount and hands
