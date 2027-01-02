@@ -3,6 +3,7 @@
 | Field | Value |
 |---|---|
 | **Status** | Implemented |
+| **Split with** | `guestflow-plugin-guest-app`: rules 4-34 |
 | **Branch** | `feature/studio-subject-interface` |
 | **Created** | 2026-12-08 |
 | **Author** | Adrien |
@@ -48,7 +49,6 @@ phone preview from the information GuestFlow returns. The Studio holds no subjec
 ## 3. Functional rules
 
 ### A. The interface and who implements it
-
 1. **A Studio subject is declared through the plugin SDK**, `ctx.studioSubject(declaration)`, a keyed
    multi-declarer registry (the `suggestionContexts` pattern, `sdk/createContext.js`): a `type` is unique across
    plugins; a subject disappears from the Studio, with its screens, when its plugin is off, uninstalled or out of
@@ -84,179 +84,7 @@ phone preview from the information GuestFlow returns. The Studio holds no subjec
      (gift and booking addresses); facts = gate access, sold items;
    - **establishment** — declared by `guest-app`, singleton, group `settings`: screens Service, Pratique,
      Application, Photos (rule 27), its own `store` over the plugin settings and tables.
-4. **guest-app owns the engine, not the subjects.** It supplies to every place subject: the « Application »
-   section (in the app or not, home photo) at the top of Infos, the Modules screen built from its module
-   catalogue filtered by `modules.offered`, and the Livret / Boutique / Domotique screens named by
-   `capabilities`. A subject never redefines these; it only opts in.
-5. **Nothing about a subject is hard-coded outside its declaration.** Adding a subject (a sauna sold by the hour)
-   is a declaration in its plugin: no change in the Studio, in guest-app's routes, or in its tables.
-
-### B. Screens, sections, fields
-
-6. **A screen** = `{ key, title, icon, save: 'bar' | 'immediate' | 'none', preview: 'home' | 'page' | 'shop' |
-   'smartHome' | null, sections[] }`. **A section** = `{ key, title, description?, fields[] }`, optionally
-   `toggle` (a switch field drawn in the section's header, as « Application « Mon bain » » today).
-   **A field** = `{ key, type, label, help?, value, constraints?, readOnly?, link?, visibleWhen? }`, where
-   `visibleWhen` names another field of the screen and the value(s) that show it (pickup place shown only for
-   « À retirer »). Every word is French and comes from the server.
-7. **The field types are a closed catalogue**, each with one Studio renderer and one server validator:
-
-   | Type | Renderer (Studio) | Server checks |
-   |---|---|---|
-   | `switch` | MUI Switch with its label | boolean |
-   | `text` | TextField, counter when `maxLength` | `required`, `maxLength`, `pattern` |
-   | `bilingualText` | `BilingualField` FR/EN, « Non traduit » | FR `required`, `maxLength` each |
-   | `url` | TextField | `https://` only, ≤ 300 |
-   | `number` | TextField numeric + unit | `min`, `max`, `step`, `unit` |
-   | `choice` | ToggleButtonGroup (≤ 3 options) or Select | value among `options` |
-   | `checkboxes` | a row of checkboxes | values among `options` |
-   | `bedPlan` | `BedPlanField`: floors → rooms → beds editor (specs/guest-app/guest-app-party-and-beds.md) | ≤ 6 floors, 12 rooms, 10 beds, 3 cots per room; stable ids |
-   | `media` | `MediaPicker` with `ratio` | media exists |
-   | `position` | position text field | lat,lng parse |
-   | `readOnly` | value + optional link to GuestFlow (`link: { label, to }`) | never written |
-   | `rows` | `RepeatedRows` of sub-fields, « Ajouter » up to `max` | each sub-field by its type, `max` |
-   | `moduleList` | `SortableList` of `{ key, label, hint, icon, locked }`, a switch each, drag + « Monter »/« Descendre » | a permutation of the offered keys, locked keys on |
-   | `weeklyHours` | 7 days × `RangesEditor` | ≤ `maxRanges`, HH:MM, no overlap |
-   | `dateExceptions` | date + « Fermer ce jour » / « Horaires différents » | dates, ranges |
-   | `bookletPages` | the booklet list, page editor and blocks (today's `PagesList`, `PageEditor`, `BlockEditor`) | today's booklet rules (`guest-app.md` 16-20) |
-   | `shopItems` | today's item cards | today's item rules (22-24, 37bis, 39) |
-   | `homeBlocks` | today's Domotique blocks and pickers | `validateHomeBlocks` |
-   | `places` | today's places list and `PlaceDialog` | `validatePlace` |
-   | `mediaLibrary` | today's photo grid, upload, alt texts | upload rules, alt ≤ 200 |
-   | `demoLink` | today's `DemoLinkSection` | — |
-   | `posters` | per lodging « Imprimer l'affiche » / « Régénérer » | — |
-   | `action` | a button, optional confirmation dialog | per action (rule 13) |
-
-   Adding a type is a change of this spec, the Studio and the server together — never a subject-local widget.
-8. **Composite types keep their own operations** (booklet pages and blocks, shop items, places, media, home
-   preview) behind one generic route: `POST /studio/subjects/:type/:id/fields/:field/ops/:op`. The field's type
-   handler on the server routes the operation; the Studio never calls a subject-specific URL.
-9. **Values come with the screen.** `GET` of a screen returns the descriptors with their current `value`s; the
-   Studio keeps a draft of the screen's values and nothing else.
-10. **Save `bar`**: the `PageActionBar` Save / Cancel, enabled only when the draft differs; Save sends the whole
-    draft (`PUT`), the server validates every field then `validate()`, and writes all or nothing. **`immediate`**:
-    each change is sent at once (booklet order, publish switches, places). **`none`**: read-only screen.
-11. **Refusals name the field.** A refused save answers `422 { message, errors: { 'contacts.2.name': '…' } }`:
-    the Studio draws each message under its field (path into `rows` and composite types included) and the first
-    one in an alert; the draft stays. No message is ever written by the Studio (« Adresse en https:// » comes from
-    the server), and the Studio never guesses which field a message belongs to.
-12. **Dirty guard unchanged**: leaving a screen with an unsaved draft asks first, wherever one goes.
-13. **Actions** (`Publier`, `Synchroniser`, `Régénérer le lien`, `Imprimer l'affiche`) are declared on the screen
-    or the field: `{ key, label, icon, color, confirm?: { title, message, confirmLabel }, disabledWhenDirty? }`;
-    the Studio draws them in the page bar (`actionsBefore`) or under their field and posts
-    `POST …/actions/:action`. The answer may carry a fresh screen, a file to open, or a message.
-14. **Icons and module glyphs** come from one closed set shared by the Studio and the guest app
-    (`apps/guest/src/components/Icon` names): a subject names an icon, never ships one.
-
-### C. Navigation
-
-15. **Sidebar**, read from `GET /studio/subjects`: « Lieux » lists every instance of every `places` subject, by
-    subject `order` then name (lodgings, then baths), greyed with its `stateLabel` when out of the app; under the
-    selected instance, its screens; then « Réglages » with the `settings` subjects' screens. The first instance
-    opens by default.
-16. **URLs** are `/:slug/:id/:screen[/:sub]` (`/logement/2/modules`, `/bain/2/infos`,
-    `/logement/2/livret/14`), and `/:slug/:screen` for a singleton (`/etablissement/service`). The former
-    addresses redirect: `/:propertyId/:screen…` → `/logement/:propertyId/:screen…`, `/bain/…` unchanged,
-    `/reglages/service|pratique|application|photos` → `/etablissement/…`, `/reglages/mon-bain` → the first bath.
-17. **An unknown subject, instance or screen** shows the Studio's empty state with a way back, never a blank page.
-
-### D. The preview
-
-18. **The Studio builds the preview.** The phone frame, its iframe, the guest components it draws with
-    (`HeroHeader`, `StayCard`, `SessionCard`, `HomeTiles`, `QuickTile`, `BlockList`, `ProductCard`,
-    `SmartHomeBody`, the tab bar), the FR/EN and day/night toggles, the redraw on every change: all Studio.
-    GuestFlow sends information, never markup or layout.
-19. **The Studio sends the draft, GuestFlow answers the information.** On every change of a screen that has a
-    `preview` (debounced 300 ms), the Studio posts the draft: `POST …/screens/:screen/preview { values, lang,
-    focus? }`. The answer is one **preview model** per kind:
-    - `home`: `{ appName, brand: { title, sub }, hero: { url }, eyebrow, greeting, card: { kind, …sample },
-      tiles: [{ key, label, icon, external }], tabs: [{ key, label, icon }] }`;
-    - `page`: `{ eyebrow, page (resolved blocks), nextTitle, tabs }`;
-    - `shop`: `{ title, categories: [{ name, items: [{ title, priceLabel, priceUnitLabel, included, imageUrl, soldOut }] }], tabs }`;
-    - `smartHome`: today's server payload, unchanged;
-    - `bedPlan`: the guest's « Couchages » page on the draft's plan (`guest-app-party-and-beds.md` rule 39).
-    The previous model stays drawn while the next one is computed; a refused draft keeps the last good model with
-    the badge « Aperçu figé : corriger les champs signalés » (today's Domotique behaviour, now everywhere).
-20. **The tiles are the guests' tiles.** The `home` model's tiles are computed by the same server functions as
-    the real `/me` (`tileEntries` for a stay, `shownModules` for a session) on the draft's modules and the
-    subject's `facts`: a module whose prerequisite is missing (no wifi configured, nothing sold, no contact, no
-    published page) is not a tile in the preview either. The Modules screen says why next to the module
-    (`hint` from the server: « Sans tuile tant qu'aucun article n'est en vente »).
-21. **The sample card is the provider's.** `card.sample(id, lang)` writes the sample stay (« 6 → 9 nov. ·
-    4 pers. · Jour 2 sur 3 ») in the preview's language, or states the facts of the sample session (rule 29); the greeting
-    name (« Marie ») is guest-app's. Nothing in the Studio writes a sample.
-22. **One preview vocabulary.** The `home` model is the same for every subject; the card `kind` selects
-    `StayCard` or `SessionCard`. There is no view per subject: a new subject with a new card kind is a change of
-    this spec (rule 7's discipline).
-23. **The preview page is versioned with the Studio.** `preview.html` is revalidated on every load (#1262), and
-    the Studio's message carries the Studio build's id: a frame from another build reloads itself before
-    drawing. The id is the guest-app plugin's version (`STUDIO_BUILD_ID` overrides it), never the build time:
-    the same sources must build the same package, or the release refuses the plugin as changed under an
-    unchanged version (`plugins-phase-4-registry.md` rule 27). A changed Studio always ships under a new version,
-    so two builds that differ never share an id.
-
-### E. Storage and migration
-
-24. **guest-app stores every place subject's values generically**: one row per `(type, instanceId)` in
-    `guest_app_subject_values` with a JSON object keyed by field key, written only through the engine after
-    validation. Composite types keep their own tables (booklet, items, places, media, home blocks, service hours):
-    their field handler reads and writes them.
-25. **The former columns.** *(The one-time copy of `guest_app_lodgings` and `guest_app_bath_spaces` into `guest_app_subject_values` has run in production and was deleted 2026-12-18; specs/tech/prune-run-migrations.md.)* The old columns are no longer read and are dropped one release later (`Migration` changelog entry); until then a save mirrors the values into them. `lodgingCode` and `bookletSeededAt` are not Studio values and stay in `guest_app_lodgings`. The booklet's `propertyId = -resourceId` scope of a bath is kept, derived by the engine from `(type, id)`.
-26. **The establishment keeps its storage** (plugin settings `appName, guestHost, soliomapUrl, soliomapEmbed,
-    maxOrderTotal, fulfilment, pickupPlace, estatePosition, arrival*`; tables of service hours, places, media,
-    demo links) through its `store`: no data moves.
-27. **Every reader of these values reads through one model** (`subjectValuesModel`): `lodgingsModel`,
-    `bathSpacesModel`, the session and bath-session controllers, the booklet resolver and the demo keep their
-    behaviour and their payloads to the guest app; only their source changes. `/me`, `/lodging` and every
-    guest-facing payload are unchanged byte for byte for the same data (rule 9bis of the bath spec holds).
-28. _(2026-12-09)_ **The Livret list fits a 390 px phone.** A page row's badges wrap (« Partagée avec Mon bain · Bain nordique »),
-    « Monter » / « Descendre » drop under the title on `xs`, and a section that holds a single bare field clamps its grid to one
-    `minmax(0,1fr)` track, so no Livret screen scrolls sideways. Test: `PagesList.phone-width.test.jsx`.
-29. _(2026-12-09)_ **A session sample states facts, the app words them.** A `session` card's `sample(id)` returns
-    `{ resourceName, date, start, end, people, state, countdownSeconds }`; guest-app words it with the functions « Ma séance »
-    uses (`dayLabel`, `timeLabel`, the state words, `countdownLabel`): « sam. 12 déc. · 19 h–21 h · À venir · Dans 2 h 15 » /
-    « Sat 12 Dec · 19:00–21:00 · Coming up · In 2 h 15 ». The preview never prints a label the real app does not. Test:
-    `studio-preview-models.unit.test.js` (rule 21).
-    _Amended 2026-12-09 (December loop):_ a sample with no `date` comes from an older provider that already carries its own
-    words; guest-app passes it through unchanged, so the two plugins can be updated one at a time. The reverse pairing
-    (hourly-resources ≥ 1.31.1 with guest-app ≤ 1.22.1) is not handled: the preview card then shows no day, time or state
-    words, and crashes nothing. Test: `studio-preview-models.unit.test.js` (« older provider … unchanged »).
-30. _(2026-12-09)_ **A bath space works only while its resource is sold outside a stay** — the rule the Studio's instance list
-    already applies (`sellableExternally = 1`). `bathSpaces.findEnabled` / `listEnabled` apply it too: untick « vendu aux
-    extérieurs » and the space's links, sessions and place in the demo stop at once; tick it again and the saved values are back
-    (they are kept). Test: `bath-space-sold-outside.unit.test.js`.
-31. _(2026-12-09)_ **A Studio tab left open across an update reloads once when a lazy chunk is gone** (`vite:preloadError`, the
-    guest app's own second-miss reload); a second failure within 10 s is left to surface, never a loop. The current build has no
-    dynamic import, so this is a guard for the day it has one. Test: `chunkReload.test.js`.
-32. _(2026-12-09)_ **A read-only field never repeats its section's title** (audit studio-r2-3; « Contacts » was printed twice on the lodging
-    and bath Infos screens). When a `readOnly` field's label equals the title of the section it sits in, the Studio does not print the
-    label (it stays the accessible name of the list). Test: `ReadOnlyField.section-title.test.jsx`.
-33. _(2026-12-09)_ **The establishment shows the app address, it does not take it** (decided by Adrien, studio-r2-2). The Application
-    screen's « Adresse de l'app clients » is a `readOnly` field with the link « Modifier dans Paramètres › Intégrations » (target `/settings/integrations?tab=guest-app`, the guest-app tab); `guestHost` is no
-    key of the establishment's save (a PUT carrying it answers « Champ inconnu. »), and the own-host refusal (plugins rule 58) lives only on
-    `PUT /api/guest-app/studio/settings`, the route of the Intégrations card. Test: `studio-app-address.unit.test.js`.
-
-**Edge cases:**
-- A plugin declaring a subject is switched off → its instances leave « Lieux » at the next read; an open screen
-  of it answers 404 `SUBJECT_UNAVAILABLE`, drawn as the empty state « Ce lieu n'est plus proposé dans le
-  Studio » with « Retour ».
-- Two plugins declare the same `type` → the second activation is refused (`STUDIO_SUBJECT_TAKEN`).
-- A property is deleted in GuestFlow → its instance disappears; its stored values stay (like today's rows) and
-  come back if the id comes back.
-- A field type unknown to the Studio build (a newer server) → the field is drawn as `readOnly` with « Champ non
-  pris en charge par cette version du Studio », never dropped silently; Save stays possible for the others.
-- A draft is refused while the preview is open → rule 19's frozen badge; Save shows the field errors.
-- Preview request fails (network) → the last model stays, a small « Aperçu hors ligne » caption under the phone.
-34. _(2026-12-25, loop December 3, guest-shop-11)_ **The phone's top bar carries the screen's title.** The shared page bar leaves its title to the top bar on a phone; the Studio's top bar reads it _(2026-12-26, round 2)_ « A phone » is the page bar's own threshold (under `sm`, 600 px): from 600 px the page bar prints its title itself, so the top bar goes back to « Studio du livret » and the title is never printed twice.
-    (`PageTitleProvider`) and shows it below 900 px, « Studio du livret » otherwise or when no screen is open. Test: `StudioShell.phone-title.test.jsx` (2).
-
----
-
 ## 4. Architecture
-
-> Fat backend, thin frontend: every label, value, rule, prerequisite and sample is the server's. The Studio
-> keeps only drafts, navigation, the dirty guard and drawing — including the preview's drawing, by Adrien's
-> decision (rule 18).
 
 ### 4.1 Server side
 
@@ -269,48 +97,17 @@ phone preview from the information GuestFlow returns. The Studio holds no subjec
 | core | `server/src/index.js` (or the plugin boot) | T | Registers the core's subjects |
 | hourly-resources | `server/src/plugins/hourly-resources/studioSubject.js` | C | The bath declaration: instances, `session` card sample, bath modules, Contacts / Écran de fin sections, facts (gate access, sold items) |
 | hourly-resources | `server/src/plugins/hourly-resources/index.js`, `server/src/plugins/hourly-resources/manifest.json` | T | Declares it; version bump, French changelog |
-| guest-app | `server/src/plugins/guest-app/studio/engine.js` | C | Builds subjects list, screens and sections from declarations + guest-app's own screens (rule 4); dispatches save, preview, ops, actions |
-| guest-app | `server/src/plugins/guest-app/studio/fieldTypes/*.js` | C | One module per type: descriptor shape, value read/write, validation, operations (composite types wrap today's controllers' logic) |
-| guest-app | `server/src/plugins/guest-app/studio/previewModels.js` | C | The five preview models from a draft (rule 19), tiles through `tileEntries` / `shownModules` (rule 20) |
-| guest-app | `server/src/plugins/guest-app/studio/establishmentSubject.js` | C | The establishment declaration and its `store` over settings and tables |
-| guest-app | `server/src/plugins/guest-app/studio/placeScreens.js` | C | Modules, « Application » section, Livret, Boutique, Domotique screens offered to place subjects |
-| guest-app | `server/src/plugins/guest-app/controllers/studioSubjectsController.js` | C | The generic routes (4.3), thin |
-| guest-app | `server/src/plugins/guest-app/routes/admin.js` | T | Mounts the generic routes; removes the Studio-only routes replaced by them (`/studio/lodgings`, `/studio/bath-spaces/*`, `/lodgings/:id` PUT from the Studio, `/bath-spaces/*`, `/studio/settings`, …) — routes still used by GuestFlow's own client stay |
-| guest-app | `server/src/plugins/guest-app/models/subjectValuesModel.js` | C | `guest_app_subject_values` read/write |
-| guest-app | `server/src/plugins/guest-app/models/lodgingsModel.js`, `server/src/plugins/guest-app/models/bathSpacesModel.js` | T | Read values through `subjectValuesModel` (rule 27), same outputs |
-| guest-app | `server/src/plugins/guest-app/migrations.js` | T | New table + copy (rule 25) |
-| guest-app | `server/src/plugins/guest-app/modules.js`, `server/src/plugins/guest-app/bathModules.js` | T | Module catalogue = the single source of labels, hints, icons; prerequisite hints for the Modules screen |
-| guest-app | `server/src/plugins/guest-app/controllers/lodgingsController.js`, `server/src/plugins/guest-app/controllers/bathAdminController.js`, `server/src/plugins/guest-app/controllers/studioSettingsController.js`, `server/src/plugins/guest-app/controllers/studioController.js`, `server/src/plugins/guest-app/controllers/itemsController.js`, `server/src/plugins/guest-app/controllers/placesController.js`, `server/src/plugins/guest-app/controllers/homeController.js`, `server/src/plugins/guest-app/controllers/serviceHoursController.js` | T | Their validation and writes move behind the field types; what GuestFlow's own client still calls stays |
-| guest-app | `server/src/plugins/guest-app/manifest.json` | T | Version bump (Y), French changelog, SDK range |
 
 ### 4.2 Client side — the Studio (`apps/studio/src`)
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| App | `server/src/plugins/guest-app/apps/studio/src/App.jsx` | T | Generic routes `/:slug/:id/:screen/*`, redirects of rule 16 |
-| components | `server/src/plugins/guest-app/apps/studio/src/components/StudioShell.jsx` | T | Sidebar from `GET /studio/subjects` (rule 15) |
-| components | `server/src/plugins/guest-app/apps/studio/src/components/SubjectScreen.jsx` | C | Loads a screen, keeps the draft, bar/immediate/none save, dirty guard, errors by path, actions, preview wiring |
-| components | `server/src/plugins/guest-app/apps/studio/src/components/FieldRenderer.jsx` | C | `type` → renderer; unknown type → read-only notice |
-| components | `server/src/plugins/guest-app/apps/studio/src/components/fields/*.jsx` | C | One renderer per type of rule 7 (simple ones new; composite ones move today's `PagesList`, `PageEditor`, `BlockEditor`, item cards, `PlaceDialog`, media grid, `DemoLinkSection`, Domotique blocks into renderers fed by descriptors) |
-| components | `server/src/plugins/guest-app/apps/studio/src/components/PhonePreview.jsx` | T | Posts the model + build id (rule 23) |
-| preview | `server/src/plugins/guest-app/apps/studio/src/preview/PreviewApp.jsx` | T | One `home` / `page` / `shop` / `smartHome` / `bedPlan` drawing from the models; card slot by `card.kind`; no sample data |
-| services | `server/src/plugins/guest-app/apps/studio/src/services/api.js` | T | Only the generic routes |
-| hooks | `server/src/plugins/guest-app/apps/studio/src/hooks/useScreenDraft.js` | C | Draft, dirty, debounced preview post |
-| components | `server/src/plugins/guest-app/apps/studio/src/components/PlaceList.jsx`, `server/src/plugins/guest-app/apps/studio/src/components/StudioIcon.jsx` | C | « Lieux » (rule 15) and the closed icon set (rule 14), by the names the server sends |
-| components | `server/src/plugins/guest-app/apps/studio/src/components/PagesList.jsx`, `server/src/plugins/guest-app/apps/studio/src/components/PageEditor.jsx`, `server/src/plugins/guest-app/apps/studio/src/components/PlaceDialog.jsx`, `server/src/plugins/guest-app/apps/studio/src/components/MediaPicker.jsx`, `server/src/plugins/guest-app/apps/studio/src/components/MediaDialog.jsx`, `server/src/plugins/guest-app/apps/studio/src/components/BilingualField.jsx`, `blockEditors/*` | T | The former presentational components, fed by descriptor data: every word is the field's `props.texts` / `props.dialog`, the photos come from the screen (`MediaContext`) |
-| utils | `server/src/plugins/guest-app/apps/studio/src/utils/screenValues.js`, `server/src/plugins/guest-app/apps/studio/src/utils/studioPaths.js`, `server/src/plugins/guest-app/apps/studio/src/utils/texts.js` | C | The draft's shape and the save's payload, the addresses of rule 16, the `{placeholder}` fill of the server's sentences |
-| config | `server/src/plugins/guest-app/apps/studio/vite.config.js` | T | Defines the Studio build id (`__STUDIO_BUILD_ID__`, rule 23) |
 | pages | `ModulesPage`, `PlaceInfoPage`/`LodgingInfoPage`, `BookletPage`, `ShopItemsPage`, `HomeAutomationPage`, `Bath*Page`, `ServicePage`, `PlacesPage`, `SettingsPage`, `MediaLibraryPage` | removed | Replaced by `SubjectScreen` + renderers |
-| constants | `server/src/plugins/guest-app/apps/studio/src/constants/studio.js` | T | Loses `MODULES`, `BATH_MODULES`, `BATH_TILES`, `NOT_A_TILE`, `HOME_BLOCKS` texts, `GUESTFLOW_LINKS`; keeps only drawing constants |
-| utils | ~~`server/src/plugins/guest-app/apps/studio/src/utils/previewViews.js`~~ | removed | Replaced by the server's preview models |
-
-**Component reuse declaration:**
 
 | Category | Components | Notes |
 |---|---|---|
 | Consumed | `PageActionBar`, `ErrorAlert`, `LoadingState`, `EmptyState`, `ConfirmDialog`, `StudioPage`, `Section`, `SortableList`, `BilingualField`, `MediaPicker`, `RangesEditor`, guest components of rule 18 | unchanged look |
 | Created (generic) | `SubjectScreen`, `FieldRenderer`, one renderer per field type | the Studio's whole surface; any subject uses them |
-| Specific | none | by construction — a subject-specific component is a review refusal |
 
 ### 4.3 API contract (admin session, `/api/guest-app`)
 
@@ -323,112 +120,25 @@ phone preview from the information GuestFlow returns. The Studio holds no subjec
 | POST | `/studio/subjects/:type/:id/screens/:screen/actions/:action` | `{ values? }` | `{ screen?, open?, message? }` |
 | POST | `/studio/subjects/:type/:id/fields/:field/ops/:op` | per op | per op (composite types) |
 
-`:id` is `main` for a singleton. Errors: `404 SUBJECT_UNAVAILABLE`, `404 SCREEN_NOT_FOUND`, `422` field errors,
-`409` for an action refused by state (QR of a lodging out of the app).
-
----
-
 ## 5. Data model
 
-- **New** `guest_app_subject_values (type TEXT, instanceId TEXT, valuesJson TEXT NOT NULL, updatedAt TEXT,
-  PRIMARY KEY (type, instanceId))`.
-- **Copied** from `guest_app_lodgings` and `guest_app_bath_spaces` (rule 25), idempotent (`INSERT OR IGNORE`),
-  run once by migration id. No value changes; a bath gains nothing but the possibility to enter contacts.
-- **Kept**: `guest_app_lodgings.lodgingCode`, `.bookletSeededAt`; every booklet, items, places, media, home
-  blocks, service hours table; the plugin settings.
-- **Dropped later**: the Studio columns of `guest_app_lodgings` and the table `guest_app_bath_spaces`, in the
-  release after this one, once production has run the copy.
-
-**Data impact:** none lost — a copy, then reads switch. Risk: a reader left on the old columns would show stale
-values after an edit; rule 27's test pins every reader on the new model.
+See the other half.
 
 ## 6. UI / UX
 
-The Studio looks the same: same shell, same bar, same sections and fields, same preview frame. What changes
-for the operator:
-
-- the addresses (`/logement/2/modules`), with redirects;
-- a bath's « Infos » gains a « Contacts » section (name, role, phone — like a lodging's emergency contacts);
-- module labels and hints are the server's (EN « Guide » since 2026-12-25 — « Booklet » before —, « Urgences & contacts » — the client's « Guide » /
-  « Urgences » disappear), and a module without its prerequisite says so;
-- the preview shows only tiles a guest would see; the Domotique label limit shown is the real one (24);
-- a refused field is marked under itself on every screen (today only Domotique and Pratique do it);
-- « Réglages · tous les logements » becomes « Réglages », its four screens unchanged in content.
-
-**Responsive:** unchanged — preview beside the screen from 1200 px, under it below; renderers reuse today's
-controls, so xs behaviour (stacked rows, 44 px targets, full-screen dialogs) is preserved; the sidebar is the
-drawer on phone as today.
-
-**PageActionBar:** every screen: title = screen title, chip = instance name (none for a singleton), Save /
-Cancel when `save: 'bar'`, declared actions in `actionsBefore`.
+See the other half.
 
 ## 7. Test plan
 
-### Server unit tests (`server/src/plugins/guest-app/tests/`, `server/src/tests/`)
-- [x] `studio-subject-registry.unit.test.js` — rules 1, 2, 5: declaration validation, unique type, live/off plugin
-- [x] `studio-subject-screens.unit.test.js` — rules 3, 4, 6, 9, 15: lodging / bath / establishment screens and sections
-- [x] `studio-field-types.unit.test.js` — rule 7: each simple type's validation; composite ops routed (rule 8)
-- [x] `studio-subject-save.unit.test.js` — rules 10, 11: all-or-nothing, error paths into rows
-- [x] `studio-preview-models.unit.test.js` — rules 19-22: home/page/shop models; tiles equal `/me`'s for the same data; sample from the provider
-- [x] `studio-subject-values-migration.unit.test.js` — rule 25: copy, idempotence, no value change
-- [x] `studio-subject-readers.unit.test.js` — rule 27: `/me` and `/lodging` payloads identical before/after for a lodging and a bath
-- [x] `hourly-resources` `studio-bath-subject.unit.test.js` — rule 3: the bath declaration
-- [x] SDK floor tests updated (`sdk-v2-plugin-ranges`, `plugin-core-hardening-floor`)
-
-### Studio (Vitest, `apps/studio/src/__tests__/`)
-- [x] `FieldRenderer.types.test.jsx` — one case per type, unknown type (17 tests); `FieldRenderer.composites.test.jsx` — the composite types and what the former pages pinned (18)
-- [x] `SubjectScreen.save.test.jsx` — bar / immediate / none, dirty guard, errors by path, actions with confirmation, frozen and offline preview (13)
-- [x] `StudioShell.subjects.test.jsx` — sidebar groups, order, greyed instances (5)
-- [x] `App.redirects.test.jsx` — rules 16-17 (14)
-- [x] `PreviewApp.models.test.jsx` — StayCard / SessionCard by `card.kind`, build id reload (9); the frozen badge is `SubjectScreen.save.test.jsx`'s
-- [x] kept or adapted: `PageEditor.blocks` (6), `PageEditor.save` (4), `ButtonEditor.places` (1), `api.refusals` (4), `api.plugin-inactive` (2), `richText` (3) — 96 Studio tests in all
-
-### Regression guard — before / after (Adrien, 2026-12-08: « fais très attention de ne pas introduire de régression »)
-The refactor rewrites every Studio screen; nothing covered the Studio in E2E. Three guards, all mandatory before
-the PR:
-- [x] **Reference captures, taken before any code** (done 2026-12-08, outside the repository:
-  `guestflow-dev/studio-baseline/`): a frozen fixture DB, and 21 screens × 3 widths (1280, 900, 390) with each
-  screen's page text, preview text and API requests. After the refactor, the same script on the same fixture
-  produces `apres/`; a side-by-side HTML report lists, per screen and width, the two captures and the text
-  differences. Every difference is either a change this spec names (§6) or a regression to fix.
-- [x] **Characterization E2E, written first on the current code** (`e2e/specs/studio/*.spec.js`, 33 tests), green on
-  master's Studio *before* the refactor, kept green after with no change but the addresses: per screen, load,
-  edit, Save, reload, value kept; Cancel restores; dirty guard on leaving; a refused value shows its message
-  under the field; preview redraws on a change (lodging and bath); booklet publish, share, new page; shop sell
-  switch; service hours; places dialog; media alt texts.
-- [x] **Guest payloads pinned** (rule 27): `/me`, `/lodging`, `/booklet` of a lodging stay, a bath session and
-  the demo, recorded before and compared byte for byte after.
-
-### Manual UI verification (desktop 1280, tablet 900, phone 390)
-_Not run by the client phase: the after-capture and its side-by-side report are the reviewer's (§10, last note)._
-- [ ] Every former screen of a lodging, the bath and the four settings: same content, same saves
-- [ ] Bath contacts entered → « Contacts » tile appears in the preview and in a real « Mon bain »
-- [ ] A module without prerequisite: absent from the preview, explained on Modules
-- [ ] Refused URL on the bath's end screen: message under the field, preview frozen
-- [ ] Old addresses redirect; a switched-off `hourly-resources` removes the bath from « Lieux »
-- [x] E2E suite green (Studio specs: only `e2e/fixtures/studioRoutes.js` and three assertion lines changed, §10)
+See the other half.
 
 ## 8. Out of scope
 
-- Changing what guests see: every guest payload is unchanged (rule 27).
-- New subjects (sauna, room): the interface allows them; none is declared here.
-- Moving the booklet tables off the numeric `propertyId` scope (`-resourceId` for a bath).
-- A visual redesign of the Studio.
-- Letting a plugin ship its own Studio widget or preview layout (rules 7, 22 forbid it by design).
+See the other half.
 
 ## 9. Open questions
 
-_(none — resolved with Adrien on 2026-12-08: SDK declaration per plugin; typed sections and fields; preview
-built by the Studio from information GuestFlow returns for the posted draft; generic storage in guest-app;
-the shared settings as the singleton « Établissement »; one PR.)_
-
-Resolved from the interactive summary (Adrien, 2026-12-08):
-- Q1 — who declares the lodging subject? → **the GuestFlow core** (rule 3), through the same registration path
-  as the plugins.
-- Q2 — a module whose prerequisite is missing? → **absent from the preview, explained on Modules** (rule 20).
-- Q3 — when are the old columns dropped? → **in the next release** (rule 25, §5).
-
----
+See the other half.
 
 ## 10. Implementation notes — server phase (2026-12-08)
 

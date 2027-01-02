@@ -7,7 +7,7 @@
 | **Created** | 2026-09-23 |
 | **Author** | Adrien |
 | **Related PR** | (link once opened) |
-| **Related** | [option-planning-card.md](option-planning-card.md) (supersedes the « empty selection → no line » behaviour of §3.4), [public-planning-options.md](../site/public-planning-options.md), [site-meal-portions.md](../site/site-meal-portions.md) (§8 named this bug), [hourly-resource-quantity-and-sas-scheduling.md](../resources/hourly-resource-quantity-and-sas-scheduling.md) (same fix, already shipped for resources), [reservation-option-immutability.md](../reservations/reservation-option-immutability.md) (the invariant this bug breaks), [sas-breakfast-and-catering-upsell.md](../sas/sas-breakfast-and-catering-upsell.md) (amends rules 2 and 8) |
+| **Related** | [option-planning-card.md](option-planning-card.md) (supersedes the « empty selection → no line » behaviour of §3.4), [public-planning-options.md](../site/public-planning-options.md), [site-meal-portions.md](../site/site-meal-portions.md) (§8 named this bug), [hourly-resource-quantity-and-sas-scheduling.md](../resources/hourly-resource-quantity-and-sas-scheduling.md) (same fix, already shipped for resources), [reservation-option-immutability.md](../reservations/reservation-option-immutability.md) (the invariant this bug breaks), [sas-breakfast-and-catering-upsell.md](https://github.com/adn-dev-adrien/guestflow-plugin-sas/blob/main/specs/sas/sas-breakfast-and-catering-upsell.md) (amends rules 2 and 8) |
 | **Summary** | [docs/specs/2026-09-23-unscheduled-card-option.html](../../docs/specs/2026-09-23-unscheduled-card-option.html) |
 
 > **Reviewed 2026-11-26 (spec reorganization).** Code paths refreshed to the current plugin layout (linen/sas/hourly-resources plugins, .jsx files); no behaviour change found.
@@ -160,14 +160,14 @@ the operator to place those moments with the guest if it has not already been do
    > **Sans test** — règle non livrée dans ce changement : elle exige de retarifer une ligne déjà
    > payée depuis le SAS, chemin qui n'existe pas et qui porte ses propres questions d'argent (§8).
    > Elle est écrite ici parce que la décision est prise ; ses tests viendront avec sa spec.
-   - it amends [sas-breakfast-and-catering-upsell.md](../sas/sas-breakfast-and-catering-upsell.md) rules 2
+   - it amends [sas-breakfast-and-catering-upsell.md](https://github.com/adn-dev-adrien/guestflow-plugin-sas/blob/main/specs/sas/sas-breakfast-and-catering-upsell.md) rules 2
      and 8, which today close the step for good on any option « déjà prise à la réservation » — that
      rule was written for an option that is *already scheduled*, and it is kept for that case;
    - the step sells nothing. It shows what was paid (« 6 petits déjeuners payés »), the candidate
      moments grid, and a live counter « 4 / 6 planifiés »;
    - **nothing is pre-checked** — the moments are what the operator is asking the guest about, exactly
      as the catering sale page already does
-     ([sas-breakfast-and-catering-upsell.md](../sas/sas-breakfast-and-catering-upsell.md) rule 7);
+     ([sas-breakfast-and-catering-upsell.md](https://github.com/adn-dev-adrien/guestflow-plugin-sas/blob/main/specs/sas/sas-breakfast-and-catering-upsell.md) rule 7);
    - committing writes `cardOccurrences` on the **existing** line — no second line, the
      `PRIMARY KEY (reservationId, optionId)` is untouched, and the routing acompte/complément of the
      line is left exactly as it was;
@@ -199,7 +199,7 @@ the operator to place those moments with the guest if it has not already been do
   occurrence path.
 - A line already scheduled → rules 1, 3, 6, 8 and 9 are inert; it behaves exactly as today.
 - SAS re-opened after a commit → the planning step re-opens on the occurrences it wrote, like every
-  other SAS step ([reopen-completed-sas.md](../sas/reopen-completed-sas.md)).
+  other SAS step ([reopen-completed-sas.md](https://github.com/adn-dev-adrien/guestflow-plugin-sas/blob/main/specs/sas/reopen-completed-sas.md)).
 - `soldUnits` (rule 9) is a **display** field: it never enters a total, and it disappears once the save
   makes the snapshot agree with the planning.
 

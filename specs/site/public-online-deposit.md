@@ -237,7 +237,7 @@ into the `<container>` container (see memory `wp-plugin-deploy-gap`, incident 20
 - Auto-abandon of unpaid-balance reservations.
 - Deposit mode for the admin-driven UC1 email flow (unchanged).
 - Card-on-file / automatic second charge (Mollie mandates) — not supported by Qonto payment links.
-- Amendments this spec requires in [public-online-payment.md](public-online-payment.md) §2/§3/§8 (full-only wording) and [wordpress-plugin.md](wordpress-plugin.md) §3 rule 6b are applied at implementation time.
+- Amendments this spec requires in [public-online-payment.md](public-online-payment.md) §2/§3/§8 (full-only wording) and [wordpress-plugin.md](https://github.com/adn-dev-adrien/guestflow-wordpress/blob/main/specs/site/wordpress-plugin.md) §3 rule 6b are applied at implementation time.
 
 ## 9. Open questions
 

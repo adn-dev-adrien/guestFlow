@@ -3,12 +3,13 @@
 | Field | Value |
 |---|---|
 | **Status** | Implemented |
+| **Split with** | `guestflow-plugin-online-payment`: rules 1-20, 28-34 |
 | **Branch** | `feature/mollie-rolling-reserve` |
 | **Created** | 2026-11-16 |
 | **Author** | Adrien |
 | **Related PR** | (link once opened) |
 | **Summary page** | `docs/specs/2026-11-16-mollie-rolling-reserve.html` |
-| **Extends** | [qonto-bank-reconciliation.md](../accounting/qonto-bank-reconciliation.md) (rule 15 replaced), [reconciliation-assisted-matching.md](../accounting/reconciliation-assisted-matching.md), [reservation-payment-ledger.md](reservation-payment-ledger.md), [direct-installments.md](direct-installments.md), [finance-dashboard-redesign.md](../accounting/finance-dashboard-redesign.md), [accountant-accounting-export.md](../accounting/accountant-accounting-export.md) |
+| **Extends** | [qonto-bank-reconciliation.md](https://github.com/adn-dev-adrien/guestflow-plugin-online-payment/blob/main/specs/accounting/qonto-bank-reconciliation.md) (rule 15 replaced), [reconciliation-assisted-matching.md](../accounting/reconciliation-assisted-matching.md), [reservation-payment-ledger.md](reservation-payment-ledger.md), [direct-installments.md](direct-installments.md), [finance-dashboard-redesign.md](../accounting/finance-dashboard-redesign.md), [accountant-accounting-export.md](../accounting/accountant-accounting-export.md) |
 
 > **Reviewed 2026-11-26 (rule-by-rule money audit).** Rule 17 corrected: a network-level failure ends the pass without a 24 h cooldown (test `mollie-final-connection-and-rotation`).
 
@@ -116,178 +117,7 @@ brought it; and the accountant receives entries that explain every Mollie credit
 
 ## 3. Functional rules
 
-### 3.1 The split of a card payment
-
-1. **Every Mollie payment is split in two bank tranches** — a paid payment link, a **Qonto invoice paid by
-   card**, and a card payment recorded on site (tender « CB » on a fiche échéance, a mid-stay note or a
-   standalone sale; confirmed by Adrien 2026-11-16: the Qonto app's card payments go through Mollie and bear the
-   same 20 % / 90-day reserve). Each is split into the **versement immédiat** (gross − reserve) and the
-   **retenue** (the reserve). `reserve = round(gross × rate)` to the cent, the immediate share
-   absorbs the rounding. The split is computed by the server once, when the payment is seen paid, and stored
-   with the rate and hold it used. Until that stored split exists, every READ (the fiche, « Versements à venir »,
-   the reconciliation pass, the journal) derives a **provisional** one in memory — same formula, the settings in
-   force now, never stored — so a link that turned paid without a `reservation.paid` event (a complement link
-   ended `noop`, a basket link, a double payment, a card taken on site) shows its tranches at once; a read never
-   writes, and the stored split is made by the event, the read job, « Actualiser » or the page that lists the
-   reconciliation. A paid link the ledger has no row for can never have a split and never triggers a sync. A split belongs to a **source** (`sourceType` + `sourceKey`):
-   - `link` — a paid payment link (key: the link id);
-   - `invoice` — a sale outside a stay that holds a Qonto invoice number (key: the number). When a Mollie payment
-     read with the token has that number as its `description`, the split is made from the Mollie payment
-     itself — **gross and date exact** (rule 16); a split already made from the on-site tender (below) is
-     corrected to it, with the rate and the hold it carries;
-   - `tender` — a card (« CB », tender `card`) payment recorded on a fiche échéance paid without a link, on the
-     CB line of a split payment (one split per settlement: its cheque and transfer lines stay one receipt), or on
-     a sale outside a stay that has no invoice. It is split only from the day of the plugin setting
-     **« CB sur place via Mollie depuis »** (`mollieCardOnSiteSince`; empty = off; validated like rule 3's date).
-     Without a Mollie token this is how such payments are split; before that day, or with the setting empty, a
-     card payment is unchanged and expected in the day's « Paiements-En-Personne » batch
-     (qonto-bank-reconciliation rule 31). From that day a card payment of these sources expects Mollie tranches
-     **instead of** a batch share, and a sale that went through Mollie is no longer counted in the batch's
-     « hors séjour » part.
-2. Rate and hold are settings of the `online-payment` plugin: **« Retenue Mollie » 20 %** and
-   **« Durée de la retenue » 90 jours**, plus **« Retenue appliquée depuis »** (date, default: the
-   reconciliation start date). A link paid before that date has no reserve (one tranche, 100 %). A rate
-   of 0 disables the reserve. Changing a **setting** never moves a split already stored (rule 1); the
-   settings card says so under the fields. This is about settings, not about the data: a card payment recorded on site
-   is an estimate until Mollie's own payment is read, so while no Mollie payment is attached it follows the amount and
-   the day the fiche or the sale carries now, and it disappears with that card payment (unless a bank line rests on it);
-   a link's split, and any split a Mollie payment is attached to, is never corrected from the data.
-3. **Validation (server, authoritative)** — rate: a number from 0 to 50 with at most 2 decimals; hold: a
-   whole number of days from 1 to 365; « depuis »: a valid date not in the future. A refused value keeps
-   the stored one and returns the reason in French (« Le taux doit être compris entre 0 et 50 % »,
-   « La durée est un nombre de jours entre 1 et 365 »).
-4. **Expected dates** — immediate tranche: `paidAt` + 4 days (Mollie's « en solde disponible »,
-   measured on Gruat; window [0, +8]); retenue: the immediate tranche's **bank date** + hold when it is
-   reconciled, else `paidAt` + 4 + hold (window [−3, +10]). The measured release came 90 days after the
-   immediate credit to the day. A tranche is **late** (`en retard`) once its window has passed without a credit — **whether or not a proposal waits for the operator's click**: the reconciliation item (`mollie.late`, `mollie.daysLate` = days since the expected date), the payments ledger (« en retard de N j ») and « Versements à venir » (« En retard de N j ») read the same definition (`trancheDaysLate`). **The reserve itself is read from Mollie** (2026-11-16): the hold Mollie applied to a payment
-   (its balance transaction's `deductions`, minus the fees of the settlement) replaces the stored `round(gross × rate)` when
-   they differ — the immediate share absorbs the difference; with several payments in one settlement and some cost, the
-   split is left as stored.
-5. **Fees are Mollie's, never a fiche's gap.** They are **read from Mollie**: a settlement's fees are its cost lines
-   (card cost − « Fee Discount » + « Rounding differences », rule 16). **Today « Fee Discount » cancels every fee**
-   (measured on the four settlements), so a settlement read from Mollie yields **0 € of fees**, and a tranche is
-   reconciled for exactly its amount. The formula stays a setting, default **1,4 % + 0,25 €**, and is only the
-   **estimate** for a payment whose settlement was not read (no token): then a Mollie credit lower than its tranches by at
-   most the estimated fees of its payments is proposed with « frais Mollie estimés : x € » (resolved Q5). The tranches are
-   computed on the gross (rule 1). Only the **immediate** share bears fees (real or estimated): a reserve release is paid whole, its tolerance is 0. When fees do apply, a payment alone in its settlement bears them
-   (`deductions − reserve`); with several payments and some cost, which one bore it is unknown and the estimate stays.
-6. A **refund** of a link (if any) reduces the immediate tranche first, then the retenue; a fully
-   refunded link has no tranche left to expect. A **chargeback** is out of scope (§8).
-7. A link split into tranches stays **one échéance on the fiche**, paid at the guest's payment date, as
-   today. The tranches never change what the guest owes, the fiche's paid flags, the encaissement date of
-   the sales journal or any finance figure based on `*PaidDate`.
-
-### 3.2 Reconciliation (extends qonto-bank-reconciliation)
-
-8. A paid link — and any other source of rule 1 — yields **two expected receipts** instead of one, keyed
-   `<ledgerKey>#immediat` and `<ledgerKey>#retenue` (a sale outside a stay: ledger key `sale:<sale key>`, reservation
-   id `0` in the stored lines, `reservation.id` null in the payload; the CB line of a split payment:
-   `settlement-<id>-card`), each with its amount and window (rule 4). Existing reconciliation lines on the
-   bare `<ledgerKey>` of a link are migrated to `#immediat` (§5, idempotent, nothing lost). A `complement` link is split on the row the
-   ledger draws it on — `complement`, or `checkoutComplement` once the complement is deferred to the check-out (the link is typed
-   `complement` either way). A **basket link** (`basket-<id>`, a guest order) is split and reconciled like any other, but no row of the
-   payments ledger carries it: its tranches count in the fiche's recap line (rule 19) and on the reconciliation page, with no
-   `bankTranches[]` line. On the reconciliation page the **reserve of a paid link is a future receipt like any other**: it is listed
-   with its waiting state (« Attendu ») under « Attendus », and moves to « À traiter » only once it is a gap, a proposal or late;
-   the fiche's card lists both tranches. Confirming **and
-   discarding** a proposal of such a sale name it by reservation id `0` (a discard of id 0 is accepted when a receipt
-   `0|<ledgerKey>` exists, else 404; the client sends `0` for a null `reservation.id`).
-9. **Rule 15 is replaced.** A credit classified Mollie (counterparty or label contains « mollie »,
-   whatever the operation type) is matched against the open link tranches — immediate and retenue alike —
-   by the smallest combination (≤ 8 tranches) whose sum equals the credit to the cent, or equals it less
-    the estimated fees of those payments (rule 5). One tranche →
-   **sûr**; several → **probable**; nothing exact → no proposal, the credit stays « non rattaché ». By amount alone a credit never
-   takes an immediate share past its window (expected date + `lateAfterDays`) nor a reserve before its window opens; the exact
-   composition of rule 10 knows no date window. **When a settlement read from Mollie exists for the credit and its composition does not
-   match the open tranches** (a payment unknown to GuestFlow, a tranche not open), the amount path is only a coincidence to look at: its
-   proposals are capped at **probable**, never « sûr », never confirmed automatically. A platform that pays through Mollie (Mollie
-   Connect) stays a platform: the platform patterns are read before the Mollie name.
-10. **With a Mollie connection (§3.3), the settlement decides, and the balance transactions say exactly what it paid.**
-    The credit's reference is looked up as a settlement (rule 16). The **balance transactions** between the previous
-    `outgoing-transfer` and the one naming the settlement are its composition: each `payment` is the **immediate tranche**
-    of `context.paymentId` for its `resultAmount`, each `api-payment-rolling-reserve-release` is the **reserve tranche** of
-    `context.paymentId`. Every tranche is allocated to the cent, so the proposal is **sûr even when grouped** (several
-    payments, a release of an older one, a release alone). A settlement whose composition is not available (the token
-    cannot read balances) falls back on the settlement's payments list plus the released reserve it declares; a payment
-    unknown to GuestFlow leaves the known part **probable** (as do reserves freed in a settlement whose released sum several sets of open
-    reserves can make) and shows « 1 paiement Mollie inconnu de GuestFlow »; a
-    composition that does not add up to the credit falls back to rule 9.
-11. Confirming a Mollie credit never writes the fiche (the échéance is already paid by the webhook,
-    rule 7): it stores the reconciliation lines only. « Défaire » removes them.
-12. Every reconciled tranche shows **the identifiers of the bank credit**: the Qonto transaction reference
-    (`transaction_id`, e.g. `solio-6791-1-transaction-019d1b2f-…`, shortened in the middle with a copy
-    button), the Mollie settlement reference (`T19274230.2603.01`) and, when known, the Mollie payment id
-    (`tr_…`). The Qonto `transaction_id` is now stored (§5); it is the identifier Qonto's own search
-    and exports show.
-13. A retenue whose window has passed without a matching credit is **en retard** and raises one attention
-    item « Retenue Mollie non reçue » on the home page (one per fiche, with the **oldest** expected date of its late reserves). The server
-    builds the whole line (`items[].line`: « Jean Dupont · 146,48 € · attendue le 24/01 ») and serves it on
-    `GET /api/payments/reconciliation/reserve-attention` as well as in the attention payload.
-
-### 3.3 Mollie connection (optional)
-
-14. The `online-payment` plugin gets an optional **« Compte Mollie »** card under the Qonto connection:
-    an **advanced access token** (Mollie: Développeurs → Clés API → « + Créer une clé API », type « Jeton
-    d'accès avancé », **no profile restriction** (settlements, balances and invoices refuse a
-    profile-restricted token — measured), mode « En direct », read-only
-    authorisations (named in English in the dashboard): `payments.read`, `settlements.read`,
-    `balances.read`, `balance-reports.read`, `invoices.read`, `refunds.read`, `profiles.read`, `organizations.read`, never a `.write` — and **request signing
-    off**; the card's help text repeats these steps) (stored encrypted, `ENCRYPTED_COLUMNS`-equivalent plugin secret), a profile id
-    when the token is organisation-level, a « Tester » button and the last read. The card also shows
-    **what Mollie still holds**: the `pendingAmount` of the primary balance (« Encore chez Mollie : 149,28 € »), read with
-    the settlements (plugin setting `mollieBalance`, written by the reader only; `status().balance`). Without a token,
-    everything works by amounts (rule 9); the card says what the token adds (« les versements groupés sont
-    détaillés paiement par paiement »).
-15. A token that does not start with `access_` is refused before any call (« Ce n'est pas un jeton
-    d'accès Mollie : il commence par access_ »). « Tester » calls `GET /v2/settlements?limit=1` and reports
-    the cause in words when Mollie answers 401/403 — a profile-restricted token gets « Ce jeton est limité
-    à un profil : le recréer sans restriction de profil pour lire les règlements ».
-16. The plugin reads, at each reconciliation read (8 h) and on demand: the settlements referenced by the
-    stored Mollie credits not yet detailed. The reference is **normalised** before the lookup (`REF ` and a leading `T`
-    stripped: Qonto `REF T19274230.2611.01` ↔ Mollie `19274230.2611.01`, both forms accepted). Per settlement: its
-    `periods` revenue/costs (the reserve lines by description, the fees as signed cost lines, rule 5) and, as the primary
-    source of its composition, the **balance transactions** (`GET /v2/balances/primary/transactions`, read newest first and
-    stored incrementally in `mollie_balance_transactions`: a re-read stops at the first page that holds a known id); the
-    settlement's `/payments` list is the fallback when balances cannot be read. Read-only; nothing is ever written to
-    Mollie. Each Mollie payment `tr_…` (a reserve release carries it too) is attached to GuestFlow, first match wins
-    (measured, §1): its `description` equals a payment link's `providerPaymentId` (the Qonto payment id); its
-    `metadata.payment_link_id` equals a link's `providerLinkId`; its `description` equals a Qonto invoice number GuestFlow
-    stores (a sale outside a stay — hourly-resource bookings — whatever tender was typed: the Mollie payment is the proof of
-    the card), which creates or corrects the `invoice` split of rule 1; else amount + `paidAt` within 10 minutes, unique
-    match only; a payment already attached to a split is not asked again. The hold Mollie really applied corrects the split
-    (rule 4). With an organisation-level token the payments are listed with the profile id (setting, filled by « Tester »
-    from `profiles.read`).
-17. A Mollie failure never blocks the reconciliation: the last read stays, the error is shown in words
-    on the card, rule 9 applies. **One reference failing never stops the others** (not a settlement: 404, a body that does not parse): it is
-    kept in `mollie_settlement_failures` with a 24-hour delay before it is asked again, the loop goes on, and
-    `lastError` says how many settlements could not be read (a refused token, 401, ends the pass; so does a network-level failure — no
-    answer, a timeout, 429, 5xx — which is not about the reference, so no reference is put into the 24-hour delay; test
-    `mollie-final-connection-and-rotation`). A stored settlement holding a
-    payment GuestFlow could not name — or composed from the payments list only — is read again (at most 5 per pass, at least an hour after
-    the previous read), so a sale typed afterwards gets paired; the refunds of the payments whose reserve is still held are refreshed
-    (at most 10 per pass). Costs are summed as Mollie writes them and rounded once. The token goes only to Mollie's own origin: a
-    `_links.next` pointing elsewhere is not followed; « Tester » with a token typed but not saved never stores the profile it found.
-
-### 3.4 On the fiche
-
-18. **In the payments ledger, a paid link shows its tranches the way an instalment plan shows its
-    instalments**: one dated line per tranche, under the échéance, with amount, label and state —
-    « Versement immédiat · 585,92 € · reçu le 28/10 » / « Retenue Mollie 20 % · 146,48 € · prévue vers le
-    24/01/2027 ». The percentage is what was kept of the payment (`reserveCents / grossCents`, so Mollie's real hold prints as it was),
-    never the setting — likewise « Paiement carte · 80 % » and « Retenue Mollie 20 % » of rule 22. States: `en transit`, `reçu le …`,
-    `retenue jusqu'au …`, `en retard de N j`. The lines are
-    built by the server (ledger row `bankTranches[]`, contributed by the plugin) and drawn by the same
-    component as the instalment lines.
-19. The **reservation summary** (top of the fiche, the money recap) shows the same split as a schedule:
-    one segment per kind of tranche — « Payé par carte 732,40 € — 585,92 € attendus le 30/10 · 146,48 € retenus jusqu'au 28/01/2027 »,
-    then « 585,92 € reçus · 146,48 € retenus jusqu'au … », and « 585,92 € en retard » once the immediate window has passed — exactly as a
-    payment plan reads « 2 échéances payées · 1 à venir le … ». The ledger of the fiche is read per fiche (its own receipts and bank
-    lines, no proposal) and never writes; the quote preview's ledger carries no bank tranches. A fiche with no pending tranche shows nothing new.
-20. The reconciliation card of the fiche lists the two tranches as two receipts, each with its credit
-    identifiers (rule 12).
-
 ### 3.5 Suivi financier — « Versements à venir »
-
 21. The Vue générale gets a tile **« Versements à venir »**: the total still to arrive on the bank, the
     number of clients, and the next date (« 1 842,30 € · 6 clients · prochain le 18/11 »). It ignores the
     period selector (like « En attente de règlement »): it is a state, not a window.
@@ -316,88 +146,12 @@ brought it; and the accountant receives entries that explain every Mollie credit
 27. « Versements à venir » overlaps « En attente de règlement » for instalments on purpose: the latter is
     what guests owe, the former what the bank will receive. The tile's help text says so.
 
-### 3.6 Accounting export — Mollie clearing account
-
-28. The accounting export gains a **Mollie journal** (code setting, default `MO`) and a **clearing
-    account** (setting « Compte d'attente Mollie », default `46720000`):
-    - at each paid link — or any other split source of rule 1, a sale outside a stay included (its client is the
-      one named on the sale) — on its payment date: **D 46720000 / C client account** (`C+NOM`) for the gross —
-      Mollie owes the money, the client is settled. The sale's own entry (D client / C revenue) is unchanged:
-      the Mollie entry settles it exactly as for a link, so nothing is counted twice;
-    - at each reconciled Mollie credit, on its bank date: **D 512 (bank account setting) / C 46720000** for
-      the credit amount, the libellé carrying the Mollie settlement reference and the Qonto reference;
-    - a settlement cost (rule 5), if any: **D 627 (setting) / C 46720000** — the costs of the payments GuestFlow knows; the share of
-      unknown payments is listed apart as unattached (`kind: 'cost'`), never booked on a client. Without a token (no settlement read), a
-      credit confirmed short of its tranche by the estimated fee books that gap as a cost (« FRAIS MOLLIE ESTIMÉS »); with a settlement
-      the settlement's own costs are booked, never both;
-    - the gross of a link is net of what Mollie refunded of it (rule 6); dates are the Paris day of the instant, whatever its stored
-      format (ISO with a zone, or SQLite's UTC `datetime`); the libellé of a credit is « VERSEMENT MOLLIE <settlement> <last 6 characters of
-      Qonto's reference> » (the export sets no maximum length; the 50-character id would drown the line).
-    The balance of 46720000 at any date is then exactly the money still at Mollie (transit + reserves).
-29. The bank lines of rule 28 can be switched off (setting « Exporter les versements Mollie reçus »,
-    default on) for an accountant who books the bank from the bank feed himself — Q2. Switched off, only the
-    bank lines go: the fee lines stay, so account 46720000 still shows what Mollie holds.
-30. The export page shows, for the exported month, the clearing account's balance at month end and its
-    detail (which clients' reserves are still held), as a reconciliation aid for the accountant.
-31. A Mollie credit not reconciled at export time is listed as « Versement Mollie non rattaché » in the
-    export summary and produces no line (never guess an allocation into the books).
-
-### 3.7 Sales outside a stay of the pricing refonte (stabilisation loop t10, 2026-11-17)
-
-32. **The payment link of a sale outside a stay is a Mollie payment like any link** (outside-booking-sas rules 39-42: a
-    `complement` link with `saleRef`, no stay). Once paid, its split is stored with no reservation id and the ledger key
-    `sale:<sale key>:link-<link id>`, the sale key being `<saleRef>:<Paris day paid>` — the key of the sale day its payment
-    books on. The reconciliation lists every paid link of a sale from the reconciliation start date as two receipts of its
-    own (reservation id `0`, `reservation.id` null, the brief of that sale day — its label and client — or « Vente hors
-    séjour » when no sale day lists it), beside the sale day's own card tranches (`sale:<sale key>`); so its Mollie credits
-    are matched and confirmed, « Versements à venir » lists its tranches and the Mollie journal books its `link` entry
-    (rule 28) on the payment day under the sale. (D10-2: before, the split was stored under `basket-<id>`, reservation 0,
-    and nothing read it.)
-33. **One Mollie split per card payment, never one per invoice.** A sale outside a stay is listed once per document and
-    payment day, every day carrying the document's invoice number. Only one of those days is the `invoice` source of rule 1
-    — the first day paid by card (else the first day; never a refund or a tip row), read over every sale up to today — and
-    the number a Mollie payment's `description` is paired with (rule 16) points to it; every other day is a `tender`
-    source of its own (`sale:<sale key>`). A document paid by card 30 € then 50 € on two days is two splits, four tranches
-    (24 + 6, 40 + 10) and two `link` entries in the journal. (D10-1: before, the two days shared one split whose gross
-    followed the last candidate.)
-    > _Reading of 2026-11-17 (loop t12 B12-1):_ when the document has several card days and none free of the payment's amount, the
-    > payment stays unknown — never the invoice day; the invoice-day fallback only serves a single-day invoice.
-    >
-    > _Reading of 2026-11-17 (loop t11 B11-1):_ a split already bound to a Mollie payment is never re-pointed to another one
-    > (`fromMolliePayment` leaves it as it is). A second Mollie payment whose `description` names the same invoice number pairs
-    > with the document's card day of the same amount still free (the invoice day or one of its later card days, `nextDays` of
-    > `invoiceSources`; the closest date first), else it stays unknown. Two payments 30 € and 20 € naming one invoice are two
-    > splits bound to their own payment, journal 30 + 20, with or without « CB sur place via Mollie depuis » (before: the
-    > second re-pointed the first split, and without the setting the 20 € never reached 46720000).
-34. **A refund is an entry of its own, on the day it was first seen** _(audit 2026-12-17; amends rules 6 and 28)_. The journal no longer nets a refund off the link: the `link` entry
-    keeps the payment's gross on its payment day and every refund is a `refund` entry (debit the customer, credit the clearing account 46720000, the shape of the other Mollie
-    lines) dated the Paris day the refund was **first seen**. Mollie's payment object gives the refunded total, never a day, so `setRefunded` stores each increase once
-    (`mollie_payment_splits.refundDays`, JSON `[{ day, cents }]`, never moved afterwards). A month already exported therefore re-exports with the same link, the refund lands in the month it
-    became known and the clearing account closes with it (500 € link paid 10/11, 100 € refunded on 05/12: November 500, December a 100 € refund, clearing 400). A refund stored before this
-    rule has no day: what `refundedCents` holds beyond the dated refunds stays netted off the link on its payment day, exactly as exported. The journal cache stamp now includes
-    `SUM(refundedCents)`, so a refund is read at the next export. A refund Mollie cancelled or that failed lowers the refunded total: the latest dated refunds give the
-    difference back (shrunk, then removed), so the journal never books more refund than Mollie made. Tests: `plugins/online-payment/tests/mollie-refund-own-day-journal`,
-    `plugins/online-payment/tests/mollie-refund-cancelled`.
-
 ## 4. Architecture
 
 ### 4.1 Server side (`server/src/`)
 
 | Layer | File | T/C | Responsibility |
 |---|---|---|---|
-| `server/src/plugins/online-payment/reconciliation/` | `server/src/plugins/online-payment/reconciliation/molliePaymentSplits.js` | C | Rules 1–4, 6: compute and store the split of a source (link, invoice, tender); expected dates; refunds. Pure core + model. |
-| | `server/src/plugins/online-payment/reconciliation/mollieCardSources.js` | C | Rule 1 (second half): reads the card payments recorded on site (instalments paid by card, the CB line of a split payment, sales outside a stay) and the Qonto invoices GuestFlow holds. |
-| | `server/src/plugins/online-payment/reconciliation/expectedReceipts.js` | T | Rule 8: a paid link or any other source yields `#immediat` and `#retenue` receipts; a sale outside a stay has its own (reservation id 0). |
-| | `server/src/plugins/online-payment/reconciliation/matcher.js` | T | Rule 9 replaces `acquiringProposals`; rule 10 consumes settlement details; `classify` Mollie by counterparty whatever the type. |
-| | `server/src/plugins/online-payment/reconciliation/mollieSettlements.js` | C | Rules 10, 16: normalise the reference, store settlements and balance transactions, compose a settlement from them, attach payments, correct the reserve (rule 4). |
-| | `server/src/plugins/online-payment/reconciliation/transactionsReader.js`, `server/src/plugins/online-payment/reconciliation/bankTransactionsModel.js` | T | Rule 12: store Qonto `transaction_id` as `qontoReference`. |
-| | `server/src/plugins/online-payment/reconciliation/controller.js` | T | Tranche states and identifiers in the fiche/page payloads; attention item (rule 13). |
-| | `server/src/plugins/online-payment/reconciliation/schema.js` | T | Tables of §5, `reconciliation_v3` and the remediation `reconciliation_v3b` (final schema from any state). |
-| | `server/src/plugins/online-payment/reconciliation/mollieTranches.js`, `server/src/plugins/online-payment/reconciliation/mollieJournal.js` | C | Rules 18-19 (the words and states of a tranche, the recap line); rules 28-31 (the Mollie facts a month books). Pure. |
-| | `server/src/plugins/online-payment/reconciliation/receiptStates.js` | T | `trancheDaysLate`: the one definition of a late tranche (rule 4). |
-| `server/src/plugins/online-payment/` | `server/src/plugins/online-payment/mollieClient.js` | C | Read-only Mollie API client (settlements, settlement payments, balance transactions, primary balance, a payment), `httpRetry`, token from settings; reads every amount in cents through `coreModule('money').toCentsStrict` (SDK 2.31, pricing-components rule 38; test `mollie-cents-shared-helper`). |
-| | `server/src/plugins/online-payment/mollieConnection.js` | C | « Compte Mollie »: token check, « Tester », the read (settlements + balance), `status()` with `balance`. |
-| | `server/src/plugins/online-payment/index.js`, `server/src/plugins/online-payment/settingsStore.js`, `server/src/plugins/online-payment/manifest.json` | T | Settings of rules 2, 14; registration of the SDK contributions below; version → 1.8.0. |
 | `server/src/plugins/sdk/` | `server/src/plugins/sdk/createContext.js`, `server/src/plugins/sdk/version.js` | T | New entries (MINOR, SDK 2.29.0): `ledgerBankTranches(provider)` (rule 18), `incomingPayments(provider)` (rule 23), `journalEntries(provider)` (rule 28). |
 | `server/src/domains/payments/utils/` | `server/src/domains/payments/utils/pluginLedgerTranches.js`, `server/src/domains/payments/utils/pluginIncomingPayments.js`, `server/src/domains/payments/utils/pluginJournalEntries.js` | C | The three provider registries read from live plugins; `decorateLedger` adds `bankTranches[]` to the rows and `schedule` to the ledger (rules 18-19). |
 | `server/src/domains/reservations/controllers/` | `server/src/domains/reservations/controllers/reservationsController.js` | T | Decorates the stored fiche's ledger only (never the quote preview's). |
@@ -416,14 +170,8 @@ brought it; and the accountant receives entries that explain every Mollie credit
 | `client/src/components/reservation/` | `client/src/components/reservation/BankTranches.jsx` (C), `client/src/components/reservation/FinanceSection.jsx` (T) | | Render `bankTranches[]` under a paid row and the summary line (rules 18-19). |
 | `client/src/pages/` | `client/src/pages/FinancePage.jsx` | T | Tile « Versements à venir » + its detail. |
 | `client/src/components/finance/` | `client/src/components/finance/IncomingPaymentsTable.jsx` | C | Rules 22-24: grouped table (md+), cards (xs), kind filter chips, recent toggle, row → fiche. Feature-specific. |
-| `client/src/plugins/online-payment/` | `client/src/plugins/online-payment/MollieConnectionCard.jsx` (C), `client/src/plugins/online-payment/ReconciliationSettingsCard.jsx` (T), `client/src/plugins/online-payment/ReconciliationLine.jsx` (T), `client/src/plugins/online-payment/MollieReserveAlert.jsx` (C) | | Token card (rules 14-15), reserve settings (rules 2-3), identifiers on bank rows (rule 12), the home alert of rule 13. The Mollie cards have their own « Enregistrer » buttons, like the existing reconciliation card: they save plugin settings, not the page's form. |
 | `client/src/plugins/accounting-export/` | `client/src/plugins/accounting-export/MollieJournalCard.jsx` (C), `client/src/plugins/accounting-export/MollieClearingCard.jsx` (C) | | Mollie journal settings with their own « Enregistrer »; clearing balance + unattached credits (rules 30-31). |
 | `client/src/services/paymentsApi.js` | — | T | `finance.incoming`, Mollie test, reserve attention. |
-
-**Component reuse:** consumes `StatusBadge`, `EmptyState`, `MaskedTextField`, `HelpedTextField` and the
-reconciliation's own `PlatformChip`; the incoming table is its own markup (`TableCard` and the error / loading states are not used there).
-Creates `ScheduleLines` (generic: Mollie tranches, later any staged payment) and `TransactionRef` (generic: Qonto, Mollie, Stripe ids).
-`IncomingPaymentsTable` is specific (one page, one payload).
 
 ### 4.3 API contract
 
@@ -433,122 +181,29 @@ Creates `ScheduleLines` (generic: Mollie tranches, later any staged payment) and
 | GET | `/api/finance/dashboard` | `tiles.incoming: { amount, clients, nextDate, nextDateLabel }` | Added field; `nextDateLabel` « jeu. 11/02 ». Each `clients[]` group of `/api/finance/incoming` also carries a unique `key`. |
 | GET | `/api/payments/reconciliation/reserve-attention` | `{ count, items: [{ reservationId, saleKey, clientName, saleLabel, amountCents, amount, amountLabel, expectedDate, expectedDateLabel, line }] }` | One item per fiche (or sale), oldest expected date first (rule 13); same role access as the other reconciliation GETs (admin). |
 | GET | `/api/reservations/:id` (ledger) | rows gain `bankTranches[]`, summary gains `schedule` | Additive. |
-| POST | `/api/plugins/online-payment/mollie/test` | `{ ok, settlements, error? }` | Never returns the token. |
 | GET | reconciliation payload | `mollie: { configured, profileId, lastRead: { at, settlements, unknownPayments, balances }, lastError, balance: { pendingCents, pendingAmount, availableCents, at } or null, settlements }` | `balance` added (rule 14); the plugin setting `mollieBalance` (JSON) carries the same for the settings card. |
 | POST | `/api/payments/reconciliation/discards` | 201 / 404 `UNKNOWN_RESERVATION` | `reservationId` 0 accepted for a sale outside a stay (rule 8). |
 | PUT | plugin settings | 400 `{ error }` on rule 3 / 15 refusal | |
 
 ## 5. Data model (plugin `online-payment`, migration `reconciliation_v3`)
 
-- `mollie_payment_splits` — PK (`sourceType`, `sourceKey`) with `sourceType` ∈ `link | invoice | tender`
-  (`link`: the payment link id; `invoice`: the Qonto invoice number; `tender`: `installment:<id>`, `settlement:<id>`
-  or `sale:<sale key>`), `reservationId` NULL (a sale outside a stay has none), `ledgerKey` NULL, `grossCents`,
-  `immediateCents`, `reserveCents`, `ratePercent`, `holdDays`, `paidAt`, `molliePaymentId` NULL, `refundedCents` 0, `refundDays` NULL (rule 34, migration `reconciliation_v11`),
-  `createdAt`. Replaces the `payment_link_splits` of the first draft of this migration (never released: edited in
-  place). Backfill: every paid link from « Retenue appliquée depuis » on; the on-site card payments from
-  « CB sur place via Mollie depuis » on, when the setting is set.
-- `mollie_settlements` — `id` (`stl_…`) PK, `reference`, `settledAt`, `amountCents`, `costsCents`,
-  `reserveHeldCents`, `reserveReleasedCents`, `fetchedAt`.
-- `mollie_settlement_payments` — `settlementId`, `molliePaymentId`, `amountCents`, `paidAt`,
-  `description`, `splitId` NULL (`link:<id>` or `invoice:<number>`: the split the payment is); PK (`settlementId`, `molliePaymentId`).
-- `mollie_settlement_failures` — `reference` PK, `failedAt`, `retryAt`, `message`: a settlement Mollie could not give, not asked again before `retryAt` (rule 17).
-- `mollie_settlements.source` — `balance` (composed from balance transactions, exact) or `payments` (fallback); `reference` is
-  stored in Mollie's form (no `T`).
-- `mollie_settlement_payments` also carries `kind` (`immediate` | `release`; part of the PK), `grossCents`, `reserveCents`
-  (the hold Mollie applied, NULL when unknown) and `feeCents` (NULL when unknown); `amountCents` is the share the settlement
-  paid (a `payment`'s `resultAmount`, a release's amount).
-- `mollie_balance_transactions` — `id` PK, `type`, `createdAt`, `resultCents`, `initialCents`, `deductionsCents`,
-  `settlementId` NULL (outgoing transfers), `paymentId` NULL, `description`.
-- `bank_transactions.qontoReference` TEXT NULL (filled on next read; CSV imports already use it as id).
-- `bank_reconciliation_lines`: rows whose `ledgerKey` is a link's bare key are rewritten to `#immediat`
-  — idempotent, a rerun finds nothing to rewrite.
-
-Migration `reconciliation_v3b` (idempotent, `IF NOT EXISTS` / column checks) reaches this schema from ANY state: a database that ran a draft of
-`reconciliation_v3` has its two settlement tables rebuilt when they carry the draft shape (they hold only what Mollie can say again) and its
-`payment_link_splits` copied into `mollie_payment_splits`; a database already on the final shape is untouched. The bare-key rewrite reads
-exactly the links the splits model splits (paid, dated, above zero), covers a complement drawn on `checkoutComplement`, and drops a discard
-whose `#immediat` twin exists instead of leaving it to the primary key.
-
-**Data impact:** additive; one rewrite of reconciliation keys for links (production has at most one).
+See the other half.
 
 ## 6. UI / UX
 
-See the summary page for the interactive mock-ups (fiche, tile + table, settings, journal).
-
-- **Fiche ledger:** under a paid link échéance, 2 indented lines, same typography as instalment lines;
-  a `TransactionRef` after « reçu le … ». Mobile: the lines stack, the reference wraps under the amount.
-- **Summary:** one line, sans-serif figures, « reçus » in success, « attendus » in muted ink, « en retard »
-  in error.
-- **Tile:** same shape as the other tiles; secondary text « 6 clients · prochain le 18/11 ».
-- **Detail (md+):** one bordered block per client (red border when late), header button « Ouvrir la
-  fiche », lines Date · Nature · Montant · État. Nature filter chips above (words + icon, counts) and the
-  « Reçus ces 30 derniers jours » switch; the state legend under them. **xs:** same blocks, each line
-  stacks nature on top, then date + amount + state; the header stays a ≥ 44 px tap target.
-- **Empty state:** « Rien à recevoir : tout ce qui était attendu est arrivé. »
-- **Settings:** three fields + inline refusal (rule 3); Mollie card with `MaskedTextField`.
-- No new page, so no new `PageActionBar`; the finance page keeps its bar.
+See the other half.
 
 ## 7. Test plan
 
-### Server unit tests (one file per subject)
-- `mollie-payment-split.unit.test.js` — rules 1–4, 6–7 (rounding, since-date, rate 0, refunds, settings change).
-- `mollie-reconciliation-matching.unit.test.js` — rules 8–11 (two receipts, grouped credit of 3 payments +
-  1 release, no fee, measured 157,44/39,36 pair, migration of bare keys).
-- `mollie-settlements.unit.test.js` — rules 10, 16–17 (mapping, unknown payment, failure fallback).
-- `mollie-balance-composition.unit.test.js` — rules 4, 5, 10, 14, 16 (T-prefix lookup; the four measured settlements; a settlement of two immediate shares + a release composed exactly and « sûr »; a release alone; fee discount → 0 € fees; hold from `deductions` correcting a split; balances unreadable → fallback; pending amount).
-- `mollie-sale-discard.unit.test.js` — rule 8 (discard of a sale outside a stay).
-- `mollie-refund-own-day-journal.unit.test.js` — rule 34 (4: a refund seen after the export leaves the month as sent, two refunds dated each on its own day, a refund stored before it was dated stays netted, the refund entry balanced).
-- `mollie-refund-cancelled.unit.test.js` — rule 34 (1: a cancelled refund shrinks then removes the latest dated refund).
-- `mollie-settings-validation.unit.test.js` — rules 3, 15.
-- `mollie-card-sources.unit.test.js` — rule 1 second half (Gruat invoice case, tender before / after the setting date, split payment CB line, batch exclusion), rule 3 (`mollieCardOnSiteSince`), rules 13, 16, 23, 28 for a sale outside a stay.
-- `mollie-review-matching`, `mollie-review-settlements-read`, `mollie-review-splits`, `mollie-review-migration`, `mollie-review-read-paths`, `mollie-review-journal`, `mollie-review-lateness-and-words` (online-payment) and `accounting-mollie-libelle` (accounting-export) — the review of 2026-11-16: rules 1, 4-6, 8-10, 13-19, 28 (no amount fallback « sûr » next to a settlement read; one failing reference; re-read of unknown payments; complement and basket links; estimates that follow the data; `reconciliation_v3b` from both drafts; no write on a read; fee gap, refunds, unknown costs and Paris days in the journal; late everywhere; the recap line; the reserve-attention route).
-- `mollie-final-reserve-reachable`, `mollie-final-journal-fees-per-client`, `mollie-final-provisional-splits`, `mollie-final-connection-and-rotation`, `mollie-final-late-reserve-attention`, `mollie-final-since-crossing` (online-payment) — the final pass of 2026-11-16: rule 10 (a reserve picked by amount from a payments-list settlement must be reachable on the credit's day), rule 28 (the clearing per client takes fees off as well as credits), rule 1 (provisional splits on every read, no write from the journal, links that can never have a ledger key never trigger a sync), rules 6, 16, 17 (the card tells every settlement still cooling down; a network failure stops the pass; refund refresh rotates on `refundCheckedAt`; the re-read selection only holds references a credit names), rules 4 and 13 (a late reserve is late whether or not a proposal waits), rule 2 (a correction crossing « Retenue appliquée depuis » decides the reserve again).
-- `incoming-payments.unit.test.js` — rules 21–27 (grouping, sort, late first, without plugin).
-- `mollie-sale-payment-link.unit.test.js` (6) — rule 32 (split with no stay, two receipts, credit proposed and confirmed under id 0, journal `link` entry, « Versements à venir », a link no sale day lists).
-- `mollie-invoice-several-card-days.unit.test.js` (5) — rule 33 (two candidates, two splits idempotent, four tranches, invoice pairing on the first card day, « Versements à venir » 80 €).
-- `mollie-invoice-two-payments.unit.test.js` (4) — rule 33 readings (loop t11 B11-1, t12 B12-1: wrong amount on a multi-day invoice → unknown): two Mollie payments naming one invoice → two splits bound to their own payment, journal 30 + 20, with and without the on-site card setting; a split bound to another payment is never taken again.
-- `accounting-synthesis-mollie-plan.unit.test.js` (3, accounting-export) — rule 29 in the synthesis: it reads the export's plan (bank lines off, operator's accounts).
-- `accounting-mollie-anonymous-sale-libelle.unit.test.js` (3, accounting-export) — rule 28: an anonymous sale's `link` entry reads the sale's label, never « RÉSERVATION #null ».
-- `accounting-mollie-journal.unit.test.js` — rules 28–31 (balanced entries, clearing balance, switch, unattached).
-
-### Client tests
-- `ScheduleLines.test.jsx`, `TransactionRef.test.jsx`, `IncomingPaymentsTable.test.jsx`,
-  `FinanceSection.mollie-tranches.test.jsx`, `MollieConnectionCard.test.jsx`, `MollieConnectionCard.pending-amount.test.jsx`,
-  `IncomingPaymentsTable.sale-outside-stay.test.jsx`, `MollieReserveAlert.sale-outside-stay.test.jsx`, `ReconciliationPage.sale-outside-stay.test.jsx`.
-
-### Manual UI verification
-- Shadow on a fresh production copy (secrets purged) + the CSV export with the Mollie pair: fiche, tile,
-  table at 390 / 900 / 1280 px, settings refusal, export of December 2025 and March 2026.
-- Live Mollie token: only after release, on production, read-only (Q1).
-- E2E suite after the UI changes.
+See the other half.
 
 ## 8. Out of scope
 
-- Chargebacks and disputes (Mollie deducts them from a settlement: shown as an unexplained remainder).
-- Writing anything to Mollie or Qonto; Mollie webhooks.
-- The historical « Paiements-En-Personne » daily batches (rule 31 of the reconciliation) stay as they are for
-  every card payment before « CB sur place via Mollie depuis » (or while it is empty); from that day Tap to Pay
-  through Mollie is in scope (rule 1).
-- A direct bucket (acompte, solde) marked paid without a recorded tender: its method is not stored, so it cannot be
-  told to be a card — it stays in the card batch. Bookings tied to a stay that hold a Qonto invoice number are not
-  paired by number (only sales outside a stay are exposed to the plugin).
-- Forecasting cash beyond what is already paid or scheduled.
+See the other half.
 
 ## 9. Open questions
 
-- Q1: What does a payment link's Mollie payment carry? — **resolved 2026-11-16 (measured)**: the Qonto
-  payment id in `description`; an invoice paid by card carries the Qonto invoice number; a 2025 link
-  carried `metadata.payment_link_id` (rule 16).
-- Q5: Where does Mollie take its fees (0,446 € on Gruat)? — **resolved 2026-11-16 (measured)**: inside the settlement, as cost
-  lines (`periods.….costs[]`), and every fee so far is cancelled by a « Fee Discount » cost line (first 1 000 € without
-  commission, ~943 € processed): the settlements carry 0 € of fees (rule 5). No fee is taken on the release.
-- Q2: Does the accountant book the bank account from the bank feed (then rule 29 off) or import our bank
-  lines? Account numbers `46720000`, `MO`, `627` to confirm with him.
-- Q3: Is a direct link to a transaction in the Qonto web app stable enough to offer « Ouvrir dans Qonto »?
-  Until measured: copy button only.
-- Q4: Does Mollie release a reserve inside the regular settlement of the day (grouped) or alone? — **resolved 2026-11-16
-  (measured)**: alone, in its own settlement (39,36 € of 2026-03-23); the balance transactions name the payment it frees,
-  so both cases are exact (rule 10).
+See the other half.
 
 ## 10. Implementation progress
 

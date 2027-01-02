@@ -8,7 +8,7 @@
 | **Author** | Adrien |
 | **Related PR** | [#1040](https://github.com/adn-dev-adrien/guestFlow/pull/1040) |
 | **Plugins** | `hourly-resources` (consumer of a core read) |
-| **Builds on** | [`clients-upcoming-past-directory.md`](../clients/clients-upcoming-past-directory.md) (buckets, qualifying stay, labels), [`resource-booking-pricing-and-invoicing.md`](resource-booking-pricing-and-invoicing.md) (the dialog) |
+| **Builds on** | [`clients-upcoming-past-directory.md`](../clients/clients-upcoming-past-directory.md) (buckets, qualifying stay, labels), [`resource-booking-pricing-and-invoicing.md`](https://github.com/adn-dev-adrien/guestflow-plugin-hourly-resources/blob/main/specs/resources/resource-booking-pricing-and-invoicing.md) (the dialog) |
 | **Summary for decision** | [`docs/specs/2026-11-12-resource-booking-client-picker.html`](../../docs/specs/2026-11-12-resource-booking-client-picker.html) (interactive mockup, desktop and 390 px) |
 
 ---

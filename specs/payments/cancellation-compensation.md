@@ -3,6 +3,7 @@
 | Field | Value |
 |---|---|
 | **Status** | Implemented |
+| **Split with** | `guestflow-plugin-accounting-export`: rules 14-19 |
 | **Branch** | `feature/cancellation-compensation` |
 | **Created** | 2026-08-19 |
 | **Author** | Adrien |
@@ -117,34 +118,6 @@ quoi elle apparaît dans l'aperçu du journal et dans le CSV des ventes du **moi
 
 ### 3.3 Comptabilité
 
-14. Une indemnité **`pending` n'existe pas comptablement** : aucune écriture, aucun montant dans le
-    CSV. Elle n'est qu'un pense-bête opérationnel.
-15. Une indemnité **`received` produit une écriture** dans le journal des ventes (`VT`) **au mois de
-    `receivedDate`**, exactement comme un encaissement ou un avoir — même endpoint, même CSV, même
-    aperçu visuel. Elle apparaît donc dans le flux chronologique du mois, triée par date.
-16. **Forme de l'écriture** (montant net, hors TVA par défaut) :
-    - **1 ligne au DÉBIT** du compte client auxiliaire `C<NOM>` (même construction que partout
-      ailleurs, `buildClientAccount`) pour le montant versé TTC — c'est le mouvement bancaire.
-    - **1 ligne au CRÉDIT** du **compte indemnité** (`75880000` par défaut) pour le même montant.
-    - **Si et seulement si** le taux de TVA indemnité configuré est > 0 : le crédit est éclaté en
-      HT sur le compte indemnité + TVA sur le compte `44571100` (10 %) ou `44571200` (autre taux),
-      via le `vatAccountForRate` existant. À 0 % (défaut) : une seule ligne de crédit, pas de ligne
-      de TVA.
-    - **Jamais** de ligne de commission (le montant saisi est déjà le net versé) ni de ligne de taxe
-      de séjour (une annulation ne génère pas de taxe).
-    - Σ débits = Σ crédits, au centime, avec absorption du résidu d'arrondi sur la dernière ligne de
-      crédit — même garantie que les autres écritures.
-17. **Libellé** de l'écriture : `PRÉNOM NOM` en majuscules (style comptable existant), et à défaut
-    `INDEMNITÉ ANNULATION #<id>`.
-18. **Colonnes d'extension** du CSV (`Plateforme` / `Prix payé client` / `Commission`) : la
-    plateforme est renseignée sur la ligne d'ancrage ; `Prix payé client` et `Commission` restent
-    vides (on ne saisit que le net).
-19. Le compte indemnité et le taux de TVA indemnité sont **deux réglages globaux**, séparés comme le
-    reste de l'application : le **compte** (`75880000` par défaut) s'édite sur la page **Plan
-    comptable** (`/comptabilite/plateformes`), à côté du compte de commission par défaut, et y est
-    accessible au rôle comptable ; le **taux de TVA** (`0` par défaut) vit dans **Réglages → Général →
-    Taux de TVA**, avec les deux autres taux, et n'est affiché qu'en lecture seule sur le Plan
-    comptable — exactement le partage déjà en place pour la TVA déductible sur commissions.
 20. La page **Comptabilité** gagne une section **« Indemnités d'annulation »** qui liste, pour le
     mois sélectionné : les indemnités **encaissées ce mois-là** (avec leur total) et — hors mois,
     toujours visibles — les indemnités **en attente** (elles n'ont pas de date comptable).
@@ -233,17 +206,13 @@ quoi elle apparaît dans l'aperçu du journal et dans le CSV des ventes du **moi
 | `server/src/domains/dashboard/routes/` | `server/src/domains/dashboard/routes/dashboard.js` | T | `POST /ical-cancellation/:id/approve` accepte désormais un corps optionnel `{ compensation }`. |
 | `server/src/domains/reservations/controllers/` | `server/src/domains/reservations/controllers/cancellationCompensationsController.js` | C | Parse + valide les entrées (montants, dates, mois), délègue au modèle, mappe les erreurs métier en codes HTTP. |
 | `server/src/domains/dashboard/controllers/` | `server/src/domains/dashboard/controllers/dashboardController.js` | T | Passe le payload `compensation` validé à `icalCancellationModel.approve()` et renvoie `compensationId`. |
-| `server/src/plugins/accounting-export/` | `server/src/plugins/accounting-export/controller.js` | T | Ajoute `compensationsByMonth` au flux `monthEntries` (CSV **et** JSON) — une seule ligne à changer, les deux sorties suivent. |
 | `server/src/domains/reservations/models/` | `server/src/domains/reservations/models/cancellationCompensationsModel.js` | C | Seul accès SQL à `cancellation_compensations` : `create`, `listPending`, `listReceivedByMonth`, `getById`, `update` (pending only), `receive`, `reopen`, `remove`. Factory `buildModel(db)` pour les tests. |
 | `server/src/domains/calendar/models/` | `server/src/domains/calendar/models/icalCancellationModel.js` | T | `approve(id, { compensation })` : lit l'instantané réservation **avant** le DELETE, crée la fiche dans la **même** transaction, renvoie `compensationId`. |
-| `server/src/domains/calendar/models/` | `server/src/plugins/accounting-export/accountingModel.js` | T | `compensationsByMonth({month, year})` → entrées normalisées `direction: 'compensation'` (compte + taux lus dans `app_settings`). |
 | `server/src/domains/settings/models/` | `server/src/domains/settings/models/settingsModel.js` | T | Ajoute `cancellationCompensationAccount` + `vatRateCancellationCompensation` aux clés écrivables + defaults. |
 | `server/src/domains/settings/controllers/` | `server/src/domains/settings/controllers/settingsController.js` | T | Le taux rejoint `VAT_FIELDS` (même validateur que les deux autres taux). |
 | `server/src/domains/settings/utils/` | `server/src/domains/settings/utils/settingsResponse.js` | T | Expose `vat.rateCancellationCompensation` dans le GET /settings. |
 | `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/cancellationCompensations.js` | C | Validateurs purs partagés par les deux surfaces d'écriture (approbation + CRUD) : montants, dates, versement non futur. |
 | `server/src/domains/calendar/models/` | `platformAccountsModel`* | — | (pas de modèle dédié : la page Plan comptable lit/écrit ces 2 réglages via `platformAccountsController` → `settingsModel`). |
-| `server/src/domains/reservations/controllers/` | `server/src/plugins/accounting-export/platformAccountsController.js` | T | Expose et enregistre les 2 nouveaux réglages avec le compte de commission par défaut. |
-| `server/src/domains/settings/utils/` | `server/src/plugins/accounting-export/accountingExport.js` | T | `compensationEntryToRows(entry)` (débit `C<NOM>` / crédit 75xx [+ TVA]) branché dans `entryToRows` sur `direction === 'compensation'` ; `classifyLine` reconnaît `75…` → `revenue` ; `entryToStructured` porte `direction: 'compensation'` + `kind: 'compensation'`. |
 | `server/src/domains/settings/constants/` | `server/src/domains/finance/routes/accounting.js` | T | `DEFAULT_CANCELLATION_COMPENSATION_ACCOUNT = '75880000'` + libellé « Indemnité d'annulation » dans `ACCOUNT_LABELS`. |
 | `server/src/middleware/` | `server/src/middleware/enforceRoleAccess.js` | — | Aucun changement : les GET `/accounting/*` sont déjà ouverts au comptable, les écritures déjà refusées. Un test de dérive le vérifie. |
 | `server/src/database.js` | `server/src/database.js` | T | Bloc idempotent : table `cancellation_compensations` + index + 2 colonnes `app_settings`. |
@@ -264,8 +233,6 @@ quoi elle apparaît dans l'aperçu du journal et dans le CSV des ventes du **moi
 | `client/src/components/` | `client/src/components/CancellationCompensationsPendingAlert.jsx` | C | Alerte dashboard listant les indemnités en attente + actions Encaisser / Modifier / Supprimer. |
 | `client/src/components/` | `client/src/components/CancellationCompensationsSection.jsx` | C | Carte de la page Comptabilité : encaissées du mois + en attente, lecture seule pour le rôle comptable. |
 | `client/src/pages/` | `client/src/pages/Dashboard.jsx` | T | Monte l'alerte des indemnités en attente sous les alertes iCal existantes. |
-| `client/src/pages/` | `client/src/plugins/accounting-export/AccountingPage.jsx` | T | Monte la section « Indemnités d'annulation » ; le libellé de nature `compensation` rejoint `KIND_LABELS` / badge. |
-| `client/src/pages/` | `client/src/plugins/accounting-export/PlatformAccountsPage.jsx` | T | Nouvelle carte « Indemnités d'annulation » : compte éditable + rappel **lecture seule** du taux de TVA. |
 | `client/src/pages/` | ~~`client/src/pages/SettingsPage.jsx`~~ | T | Câble `vat.rateCancellationCompensation` (état + mapping d'erreurs). |
 | `client/src/components/` | `client/src/components/SettingsVatSection.jsx` | T | Troisième champ de la carte « Taux de TVA ». |
 | `client/src/services/dashboardApi.js` | `client/src/services/dashboardApi.js` | T | 6 méthodes CRUD + le corps optionnel de `approveIcalCancellation`. |

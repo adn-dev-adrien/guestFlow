@@ -3,6 +3,7 @@
 | Field | Value |
 |---|---|
 | **Status** | Implemented |
+| **Split with** | `guestflow-plugin-online-payment`: rules 1, 6, 7, 16, 20 |
 | **Branch** | `feature/qonto-settings-in-app` |
 | **Created** | 2026-09-07 |
 | **Author** | Adrien |
@@ -48,12 +49,6 @@ when it is broken.
 
 **Configuration**
 
-1. The Qonto application settings — environment, client id, client secret, sandbox staging token —
-   are entered in Réglages → Paiements and stored in `app_settings`. A saved value takes effect on the
-   next call to Qonto, with no file to edit and no restart.
-   _(Amended 2026-09-16: the **webhook secret** was in this list. It is no longer entered or shown —
-   the server generates it and subscribes Qonto by itself; see
-   `specs/settings/settings-one-save-and-automatic-webhook.md` rules 6, 9.)_
 2. A value stored in the database wins over the environment variable of the same role. When the
    stored value is empty the environment variable is still used, so an installation configured
    through `.env.local` keeps working untouched.
@@ -70,9 +65,6 @@ when it is broken.
    variable naming a real Qonto host (`*.qonto.com`, `*.qonto.co`) still gives way to the chosen environment, so
    an operator switching to production never stays silently on a sandbox pin. Test:
    `plugins/online-payment/tests/qonto-env-base-wins.unit.test.js`.)_
-6. The redirect URI to declare in the Qonto portal is displayed, ready to copy.
-7. The public site origin — the address the payer returns to after paying — is entered in the same
-   place, because a payment tunnel whose return URL is missing is as broken as one whose secret is.
 8. Every value is trimmed before being stored: a secret copied from a web page carries trailing
    whitespace, and a credential that differs by one invisible character fails exactly like a wrong one.
 
@@ -111,11 +103,6 @@ when it is broken.
     stored OAuth tokens: they were issued by another application, or for another environment, and
     keeping them would show a connection that cannot work. The interface then asks for a new
     authorisation.
-16. Reading and writing these settings requires an authenticated operator, like every other
-    `/api/payments/**` route.
-20. **A failed load says so (audit R3, 2026-10-29).** When `GET /api/payments/settings` fails, the page
-    shows an `ErrorAlert` (« Impossible de charger les paramètres de paiement. ») with « Réessayer »
-    instead of an endless spinner. « Réessayer » asks for the settings again, without reloading the page.
 18. **One refresh at a time per refresh token (audit R22 E22-3, 2026-11-04).** The poll, the webhook, a public
     payment and the operator's actions can all meet an expired access token at once, and each one used to refresh
     with the same refresh token. With a token that rotates, one caller then failed (possibly a guest's payment) and
@@ -141,7 +128,6 @@ when it is broken.
     the page then shows the date alone. Tests: `plugins/online-payment/tests/qonto-webhook-failure-stays.unit.test.js`
     (a source scan: every origin handed to a Qonto call has a label), client
     `PaymentsSettingsPage.failure-origin.test.jsx`.
-
 
 **Edge cases:**
 
@@ -185,7 +171,6 @@ seam `qontoConfig` plugs into. That is why the change stays small.
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| `client/src/pages/` | `client/src/plugins/online-payment/PaymentsSettingsPage.jsx` | T | Hosts the new card, renders the honest badge and the last-failure alert, wires save/test |
 | `client/src/components/` | ~~`client/src/components/QontoApplicationCard.jsx`~~ | C | The credentials form, the derived hosts, the redirect URI, and the diagnosis the server computed |
 | `client/src/services/paymentsApi.js` | `client/src/services/paymentsApi.js` | T | `getQontoCredentials`, `updateQontoCredentials`, `testQontoConnection` |
 
@@ -300,10 +285,6 @@ card, next to the fields they act on.
 - [ ] `tests/qonto-connection-test.unit.test.js` — rules 9, 11
 - [ ] `tests/qonto-failure-record.unit.test.js` — rules 12, 13
 - [ ] `tests/qonto-credentials-clear-tokens.unit.test.js` — rule 15
-- [x] `plugins/online-payment/tests/qonto-env-base-wins.unit.test.js` — rule 5, reading of 2026-11-05 (11 tests)
-- [x] `plugins/online-payment/tests/qonto-refresh-overtaken.unit.test.js` — rule 19 (6 tests)
-- [x] `plugins/online-payment/tests/qonto-webhook-failure-stays.unit.test.js` — rule 13 reading, rule 21 (6 tests, with
-      specs/settings/settings-one-save-and-automatic-webhook.md rule 15); client `PaymentsSettingsPage.failure-origin.test.jsx` (2)
 
 ### Client unit tests
 

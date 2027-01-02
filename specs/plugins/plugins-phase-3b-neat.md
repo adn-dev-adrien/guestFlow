@@ -9,7 +9,7 @@
 | **Related PR** | [#652](https://github.com/adn-dev-adrien/guestFlow/pull/652) (target `inte/plugins`) |
 | **Parent study** | [`docs/rapports/plugins-inventory.md`](../../docs/rapports/plugins-inventory.md) — §6 extension points, phasing §12 |
 | **Previous phase** | [`specs/plugins/plugins-phase-3a-online-payment.md`](plugins-phase-3a-online-payment.md) (PR #651) |
-| **Feature spec** | [`specs/plugins/neat-cancellation-insurance-subscription.md`](neat-cancellation-insurance-subscription.md) — its rules hold unchanged |
+| **Feature spec** | [`specs/plugins/neat-cancellation-insurance-subscription.md`](https://github.com/adn-dev-adrien/guestflow-plugin-neat/blob/main/specs/plugins/neat-cancellation-insurance-subscription.md) — its rules hold unchanged |
 | **Summary for review** | [`docs/specs/2026-10-02-plugins-phase-3b-neat.html`](../../docs/specs/2026-10-02-plugins-phase-3b-neat.html) |
 
 > **Reviewed 2026-11-26 (spec reorganization).** No rule changed. Still governs: the quote post-processor (`quotePostProcessors`), what a stay shows while Neat is off, the `neat` plugin boundary (`server/src/plugins/neat/`); the subscription behaviour itself is `specs/plugins/neat-cancellation-insurance-subscription.md`.

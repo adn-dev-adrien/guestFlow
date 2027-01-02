@@ -41,7 +41,7 @@ anywhere:
   renders one `Card` per option in a single flat `Stack`, ordered by title.
 - The WordPress booking widget ([view.js:312-361](../../integrations/wordpress/guestflow-booking/blocks/booking/view.js#L312-L361))
   renders options **and** resources into one uniform `.gf-lines` list, per
-  [wp-booking-widget-redesign.md](../site/wp-booking-widget-redesign.md) §3 rule 1.
+  [wp-booking-widget-redesign.md](https://github.com/adn-dev-adrien/guestflow-wordpress/blob/main/specs/site/wp-booking-widget-redesign.md) §3 rule 1.
 
 Three families of options make that flat list unmanageable:
 
@@ -134,7 +134,7 @@ regular catalogue options, editable afterwards like any other.
     [class-gf-blocks.php:77-147](../../integrations/wordpress/guestflow-booking/includes/class-gf-blocks.php#L77-L147).
     Category labels themselves come from the data, untranslated.
 19. The `ⓘ` description toggle inside a line keeps working unchanged
-    ([wp-booking-widget-redesign.md](../site/wp-booking-widget-redesign.md) §3 rule 14).
+    ([wp-booking-widget-redesign.md](https://github.com/adn-dev-adrien/guestflow-wordpress/blob/main/specs/site/wp-booking-widget-redesign.md) §3 rule 14).
 20. The live quote summary (`drawSummary`) stays a **flat** list of selected lines — a guest reading
     their total must not have to expand anything.
 
@@ -592,7 +592,7 @@ collapse behavior is the whole point of the feature and it depends on the server
       horizontal scroll.
 - [x] Regression: `Options personnalisées`, `Ressources`, the pricing side panel totals, the devis PDF
       option lines, and the SAS upsell flow
-      ([sas-upsells-activate-catalogue-option.md](../sas/sas-upsells-activate-catalogue-option.md)) unaffected.
+      ([sas-upsells-activate-catalogue-option.md](https://github.com/adn-dev-adrien/guestflow-plugin-sas/blob/main/specs/sas/sas-upsells-activate-catalogue-option.md)) unaffected.
 - [x] WordPress widget — verified on the **real** WordPress (`<container>` on the Pi, 2026-08-06, after
       the release deploy): the three groups render collapsed after the flat list; « Petit déjeuner »
       is pinned under a collapsed « Restauration » without a count chip; picking a drink moves it

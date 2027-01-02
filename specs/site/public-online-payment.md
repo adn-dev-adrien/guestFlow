@@ -360,7 +360,7 @@ calls it first to get the devis id **+ token**, then echoes the token to `pay`/`
 ## 7bis. Website side (WordPress plugin)
 
 The visitor flow is implemented in the in-repo **WordPress plugin** (`integrations/wordpress/`, v1.3.0,
-see [wordpress-plugin.md](wordpress-plugin.md) §3 rule 6b): the `guestflow/booking` block gains a
+see [wordpress-plugin.md](https://github.com/adn-dev-adrien/guestflow-wordpress/blob/main/specs/site/wordpress-plugin.md) §3 rule 6b): the `guestflow/booking` block gains a
 `payOnline` option that, after the booking request, calls the plugin proxy
 `POST /booking-requests/:id/pay` → redirects the visitor to the Qonto page → on return polls
 `GET /booking-requests/:id/status` and shows the stay recap. The plugin proxies to this spec's

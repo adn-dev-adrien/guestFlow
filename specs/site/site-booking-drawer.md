@@ -142,7 +142,7 @@ button says why it is greyed, and the engine's own refinements never flicker on 
 ### UI/UX review 2026-10-18 — engine plugin 1.16.0 (added 2026-10-19)
 
 17. **A refusal the engine announces shows the screen that holds it.** The engine dispatches a
-    cancelable `gf:refused` event (detail `{ field, element }`, [wordpress-plugin.md](wordpress-plugin.md)
+    cancelable `gf:refused` event (detail `{ field, element }`, [wordpress-plugin.md](https://github.com/adn-dev-adrien/guestflow-wordpress/blob/main/specs/site/wordpress-plugin.md)
     rule 28) before revealing a refused requirement. The drawer listens on `.gf-resa`: when the
     element sits on the other screen — the insurance on screen 1 while the visitor pressed
     « Réserver » on screen 2 — it calls `preventDefault()`, goes to that screen, and once the track

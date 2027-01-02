@@ -24,7 +24,7 @@ A reservation carries **two complement buckets** (specs
 - **end-of-stay complement** — `endOfStayComplementAmount` / `endOfStayComplementDetail` (JSON lines).
   Written by the **departure SAS** (ménage non fait, linge manquant, extincteur).
 
-Since [sas-bath-linen-upsell.md](../linen/sas-bath-linen-upsell.md) §3.2 (PR #366, 2026-08-02), choosing
+Since [sas-bath-linen-upsell.md](https://github.com/adn-dev-adrien/guestflow-plugin-sas/blob/main/specs/linen/sas-bath-linen-upsell.md) §3.2 (PR #366, 2026-08-02), choosing
 **« En fin de séjour »** on the arrival recap no longer moves anything: it leaves the **arrival**
 complement unpaid, and the departure SAS *recalls* it and collects both together
 ([recall-unpaid-arrival-complement-at-checkout.md](recall-unpaid-arrival-complement-at-checkout.md)).
@@ -35,7 +35,7 @@ complement unpaid, and the departure SAS *recalls* it and collects both together
    **departure SAS still asks « le ménage de fin de séjour a-t-il été fait correctement ? »**. Answering
    « Non » writes a second « Ménage de fin de séjour » line into the end-of-stay complement — while the
    cleaning is already paid for on the arrival side. The arrival SAS hides its own ménage page when
-   `cleaning.included` ([sas-hide-settled-steps.md](sas-hide-settled-steps.md) §3 rule 3) but the
+   `cleaning.included` ([sas-hide-settled-steps.md](https://github.com/adn-dev-adrien/guestflow-plugin-sas/blob/main/specs/sas/sas-hide-settled-steps.md) §3 rule 3) but the
    **departure page was explicitly left ungated** (same spec, §3 rule 5). Both amounts are summed by the
    finance layer ([financeModel.js:86](../../server/src/domains/finance/models/financeModel.js#L86)) → the guest is
    over-charged and « Reste à payer » is wrong.
@@ -62,7 +62,7 @@ complement unpaid, and the departure SAS *recalls* it and collects both together
    [`isCleaningOption`](../../server/src/domains/pricing/utils/cleaningOption.js) — the **departure** `cleaning` page is
    **dropped from the departure key list**, exactly like the arrival one. The guest is not responsible
    for a cleaning the host was paid to do, so there is nothing to check and nothing to bill.
-   **This revises [sas-hide-settled-steps.md](sas-hide-settled-steps.md) §3 rule 5** (which kept the
+   **This revises [sas-hide-settled-steps.md](https://github.com/adn-dev-adrien/guestflow-plugin-sas/blob/main/specs/sas/sas-hide-settled-steps.md) §3 rule 5** (which kept the
    departure page unconditionally).
 2. **Recap reminder instead.** When the departure ménage page is hidden, the **departure recap** shows
    a secondary line « Ménage déjà réglé — aucune facturation de fin de séjour. » (mirrors the arrival
@@ -79,7 +79,7 @@ complement unpaid, and the departure SAS *recalls* it and collects both together
 
 5. **Explicit deferral marker.** New column `reservations.complementDeferredToCheckout` (0/1).
    `commitArrivalSas` sets it from the recap payment mode
-   ([sas-recap-payment-buttons.md](sas-recap-payment-buttons.md)):
+   ([sas-recap-payment-buttons.md](https://github.com/adn-dev-adrien/guestflow-plugin-sas/blob/main/specs/sas/sas-recap-payment-buttons.md)):
    - **« En fin de séjour »** (`complementSettled === false`) → `1`;
    - **CB/Chèque** or **Payé en liquide** (`complementSettled === true`) → `0`;
    - `complementSettled === undefined` (recap not reached) → unchanged.

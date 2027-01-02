@@ -3,6 +3,7 @@
 | Field | Value |
 |---|---|
 | **Status** | Implemented |
+| **Split with** | `guestflow-plugin-website-booking`: rules 6, 7 |
 | **Branch** | `feature/baby-bed-count-independent` |
 | **Created** | 2026-12-07 |
 | **Author** | Adrien |
@@ -59,15 +60,6 @@ cots still free for the stay, as long as the party includes a baby or a child.
    to 0 (fiche and site). It is the only party change that moves the count; a count above a new stock
    bound after a date change is kept and refused at save, as today
    (`specs/tech/reservations-backend-mvc.md` rule 17).
-6. **Site — the widget's bound comes from the server.** The `/public/v1/quote` response gains
-   `babyBeds: { available }` — the free cots for the requested property and dates. The widget's stepper
-   is bounded by it once a quote has answered; before any date is chosen, by the property's cot stock
-   exposed on the cot resource (`stock`, scoped like `getBabyBedAvailability`). No figure is computed in
-   the plugin.
-7. **Site — the API clamps instead of refusing.** `/quote` and `/booking-requests` clamp `babyBeds` to
-   `available` (and to 0 when the party has no baby and no child), as they clamp to `babies` today: a
-   visitor never meets a validation error the stepper did not let them make. The devis held-stock check
-   at confirmation (`heldStockRefusal`) is unchanged.
 8. **Composed fiche (privatization / multi).** The per-property bound becomes the free cots of the
    stay's pool (rule 3, across the fiche's properties) instead of `min(maxBabies, babies + children)`.
    The default stays « one cot per baby placed there » (multi-property-stays rule 32); a typed number
@@ -114,10 +106,6 @@ cots still free for the stay, as long as the party includes a baby or a child.
 | `server/src/domains/reservations/controllers/` | `server/src/domains/reservations/controllers/reservationsController.js` | T | `checkBabyBeds`: drop the `babies + children` cap, refuse cots on a party with no baby and no child (rule 4) |
 | `server/src/domains/catalogue/models/` | `server/src/domains/catalogue/models/resourcesModel.js` | — | (none — `getBabyBedAvailability` is the bound as is) |
 | `server/src/domains/catalogue/utils/` | `server/src/domains/catalogue/utils/publicCatalogProjection.js` | T | The cot resource carries `stock` (its quantity for that property) — the widget's bound before dates (rule 6) |
-| `server/src/plugins/website-booking/` | `server/src/plugins/website-booking/publicInputValidation.js` | T | Stops clamping to `babies`; clamps to 0 on a party with no baby and no child |
-| `server/src/plugins/website-booking/` | `server/src/plugins/website-booking/controllers/publicQuoteController.js` | T | Computes `available` for the property + dates, clamps `babyBeds` to it, returns `babyBeds: { available }` |
-| `server/src/plugins/website-booking/` | `server/src/plugins/website-booking/controllers/publicBookingRequestController.js` | T | Same clamp before the devis is written |
-| `server/src/plugins/website-booking/` | `server/src/plugins/website-booking/manifest.json` | T | Version bump + French changelog line |
 | `server/src/plugins/domain-privatization/` | `server/src/plugins/domain-privatization/placement.js` | T | `cotBound` = free cots of the pool (passed in) instead of `min(maxBabies, babies + children)`; `cotLimitText` says « N lits bébé libres » |
 | `server/src/plugins/domain-privatization/` | `server/src/plugins/domain-privatization/placementView.js` / `server/src/plugins/domain-privatization/privatizationController.js` | T | Pass the pool's free cots to the placement |
 | `server/src/plugins/domain-privatization/` | `server/src/plugins/domain-privatization/manifest.json` | T | Version bump + French changelog line |
@@ -165,19 +153,6 @@ baby **or a child** is entered; its helper stays « Dispo restante : N · 5,00 �
 free cots. Mobile: unchanged layout (counters stack as today).
 
 ## 7. Test plan
-
-**Server** — `server/src/tests/baby-bed-count-independent.unit.test.js` (items 1-3, 7; 5 tests),
-`server/src/plugins/website-booking/tests/baby-bed-count-independent.public.unit.test.js` (items 4-5, mocked
-quote controller; 4 tests), `…/baby-bed-count-independent.catalog.unit.test.js` (rule 6 `stock` summed over
-global + scoped cots, rule 1 `maxBabies = 0` → 0; 3 tests, real database), item 6 in
-`domain-privatization/tests/multi-property-stays-typed-baby-beds.unit.test.js`:
-1. `checkBabyBeds`: 1 baby, 3 cots, 3 free → accepted; 4 → stock refusal.
-2. 0 baby, 1 child, 1 cot → accepted.
-3. 0 baby, 0 child, 1 cot → refused with the rule-4 message.
-4. Public validation: `babyBeds` above `babies` kept; party without baby/child → 0.
-5. Public quote: `babyBeds.available` served for the dates; a request above it clamped to it.
-6. Placement: per-property bound = pool free cots; 1 baby there may type 2.
-7. Supplement bills the chosen count (2 cots, 1 baby → 10 €).
 
 **Client (Vitest):** `GuestsBedsSection.baby-bed-count.test.jsx` (5 tests) — shown with a child only;
 hidden on a property with no baby allowance or no cot; bound = availability, not the party.

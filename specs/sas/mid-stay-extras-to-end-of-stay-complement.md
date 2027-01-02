@@ -57,7 +57,7 @@ Deux mécanismes existants sont réutilisés tels quels :
 - le complément de fin de séjour sait déjà porter des lignes écrites **hors SAS de départ** : une
   ligne taguée `source` est affichée, comptée et **renvoyée verbatim** par le SAS de départ
   (`carriedEndOfStayLines`, [ReservationSasDialog.js:514](../../client/src/plugins/sas/ReservationSasDialog.jsx#L514)) —
-  c'est ce que fait déjà le linge de toilette différé ([sas-bath-linen-upsell.md](../linen/sas-bath-linen-upsell.md)) ;
+  c'est ce que fait déjà le linge de toilette différé ([sas-bath-linen-upsell.md](https://github.com/adn-dev-adrien/guestflow-plugin-sas/blob/main/specs/linen/sas-bath-linen-upsell.md)) ;
 - le moteur sait déjà **extraire un sous-ensemble de lignes** du circuit pré-arrivée : c'est ce que
   fait `complementOptionsResourcesTotal` / `forcedItemsTotal`
   ([pricing.js:1510](../../server/src/domains/pricing/utils/pricing.js#L1510), [pricing.js:1661](../../server/src/domains/pricing/utils/pricing.js#L1661))

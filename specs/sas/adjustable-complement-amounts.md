@@ -29,7 +29,7 @@ Aujourd'hui aucun des trois compléments n'est modifiable sur la fiche réservat
 | Complément de fin de séjour (`endOfStayComplementAmount`) | Σ des lignes de `endOfStayComplementDetail`, écrites par le SAS départ + le reste des ventes en séjour | non |
 
 Le seul levier existant est la ligne « Offrir » du SAS départ
-([sas-offer-complement-lines.md](sas-offer-complement-lines.md)), qui met une ligne à 0 € — tout ou
+([sas-offer-complement-lines.md](https://github.com/adn-dev-adrien/guestflow-plugin-sas/blob/main/specs/sas/sas-offer-complement-lines.md)), qui met une ligne à 0 € — tout ou
 rien, et seulement sur les lignes que le SAS départ connaît. Et
 [frozen-complement-trusts-client.md](frozen-complement-trusts-client.md) a délibérément fermé la
 dernière porte : depuis ce correctif, le serveur **ignore** le `complementAmount` envoyé par le

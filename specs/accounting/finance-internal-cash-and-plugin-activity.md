@@ -3,6 +3,7 @@
 | Field | Value |
 |---|---|
 | **Status** | Implemented |
+| **Split with** | `guestflow-plugin-hourly-resources`: rules 14-25 |
 | **Branch** | `feature/finance-internal-cash` |
 | **Created** | 2026-12-07 |
 | **Author** | Adrien |
@@ -123,48 +124,7 @@ sees the nordic bath and the gift vouchers as cards of their own beside the loge
 13. **Plugin switched off**: its cards, amounts and caisse leave the page and every total; nothing is stored by the core; its
     data comes back when it is reactivated (plugin-removal-resilience: no orphan figure, no error).
 
-### 3.3 The nordic bath (`hourly-resources` 1.24.0)
-
-14. One card per resource that shows a planning card (`priceType = 'per_hour' AND showsPlanningCard = 1`), named after it
-    (Solio: one card « Bain nordique »).
-15. **Revenue = sessions outside a stay only** (decision B1). A session taken during a stay keeps its money in the stay's total,
-    hence in its logement's revenue; the bath card counts its **hours** (rule 18) and says it in a note: « dont 41 h pendant des
-    séjours, comptées dans les logements ».
-16. A session's money is read where it lives: the core sale document of a visit (`standalone_sales` with `originRef =
-    'resource-booking:<id>'`, its lines, payments and allocations) since 4.2.0, the legacy columns of `resource_bookings`
-    (`paid`, `paidAt`, `paymentTenders`, `paidVatRate`) before — the same two readings `standaloneSales` already reconciles
-    without double counting (`bookingsModel.js` l.909-913). **Revenue TTC = the session's price on the books, paid or still
-    owed** — what was paid on the books plus `toCollect` (rule 20), like a stay's « total de séjour » (Adrien, 2026-12-11:
-    « tu le traites comme les logements »; until then it was the money paid only). What went to the caisse interne (rule 17)
-    and what a voucher paid (rule 18) stay out. HT from the frozen VAT, the owed part at the document's own VAT share — or, for a session not yet validated (no
-    document, no frozen rate: it is created on the planning and only gets its rate on payment), at the rate in force for it
-    (`bookingsModel.vatFor`), never left equal to the TTC.
-    `collected` = what was paid on the books, `toCollect` = what is still owed, so `revenue = collected + toCollect` for a
-    session entry. A cancelled session and a no-show with nothing paid owe nothing (rule 20), so they add no revenue. A refund only ever settles an obligation (a lowered or offered line, a link surplus), and the sale document's remaining already nets what was given back (`remaining = total − (received − refunded)`): `toCollect` is that remaining as it is, with no second subtraction — a line added after a refund is owed in full.
-17. **Caisse interne of a session** = its tenders/allocations flagged internal; never in the revenue (rule 1's logic).
-18. **Session paid by a gift voucher** (decision B4): counted in hours and sessions, **not** in the revenue (the money was
-    counted when the voucher was sold — the `:prepaid` allocations are off books, as in the journal). Only the remainder paid by
-    card, transfer or cash enters the revenue.
-19. **Attribution date** (decision B6): the day the session was settled (its last payment day), else the session's date — as a
-    stay is attributed to its settlement, else its departure. Refunds and avoirs of a session reduce its revenue on their own
-    date; a refund from the caisse reduces the caisse.
-20. **`toCollect`** = what a session still owes — counted in the revenue too since 2026-12-11 (rule 16) (a `due` document, a past session not paid); a no-show (`noShowAt`) with nothing
-    paid owes nothing.
-21. **Measure** (decision B3): hours booked in the window = outside sessions + stay sessions (`occupancyModel.listRange`), each
-    session counted for its length; **occupancy** = hours booked ÷ open hours of the window (opening days and hours of the
-    resource × its `quantity`, closed days and establishment closures excluded); **price** = revenue ÷ outside hours sold, in
-    €/h; units = number of sessions (outside + stay). Notes: the stay hours (rule 15) and « dont N séances payées par bon ».
-22. Caption: « 34 % occupé · 52 €/h ».
-
 ### 3.4 Gift vouchers (`gift-vouchers`, next MINOR)
-
-23. One card « Bons cadeaux » (decision B5). Revenue = the vouchers sold, on the day they were collected, at their frozen VAT —
-    the exact entries of the plugin's `standaloneSales` (`books.js`: sales and refund avoirs); a voucher « Offert » is no sale.
-24. Caisse = a voucher sold in cash kept in the caisse interne (« Caisse interne » of the desk sale, `online-sale-invoices.md`
-    rule 7, 2026-12-07): its amount is the card's caisse on the day it was sold, never its revenue, and it counts as a voucher sold;
-    a cancellation that gives the cash back takes it out of the caisse on the day it was opened. No such voucher → 0 and no caisse line.
-25. Measure: units = vouchers sold; note « dont N utilisés pour une séance » when the bath plugin is live (read through the
-    voucher's redemptions, not through the bath's tables). No occupancy, no price per unit. Caption: « 23 bons vendus ».
 
 **Edge cases:**
 - No caisse movement in the window → no line under the CA, the tile shows « 0 € », its table « Aucun mouvement en caisse sur
@@ -196,7 +156,6 @@ sees the nordic bath and the gift vouchers as cards of their own beside the loge
 | `server/src/domains/finance/models/` | `server/src/domains/finance/models/financeModel.js` | T | `getSummary` selects the columns `internalCashOf` needs (already mostly there: `STAY_CASH_COLS`, `refundsWithCashTtc`) and returns `internalCashTotal` + per-month `internalCash` on `exerciseMonths` |
 | `server/src/domains/finance/models/` | `server/src/domains/finance/models/financeDashboardModel.js` | T | Activity cards in `context()` (filter), strip, « Tout le domaine » sums (rule 11), plugin-card scope (rule 12), caisse line / tile / detail `internalCash`, months' `internalCash`, N-1 |
 | `server/src/domains/finance/controllers/` / `server/src/domains/finance/routes/` | `server/src/domains/finance/controllers/financeController.js`, `server/src/domains/finance/routes/finance.js` | T | Pass the `logement` value through; detail tile `internalCash` |
-| `server/src/plugins/hourly-resources/` | `server/src/plugins/hourly-resources/financeActivity.js` (C), `server/src/plugins/hourly-resources/index.js`, `server/src/plugins/hourly-resources/manifest.json` (T) | C/T | Rules 14-22; version 1.24.0, `sdk: "^2.60.0"`, French changelog + « Demande le SDK 2.60.0 de GuestFlow. » |
 | `server/src/plugins/gift-vouchers/` | `server/src/plugins/gift-vouchers/financeActivity.js` (C), `server/src/plugins/gift-vouchers/index.js`, `server/src/plugins/gift-vouchers/manifest.json` (T) | C/T | Rules 23-25; next MINOR, `sdk: "^2.60.0"`, changelog |
 
 No `server/src/database.js` change.
@@ -263,8 +222,6 @@ plugin card captions from the plugin · « fourni par le plugin » is **not** sh
 - `server/src/tests/finance-plugin-activity.unit.test.js` (15 tests) — the SDK entry point (declared once, shape validated), reader skips
   a non-live plugin and survives a throwing one; « Tout le domaine » sums; night figures unchanged; activity filter accepted /
   unknown → 400; plugin off → totals back to logements only.
-- `server/src/plugins/hourly-resources/tests/hourly-resources-finance-activity.unit.test.js` (14 tests, next to the plugin's other suites) — outside session revenue (document and legacy), stay
-  session in hours not revenue, voucher-paid part out of revenue, caisse part, refund, attribution date, occupancy and €/h.
 - `server/src/plugins/gift-vouchers/tests/gift-vouchers-finance-activity.unit.test.js` (6 tests) — sales and refunds, « Offert » ignored, units, the voucher used for a session.
 - Plugin/SDK checks: `sdk-v2-plugin-ranges.unit.test.js`, `plugin-core-hardening-floor.unit.test.js`,
   `plugin-client-sdk-floor.unit.test.js` (unchanged exports), `node scripts/check-plugin-versions.mjs --base origin/master`,

@@ -7,7 +7,7 @@
 | **Created** | 2026-11-03 |
 | **Approved** | 2026-11-03 |
 | **Author** | Adrien |
-| **Amends** | [card-option-served-persons.md](card-option-served-persons.md) rules 1, 5, 6, 9, 16; [reservation-quantity-stepper.md](../reservations/reservation-quantity-stepper.md) (per-person Qté); [sas-breakfast-and-catering-upsell.md](../sas/sas-breakfast-and-catering-upsell.md) (non-card SAS sale) |
+| **Amends** | [card-option-served-persons.md](card-option-served-persons.md) rules 1, 5, 6, 9, 16; [reservation-quantity-stepper.md](../reservations/reservation-quantity-stepper.md) (per-person Qté); [sas-breakfast-and-catering-upsell.md](https://github.com/adn-dev-adrien/guestflow-plugin-sas/blob/main/specs/sas/sas-breakfast-and-catering-upsell.md) (non-card SAS sale) |
 | **Decision summary** | [docs/specs/2026-11-03-non-card-option-served-persons.html](../../docs/specs/2026-11-03-non-card-option-served-persons.html) |
 | **Related PR** | _(opened at the end of implementation)_ |
 

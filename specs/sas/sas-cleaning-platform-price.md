@@ -3,6 +3,7 @@
 | Field | Value |
 |---|---|
 | **Status** | Implemented |
+| **Split with** | `guestflow-plugin-guest-app`: rules 6, 7 |
 | **Branch** | `feature/sas-cleaning-platform-price` |
 | **Created** | 2026-12-26 |
 | **Author** | Adrien |
@@ -57,13 +58,6 @@ Airbnb guest at the Gîte).
 
 ### Guest app shop
 
-6. **The cleaning is sold in the shop**: the operator switches « Vendu dans l'app » on for the cleaning option
-   in Studio (data, no code — rule 115). Done by Adrien after the merge (or by Claude on his go).
-7. **Hidden when the stay already has it** (amends rule 115, which greyed it): the shop does not list the
-   cleaning when the stay already has a cleaning — `isCleaningSoldForReservation` (a catalogue cleaning line, a
-   custom line named « ménage », the lodging's default offered cleaning) or an order of it that stands. A quote or
-   an order of it then still answers `unavailable` « Déjà prévu pour votre séjour » (409 `ITEM_UNAVAILABLE`), so a
-   stale screen never sells a second one.
 8. Nothing else moves: one cleaning per order (`quantityBoundOf` = 1), the departure SAS still never bills a ménage
    on a chore-free channel (`airbnb-no-checkout-chores` rule 7), the e-mails are unchanged.
 
@@ -85,14 +79,10 @@ Airbnb guest at the Gîte).
 | `models/` | `server/src/domains/reservations/models/reservationsSasOffersModel.js` | T | `getSasUpsellOptions().cleaning` reads the same resolved price; `getStayCleaningPrice(reservationId)` serves it (null = catalogue); `getCleaningPriceForProperty(propertyId, platform)` — the SAS page's « Tarif ménage » and the departure bill — prefers it |
 | `utils/` | `server/src/domains/reservations/utils/platformCleaningPrice.js` | C | Pure: `{ platform, platformCleaningFees, commissionPercentOf }` → the gross cleaning fee, or null = catalogue price (rules 1, 2, 4) |
 | `models/` | `server/src/domains/reservations/models/platformCleaningPriceModel.js` | C | Reads the property's fees (`read_properties`) and the commission (pricing settings provider), calls the util: the one read of the engine input and the SAS offer (rule 3) |
-| plugin | `server/src/plugins/guest-app/sellable.js` | T | Rule 7: a stay that has the cleaning does not list it |
-| plugin | `server/src/plugins/guest-app/controllers/shopController.js` | T | Feeds « has the cleaning » (`isCleaningSoldForReservation`) and the stay's cleaning price (`getStayCleaningPrice`, applied to every cleaning article of the lodging, as the engine does) to the shop; the shop read drops the taken cleaning |
 | plugin | `server/src/plugins/sas/controller.js` | T | `GET /sas` serves `cleaning.price` at the platform price, so the page shows what the commit bills |
-| plugin | `server/src/plugins/guest-app/index.js` | T | The reminder e-mails do not announce the shop for a cleaning the stay already has |
 | SDK | `server/src/plugins/sdk/coreModules.json` | T | Publishes `reservationsModel.getStayCleaningPrice` (history `next`, `sdk--added` fragment) |
 | tests | `server/src/tests/platformCleaningPrice.unit.test.js` | C | Rules 1, 2, 4 and edge cases (5 tests) |
 | tests | `server/src/tests/sas-cleaning-platform-price.unit.test.js` | C | The SAS offer: 122 €, other channels, commission read now, a written line (5 tests) |
-| plugin tests | `server/src/plugins/guest-app/tests/guest-app-cleaning-once-per-stay.unit.test.js` | T | Rule 7 (custom line, default offered, hidden) and the 122 € quote, a retired cleaning article listed first (7 tests) |
 
 The commission is read through the existing pricing settings provider (`platformPrice` commissionRate), as
 `propertiesModel.platformPrices` does. One new SDK read, `reservationsModel.getStayCleaningPrice` (fragments `sdk--added` and `guest-app--changed`). `docs/architecture/model.mjs` maps the new util.

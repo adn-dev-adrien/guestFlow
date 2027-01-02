@@ -3,6 +3,7 @@
 | Field | Value |
 |---|---|
 | **Status** | Implemented (2026-12-09) |
+| **Split with** | `guestflow-plugin-hourly-resources`: rules 1-3, 6 |
 | **Branch** | `feature/fiche-payment-coverage` |
 | **Created** | 2026-12-09 |
 | **Author** | Adrien |
@@ -68,15 +69,6 @@ shouts « facturée » or « encaissé ».
 
 **Top of the session fiche**
 
-1. Banners S2 (« Client absent… »), S4 (« Encaissé : … ») and S5 (« Facturée, donc à annuler… ») are removed from
-   the top of the session fiche. S1 and S3 stay.
-2. An invoiced booking (`booking.frozen`) shows a neutral `StatusBadge` « Facturée » in the `PageActionBar`
-   subtitle, after the card-state badge. Its tooltip (and `aria-label`) is « Facture F-2026-0042 · à annuler dans
-   Qonto pour modifier la séance » — the number is the server's `booking.invoice.number`; without one, « Facturée ·
-   à annuler dans Qonto pour modifier la séance ». A cancelled invoice shows no badge (the Finance card says it).
-3. The legacy payment's « Retirer le paiement » (S4) moves to the Finance card, on the row of that payment, with its
-   existing confirmation. Its availability is the server's (`editable`, not invoiced) — unchanged.
-
 **Coverage in the summary**
 
 4. Every priced line of the summary (session, equipment, each option, each line of a moment group) carries the
@@ -87,9 +79,6 @@ shouts « facturée » or « encaissé ».
    `standaloneSale.paidByOf(saleId)` (the `payment_allocations` rows of the document, `lineRef` per line) — one entry
    per payment that filed money on that line, oldest first. A voucher (prepaid) entry carries the instrument's label
    (« Bon BN-2412 »), a money entry the methods of its payment (« CB », « Espèces + CB »).
-6. A legacy booking payment (S4: `booking.payment.onTheBooks`, no sale payment) is one entry
-   `{ paymentKey: 'booking', label: booking.payment.label, paidAt: booking.payment.paidAt, amountCents }` on the lines
-   it paid (the `paidElsewhere` lines of the document, rule 34 of the outside-visit spec).
 7. A `paid` line is drawn on a soft success background (`success.soft`), its amount in `success.text`; a `partial`
    line keeps the paper background and says « 20,00 € sur 35,00 € » in a caption under it (Q2); `none` and
    `offered` lines are unchanged.
@@ -170,10 +159,6 @@ shouts « facturée » or « encaissé ».
 | `server/src/domains/payments/utils/` | `server/src/domains/pricing/utils/paymentCoverage.js` | C | Pure: `coverageOf({ lines, allocations, extra })` → `{ byLine: Map<ref, coverage>, payments }` from document lines (`id`, `ref`, `status`, `settledCents`, `totalCents`, `offered`) and `paidBy`-shaped rows (`lineRef`, `amountCents`, `paymentKey`, `label`, `paidAt`); shared by the session and the stay. `coverage.lineId` is the line's id, or its ref while it has none (a line paid on the booking, every stay line) |
 | `server/src/domains/payments/utils/` | `server/src/domains/payments/utils/standaloneSale.js` | — | Unchanged: `paidByOf(saleId)` is the source (already per line, per payment) |
 | core module registry | `server/src/plugins/sdk` server side | T | Exposes `paymentCoverage` as a core module — SDK 2.69.0 (`server/src/plugins/sdk/index.js`, `server/src/plugins/sdk/coreModules.json`, `server/src/plugins/sdk/coreModuleHistory.json`, `server/src/plugins/sdk/version.js`); `hourly-resources` 1.33.0 requires `^2.69.0` |
-| plugin model | `server/src/plugins/hourly-resources/summaryFigures.js` | T | Accepts `coverage` (from `paymentCoverage`) and attaches it to `session`, `equipment`, `options[]`, `buckets[].lines[]`; adds `payments` |
-| plugin model | `server/src/plugins/hourly-resources/ficheModel.js` | T | `summaryOf` passes `paidByOf(saleId)` and the legacy booking payment (rule 6) |
-| plugin model | `server/src/plugins/hourly-resources/draftSummary.js` | T | `coverage: null`, `payments: []` on a draft (rule 11) |
-| plugin model | `server/src/plugins/hourly-resources/visitBuckets.js` | T | Bucket lines carry `ref` next to `lineId`, so coverage maps a bucket line without a second lookup |
 | same PR `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/storedSummary.js` (+ `reservationsController.calculatePrice`) | T | Stay fiche: per-line `coverage` (`optionLines[]`, `resourceLines[]`, `accommodationCoverage`) and `payments` on the stored summary, from `paymentLedger.allocations(id)`; each line carries its `lineRef` |
 
 No route, no controller, no migration: `GET /api/resource-bookings/:id/fiche` (`fiche.summary`, the payload of `pageOf`) carries the new
@@ -186,8 +171,6 @@ fields.
 | `client/src/components/fiche/` | `client/src/components/fiche/SummaryRows.jsx` | T | `SummaryRow` accepts an optional `coverage`; the generic `CoverageFrame` (any line: session rows, bucket lines, the stay's option rows) renders rule 7-8 (tint, caption) and reads the picked payment from `CoverageContext`, which `SummaryCard` provides (it holds the selection: the lines are rendered before the chips, so the chips cannot be the provider) |
 | `client/src/components/fiche/` | `client/src/components/fiche/PaymentCoverageChips.jsx` | C | Generic: the payment chips of a summary, single selection through `CoverageContext`; used by the session summary and the stay summary |
 | `client/src/plugins/sdk` (client) | `sdk` index, `LazyFicheComponents`, `ficheBundle` | T | Export `CoverageFrame` and `PaymentCoverageChips` |
-| plugin page | `client/src/plugins/hourly-resources/OutsideBookingPage.jsx` | T | Removes S2, S4, S5; adds the « Facturée » badge (rule 2) |
-| plugin component | `client/src/plugins/hourly-resources/ResourceBookingMoney.jsx` | T | `SessionSummary` / `BucketGroup` wrap each line in `CoverageFrame`; chips under « Reste à payer »; `FinanceCard` gets the legacy payment row (`data-testid="legacy-payment"`: « CB · 04/03 · 60,00 € ») with « Retirer le paiement » (rule 3) |
 | same PR | `client/src/components/PricingSummary.jsx` | T | Stay fiche, stored mode only: the accommodation, option and resource rows are wrapped in `CoverageFrame`; the chips sit above « Acompte » |
 
 **Component reuse declaration**
@@ -238,8 +221,6 @@ None. `payment_allocations` (`lineRef` per line) and the sale payments already h
 - [x] (2026-12-10, loop 2 r4) `payment-coverage.tax-fall.unit.test.js` (4: chip signed 30,04 / 80,04 / 37,60, end of stay carrying the fall on two shapes) and the harness's `party` step (a child added after a payment) — rule 15b.
 - [x] (11) `server/src/tests/payment-coverage.unit.test.js` — rules 4-5, 12: paid / partial / none / offered; two payments
       on one line; one payment on three lines; refund rows ignored; lines in document order, payments oldest first.
-- [x] (6 + 4) `server/src/plugins/hourly-resources/tests/fiche-payment-coverage.summary.unit.test.js` and `…voucher.unit.test.js` — rules 4-6, 9-11 on
-      `pageOf`: voucher + card at the door; legacy booking payment (`paymentKey: 'booking'`); draft → `null`; bucket lines carry `ref` and `coverage`.
 - [x] (8) Stay fiche: `server/src/tests/fiche-payment-coverage.stay.unit.test.js` — rule 13, a payment with no `lineRef` keeps its name + `scope` « Séjour entier »; « Échéance 1 / 2 »; tourist-tax-only → « Taxe de séjour ».
 
 - [x] (2) `server/src/plugins/domain-privatization/tests/composed-stay-coverage-property-line.unit.test.js` — rule 14: a composed stay's live coverage is keyed by property + article (the same option on two properties, paid in order)
@@ -251,11 +232,7 @@ None. `payment_allocations` (`lineRef` per line) and the sale payments already h
 ### Client tests (one file per subject)
 - [x] (9) `client/src/components/fiche/__tests__/SummaryRows.payment-coverage.test.jsx` — rules 7-9: background and caption
       from `coverage`, chip selection marks the `lineIds` and mutes the others, second click clears.
-- [x] (8) `client/src/plugins/hourly-resources/__tests__/OutsideBookingPage.top-banners.test.jsx` — rules 1-3: no S2/S4/S5,
-      « Facturée » badge + tooltip, « Retirer le paiement » in the Finance card.
-- [x] (4) `client/src/plugins/hourly-resources/__tests__/OutsideBookingPage.payment-coverage.test.jsx` — rule 11: dirty fiche hides coverage and chips.
 - [x] (1) `client/src/pages/__tests__/ReservationPage.payment-coverage-dirty.test.jsx` — rule 11: a locked (started) stay shows coverage while pristine, none once dirty.
-- [x] (2) `client/src/plugins/hourly-resources/__tests__/OutsideBookingPage.sale-paid-invoice.test.jsx` — rule 3: a session paid by its sale still offers « Créer la facture » (also after a cancelled invoice).
 - [x] (1) `client/src/components/fiche/__tests__/PaymentCoverageChips.scope.test.jsx` — rule 13: the chip's scope.
 - [x] (5) `client/src/components/__tests__/PricingSummary.payment-coverage.test.jsx` — rule 13 on the stay's summary.
 

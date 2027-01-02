@@ -3,6 +3,7 @@
 | Field | Value |
 |---|---|
 | **Status** | Implemented |
+| **Split with** | `guestflow-plugin-sas`: rules 8, 9, 16, 18 |
 | **Branch** | `feature/reception-role-checkin-only` _(user-managed)_ |
 | **Created** | 2026-07-22 |
 | **Author** | Adrien |
@@ -125,20 +126,6 @@ emails, settings, or any monetary figure beyond *the caution and complement to c
    - `ReservationCard` already renders only **« Caution à percevoir »** + **« Complément à
      percevoir »** and no other money ([ReservationCard.js:347,364](../../client/src/components/ReservationCard.jsx#L347)),
      so no financial figure needs hiding on the cards themselves.
-8. Reception runs the **arrival and departure SAS end-to-end** (all steps, incl. caution, complement
-   line items, settlement buttons) and commits, exactly like an admin. The SAS payload
-   (`GET /reservations/:id/sas`) is already finance-free (caution / options / cleaning price /
-   complement / repair prices) — it is served to reception unchanged.
-   **Narrowed 2026-08-04, then folded into [reception-sas-today-only.md](reception-sas-today-only.md)**
-   (corrected at the 2026-10-27 spec review — the `reception-sas-lock-after-commit.md` spec this
-   rule used to cite never existed under that name): only a SAS that has **never been committed**.
-   Once `arrivalSasDoneAt` (resp. `departureSasDoneAt`) is set, the planning ✓ is disabled for
-   reception and the commit endpoint answers **403 `{ error: 'SAS_LOCKED', reason: 'done' }`** —
-   the re-edit of [reopen-completed-sas.md](reopen-completed-sas.md) stays admin-only.
-9. Completing a SAS still validates the status flags per specs/sas/arrival-departure-sas.md §3.6
-   (arrival → `checkInReady=1` + `checkInDone=1`; departure → `checkOutDone=1`). Reception commits
-   set them identically.
-
 ### 3.5 Status toggles (check-in / check-out)
 
 10. Reception may flip the **operational status flags** (`checkInReady`, `checkInDone`,
@@ -234,16 +221,6 @@ emails, settings, or any monetary figure beyond *the caution and complement to c
     which only admin and reception may read.
     Test: `App.role-confinement.test.jsx`.
 
-16. **The SAS refund refusal names no refund to reception (audit R25-A2, 2026-11-06).** A reception-only
-    commit that would take a mark back past a book refund (reservation-refunds rule 52) answers the same
-    409 `REFUND_BLOCKS_UNTICK`, with « Un remboursement bloque ce passage : à voir avec
-    l’administrateur. » and no `refundIds`: refund amounts and dates are not door money (rule 12bis).
-    Admin keeps the refusal naming each refund. Arrival and departure SAS alike.
-    Test: `sas-prepaid-complement.unit.test.js`.
-    *Reading of 2026-11-06 (audit R25 verification L1), accepted:* the departure branch is defensive. Its refusal
-    needs an end-of-stay complement the departure SAS settled itself, so `departureSasDoneAt` is set and reception's
-    SAS lock already answers `done` before the refund guard is reached; only the arrival branch is pinned by the test.
-
 17. **The reception runs the mini SAS of an outside visit, inside its day** (added 2026-11-13, pricing-components PR C, C37;
     `outside-booking-sas.md` rule 7). The plugin `hourly-resources` adds to the reception allowlist `GET /resource-bookings/:id/visit`,
     `POST …/visit`, `…/visit/quote`, `…/visit/payment`, `PATCH …/visit/lines/:lineId` and the payment-link routes of the visit. Inside the
@@ -252,33 +229,6 @@ emails, settings, or any monetary figure beyond *the caution and complement to c
     payload keeps the door money (lines, total, paid, reste) and drops `refundOwedCents`, the document's history and the booking's phone
     and notes (rule 12bis). `POST /resource-bookings/:id/no-show`, the booking itself and its payment routes stay admin.
     Test: `visit-window-and-roles.unit.test.js` (plugin `hourly-resources`).
-
-18. **A paid line at the SAS shows no amount to reception and cannot be forced** (added 2026-11-16, loop t7 A7-1; reading of
-    pricing-components rules 105 and 107, `sas-offer-complement-lines.md` §4.3). The refusal a SAS commit meets on a paid line it offers or
-    removes (409 `OVERPAID`, 409 `LINE_PAID`) is answered to a reception-only requester with the same `code` and « Ligne déjà payée : à voir avec
-    l’administrateur. », no `overpaymentTtc`, no `refundCents`: what a line would owe back is not door money (rules 12bis, 16).
-    `toReceptionSasCommit` drops `forceOverpayment` and the arrival and departure commits ignore it for a reception-only requester, so the
-    refusal cannot be confirmed: nothing is written, no `lineLowered` obligation is opened. The dialog shows the refusal as is and offers no
-    « Offrir · X à rembourser » confirmation when the 409 carries no amount. The admin flow is unchanged.
-    Test: `reception-sas-paid-line-refusal.unit.test.js`, `ReservationSasDialog.reception-paid-line.test.jsx`.
-    > **Reading of 2026-11-16 (stabilisation loop t8, A8-1 / A8-2 / A8-3) — both directions, both commits.** (a) The reverse gesture is
-    > held too: an offered paid line whose freed money is owed back right now (an open `lineLowered` obligation, the admin confirmed the
-    > trop-perçu) is shown to reception locked offered (`offerLocked`, no toggle) in the arrival and departure previews, and a reception
-    > commit that bills it again (« Offert » unticked) answers 409 `LINE_OWED` with the same « Ligne déjà payée : à voir avec
-    > l’administrateur. », no amount, nothing written: putting it back to billed would close the administrator's refund decision
-    > (`paidLineJudgment.owedBackByKey`, `finish({ holdOwed })`). Keeping it offered goes through; the admin keeps the toggle and the way
-    > back of pricing-components rule 109. (b) The reception refusal keeps `overpaymentKeys` — recap keys, no money — and the dialog puts
-    > exactly those lines back to billed, as « Garder » does for the admin, so the next « Valider » goes through without guessing which line
-    > blocked it. (c) The departure commit is pinned by the suite as the arrival is (offering a paid recalled line: 409 without amount,
-    > forced still refused, the unpaid line offered freely).
-    > **Reading of 2026-11-16 (stabilisation loop t9, A9-3 / A9-4) — the scope of (a), and its way out.** (a) holds every offered paid line,
-    > not only the one whose money was confirmed: while ANY `lineLowered` obligation of the stay is open, every offered paid line is locked
-    > for reception (`owedBackByKey` returns every key with note money beyond what its line charges), because billing any of them again takes
-    > from the money owed back (the admin's twin un-offer of a line credited to the solde moves the obligation 30 → 10 €). The lock reads the
-    > stored line, not the dialog's draft: a reception draft read before the admin offered the line still sees it offered and locked. A
-    > reception commit refused 409 `LINE_OWED` names the locked lines' recap keys (`owedKeys`, no amount); the dialog puts exactly those back
-    > to offered, so the next « Valider » goes through — the dialog is never stuck on a refusal it cannot read.
-    > Tests: `reception-sas-owed-keys` (1), Vitest `ReservationSasDialog.reception-owed-keys` (1).
 
 **Edge cases:**
 - **reception + admin** on the same account → admin wins: full payloads, full nav, no stripping,
@@ -315,7 +265,6 @@ emails, settings, or any monetary figure beyond *the caution and complement to c
 | `server/src/middleware/` | `server/src/middleware/enforceRoleAccess.js` | T | New `reception` branch: an explicit `{method, matcher}` allowlist (rule 11). Reuses `SELF_ENDPOINTS`. Exports the reception matchers on `__test` for the drift-pinning test. |
 | `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/receptionView.js` | C | Pure serializers: `toReceptionReservationView(res)` (whitelist operational fields, drop all finance + client PII per rules 3–4) and `toReceptionPropertyView(prop)` (id, name, photo, non-financial fields). Unit-tested. |
 | `server/src/domains/reservations/controllers/` | `server/src/domains/reservations/controllers/reservationsController.js` | T | `list` + `getById`: when requester is reception-only, map the payload through `toReceptionReservationView`. `updatePayment`: when reception-only, restrict the writable set to `{checkInReady, checkInDone, checkOutDone}` (ignore/skip every financial field). |
-| `server/src/domains/reservations/controllers/` | `server/src/plugins/sas/controller.js` | T | `getSas`: when requester is reception-only, embed the reservation through `toReceptionReservationView` (rule 12, fixed 2026-09-07); `stayPayment`/`arrivalPayment` already carry their own reception guards. |
 | `server/src/domains/catalogue/controllers/` | `server/src/domains/catalogue/controllers/propertiesController.js` | T | `list`: when reception-only, map through `toReceptionPropertyView`. |
 | `server/src/domains/reservations/models/` | — | — | No schema/model change — `user_roles` already stores arbitrary role strings; the reception view reads existing columns. |
 | `server/src/database.js` | — | — | **No migration.** `reception` is just a new value in the existing `user_roles.role` column. |
@@ -325,7 +274,6 @@ emails, settings, or any monetary figure beyond *the caution and complement to c
 | `server/src/tests/` | ~~`server/src/tests/roles.unit.test.js`~~ (cross-side snapshot) | T | Extended to assert the 3-role taxonomy stays in sync between server + client. |
 | `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/receptionView.js` | T | _(2026-10-27, rule 13)_ option and resource lines keep `billedUnits` (a count). |
 | `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/receptionView.js` | T | _(2026-11-16, rule 18)_ `toReceptionSasCommit` drops `forceOverpayment` from a reception SAS commit. |
-| `server/src/plugins/` | `server/src/plugins/sas/controller.js` | T | _(2026-11-16, rule 18)_ `paidLineAnswer`: a paid-line refusal answered to reception as « Ligne déjà payée : à voir avec l’administrateur. » + `code` + `overpaymentKeys` (no amount); `receptionPlanOptions` locks owed-back paid lines in the previews; both commits pass `holdOwedLines` and ignore `forceOverpayment` for reception; `LINE_OWED` names `owedKeys` (recap keys, no amount) through `runNamingPaidOffers` → `owedOfferKeysOf`, and the plan reads a locked line as stored. |
 | `server/src/domains/reservations/models/` | `server/src/domains/reservations/models/reservationsModel.js` | T | _(2026-11-16, rule 18)_ `planArrivalSas` / `planDepartureSas` option `lockOwedPaidLines` (`offerLocked` on an offered paid line whose money is owed back); `commitArrivalSas` / `commitDepartureSas` option `holdOwedLines`; `LINE_OWED` names `owedKeys` (recap keys, no amount) through `runNamingPaidOffers` → `owedOfferKeysOf` in the plugin, and the plan reads a locked line as stored. |
 | `server/src/domains/payments/utils/` | `server/src/domains/payments/utils/paidLineJudgment.js` | T | _(2026-11-16, rule 18)_ `owedBackByKey` (every offered paid line while a `lineLowered` obligation is open — loop t9 A9-3) and `finish({ holdOwed })` → 409 `LINE_OWED` on a write that bills one again. |
 
@@ -344,7 +292,6 @@ emails, settings, or any monetary figure beyond *the caution and complement to c
 | `client/src/components/` | `client/src/components/ReservationCard.jsx` | T | Accept `canOpenClientFiche` / `canOpenReservation` (default `true`); when false, render the client name as plain text and hide the fiche link. Caution/complement unchanged. |
 | `client/src/components/` | `client/src/components/DepartureMiniRow.jsx` | T | Same `canOpen*` gating for the departure row. |
 | `client/src/hooks/` | `client/src/hooks/useDynamicFavicon.js` + `client/src/App.jsx` | T | _(2026-10-27, rule 14)_ `enabled` flag; the app shell passes « is admin », so no other role requests `GET /api/settings`. |
-| `client/src/components/sas/` | `client/src/plugins/sas/ReservationSasDialog.jsx` | T | Accept `canOpenReservation` / `canOpenClientFiche` (default `true`); hide « Ouvrir la fiche » + the client-name link when false. |
 | `client/src/pages/` | `client/src/pages/PlanningPage.jsx` | T | Compute `receptionMode = userHasRole(user, RECEPTION) && !userHasRole(user, ADMIN)`; pass `canOpenClientFiche={!receptionMode}` / `canOpenReservation={!receptionMode}` to the cards + SAS dialog. Data-loading path unchanged (server strips the payloads). |
 | `client/src/services/catalogueApi.js`, `client/src/services/reservationsApi.js` | — | — | No new methods — reception reuses `getReservations` / `getReservation` / `getProperties` (server-stripped) + the existing SAS + planning methods. |
 
@@ -473,12 +420,6 @@ added, no migration, no backfill.
       commit refused `LINE_OWED` names the locked lines' recap keys (`owedKeys`, no amount) (1).
 
 ### Client unit tests (vitest)
-- [x] `plugins/sas/__tests__/ReservationSasDialog.reception-paid-line.test.jsx` (rule 18,
-      2026-11-16) — the refusal reads « Ligne déjà payée : à voir avec l’administrateur. », inline
-      and as a toast, with no confirmation; _(2026-11-16, loop t8 A8-2)_ a refusal naming one of two offered lines
-      (`overpaymentKeys`) puts only that one back to billed, and the next « Valider » sends the other still offered (2).
-- [x] `plugins/sas/__tests__/ReservationSasDialog.reception-owed-keys.test.jsx` (rule 18, 2026-11-16, loop t9 A9-4) — a
-      `LINE_OWED` refusal puts exactly the `owedKeys` lines back to offered (1).
 - [x] `constants/__tests__/roles.test.js` (extended) — `canSeeRoute` admits reception on
       `/`, `/planning`, `/account` **only**; reception denied `/finance`, `/clients`,
       `/comptabilite`, `/settings`, `/devis`, `/emails`, `/calendar`; admin+reception → admin scope.

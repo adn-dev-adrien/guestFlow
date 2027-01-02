@@ -5,6 +5,9 @@ its key code paths), then open only the spec you need. A spec's name is unique a
 `find specs -name '<name>.md'` or `grep -n '<name>' specs/*/INDEX.md` also works. Method and conventions:
 [README.md](README.md).
 
+A plugin's spec lives in the plugin's repository, at the same path: a line ending with `Repo:` names it
+(`../plugins/<id>` on the Mac). A spec marked « Split with » has its other rules there.
+
 - [accounting/](accounting/INDEX.md) — journal export, VAT, bank reconciliation (Qonto, Mollie), Suivi financier, fiscal year, stay profile. Keywords: compta, export comptable, TVA, rapprochement, encaissé, exercice, RevPAR.
 - [clients/](clients/INDEX.md) — client records, directory, contact input. Keywords: fiche client, annuaire, téléphone, e-mail.
 - [design-system/](design-system/INDEX.md) — « Maison » tokens and components, page patterns, report grammar, UI review rules (root `DESIGN.md` is the live reference). Keywords: thème, composants, onglets, revue UI.

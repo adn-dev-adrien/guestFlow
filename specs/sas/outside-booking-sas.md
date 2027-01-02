@@ -3,6 +3,7 @@
 | Field | Value |
 |---|---|
 | **Status** | Implemented — every rule is delivered on `feature/pricing-components-c` (the server C33-C37, the screens C38); approved 2026-11-12 (owner, Q1-Q9, §9). The manual checks of §7 that need a connected Qonto or a reception account wait for the shadow trial |
+| **Split with** | `guestflow-plugin-hourly-resources`: rules 1-10, 13, 20-24, 26, 27, 31-34, 39, 43, 45-48, 51, 54 |
 | **Branch** | delivered on `feature/pricing-components-c` (pricing-components **PR C**, its external-sale part, Q9 B) |
 | **Created** | 2026-11-12 |
 | **Author** | Adrien |
@@ -10,7 +11,7 @@
 | **Target release** | 4.2.0, with PR C |
 | **Plugins** | `hourly-resources` (owner of the screen, of the session line and of the `resource` suggestion contexts), `online-payment` (Qonto invoice and payment link), `accounting-export` (journal) |
 | **Depends on** | [`pricing-components.md`](../pricing/pricing-components.md) **PR B**, then **PR C**, which carries this spec (the external sale: `externalSale` pipeline, `standalone_sales`, the « Passage » client, rules 53, 74); PR B carries (lines, `payment_allocations`, SETTLEMENT on lines, REFUNDS owed, FULFILMENT port and bath adapter, `saleDetail`, `AccountingOutput`) |
-| **Builds on** | [`resource-booking-pricing-and-invoicing.md`](../resources/resource-booking-pricing-and-invoicing.md) (rules 28-33: today's one-screen arrival of a resource-only guest), [`mixed-method-payments.md`](../payments/mixed-method-payments.md) (`TenderLines`, `validateSettlement`), [`sas-offer-complement-lines.md`](sas-offer-complement-lines.md) (« Offrir » gesture), [`reception-sas-today-only.md`](reception-sas-today-only.md) (day window), [`reopen-completed-sas.md`](reopen-completed-sas.md), [`payment-link-lifecycle.md`](../payments/payment-link-lifecycle.md) (validity, withdrawal, rules 6, 8, 14, 42), [`no-automatic-email-without-approval.md`](../emails/no-automatic-email-without-approval.md) |
+| **Builds on** | [`resource-booking-pricing-and-invoicing.md`](https://github.com/adn-dev-adrien/guestflow-plugin-hourly-resources/blob/main/specs/resources/resource-booking-pricing-and-invoicing.md) (rules 28-33: today's one-screen arrival of a resource-only guest), [`mixed-method-payments.md`](../payments/mixed-method-payments.md) (`TenderLines`, `validateSettlement`), [`sas-offer-complement-lines.md`](https://github.com/adn-dev-adrien/guestflow-plugin-sas/blob/main/specs/sas/sas-offer-complement-lines.md) (« Offrir » gesture), [`reception-sas-today-only.md`](reception-sas-today-only.md) (day window), [`reopen-completed-sas.md`](https://github.com/adn-dev-adrien/guestflow-plugin-sas/blob/main/specs/sas/reopen-completed-sas.md), [`payment-link-lifecycle.md`](../payments/payment-link-lifecycle.md) (validity, withdrawal, rules 6, 8, 14, 42), [`no-automatic-email-without-approval.md`](../emails/no-automatic-email-without-approval.md) |
 | **Summary for the owner** | [`docs/rapports/2026-11-12-outside-booking-sas.html`](../../docs/rapports/2026-11-12-outside-booking-sas.html) — French, interactive mock (M5); the counter dialog and the catalogue fields: [`docs/rapports/2026-11-13-m4-vente-hors-sejour.html`](../../docs/rapports/2026-11-13-m4-vente-hors-sejour.html) (M4) |
 
 > **Reviewed 2026-11-26 (spec reorganization).** Code paths corrected to the current tree (SAS and accounting export now live under `server/src/plugins/`, `client/src/plugins/sas/`; `.js` components are `.jsx`) and relative links re-based for the folder move.
@@ -80,82 +81,7 @@ once on the server by the refonte's components.
 
 ## 3. Functional rules
 
-### 3.A Scope and boundary
-
-1. **Who gets the mini SAS.** A resource booking with no `reservationId` whose resource is `per_hour` and
-   scheduled (today's rule 28 of the invoicing spec). A booking linked to a stay never does (409
-   `BOOKING_HAS_STAY`, unchanged): its stay's SAS covers it.
-    > **Delivered by PR C** (C37, server): `visitController` refuses a stay-bound booking (409 `BOOKING_HAS_STAY`); test `visit-window-and-roles`.
-2. **The screen and the session line belong to `hourly-resources`; the visit's money belongs to the core.** The
-   plugin owns the mini SAS screen, its routes, the session line (family `hourly`) and the slot (FULFILMENT
-   adapter `hourly-slot`). The sale document, its extras lines, the payments, the allocations, the refunds and the
-   journal are the core's external sale (`standalone_sales`, pricing-components rules 53, 74). With
-   `hourly-resources` off there is no mini SAS and no `resource` suggestion context; the documents already written stay readable in Encaissements and in
-   the journal (they are core rows). With the `sas` plugin off the mini SAS still works (rule 28 of the invoicing
-   spec).
-    > **Delivered by PR C** (C37, server): `visitModel` / `visitController` (plugin) on the core `standaloneSale`; the documents stay readable with the plugin off; test `plugin-boundary-outside-visit`.
-3. **No resource or platform named in code.** Nothing tests « bain », « nordique » or a platform name. What is
-   specific to Solio's bath — heat-up, retention, the free hour granted to stays, the evening band — stays in the
-   `hourly` family and the plugin's settings. The core sees an article of family `hourly` with a fulfilment ref.
-    > **Delivered by PR C** (C37, server): no resource or platform named in the visit's code; test `plugin-boundary-outside-visit`.
-4. **One computation of every figure.** The mini SAS never prices, sums, splits VAT or subtracts on the client.
-   Lines come from the Articles head (`describe`), VAT from the VAT component, the remaining amount and each
-   line's status from SETTLEMENT, refunds owed from REFUNDS, through the `saleDetail` read model extended to a
-   standalone document (rule 31 of the refonte). The client renders the payload (CLAUDE.md §6.0).
-    > **Delivered by PR C** (C37, server): every figure of the visit payload is `standaloneSale`'s (SETTLEMENT, VAT component, REFUNDS); tests `visit-remaining-and-payment`, `visit-lines`.
-
-### 3.B When it opens
-
-5. **On the session's day window.** The mini SAS commits from `D 00:00` to `D+1 04:00` (Europe/Paris), `D` = the
-   booking's `date`, through `sdk.coreModule('sasEditWindow').isWithinSasWindow` — the window of the stay SAS
-   (reception-sas-today-only rules 1-2). _(Amends invoicing rule 28's strict Paris day; decided, Q2 A.)_ Outside the
-   window: 409 `ARRIVAL_NOT_TODAY` « Arrivée : le jour de la séance seulement. », unless the visit is already
-   opened (rule 22).
-    > **Delivered by PR C** (C37, server): `visitModel.windowOf` through `sasEditWindow.sasLockReason`; test `visit-window-and-roles`.
-    > _Amended 2026-12-01 (`resources/outside-booking-fiche-page.md` rule 15):_ the window binds the **reception** only. The administrator opens and commits on any day, and `409 ARRIVAL_NOT_TODAY` no
-    > longer exists. A reception commit outside the window — or on a visit already arrived — is `403 SAS_LOCKED` with the stay SAS's `reason` (`done`, `past`, `future`), the reception's payload carrying
-    > the same answer as `arrivalSasLock` (`arrivalSas.js`, through `sasEditWindow.sasLockReason`). Tests `outside-booking-fiche-page.sas-lock`, `visit-window-and-roles`.
-6. **Entry points, unchanged.** « Arrivée » on the booking's planning card and in the booking dialog, on its day
-   only; no new menu item. The card's chip reads the server's state (rule 21).
-    > _Amended 2026-12-01 (`resources/outside-booking-fiche-page.md` rules 11, 16-20):_ the small « Arrivée » button and `/resource-planning?arrival=` are gone. The planning card carries the stay card's SAS
-    > icon (« Accueil » / « Revoir l'accueil » once `arrivalSasDone`, greyed with its reason when `arrivalSasLock` is set), the fiche's bar opens the same SAS, and the day's visits are listed in
-    > « Arrivées du jour » (`ctx.dayArrivals`).
-    > **Delivered by PR C** (C38): « Arrivée » opens `ResourceArrivalDialog` from the planning card (`?arrival=<id>`, its day only) and from the booking dialog; the card chip is the server's `cardState` (« À encaisser », « Reste 13,00 € », « Payé », « Absent »); tests `PlanningResourceCard.test`, `ResourceArrivalDialog.remaining`.
-7. **Roles.** An `admin` may open, commit and reopen at any time once opened. A `reception` user may open and
-   commit inside the window of rule 5 and sees door money only (the session lines, the extras, the remaining
-   amount; never a refund amount, reception-role-checkin-only rule 12bis). Removing or offering a **paid** line
-   and anything that owes a refund is admin only (403 `ADMIN_ONLY` « Remboursement : réservé à l'administrateur. »).
-   _(Decided, Q3 A.)_
-    > **Delivered by PR C** (C37, server): `visitController.writeRefusal`, 403 `ADMIN_ONLY` on a paid line, a refund confirmation and « Client absent », `refundOwedCents` and the history stripped for the reception; test `visit-window-and-roles`.
-
-### 3.C The client of the visit
-
-8. **The visit is one sale document with one client** (refonte rule 74). The client is the booking's `clientId`
-   when the booking names a registered client; otherwise the refonte's rule for a standalone sale applies: an
-   anonymous visit goes to the shared « Passage » client; a typed name or e-mail attaches to a client record
-   under rule 8a. The booking and its document always name the same client; changing the client
-   on the booking changes it on the document in the same transaction, refused once the document is invoiced
-   (« Facturée : à annuler dans Qonto avant de modifier. », invoicing rule 15).
-    **8a. (Decided, Q4 A.)** The visit is attached to a client record in two cases only: the booking names a
-    registered client, or the typed e-mail **exactly matches** (case-insensitive, trimmed) one client's e-mail.
-    Otherwise it stays on the shared « Passage » client, whatever name was typed; the name is kept on the document
-    for the receipt. A client record is created only when « Enregistrer comme client » is ticked (unticked by
-    default; it needs a name). No fuzzy name matching, so no homonym attaches by accident. _(Narrows refonte rule 74
-    for this caller.)_
-    > _Amended 2026-11-15 (end review R1-3):_ a client a sale names, and the « Passage » client, are never orphans: the client cleanups (orphan
-    > popup, property delete, iCal sync — `noResourceBookingSql`) leave them, and their own delete is refused (« Ce client a des ventes hors séjour :
-    > suppression impossible. », « Le client « Passage » porte les ventes sans nom : suppression impossible. »). Test `client-deletion-standalone-sales`.
-9. **No identity on screen beyond what exists.** The mini SAS shows the booking's `displayName` (as today) and
-   never asks a phone or address, except the optional billing address of the invoice (invoicing rules 25-27).
-    > **Delivered by PR C** (C38): the dialog shows `displayName` and asks nothing of the client — no phone, no address but the optional billing address of the invoice; the only e-mail field is the one of « Envoyer un lien » (rule 39); tests `ResourceArrivalDialog.test`, `SalePaymentLink.states`.
-
 ### 3.D The lines
-
-10. **The visit document holds, in order:** the **session line** (family `hourly`, `fulfilmentRef =
-    hourly-slot:<bookingId>`), with its components as `describe` gives them — day band, evening band, the
-    property's free minutes, the offered time (« Jour · 18:00–19:00 · 1 h × 30,00 € », « Temps offert · 15 min ·
-    −7,50 € ») — then the **extras lines** in sale order. Each line shows label, `quantity × unit`, total, status
-    (« Payée », « À payer », « Offerte ») and the VAT rate when VAT applies.
 11. **The articles on offer.** The extras picker lists only articles with `sellableExternally = true` (refonte
     rule 53) of a family that needs no stay (`fixed`, `per_unit`); `hourly` is not listed (another session is
     booked from the planning, where conflicts are judged). The articles suggested for the resource's context
@@ -169,22 +95,11 @@ once on the server by the refonte's components.
     bounds → refusal « Quantité : 1 à {max}. ». Before the first commit, the draft groups one article on one line;
     after a line is committed, more of the same article is a **new line** (refonte rule 13), shown grouped
     (« Bière locale — 3 : 1 × 6,50 € + 2 × 6,50 € »). An unpaid, uncommitted draft line can be removed freely.
-13. **Offering.** Every line — the session line and each extra — carries « Offrir » / « Offert ». Offered sets the
-    line's amount to 0 and keeps its catalogue value struck through (refonte rule 14, the single « Offert »). The
-    session also keeps its partial offered time by steps of 15 min (invoicing rule 7), which is a component of the
-    session line, priced by the `hourly` family. There is no third mechanism: the tender's « geste commercial »
-    shortfall is not offered here (rule 17).
-    > **Reading of 2026-11-13 (C37, lead's call).** Once the session line is on the document its offered time is fixed: another
-    > `offeredMinutes` answers 409 `SESSION_SOLD` « Séance déjà enregistrée : l’offrir en entier si besoin. », the whole line is offered
-    > instead. The session line is never retired alone (409 `SESSION_LINE` « La séance se retire en supprimant la réservation. »): it is
-    > offered, or the booking deleted (rule 26). A booking moved while its session line is unpaid gets that line retired and the new price
-    > appended, both journaled (edge case « booking moved after the arrival »).
 14. **A committed line is frozen** (refonte rule 74): label, quantity, unit price, total, VAT class and rate are
     stored at the moment of sale; a later catalogue or setting change never moves it. An unpaid committed line may
     be removed or offered (journaled); a paid one follows rule 25.
 
 ### 3.E The remaining amount and the payment
-
 15. **What is left to pay is SETTLEMENT's answer.** `remainingCents = Σ line totals (offered lines at 0) − Σ
     payment allocations − Σ refund allocations` of the document, computed once by SETTLEMENT on the stored lines
     and returned with every quote and read (`totals: { totalCents, paidCents, remainingCents, refundOwedCents }`).
@@ -204,48 +119,14 @@ once on the server by the refonte's components.
 19. **Allocation is SETTLEMENT's, never the screen's.** A payment is allocated to the document's unpaid lines in
     sale order (session line first), each line covered whole before the next, the last one partly
     (`payment_allocations`, refonte rule 74). Several payments on one visit are several allocation sets.
-20. **A reste can be collected by a Qonto payment link** (decided 2026-11-12, Q6 B; supersedes the first draft's
-    « no link »): the « Envoyer un lien » action, rules 39-42. The counter keeps the card terminal (invoicing D1) for a
-    payment taken on the spot; a reste left open is collected later from the booking, the reopened mini SAS or a link.
-    > **Delivered by PR C** (C37, server): `POST /:id/visit/payment-link` and its withdraw / e-mail routes; test `visit-remaining-and-payment`.
-
-### 3.F Closing and reopening
-
-21. **« Valider l'arrivée » commits once, in one transaction:** the arrival mark (`arrivedAt`), the draft lines
-    (`standaloneSale.sell`, quote = commit: a price that moved since the quote is refused « Prix modifié — relire
-    le panier », refonte rule 30), the offered flags, the payment and its allocations; the session's fulfilment is
-    confirmed in the same transaction (refonte rule 49). The Qonto invoice is asked after the commit (rule 30 of
-    the invoicing spec): its failure never undoes the arrival nor the payment.
-22. **A visit closed with a reste stays visible.** The planning card shows « Reste {amount} » (warning) instead of
-    « À encaisser », from the server's `remainingCents`; « Payé » once it is 0. The reste is collected from the
-    booking dialog or by reopening the mini SAS.
-23. **Reopening.** A visit already opened reopens on any day (admin) or within the window (reception, rule 7), on
-    the same screen filled from the stored lines. Adding a line appends (rule 12); every change is an explicit
-    action of the sale service (append, offer, remove, pay) — never a delete-and-rewrite of the document (unlike
-    the stay SAS's replace rule, because here the lines are the truth). Each change is journaled on the document's
-    history (« Bière locale ×2 ajoutée », « Limonade offerte », « 12,00 € encaissés : CB »).
-24. **An invoiced visit is read-only** but for the notes (invoicing rule 15). An extra sold after the invoice is a
-    **new** standalone sale, with its own invoice; the mini SAS says « Facturée : nouvelle vente séparée. » and
-    opens it on the same client.
-
 ### 3.G Refunds, cancellation, no-show
-
 25. **Lowering a paid line goes through REFUNDS only.** Offering, removing or reducing a line below what its
     allocations cover is refused by default (409 `LINE_PAID` « Ligne payée : remboursement à confirmer. »); with
     the admin's confirmation, REFUNDS writes the refund owed on that line (a negative allocation naming the
     payment it gives back, refonte rules 23, 72, 74) and the screen shows « {amount} à rembourser » from
     `refundOwedCents`. The refund itself is executed through the refonte's refund path (means, date), never typed
     as a negative payment here.
-26. **Cancelling an unpaid visit.** Deleting the booking (allowed while nothing is paid, invoicing rule 34) cancels
-    its document: unpaid lines `cancelled`, the slot released through the fulfilment port. A visit with money is
-    never deleted (409 `BOOKING_PAID`, unchanged).
-27. **No-show** (decided, Q7 A). « Client absent », offered from the booking on or after its day, closes the visit without
-    arrival: unpaid lines cancelled, the slot kept on the planning as past and marked « Absent », money already
-    taken kept as it is; a refund of it is an explicit admin action through rule 25.
-    > **Delivered by PR C** (C37, server): `POST /:id/no-show` (admin), `visitModel.noShow`; test `visit-refund-cancel-noshow`.
-
 ### 3.H VAT, accounting, invoice, card batch
-
 28. **VAT of an outside client.** Every line of the document is a `TaggedAmount` with `customerContext =
     'external'` and its article's `vatClass`; the VAT component resolves `vat.rate.<vatClass>.external` (the
     session: `resources.external` = today's `standaloneVatRate`, read through the settings provider (the adapter over the plugin's setting) — delivered by PR C, it did not move in PR B; drinks:
@@ -260,74 +141,7 @@ once on the server by the refonte's components.
     interne excluded, invoicing rule 21), split by `revenue:<vatClass>` and `vat:<rate>`; the account plan maps
     `revenue:resources` to 70601000 as today and `revenue:drinks` to the account set in rule 43 (decided, Q8 A). Offered lines
     are not journaled. No exporter recomputes anything.
-31. **One invoice per document, once fully paid on the books.** « Créer la facture dans Qonto » is offered when
-    `remainingCents = 0`, the document total > 0 and no caisse-interne line (invoicing rule 13, extended to the
-    document). It sends every money line of the document (session components and extras) with the VAT
-    component's per-line output; Qonto's total must equal the on-the-books total (money guard, invoicing rules 14,
-    40). The invoice and attachment columns move from the booking to the document for the visits of rule 34; the
-    issuer contract (`ctx.invoiceIssuer`) is unchanged.
-    > **Delivered by PR C** (C37, server): `invoicing.issueDocument`, 409 `REMAINING_DUE`; test `visit-invoice-document`. Reading of 2026-11-13 below.
-    > **Reading of 2026-11-13 (C37, lead's call, to confirm by the owner).** The invoice and attachment columns stay on the booking: one
-    > booking, one document, one invoice, and the hourly watch (attachment, mark, cancelled in Qonto) keeps working per booking with the
-    > issuer contract unchanged; the document's invoice columns are not written. The session's parts go as items at the line's frozen
-    > rate, its deductions (free minutes, offered time) as one discount, each extra as one item at its rate; Qonto's total must equal
-    > the document's (`expectedTotalCents`). ~~A visit whose session was paid on the booking (rule 34) is invoiced from the booking as
-    > before: its extras' document is not invoiced from the visit.~~ (superseded 2026-11-15, below)
-    > **Reading of 2026-11-15 (owner).** A visit is ONE invoice. When the session was paid on the booking (rule 34) and the drinks or
-    > extras are on the visit's document, the invoice covers the whole visit: the session's parts (from the booking, at the rate frozen
-    > with its payment, its deductions as the discount) and every money line of the document, Qonto's total equal to the visit's
-    > (session + document). It is issued once everything is settled: the document's reste at 0, the session's own payment naming a
-    > method and on the books (`NO_METHOD`, `INTERNAL_CASH`), its tariff unchanged since that payment (`TARIFF_CHANGED`), dated the
-    > last payment day. A visit with no document — or a document holding no money line of its own (only offered lines) — keeps the
-    > booking's invoice exactly as before. The invoice and attachment columns stay on the booking (one booking, one invoice); the
-    > card attachment follows the booking's payment as before. **Delivered by PR C**; test `visit-invoice-whole-visit`.
-32. **The card batch counts each visit once.** `ctx.standaloneSales` lists the document's card part per payment
-    day from the core `standalone_sales` reader; the plugin's own `bookingsModel.standaloneSales` skips every
-    booking whose money is on a document (rule 34), so no session is counted twice.
-33. **No tourist tax, no stay figure.** An outside visit has no nights; TOURIST TAX, NIGHTS, SCHEDULE and STAY CLOCK
-    are not called (`externalSale` pipeline, refonte rule 52).
-
-### 3.I Bookings that already hold money
-
-34. **Where a booking's money lives.** A booking created or first paid after this release gets its document at
-    creation; the booking dialog's « Maintenant » payment is a payment of the document. A booking paid before
-    (money on `resource_bookings.paymentTenders`) keeps it there: its mini SAS shows the session as « Payée » from
-    the legacy columns (one stay-level legacy allocation, refonte rule 74 backfill) and a new document holds only
-    the extras sold from then on. The journal of past months does not move (byte-identical CSV, refonte rule 33).
-    > **Delivered by PR C** (C37, server): `visitModel` (`paidElsewhere` for the session paid on the booking); test `visit-legacy-money`. Reading of 2026-11-13 below.
-    > **Reading of 2026-11-13 (C37, lead's call, to confirm by the owner).** The document is born at the visit's first write — « Valider
-    > l'arrivée », a payment or a link asked from the mini SAS — not at the booking's creation. A payment taken in the booking dialog
-    > before any document stays on the booking (the « paid before » branch of this rule, « Retirer le paiement » still offered). A booking
-    > with a document takes the booking dialog's payment on the document (its whole reste, `recordPayment` delegates) and refuses
-    > « Retirer le paiement » (409 `SALE_PAYMENT` « Paiement de la vente : un remboursement par l’administrateur. »). The plugin's
-    > `standaloneSales` lists the money on the booking's own columns only (`paid = 1`): a session paid there before its extras' document
-    > is listed once, a document payment never touches those columns (rule 32).
-
-**Edge cases:**
-- Everything offered → total 0 €, « Rien à encaisser. », « Valider l'arrivée » still records the arrival; no invoice.
-- Session paid at booking time, two beers added at the counter → « Déjà payé 70,00 € », « Reste à payer 13,00 € ».
-- Partial card payment with « Reste à percevoir » → card shows « Reste 5,00 € »; the next payment is on 5,00 € only.
-- Over-payment typed (60,00 € for 42,00 €) → refused, lines kept, nothing written.
-- Quantity 13 on an article limited to 12 → « Quantité : 1 à 12. », the line not added.
-- Article removed from the catalogue after a sale → the stored line keeps its label and price; it is no longer
-  offered for new lines.
-- Booking moved to another time after the arrival → re-priced only while the session line is unpaid; paid →
-  409 `BOOKING_PAID` (invoicing rule 36, unchanged).
-- Two devices on the same visit → the second commit re-quotes and refuses « Prix modifié — relire le panier » when
-  the lines changed underneath (document `version` compared).
-- Reception after `D+1 04:00` on an opened visit → read-only, « Arrivée : le jour de la séance seulement. ».
-- VAT period changes between sale and payment → the line keeps its sale rate (rule 29).
-- `hourly-resources` disabled after visits exist → the documents stay in Encaissements and in the journal; the
-  session line renders from its snapshot.
-- Client anonymised → one column on the document (refonte rule 74); the lines and the journal keep their amounts.
-- Link minted for 13,00 €, then a drink is offered → the link is withdrawn and a new one for the new reste is minted on request (rule 40).
-- Link paid after the document was cancelled → booked, whole amount a refund owed, admin alerted (rule 41).
-- No e-mail on the visit → « Envoyer un lien » disabled, « Adresse e-mail requise. »; Qonto not connected → action absent (rule 39).
-- Export period holding a drink with no account set → refused, nothing written (rule 43).
-
-
 ### 3.J Decisions of 2026-11-12 (appended; rule numbers are identities)
-
 35. **« Proposés à l'arrivée » is a generic SAS step** (decided 2026-11-12, Q5 A, amended by the owner). It is one
     step — « Proposés à l'arrivée » — that shows the articles suggested for a **sale context**, lets the operator add
     them with a quantity, offer them (rule 13) and see the server's refusals. It knows nothing of baths, drinks,
@@ -360,20 +174,6 @@ once on the server by the refonte's components.
     kind (rule 36), and the settings page lists every kind a provider declares (rule 37). The follow-up spec will only
     mount `SuggestedArticlesStep` in `ReservationSasDialog` and feed it from the SAS sale pipeline; it adds no server
     contract. The test of rule 36 already covers the `hosted` filter so the follow-up cannot break it silently.
-39. **« Envoyer un lien » for the reste** (decided 2026-11-12, Q6 B).
-    In the Paiement block, beside « Encaisser » / « Pas maintenant », when `remainingCents > 0`.
-    Conditions, all read from the server (`paymentLink: { available, reason }` in the visit payload): a payment
-    provider is declared and ready (`online-payment` live, Qonto connected) **and** an e-mail is known — the
-    client's, or the one typed on the visit. Without a ready provider the action is not shown. Without an e-mail it is
-    **shown disabled** with « Adresse e-mail requise. » and an « E-mail » field under it; typing a valid address
-    enables it. Admin and reception (inside the window, rule 7) may use it.
-    > _Amended 2026-11-15 (end review R3-1, R3-16):_ « Retirer le lien » and « Envoyer par e-mail » are writes of the visit, judged like « Envoyer un
-    > lien »: the reception inside the day window only, nobody on a no-show or invoiced visit (409 `ARRIVAL_NOT_TODAY`, `BOOKING_NO_SHOW`,
-    > `BOOKING_INVOICED`); a visit that cannot be read answers its own status, never a 500. Test `visit-link-window-and-roles`.
-    > _Amended 2026-11-15 (end-review verification V-8):_ « Retirer le lien » only reduces what the visit exposes, so the **administrator**
-    > withdraws on any day, a visit with no arrival recorded included (a link minted on the day lives 36 h and could otherwise be withdrawn by
-    > nobody the next morning); the reception keeps its day window, and nobody withdraws on a no-show or an invoiced visit. « Envoyer par
-    > e-mail » is unchanged.
 40. **The link bills the reste, once.** It is minted through the core payment-link path (`ensurePaymentLink`'s
     family: `paymentProviders.declared().createLink`, `paymentLinksModel`, `type = 'complement'`-style explicit
     basket with `basket.source = 'standalone-sale'`, `basket.ref = <saleRef>`), with the document's VAT basket from the
@@ -426,11 +226,6 @@ once on the server by the refonte's components.
     > _Amended 2026-11-15 (end review R1-4):_ the rolling purge of `email_log` (email-history-rolling-window rule 3) keeps a sale's row like a
     > stay's: until the retention window (3 days) after the later of its sale day and its send — the row of a failed send is no longer purged as
     > an orphan the day it was written. Test `email-log-purge-sale-rows`.
-43. **The drinks revenue account is a setting of `accounting-export`** (decided 2026-11-12, Q8 A). The setting
-    `drinksRevenueAccount` is empty by default. A journal export (CSV, sales JSON, synthesis) whose period holds a
-    line of class `drinks` while the setting is empty is **refused** with 409 `DRINKS_ACCOUNT_REQUIRED` « Compte des
-    boissons à renseigner avant l'export. » naming the setting's page; an export with no drink line is unaffected.
-    The account plan maps `revenue:drinks` to the setting once filled. No default account is invented.
 44. **A paid line lowered on a document is a register row** _(stabilisation loop t1, B-1 / AV-1, 2026-11-15; reading of rule 25)_. Offering or removing a
     paid line with the confirmation, or cancelling a paid document, opens in the same transaction one `standalone_sale_obligations` row of origin
     `lineLowered` (no link) for what the document now owes back and no row holds yet (« Bière locale offerte après paiement », « Vente annulée après
@@ -444,45 +239,6 @@ once on the server by the refonte's components.
     `pricing-sales-document-obligations-widened`, `visit-round1-reception-and-refunds`.
     > _Reading of 2026-11-16 (loop t3 B3-3):_ the amount the LINE_PAID refusal names is what the confirmed lowering would open (rule 55 d), not what
     > the line holds; a lowering that opens nothing asks nothing.
-45. **What each caller is served, so the screens rebuild no rule** _(stabilisation loop t1, 2026-11-15)_. The visit payload adds `invoiceable: { ok, code, reason }`
-    (the refusals `POST /:id/invoice` would answer before Qonto, admin; `null` for the reception), `access.withdrawLink` (the administrator on any day,
-    V-8), and `newSale: { client }` on an invoiced visit; for the reception, `paymentLink.email` is `null` with `hasEmail`, a typed address that matches a
-    client answers `document.client = { kind: 'match' }` without the name, `POST …/email` answers `recipientEmail: null`, and `invoice` / `billing` in
-    the commit are refused 403 `ADMIN_ONLY` « Facture : réservée à l’administrateur. » (reception rule 17). The billing address is written inside the
-    commit's transaction (a stale version writes none, rule 21). The booking payload adds `actions.noShow` (rule 27: an administrator, a visit with no
-    stay, from its day on, not arrived nor absent), the sale links `expiresLabel` (« 16/11 à 14:30 », Europe/Paris), the counter list `owedTitle`
-    « À rembourser » and each row's `soldDayLabel` « Vente du 14/11 » (reading of 2026-11-15 of the V-4 amendment: the block of any day sits above the
-    day's list under its own title, each row names its day), `GET /api/standalone-sales/vat-rates` each class's `label`. Every visit line already carries
-    its `vatRate` (rule 10). Tests `visit-round1-reception-and-refunds`, `booking-actions-no-show`, `sale-link-expires-label`,
-    `catalogue-sellable-externally`.
-    > _Reading of rule 24, 2026-11-15 (loop t1 AV-8):_ the mini SAS of an invoiced visit offers « Nouvelle vente » on the document's client, as rule 24
-    > says; the server serves that client (`newSale.client`), the counter's « Vente hors séjour » dialog opens seeded with it.
-46. **The booking's client is the document's** _(stabilisation loop t1, AV-2, 2026-11-15; rule 8 as delivered)_. A client changed on the booking changes the
-    document's `clientId` in the same transaction (the « Passage » client when the booking names none) until the document is invoiced. Test
-    `visit-round1-reception-and-refunds`.
-47. **A visit's money is held where it lives** _(stabilisation loop t1, B-3, D-3, D-4, 2026-11-15; completes rules 28, 34 and plugins-phase-3c rule 17)_.
-    (a) One outside rate per class: the rate typed on the catalogue for the `resources` class wins over the plugin's « TVA des ventes hors séjour »
-    for the booking dialog's payment, the booking journal and the invoice basis too, as the core's settings provider reads it (before: the booking
-    dialog booked 20 % while the mini SAS sold the same session at 10 %). (b) A booking whose document holds a payment, an open obligation or an
-    invoice refuses a forced delete of its resource, lodging or client (409, invoicing rule 34), as a booking paid on itself does. (c) The purge
-    warning of the plugin names the visits' money on their documents (« 1 visite hors séjour, 63,00 € encaissés sur leur vente, dont 13,00 € à
-    rembourser : la vente reste dans « Ventes hors séjour » »), and the counter lists a document whose booking is gone (its « Ventes du jour » and
-    « À rembourser »). Tests `outside-vat-rate-one-home`, `visit-money-blocks-deletion`, `visit-money-survives-purge`.
-48. **The screens render what rule 45 serves** _(stabilisation loop t1, client round, 2026-11-16)_. « Client absent » shows iff the booking's own
-    read (`GET /api/resource-bookings/:id`) answers `actions.noShow` (the planning rows carry no `actions`, so the dialog reads the booking on opening and
-    again after the confirmation); no date is compared with the browser's clock. On the mini SAS, « Créer la facture » for money already on the books
-    shows iff `invoiceable.ok`, otherwise the invoice section prints `invoiceable.reason` (~~the pay-now checkbox « Créer la facture dans Qonto » still
-    depends on the tenders typed and the commit's `invoice` outcome judges it, rule 31~~ — superseded 2026-11-16 by rule 54: the pay-now checkbox is
-    served too). Each visit line names its VAT rate as served (« TVA 20 % »:
-    beside the session's status, in the detail of a stored or priced draft extra; `SuggestedArticlesStep` gains the optional `showVatRate` prop, set
-    by the mini SAS only). An invoiced visit (`newSale` set) offers « Nouvelle vente », which opens « Vente hors séjour » seeded with `newSale.client`
-    (« Vente rattachée à ce client. », no name, e-mail or « Enregistrer comme client » asked; the quote and the sale carry `customer: { clientId }`).
-    A link reads « valable jusqu’au {expiresLabel} » as served (Europe/Paris), never a browser reading of `expiresAt`; « Envoyer par e-mail » is enabled
-    when `email` or `hasEmail` is set (the reception gets `email: null`). The counter card lists the owed documents of any day ABOVE the day's list,
-    under `owedTitle`, each row opening with its `soldDayLabel`. The « Classe de TVA » menu of the catalogue lists the server's `classes` with their
-    `label` (no class is drawn until the list is read; the client constant `VAT_CLASS_LABELS` is gone). Tests `ResourceBookingDialog.no-show`,
-    `ResourceArrivalDialog.invoiceable`, `ResourceArrivalDialog.vat-rate`, `ResourceArrivalDialog.new-sale`, `SalePaymentLink.expires-label`,
-    `StandaloneSalesTodayCard.owed-day`, `ExternalSaleFields.server-labels`.
 49. **The money given back on a document is its avoir** _(stabilisation loop t1, B-1 accounting part, 2026-11-16; delivers what rule 44 left « Not
     delivered », reading of rules 25 and 30)_. « Marquer remboursé » on a `lineLowered` row (`PATCH …/obligations/:oid { status: 'settled' }`) writes, in the
     same transaction, the money given back as **refund allocations** (refonte rule 74: `payment_allocations` `kind = 'refund'`, negative, `refundId` = the
@@ -522,24 +278,6 @@ once on the server by the refonte's components.
     > `standalone-sale-kept-surplus-paris-day`.
     > _Reading 2026-11-16 (loop t5 D5-5):_ the tip and avoir days are the `at` of the allocations the close writes; `settledAt` is the row's displayed
     > stamp, which no reader decides money by.
-51. **Every booking payload carries its actions; the invoice reason is the stored visit's** _(stabilisation loop t2, UI2-5 to UI2-8, 2026-11-16;
-    completes rules 6, 11, 27, 45, 48; **amended 2026-12-01**: `arrive` is replaced by `arrivalSasDone` + the reception-only `arrivalSasLock`, see below)_. (a) Every booking payload carries `actions: { noShow, arrive }` for its caller: the booking read, the rows of
-    `GET /api/resource-bookings` (the booking dialog opens on them) and of `GET /api/resource-bookings/planning-events` (the planning cards; the
-    reception's projection keeps `actions`), and the answer of `POST /:id/no-show`. `arrive` (rule 6): a visit with no stay, not arrived nor absent,
-    inside its day window (D 00:00 → D+1 04:00 on the server's clock, rule 5's window); `noShow` as rule 45. The planning card shows « Arrivée » iff
-    `actions.arrive`; the booking dialog shows « Arrivée » iff `actions.arrive` and « Voir l'arrivée » on an arrived visit; neither compares a date with
-    the browser's clock, and the dialog reads the booking a second time for nothing (rule 48's extra read is gone).
-    > _Amended 2026-12-01 (`resources/outside-booking-fiche-page.md` rules 15-16):_ `actions` is now `{ noShow }` alone. Every booking payload (the read, the list rows, `planning-events`, the answer of
-    > `POST /:id/no-show`) carries `arrivalSasDone` (the visit is arrived) and, **on the reception's payload only**, `arrivalSasLock` (`null | 'done' | 'past' | 'future'`, the stay SAS's
-    > `sasEditWindow.sasLockReason`; an absent client is `done`); an administrator's payload carries none. The planning card draws the green check from `arrivalSasDone` and the lock from
-    > `arrivalSasLock`, and compares no date. (b) `invoiceable` adds `silent: true`
-    on the refusals that state no step for the operator (`ISSUER_UNAVAILABLE`, `NOTHING_TO_INVOICE`, `NOT_PAID`, `BOOKING_HAS_STAY`,
-    `BOOKING_NOT_FOUND`, `BOOKING_INVOICED`): the mini SAS prints the reason only when not silent, and only while nothing is typed (no draft, no payment
-    being taken — the reason reads the stored visit; the commit answers its own invoice). A paid visit on an install without Qonto shows no « Facture »
-    block, as before rule 45. (c) Rule 11: a class's external rate the operator emptied in an article form is sent empty and refused
-    (`EXTERNAL_RATE_EMPTY`, « Taux du client extérieur requis. », on the field) — the class keeps one rate, which no save clears; an untouched rate is
-    not sent. Tests `visit-round2-row-actions-and-invoice-reason`, `catalogue-external-rate-emptied`, `reception-planning-and-date-caps`; Vitest
-    `ResourceBookingDialog.no-show`, `PlanningResourceCard`, `ResourceArrivalDialog.invoice-reason`, `externalSaleForm.emptied-rate`.
 52. **Money a lowered line holds pays the lines still due** _(stabilisation loop t2, B2-3, 2026-11-16; completes rules 18-19, 28-30)_. After every change of a
     stored document (a line offered, removed or made payable again, a line sold on it, a payment, the document cancelled), in the same transaction, the
     money a line holds beyond what it now asks is filed on the lines that still ask, in sale order, each part kept on or off the books as it was taken
@@ -557,92 +295,6 @@ once on the server by the refonte's components.
     again left its 13 € row open (the counter listed it, the invoice waited `REFUND_OWED`, and « Marquer remboursé » wrote 13 € on no line).
     Test `standalone-sale-lowered-line-in-step`.
     > _Reading of 2026-11-16 (loop t3 B3-1):_ the open `linkSurplus` rows are kept in step too, each bounded by the unallocated money (rule 55 b).
-54. **« Créer la facture dans Qonto » at « Payé maintenant » is served** _(stabilisation loop t2, B2-7, 2026-11-16; CLAUDE.md §6.0; completes rules 45, 48 and
-    invoicing rules 13, 44, 45)_. With a payment typed, the arrival's quote (`POST …/visit/quote` with `payment: { tenders, shortfall?, paidAt }`) and the
-    booking dialog's preview (`POST /api/resource-bookings/preview` with `payment`) answer `invoiceable: { ok, code, reason }` for the commit of that draft
-    (admin only; `null` for the reception), nothing written: the tenders validated against what is due (`TENDERS_INVALID`), then the refusals `POST
-    /:id/invoice` would answer once the commit is written — on the visit's document as the commit would leave it (`REMAINING_DUE`, `REFUND_OWED`,
-    `INTERNAL_CASH`, `ISSUER_UNAVAILABLE`…), or on a booking paid on its own columns. The dialogs show the checkbox iff `ok`, ask it again when the payment
-    or the draft changes, and the arrival waits for the answer before its commit; they no longer read the tenders to decide it. Tests
-    `visit-draft-invoiceable`, `ResourceArrivalDialog.invoice-from-server`, `ResourceBookingDialog.invoice-from-server`.
-    _Reading 2026-11-16 (loop t3, UI3-4, UI3-5):_ both dialogs wait for that answer — the booking dialog's « Enregistrer » too (before, a save made
-    while it was on its way carried no invoice) — and keep the latest one on screen while a newer one is asked (no caption ↔ checkbox flip on each
-    keystroke). A failed answer shows « Facture non vérifiée pour ce paiement. » with « Réessayer » (before, the arrival's « Valider » stayed disabled
-    with no word); a refusal of the whole request is shown as such. The answer carries `silent` like the stored visit's `invoiceable` (rule 48):
-    « Caisse interne : hors comptabilité, pas de facture » is printed for the server's `INTERNAL_CASH`, never decided from the tenders, any other
-    refusal that is not silent prints the server's `reason` under « Facture » (« La facture se propose une fois le paiement saisi. » stays for a
-    payment not typed yet), and a silent one shows nothing. Tests `visit-draft-invoice-reason`, `ResourceArrivalDialog.invoice-answer`,
-    `ResourceBookingDialog.invoice-answer`.
-    _Reading 2026-11-16 (loop t4, UI4-3):_ the payment's request carries the draft, so a refusal of the draft itself or a failure comes back on both
-    requests; it is shown once. The arrival shows the payment answer's refusal or « Facture non vérifiée pour ce paiement. » only while the draft's
-    own answer is neither refused nor failed (before: the same red message twice, or two « Réessayer »). The booking dialog already shows one: a
-    refused draft has no price, hence no payment preview, and a failed one keeps its last price without a second message. Tests
-    `ResourceArrivalDialog.invoice-answer`, `ResourceBookingDialog.invoice-answer`.
-    _Reading 2026-11-18 (loop t23 S23-1):_ a failed draft no longer keeps its last figures (plugins-phase-1-sdk rule 54 reading of the same
-    day): the arrival draws « Total », « Reste à payer », the VAT and the session amounts « — » and shows « — » instead of the payment until
-    a new answer, so the payment's invoice answer is not asked meanwhile (its single message is the draft's own, with one « Réessayer »,
-    which brings both back); the booking dialog's failed draft reads « Prix indisponible » with its « Réessayer » — the price on screen
-    before is not kept — and offers no payment, hence no second message. Tests `ResourceArrivalDialog.invoice-answer`,
-    `ResourceBookingDialog.invoice-answer`, `useLatestPreview.failed-recompute`.
-    _Reading 2026-11-18 (loop t24 UI24-2):_ the payment's invoice answer that failed together with the draft belongs to THAT payment
-    (plugins-phase-1-sdk rule 54 reading of the same day): once « Réessayer » brings the draft back, the payment the tenders report is asked
-    as a new question, drawn pending like any other, never under the older payment's « Facture non vérifiée pour ce paiement. » (before:
-    about a second of that message, measured in Chromium at 1280 px, while « Enregistrer et facturer » was already labelled). The message
-    and its « Réessayer » stay only while « Réessayer » asks that same payment again. Tests `ResourceArrivalDialog.invoice-answer`,
-    `ResourceBookingDialog.invoice-answer` (UI24-2).
-    _Reading 2026-11-18 (loop t24, second pass — nominal path):_ **the invoice question is asked only for the payment typed against the
-    draft on screen.** Before, an edit sent it at once with the edited draft and the payment still typed against the older amount; that
-    stale pair came back as a false refusal (« Les moyens font 50,00 € pour 37,50 € dus. »), drawn under « Facture » for about a second,
-    and the booking's save read « Enregistrer » instead of « Enregistrer et facturer » meanwhile (measured in Chromium at 1280 and 390 px,
-    every answer +800 ms, both dialogs). Now the question leaves once the draft's own answer is in (`fresh`) and the tenders have followed
-    it (`BookingPaymentFields` reports the `dueCents` its lines were typed against); until then the latest answer stays on screen and the
-    commit stays disabled. The booking's save reads « Calcul du prix… » while the price is asked, then the decision of the latest answer
-    (« Enregistrer et facturer »), never a plainer wording in between; the arrival's « Valider l’arrivée » does not change. Test
-    `SaleDialogs.commit-label-pending` (every screen previewing through `useLatestPreview`, read from the code, has a row or a fixed label;
-    each row edits the draft with a priced payment and records every label and every refusal drawn until the new answer).
-    _Reading 2026-11-18 (loop t21, UI21-1):_ that answer always comes one quote after the content — the tender lines report their default card
-    line on mount, and only then is the payment asked — so the « Facture » block landed late and moved the dialog (+34 px at 1280 px in the
-    arrival: « Récapitulatif » and « Encaisser » 17 px up, the actions 17 px down; in the booking dialog « La facture se propose une fois le
-    paiement saisi. » first, then the checkbox). Both dialogs now draw the block with the content whenever « Payé maintenant » can invoice
-    (`qontoReady`, not the reception), **pending** until the answer for the payment typed comes: the offered state's checkbox, disabled, ticked
-    as the default card line ticks it, the address fields of a guest with no client record in place (`BookingInvoiceBlock` prop `pending`).
-    The answer fills it, and **every outcome keeps the pending block's height** while « Payé maintenant » can invoice (`BookingInvoiceBlock`
-    prop `reserve`: the pending block's height is measured before paint and kept as the block's minimum height): accepted → the checkbox
-    enabled; a refusal that is not silent (a VAT or tariff rule, rule 36, …) → its one-line reason, the space below it kept; « Caisse
-    interne » → its notice; a `silent` refusal → nothing shown, as before (UI3-5), the arrival's « Facture » section hidden in place
-    (`visibility: hidden`, `aria-hidden`) instead of removed; a failed answer → the block stays pending (checkbox disabled) beside
-    « Facture non vérifiée pour ce paiement. ». The booking dialog's block keeps the same minimum height for its outcomes; its silent answer
-    is not hidden but shows the block's own caption « La facture se propose une fois le paiement saisi. » (corrected 2026-11-18, loop t22:
-    the round-21 text said a silent refusal shows nothing in both dialogs — that is the arrival only). Only a gesture changes the block's size (« Pas maintenant », another payment, or the operator ticking or unticking the box, which
-    drops the reserved height). A payment
-    no longer readable shows « La facture se propose une fois le paiement saisi. ». The commit waits for the answer as before. Test
-    `SaleDialogs.pending-blocks` (the four outcomes, table-driven, and the unticking gesture).
-    _Reading 2026-11-18 (loop t22, UI22-1/UI22-2; owner decision of 2026-11-18 on layout shifts):_ what the reserve guarantees, exactly:
-    on the **accepted** answer (the nominal path) nothing moves in either dialog — measured in Chromium at 1280 and 390 px, answer +0 and
-    +800 ms: « Récapitulatif » 120 / 492, « Paiement » 288 / 660, the actions 792 / 716 and the block 274 px in the arrival; « Facture »
-    1044 / 989 and the actions 808 / 767 in the booking dialog, whose save button now reads « Enregistrer et facturer » from the moment the
-    pending block is drawn ticked (it rewrapped at 390 px when the answer came: 784 → 775). On **another** outcome content may move and that
-    is accepted: in the arrival a refusal, « Caisse interne » or a silent answer drops the address fields, so the block's content moves
-    12 px up inside a section 316 → 304 px tall (nothing outside the section moves); in the booking dialog a failed check or a refused draft
-    shows its alert above the « Facture » section (+64 px at 1280, +84 px at 390). On **every** outcome: the address fields of a pending
-    block are disabled like its checkbox (`disabled={busy || pending}` — they stayed live, and an answer that removed the field being typed
-    in dropped the focus on the page and the text with it), and the block and both dialogs' contents are `FocusKeeper` regions
-    (plugins-phase-1-sdk rule 54 reading of 2026-11-18): an answer that removes or hides the field holding the focus leaves it on the block,
-    or on the dialog's content when the section is hidden. Tests `SaleDialogs.pending-blocks` (no usable control in a pending block),
-    `SaleDialogs.focus-on-answer` (the four outcomes of a second answer while the address holds the focus).
-    _Reading of 2026-11-19 (loop t25 verifier; owner decision « no action on an unknown value »):_ **while the answer for the payment being
-    typed is on its way, the block is pending — never the older payment's answer.** The arrival and the booking dialog kept the latest
-    answer on screen while the next one was asked (a new draft, the tenders following it — `invoiceAwaiting` — or a slow answer): about
-    2 s of « Créer la facture dans Qonto » ticked and clickable for a payment it did not answer (« Valider » stayed disabled and the commit
-    carried the right decision). Both now take the « Facture » answer only when it is `fresh` for the payment typed; until then the block
-    is drawn pending at its reserved height — checkbox disabled, ticked or not as the operator left it, address kept and disabled — and
-    the answer fills it: accepted, the checkbox is live again with the operator's state; refused, its reason. Measured in Chromium at 1280
-    and 390 px with a +800 ms answer and a refused one (arrival and booking): « ticked/disabled » from +100 ms, then « ticked/live » or the
-    reason, the focus on « Plus 15 minutes ». Tests `InvoiceBlock.pending-answer` (4), `SaleDialogs.focus-on-answer` (the address is typed
-    against the current answer; during the next one it is kept and disabled).
-    _Reading of 2026-11-19 (loop t26, plugins-phase-1-sdk rule 58):_ the payment lines typed at « Payé maintenant » / « Maintenant » stay as
-    typed when the due moves (an article, the offered time) and after a failed quote (mixed-method-payments rule 59 reading of the same
-    day); « Valider l’arrivée » and the booking's save keep the focus in their actions row while busy (`MoneyActions`).
 55. **One money model for a document: every cent on a line or on no line** _(stabilisation loop t3, B3-1, B3-2, B3-3, 2026-11-16; completes rules 41,
     44, 49, 50, 52, 53 and refonte rules 72, 74, 75)_. Every cent a document received sits either on one of its lines or **on no line** — its
     *unallocated money*: a link paid above the reste (rule 41), net of what was given back or kept from it (`payment_allocations` with `lineRef` NULL).
@@ -739,12 +391,7 @@ once on the server by the refonte's components.
     day but the back-dated one rewritten), `invoice-issuer-folded-rounding` (4 000-basket fuzz against the ungrouped solver),
     `booking-invoice-vat-booking-journal` (the 606-breakdown sweep widened, wire and fold).
 
----
-
 ## 4. Architecture
-
-> **Fat backend, thin frontend.** Every amount, status, remaining figure, VAT row, refusal and grouping comes from
-> the server. The client keeps only the draft (requests, offered toggles, typed tenders) and renders quotes.
 
 ### 4.1 Server side (`server/src/`)
 
@@ -770,26 +417,12 @@ once on the server by the refonte's components.
 | `server/src/domains/payments/utils/` | `server/src/domains/payments/utils/standaloneSales.js` | T | the core lists its own documents beside the plugins' providers (rule 32) |
 | `server/src/plugins/sdk/` | `server/src/plugins/sdk/coreModules.json`, `server/src/plugins/sdk/index.js` | T | expose `standaloneSale`, `saleDetail`, `suggestedArticles`, `sasEditWindow` (already) to plugins; add `ctx.suggestionContexts` (rule 37); SDK minor bump |
 | `server/src/database.js` | `server/src/database.js` | T | idempotent columns and tables of §5, including `suggested_articles` and the `payment_links` standalone target |
-| plugin | `server/src/plugins/hourly-resources/visitController.js` | C | (C38: `GET /:id/visit/articles?q=` for « Autre article »; every payload carries `access: { writable, reason, reception }` so the screen never guesses the window or the role) |
-| plugin | `server/src/plugins/hourly-resources/visitController.js` | C | `GET /:id/visit`, `POST /:id/visit/quote`, `POST /:id/visit` (commit), `POST /:id/visit/payment`, `PATCH /:id/visit/lines/:lineId`, `POST /:id/no-show`, the payment-link routes (rules 39-42); window and role guards (rules 5, 7) |
-| plugin | `server/src/plugins/hourly-resources/visitModel.js` | C | links a booking to its document (`saleRef`), builds the session `fulfilment` line from the booking (the plugin's hourly pricing) and the `paidElsewhere` session of rule 34, the client of rule 8, the window of rule 5; `view`, `commit`, `pay`, `patchLine`, `noShow`, `ensureDocument`, `moneyOf`, `repriceSession`, `cancelDocument` |
-| plugin | `server/src/plugins/hourly-resources/bookingsModel.js` | T | `enrich` adds `visit`, `noShow`, `cardState`; `recordArrival` and `recordPayment` pay the document of a booking that has one; `clearPayment` refuses document money; `update` re-prices an unpaid session line when the slot moves; `standaloneSales` lists only the money on the booking's own columns (rule 32); `remove` cancels the document (rule 26) |
-| plugin | `server/src/plugins/hourly-resources/invoicing.js` | T | invoice basis = the document's lines when the session is on a document (rule 31, `issueDocument`, `documentRequestOf`, `REMAINING_DUE`); `draftInvoiceability` judges the commit of a draft with a payment typed (rule 54), on `visitModel.draftMoneyOf`; served by `visitController.quote` and `controller.preview`; loop t4: `INTERNAL_CASH` on `totals.internalHeldCents`, each item names its `vatGroup` (rule 56 c, e); loop t5: a booking's own invoice names the group `booking:session|<rate>` (rule 57 b) |
 | plugin `online-payment` | `server/src/plugins/online-payment/invoiceIssuer.js` | T | loop t4 (rule 56 e): items naming a `vatGroup` are solved per group to the group's single VAT cut (`groupVatCents` of the VAT component); loop t5: a `booking:` group takes the booking journal's cut (net of the TTC), the folded fallback widens its rounding line (rule 57 b, c) |
-| plugin | `server/src/plugins/hourly-resources/planningCardsModel.js` | T | `bookingCardState`: « À encaisser », « Reste {x} », « Payé », « Absent » from the server's figures (rule 22) |
-| plugin | `server/src/plugins/hourly-resources/routes.js` | T | mounts the visit routes before `/:id`; the old `POST /:id/arrival` is removed with `controller.arrival` and `bookingsModel.recordArrival` (C38: no caller left once the screens use the visit routes) |
-| plugin | `server/src/plugins/hourly-resources/index.js` (`suggestionContexts`) | T | declares kind `resource` and lists the resources as contexts (rule 37); **no per-resource article list in the plugin's settings** |
-| plugin | `server/src/plugins/hourly-resources/index.js` | T | mounts the visit routes; adds `GET/POST /resource-bookings/:id/visit*` to `ctx.reception` (rule 7) |
-| plugin | `server/src/plugins/hourly-resources/migrations.js` | T | `resource_bookings_v6`: `saleRef`, `noShowAt` |
 
 ### 4.2 Client side (`client/src/`)
 
 | Layer | File | T/C | Responsibility in this change |
 |---|---|---|---|
-| plugin | `client/src/plugins/hourly-resources/ResourceArrivalDialog.jsx` | T | becomes the mini SAS: « Sa séance », « Proposés à l'arrivée », « Paiement », « Facture »; reads `visit` payloads only |
-| plugin | `client/src/plugins/hourly-resources/useVisitQuote.js` | C | debounced quote of the draft (as `useResourceBookingPreview`), `fresh` / `pending` / `refusal` |
-| plugin | `client/src/plugins/hourly-resources/PlanningResourceCard.jsx` | T | « Reste {amount} » / « Payé » / « Absent » from the server |
-| plugin | ~~`client/src/plugins/hourly-resources/ResourceBookingDialog.jsx`~~ | T | « Client absent » action; payment through the visit for rule-34 bookings; « Créer la facture dans Qonto » from the preview's `invoiceable` (rule 54) — `client/src/plugins/hourly-resources/ResourceArrivalDialog.jsx` reads it from the quote the same way |
 | component | `client/src/components/SuggestedArticlesStep.jsx` | C | **generic** « Proposés à l'arrivée » step: chips from a `suggestions` payload, « Autre article » search, quantity stepper, « Offrir », « Retirer », server refusal; prop-driven (`suggestions`, `lines`, `refusal`, `onAdd`, `onChange`), no resource, stay or plugin knowledge (rule 35) |
 | component | `client/src/components/SalePaymentLink.jsx` | C | **generic** « Envoyer un lien » block: states `unavailable` / `needsEmail` / `ready` / `minted`, copy, e-mail click, withdraw; reads the `paymentLink` payload (rules 39-42); reusable by the Encaissements counter dialog |
 | page section | `client/src/pages/settings/SettingsSuggestedArticlesSection.jsx` | C | Réglages → Options & ressources → « Proposés à l'arrivée » (a core tab of `OptionsResourcesPage`): one list per context, reordered with ↑ / ↓ buttons, grouped by kind (rule 37) |
@@ -801,20 +434,13 @@ once on the server by the refonte's components.
 | component | `client/src/components/StatusBadge.jsx`, `ConfirmDialog`, `LoadingState`, `ErrorAlert` | — | consumed |
 | `client/src/services/paymentsApi.js`, `client/src/services/reservationsApi.js`, `client/src/services/settingsApi.js` / plugin sdk | `getResourceVisit`, `searchResourceVisitArticles`, `quoteResourceVisit`, `commitResourceVisit`, `patchResourceVisitLine`, `markResourceNoShow`, `mintVisitPaymentLink`, `withdrawVisitPaymentLink`, `emailVisitPaymentLink`, `getSuggestedArticlesSettings`, `getSuggestedArticlesCatalogue`, `saveSuggestedArticles`, `getStandaloneSales`, `quoteStandaloneSale`, `sellStandaloneSale`, the three standalone link calls, `getStandaloneVatRates` | T | plumbing; the commit carries the payment, so no separate `payResourceVisit` call is made by the screen |
 
-**Component reuse declaration:**
-
 | Category | Components | Notes |
 |---|---|---|
 | **Consumed (existing generic)** | `TenderLines`, `StatusBadge`, `ConfirmDialog`, `FormDialog`, `LoadingState`, `ErrorAlert`, `PageActionBar`, `UnsavedChangesDialog`, `EmptyState` | `OfferableLine` of the `sas` plugin is **not** imported (a plugin never requires another plugin); « Offrir » is a prop of `SuggestedArticlesStep` and of the dialog's session block. `SaleDetailList` (a stay's lines) is not used: see the §4.2 table. |
 | **Created (new generic)** | `SuggestedArticlesStep` (the owner asked for a generic step, Q5), `SalePaymentLink`, `ExternalSaleFields`; `TenderLines` gains a generic `shortfallKinds` prop; `BookingPaymentFields` gains `whole` / `shortfallKinds` | named by what they do, not by who uses them; a second use is real (the counter dialog mounts the step and the link block beside the mini SAS; the option and the resource editors share the catalogue fields; the stay SAS, rule 38) |
 | **Specific (kept feature-local)** | `useVisitQuote`, `StandaloneSaleDialog`, `StandaloneSalesTodayCard` | `useVisitQuote` debounces one plugin's quote endpoint; the counter dialog and its card belong to the one « Vente hors séjour » feature; `ResourceArrivalDialog` composes the generic components above. |
 
-`PageActionBar`: the mini SAS is a dialog opened from the planning; the Suivi financier gains the icon « Vente hors séjour » in its bar, and the new tab « Proposés à l'arrivée » of Options & ressources uses the bar's « Enregistrer » / « Annuler » (CLAUDE.md §7).
-
 ### 4.3 API contract
-
-All under `/api/resource-bookings`, plugin `hourly-resources`, authenticated; reception allowed inside the window
-(rule 7). Money in cents. Errors `{ error, code }`, French `error`.
 
 | Method | Endpoint | Request | Response | Notes |
 |---|---|---|---|---|
@@ -829,38 +455,10 @@ All under `/api/resource-bookings`, plugin `hourly-resources`, authenticated; re
 | POST | `/:id/visit/payment-link/:linkId/email` | — | `{ sent, recipientEmail }` | rule 42, explicit click only; 409 `NO_EMAIL`, `TEMPLATE_DISABLED`, `LINK_NOT_OPEN` |
 | POST | `/:id/invoice` | `{ billing? }` | unchanged | basis = document lines (rule 31); 409 `REMAINING_DUE` « Reste à payer : facture après le solde. » |
 
-C38 additions to the plugin routes: `GET /:id/visit/articles?q=` → `{ articles: [{ articleRef, label, unitCents, max, category }] }` (« Autre article », reception allowed inside the window; the articles sellable with no stay, filtered by a fragment of the label); every visit payload (`GET`, quote, and the `{ visit }` of each write) carries `access: { writable, reason, reception }` — `writable` is the commit's own refusal turned into a flag (the day window, the role, an invoiced or absent visit), `reason` the server's French sentence — and `invoiceReady` (whether an invoice can be made now). The old `POST /:id/arrival` of the one-screen arrival is removed: nothing calls it once the screens use `/visit`.
-
-The booking payloads of the plugin (`GET /:id`, `GET /planning-events`, the list) gain `visit: { saleRef, totalCents, paidCents, remainingCents }` when the money is on a document, `noShow`, and `cardState: { state: 'toCollect'\|'remaining'\|'paid'\|'absent', label, remainingCents }` (rule 22: « À encaisser », « Reste 13,00 € », « Payé », « Absent »). The booking dialog's `POST /:id/payment` pays the document's whole reste when the booking has one; `DELETE /:id/payment` answers 409 `SALE_PAYMENT` for document money; `DELETE /:id` cancels the document of an unpaid visit (rule 26) and answers 409 `BOOKING_PAID` when the document holds money.
-
-
-Loop t1 additions (2026-11-15, rules 44-46): every visit payload carries `invoiceable: { ok, code, reason } | null` (admin; `null` for the reception), `newSale: { client: { id, label, kind } } | null`
-(an invoiced visit) and `access.withdrawLink`; for the reception `paymentLink.email` is `null` beside `hasEmail: boolean`, a matched client is `{ kind: 'match' }`; `paymentLink.open.expiresLabel` and the minted
-`link.expiresLabel` (« 16/11 à 14:30 », Europe/Paris); `PATCH /:id/visit/lines/:lineId` 409 `LINE_PAID` carries `refundCents`; `POST /:id/visit` 403 `ADMIN_ONLY` for the reception's `invoice` / `billing`,
-its `invoice` answer may be `{ ok: false, code: 'REFUND_OWED' }`; `POST …/email` answers `recipientEmail: null` to the reception; the booking payloads of `GET /:id` and the booking writes carry
-`actions: { noShow: boolean }`. Core: `GET /api/standalone-sales` rows carry `soldDayLabel`, the answer `owedTitle`; `GET /api/standalone-sales/vat-rates` classes carry `label`; a document's
-`refundObligations[].origin` is `linkSurplus` or `lineLowered`.
-
-Core routes (outside the plugin), authenticated. **The sale core of PR C (C33)**, admin only, the server of the « Vente hors séjour » counter dialog and the service the visit builds on
-(`standaloneSale` SDK module: `quote`, `sell`, `offerLine`, `removeLine`, `pay`, `cancel`, `documentOf`, `paymentsOf`; the request also takes `fulfilments`, the lines a
-plugin's family priced for a booking it fulfils — the session, stored with its `fulfilmentRef` and its parts as `components` — and `paidElsewhere`, the lines paid outside the document
-before it existed, counted by SETTLEMENT through one allocation and never stored; `standaloneSaleLinks.draftLinkOf({ remainingCents, email })` answers the link block of a sale not
-written yet):
-
 | Method | Endpoint | Request | Response | Notes |
 |---|---|---|---|---|
 | POST | `/api/standalone-sales/quote` | `{ lines: [{ articleRef, quantity, offered? }], customer?: { name?, email?, registerAsClient? }, saleId? }` | `{ document, customer: { clientId, label, kind: 'passage'\|'match'\|'new'\|'registered' }, refusals: [{ articleRef, code, message }], quoted: true }` | no write; `refusals`: `ARTICLE_UNKNOWN`, `NOT_SELLABLE`, `NEEDS_STAY`, `QUANTITY_OUT_OF_BOUNDS` « Quantité : 1 à 99. », `VAT_RATE_UNKNOWN` |
 | POST | `/api/standalone-sales` | the quote body + `acceptedTotalCents?`, `version?` (with `saleId`, to append), `payment?: { tenders, shortfall: { kind: 'due' } \| null, paidAt? }` | `{ document }` | 400 with the first refusal's `code` and `refusals`; 409 `PRICE_CHANGED` « Prix modifié — relire le panier »; 400 `NAME_REQUIRED`, `EMAIL_INVALID`, `TENDERS_INVALID`, `WAIVED_REFUSED`; `standaloneSale.sold` after the commit |
-
-`document` is the document form of `saleDetail` (`buildDocumentDetail`): `{ document: { ref, id, status: 'paid'\|'due'\|'cancelled', version, soldAt, originRef, customerName, customerEmail, client: { id, label, kind } },
-lines: [{ id, ref, kind: 'session'\|'extra', label, detail, quantity, unitCents, totalCents, catalogueCents, offered, status: 'paid'\|'due'\|'offered'\|'cancelled', statusLabel, settledCents, vatClass, vatRate, vatCents, fulfilmentRef }],
-groups: [{ id, label, count, title, totalCents, refs }], totals: { totalCents, paidCents, remainingCents, refundOwedCents }, vatByRate: [{ rate, vatCents }] }`. The service actions beyond sell are SDK-only
-(`offerLine(saleId, lineId, { offered, confirmRefund, version })` → 409 `LINE_PAID` « Ligne payée : remboursement à confirmer. »; `removeLine`; `pay(saleId, { tenders, shortfall, paidAt, version, source })`; `cancel(saleId)`),
-the roles (`ADMIN_ONLY`, the window) being the visit controller's (C37).
-
-C38 additions to the core routes of the counter (admin): `GET /api/standalone-sales?day=YYYY-MM-DD` → `{ day, sales: [{ id, ref, clientLabel, lines: ['Bière locale × 2'], totalCents, remainingCents, statusLabel: 'Payée' | 'Reste 5,00 €' | 'Offerte' | 'Annulée', tone: 'paid' | 'due' | 'off', refundObligations: [{ id, amountCents, label, detail }] }], owed: [same rows] }` (« Ventes du jour », the Paris day, newest first; `owed` = the counter's documents of any day with an open obligation, rule 41 amended V-4); `PATCH /api/standalone-sales/:id/obligations/:oid { status: 'settled' | 'cancelled' }` → `{ document, sale, paymentLink }` (« Marquer remboursé », rule 41); the quote answers `paymentLink` (the block of the draft: `draftLinkOf`) and the sale answers `{ document, sale, paymentLink }` (`sale` = the day's row in the counter's words); `POST /api/standalone-sales/:id/payment-link { email? }` → `{ document, sale, paymentLink, link }`, `DELETE …/payment-link/:linkId` → `{ document, sale, paymentLink }`, `POST …/payment-link/:linkId/email` → `{ sent, recipientEmail }` (rules 39-42, the e-mail on the click only). `GET /api/suggested-articles/catalogue?customerContext=&q=&context=&all=` → `{ articles: [{ articleRef, label, unitCents, unitLabel, max, category, sellable?, reason? }], groups: [{ category, articles }] }` (« Autre article » renders `groups`, like the visit's search; `unitLabel` is what a unit is counted in, « l’unité », « par personne »…; `context=<kind>:<id>` must be a context its kind lists, else 400 `CONTEXT_UNKNOWN`, and takes the customer from the kind; `all=1` also lists the articles the customer may not buy, `sellable: false` with their `reason` and no price, specs/site/site-outside-resource-booking.md §3.H rule 36); `GET /api/settings/suggested-articles` also names each listed article (`contexts[].articles: [{ articleRef, label, unitCents, unitLabel, reason }]`, `reason` set when the article is refused or cannot be priced now) and says where a list shows (`contexts[].shownOn`: `['arrival']` or `['arrival', 'site']`, §3.H rule 35); the save of a list for a customer with no stay answers 400 `ARTICLE_NEEDS_STAY` (`{ error, code, articleRef }`) for an article the engine does not sell outside a stay.
-
-Core routes (outside the plugin), authenticated:
 
 | Method | Endpoint | Request | Response | Notes |
 |---|---|---|---|---|
@@ -868,206 +466,25 @@ Core routes (outside the plugin), authenticated:
 | GET | `/api/settings/suggested-articles` | — | `{ kinds: [{ kind, label, contexts: [{ id, label, articleRefs: [] }] }] }` | admin; rule 37 |
 | PUT | `/api/settings/suggested-articles/:kind/:id` | `{ articleRefs: [] }` | `{ context }` | admin; ≤ 12, 400 `ARTICLE_UNKNOWN` (body `{ error: 'L’article n’existe plus dans le catalogue. Retirer pour enregistrer.', code: 'ARTICLE_UNKNOWN', articleRef }`), 404 for a context no provider lists |
 
----
-
 ## 5. Data model
 
-Preferred: the refonte's tables (`standalone_sales`, `standalone_sale_lines` of PR C, `payment_allocations` of
-PR B). This spec adds only what they lack, each in an idempotent block (`ADD COLUMN` after a `PRAGMA table_info`
-check; `CREATE TABLE IF NOT EXISTS`).
-
-| Table | Column / table | Type | Default | Meaning |
-|---|---|---|---|---|
-| `standalone_sales` | `clientId` | INTEGER NULL | NULL | rule 8 (if PR C does not already add it for rule 74) |
-| `standalone_sales` | `originRef` | TEXT NULL | NULL | `resource-booking:<id>`; NULL for a counter sale |
-| `standalone_sales` | `version` | INTEGER | 0 | bumped on every write (concurrent commit, rule 21) |
-| `standalone_sales` | invoice + attachment columns | as on `resource_bookings` (invoicing §5), provider-neutral: no `qonto*` column (end review R3-9 — the invoice of a visit stays on `resource_bookings` in `hourly-resources`; a core table names no provider) | NULL | rule 31 |
-| `standalone_sale_lines` | `offered` | INTEGER | 0 | rule 13 |
-| `standalone_sale_lines` | `catalogueCents` | INTEGER NULL | NULL | value kept for the struck display |
-| `standalone_sale_lines` | `components`, `vatClass`, `family`, `soldAt`, `source`, `cancelledAt` | TEXT | NULL | the rule-74 snapshot (if PR C stores fewer) |
-| — | `standalone_sale_payments` | `id, saleId, paidAt, tendersJson, receivedCents, shortfallCents, shortfallKind, recordedAt, createdBy` | — | one row per payment; `payment_allocations.paymentRef = 'standalone-payment:<id>'` |
-| `resource_bookings` (plugin `resource_bookings_v6`) | `saleRef`, `noShowAt` | TEXT NULL | NULL | rules 34, 27 |
-| — | `suggested_articles` | `id, contextKind TEXT, contextId TEXT, articleRef TEXT, position INTEGER`, `UNIQUE(contextKind, contextId, articleRef)` | — | rule 37; core table, additive |
-| `options`, `resources` | `vatClass` (TEXT NULL), `clients.isPassage` (INTEGER 0), table `vat_external_rates(vatClass PK, rate)` | NULL, 0 | — | PR C (C33): the article's VAT class (`options`, `resources`, `drinks`, `catering`), the shared « Passage » client, the external rate of a class (`vat.rate.<class>.external`) |
-| `standalone_sales` | `customerEmail`, `customerName` | TEXT NULL | NULL | rules 8a, 39 (if PR C does not already store them, refonte rule 53); cleared by the anonymisation |
-| `email_log` | `saleRef` (and `reservationId` nullable) | TEXT NULL | NULL | rule 42, amended 2026-11-12: the link e-mail is logged like every other |
-| `payment_links` | `saleRef` | TEXT NULL | NULL | the document a link bills (rule 40); `reservationId` becomes nullable for those rows. **`reservationId` is `NOT NULL` today** (`database.js`): the table rebuild is done once, in PR C, which already owes a standalone link target (refonte rule 53), and is verified on a copy of production before merge |
-| `standalone_sale_payments` | `source` | TEXT NULL | NULL | `payment-link:<id>` for rule 41 |
-| — | `standalone_sale_obligations` | `id, saleId (FK CASCADE), origin ('linkSurplus', 'lineLowered' since rule 44), paymentLinkId UNIQUE, amountCents > 0, reason, lineRef (rule 49 reading, loop t2: the line a `lineLowered` row was opened for, NULL otherwise), createdAt, status ('open'/'settled'/'cancelled'), settledAt, settledBy ('system' for a row rule 53 cut to nothing)` | — | rule 41 amended 2026-11-15: the surplus of a link paid after the reste moved, one row per link (`refund_obligations` has `reservationId NOT NULL`, same reasoning as the payments table) |
-| `payment_allocations` | refund rows of a document | `paymentRef 'standalone-refund:<row>'` (`…:internal`), `kind 'refund'`, negative, `refundId` = the obligation row | — | rule 48: the money a `lineLowered` row gave back (no new column) |
-| `email_templates` | `visit_payment_request` | row | seeded FR, EN, `sendMode 'manual'` | rule 42 |
-| `plugin_settings` (`accounting-export`) | `drinksRevenueAccount` | TEXT | `''` | rule 43 |
-
-**Why a new payments table rather than `payment_settlements`:** that table has `reservationId NOT NULL` and a
-`CHECK` on `targetKind`; widening either needs a table rebuild of a money table, which this spec refuses for a
-feature that can live beside it. The tender lines keep the shape `validateSettlement` returns.
-
-**Backfill:** none on amounts. Bookings paid before (rule 34) get no document; `saleRef` stays NULL and their
-journal rows are unchanged. **Data impact:** additive only; no existing amount, journal month or invoice moves.
+See the other half.
 
 ## 6. UI / UX
 
-The owner decides on the interactive mock in
-[`docs/rapports/2026-11-12-outside-booking-sas.html`](../../docs/rapports/2026-11-12-outside-booking-sas.html).
-Design system « Maison » (`specs/design-system/design-system.md`): fir-green primary, paper background, serif section headers,
-amounts in sans `tabular-nums`, radius 14.
-
-**Mini SAS (dialog `ResourceArrivalDialog`)** — title « Arrivée · {displayName} », caption « {resource} · {day} ·
-client sans séjour »:
-1. **Sa séance** — the session lines, « Temps offert » stepper (15 min), « Offrir » on the line.
-2. **Proposés à l'arrivée** — the generic `SuggestedArticlesStep` (rule 35): suggestion chips (« Bière locale 6,50 € »…), « Autre article » search; added lines below with
-   a quantity stepper (− / +, ≥ 44 px), « Offrir », « Retirer » (unpaid only).
-3. **Récapitulatif** — « Total », « Déjà payé », « Reste à payer » (largest figure), « dont TVA 20 % : … ».
-4. **Paiement** — « Encaisser » / « Pas maintenant » / « Envoyer un lien »; `TenderLines` on the reste; under it, the shortfall choice
-   « Reste à percevoir » only. « Envoyer un lien »: absent without a ready provider; disabled with « Adresse e-mail requise. » and an « E-mail » field
-   without an address; once minted: « Lien · {amount} · valable jusqu'au {date} », « Copier le lien », « Envoyer par e-mail », « Retirer le lien ».
-5. **Facture** — as today, offered once the reste is 0.
-Primary action « Valider l'arrivée » (first commit) or « Enregistrer » (reopened); « Annuler » writes nothing.
-
-**Copy (French, short, impersonal):** « Sa séance », « Proposés à l'arrivée », « Autre article », « Offrir », « Offert »,
-« Retirer », « Déjà payé », « Reste à payer », « Rien à encaisser. », « Reste à percevoir », « Pas maintenant »,
-« Valider l'arrivée », « Client absent », « Reste {x} », « Ligne payée : remboursement à confirmer. »,
-« {x} à rembourser », « Quantité : 1 à {max}. », « Les moyens font {x} pour {y} dus. », « Geste commercial :
-offrir une ligne. », « Prix modifié — relire le panier », « Facturée : nouvelle vente séparée. », « Reste à
-payer : facture après le solde. », « Envoyer un lien », « Adresse e-mail requise. », « E-mail »,
-« Copier le lien », « Lien copié », « Envoyer par e-mail », « Retirer le lien », « Lien envoyé à {e-mail} »,
-« Rien à encaisser. », « Compte des boissons à renseigner avant l'export. ».
-
-**Settings page (Réglages → Options & ressources → « Proposés à l'arrivée »):** one card per context (« Bain nordique »…), articles as reorderable rows (drag, or ↑ / ↓ buttons ≥ 44 px), « Ajouter un article », limit message « 12 articles au plus. »; on `xs` the cards stack and the rows keep their buttons.
-
-**States:** loading (`LoadingState` in the dialog), load error (`ErrorAlert` + « Réessayer »), quote pending (figures
-dimmed, action disabled), refusal (field in error, message under it, action disabled), committed (dialog closes,
-planning reloads), invoiced (read-only, notes editable), window closed for reception (read-only banner).
-
-**Responsive:**
-- `xs` (≤ 600 px): full screen; the « Reste à payer » figure sticky at the top (today's sticky total); suggestion
-  chips wrap; each line stacks label / `qty × unit` / total + actions; the stepper and « Offrir » ≥ 44 × 44 px;
-  « Valider l'arrivée » filled, last, full width at the bottom under the thumb (StepperPage / SAS rule); no
-  horizontal scroll.
-- `md` (~900 px): dialog `maxWidth="sm"`, single column, the recap at the bottom of the content.
-- `lg` (≥ 1200 px): dialog `maxWidth="md"`, two columns — lines and picker left, recap + payment right, sticky.
-
-**Motion:** a line added fades and rises 4 px (150 ms ease-out); the reste figure changes without animation of the
-number; `prefers-reduced-motion` → no movement.
-
-**Choices of the screens (C38) — what M4 and M5 did not settle, the closest reading taken:**
-- The « Proposés à l'arrivée » lists are reordered with the ↑ / ↓ buttons only (the drag of rule 37 is a second way of the same thing); the page is a core tab of Options & ressources (« Réglages → Options & ressources »).
-- The mini SAS asks nothing of the client (rule 9): no « Client » block; the one e-mail field is the one under « Envoyer un lien » (rule 39). The counter dialog has the M4 « Client » block (name, e-mail, « Enregistrer comme client »).
-- A reopened visit starts on « Pas maintenant » (closing it collects nothing); the first arrival starts on « Encaisser » with the card for the whole reste. The primary action reads « Valider l'arrivée » (first), « Enregistrer » (a change to save), « Créer la facture » (money on the books, no invoice) or « Fermer ».
-- « Envoyer un lien » bills the stored document, so while an article is added and not saved the block is disabled and says « Enregistrer d'abord les articles ajoutés. ». In the counter dialog the link is created in the same click as the sale (« Enregistrer et créer le lien »): M4 drew the link before saving, which the server cannot do.
-- The quote is asked only when the draft says something the loaded visit does not (an extra, the session offered, another offered time); otherwise the screen renders the loaded payload.
-- The counter dialog lists the whole sellable catalogue as chips and searches it with « Autre article » (the same step as the mini SAS), instead of M4's search-first list; the external rate field shows the class's current rate and sends one only when retyped (the server accepts two decimals, M4 one).
-- On a phone the Suivi financier bar keeps its single « Actualiser » icon (the shell gives a lone icon to the top bar, shell-and-home-day-first rule 23); « Vente hors séjour » is the icon of the bar from `sm` up and, on every width, the button of the day's card.
-- The reception's planning events carry `external`, `arrived`, `noShowAt` and `cardState` (door money only) so the card can offer « Arrivée » and say « Reste … ».
-- A line already paid asks the administrator's confirmation through `ConfirmDialog` (« Ligne payée : remboursement à confirmer. »); the reception is never asked, the server's 403 is shown as it is.
+See the other half.
 
 ## 7. Test plan
 
-### Server unit tests (one file per subject)
-- [x] `tests/standalone-sale-paid-line-refund.unit.test.js` — rules 44, 45 (loop t1 B-1, UI-18): a paid line lowered or a paid document cancelled opens one `lineLowered` row, closed by « Marquer remboursé », the counter's owed rows titled and dated
-- [x] `tests/pricing-sales-document-obligations-widened.unit.test.js` — rule 44: the obligations table widened once, rows kept
-- [x] `tests/standalone-sale-refund-journal.unit.test.js` — rule 48 (B-1): the refund allocations of a `lineLowered` row settled, the avoir of the refund day, the caisse interne kept off, nothing refunded twice
-- [x] `tests/standalone-sale-kept-surplus-tip.unit.test.js` — rule 49 (B-6): a link surplus kept is a tip on the day it is kept, on the tip account; refunded, it books nothing
-- [x] (loop t4, rule 56) `tests/standalone-sale-kept-lowered-line.unit.test.js` (5), `tests/standalone-sale-cancel-refund-order.unit.test.js` (4), `tests/standalone-sale-quote-plan.unit.test.js` (2), `tests/standalone-sale-money-conservation.unit.test.js` (1, 300 sequences × 12 steps), `plugins/hourly-resources/tests/visit-invoice-internal-held.unit.test.js` (2), `plugins/online-payment/tests/invoice-issuer-vat-per-group.unit.test.js` (5)
-- [x] `tests/standalone-sale-kept-surplus-paris-day.unit.test.js` — rule 50 (loop t4): a surplus kept at 00:30 Paris is a tip of that Paris day
-- [x] (loop t5, rule 57) `tests/standalone-journal-backdated-payment.unit.test.js` (3, incl. 25 lives × 20 steps), `plugins/online-payment/tests/invoice-issuer-folded-rounding.unit.test.js` (3, incl. 4 000 baskets), `plugins/hourly-resources/tests/booking-invoice-vat-booking-journal.unit.test.js` (4, incl. ≈ 1 700 breakdowns)
-- [x] `plugins/hourly-resources/tests/visit-round1-reception-and-refunds.unit.test.js` — rules 44-46 (AV-1 to AV-8, AV-10, AV-11): the row and the invoice refusal, reception privacy, billing in the commit, `invoiceable`, `newSale`, the document's client follows the booking
-- [x] `plugins/hourly-resources/tests/booking-actions-no-show.unit.test.js` — rule 45 (UI-9): `actions.noShow` by day and role
-- [x] `tests/sale-link-expires-label.unit.test.js` — rule 45 (UI-15): the Paris label of a link's end
-- [x] `plugins/hourly-resources/tests/outside-vat-rate-one-home.unit.test.js`, `visit-money-blocks-deletion.unit.test.js`, `visit-money-survives-purge.unit.test.js` — rule 47 (B-3, D-3, D-4)
-- [x] `plugins/hourly-resources/tests/visit-window-and-roles.unit.test.js` — rules 1, 5, 7 (window `D+1 04:00`, reception allowed then read-only, `ADMIN_ONLY`)
-- [x] `plugins/hourly-resources/tests/visit-lines.unit.test.js` — rules 10-12, 14 (session line from the `hourly` family, suggestions, `NEEDS_STAY` never listed, quantity bounds, append after commit)
-- [x] `plugins/hourly-resources/tests/visit-offer.unit.test.js` — rule 13 (whole-line offer on session and extra, offered time kept as component, `waived` refused)
-- [x] `plugins/hourly-resources/tests/visit-remaining-and-payment.unit.test.js` — rules 15-19 (remaining from SETTLEMENT, partial `due`, over-payment refused, allocation order)
-- [x] `plugins/hourly-resources/tests/visit-commit-reopen.unit.test.js` — rules 21-24 (one transaction, `PRICE_CHANGED`, reopen appends, invoiced read-only)
-- [x] `plugins/hourly-resources/tests/visit-refund-cancel-noshow.unit.test.js` — rules 25-27
-- [x] `plugins/hourly-resources/tests/visit-legacy-money.unit.test.js` — rule 34 (paid before: session « Payée », extras on a new document, journal unchanged)
-- [x] (loop t2, rule 51) `plugins/hourly-resources/tests/visit-round2-row-actions-and-invoice-reason.unit.test.js` (4) — the rows', cards' and no-show answer's `actions`, the silent refusal; `tests/catalogue-external-rate-emptied.unit.test.js` (1) — an emptied rate refused
-- [x] `plugins/hourly-resources/tests/visit-card-batch-once.unit.test.js` — rule 32 (no double listing)
-- [x] `plugins/hourly-resources/tests/visit-invoice-document.unit.test.js` — rule 31 (all lines, `REMAINING_DUE`, money guard)
-- [x] `plugins/hourly-resources/tests/visit-invoice-whole-visit.unit.test.js` — rule 31, reading of 2026-11-15 (a session paid on the booking and the document's extras: one invoice; no document: the booking's invoice unchanged)
-- [x] `tests/standalone-sale-visit-vat.unit.test.js` — rules 28-29, 33 (external context, rate frozen at sale, franchise, no tourist tax)
-- [x] `plugins/accounting-export/tests/standalone-visit-journal.unit.test.js` — rule 30 (per payment day, caisse interne out, offered out, `revenue:drinks`)
-- [x] `tests/suggested-articles.unit.test.js` — rules 36-37 (context key, order, `external` / `hosted` sellability filter, dropped when sold out of the catalogue, `ARTICLE_UNKNOWN`, 12 max, plugin off hides its kind, rows kept)
-- [x] `plugins/hourly-resources/tests/visit-suggestion-contexts.unit.test.js` — rule 37 (resources listed as `resource` contexts; no list in the plugin's settings)
-- [x] `tests/standalone-sale-payment-link.unit.test.js` — rules 39-41 (provider not ready: absent; no e-mail: disabled; amount = SETTLEMENT reste, never the request's; reuse same amount, withdraw on drift; 36 h validity; paid after close writes payment + allocations; surplus → refund owed + alert; cancelled document)
-- [x] `tests/visit-payment-request-template.unit.test.js` — rule 42 (`sendMode manual`, not in `AUTO_SEND_EXCEPTIONS`, `autoSendPolicy` false, minting sends nothing, one send per click, history entry, no `email_log` row)
-- [x] `plugins/accounting-export/tests/drinks-account-required.unit.test.js` — rule 43 (refused with a drink and no account, accepted with an account or no drink)
-- [x] `tests/plugin-boundary-outside-visit.unit.test.js` — rules 2-3 (plugin off: documents readable; no resource or platform name in code)
-- [x] (C38) `tests/standalone-sale-counter-routes.unit.test.js` — rules 11, 37, 39-42 (the catalogue search, « Ventes du jour », the quote's and the sale's link block, the counter's link routes, nothing mailed by minting); `plugins/hourly-resources/tests/visit-articles-search.unit.test.js` — rule 11 (« Autre article », reception included); `…/visit-invoice-explicit.unit.test.js` — invoicing rule 45 and rule 25 on the visit's commit (replaces `booking-arrival`, `booking-arrival-day`, `booking-invoice-explicit` with the old route); `visit-window-and-roles` gains the `access` flag, `visit-lines` the `invoiceReady` flag
-
-### Client (Vitest, one file per subject)
-- [x] `plugins/hourly-resources/__tests__/ResourceArrivalDialog.extras.test.jsx` — add, stepper bounds, refusal shown, « Autre article »
-- [x] `…/ResourceArrivalDialog.remaining.test.jsx` — figures rendered from the payload, never computed; « Rien à encaisser. »; « Reste à percevoir » only
-- [x] `…/ResourceArrivalDialog.offer.test.jsx` — offered line struck, paid line asks confirmation, the reception is never asked
-- [x] `components/__tests__/SuggestedArticlesStep.generic.test.jsx` — rule 35 (renders any `suggestions`, no resource or stay wording, refusal shown, quantity bounds)
-- [x] `components/__tests__/SalePaymentLink.states.test.jsx` — rules 39-42 (four states, disabled hint, copy, e-mail only on click)
-- [x] (loop t4, rule 56 d; loop t6 UI6-4) `plugins/hourly-resources/__tests__/ResourceArrivalDialog.planned-rows.test.jsx` (3) — the quote's rows while a draft is typed, « Marquer remboursé » disabled; offered minutes alone read « les modifications »
-- [x] `pages/settings/__tests__/SettingsSuggestedArticlesSection.test.jsx` — rule 37 (reorder, limit message, unknown kind hidden)
-- [x] `…/ResourceArrivalDialog.mobile.test.jsx` — full screen, sticky reste, action last, 44 px, read-only with the server's reason (a new file: the arrival dialog had no mobile suite)
-- [x] `components/__tests__/TenderLines.shortfall-kinds.test.jsx` — only « Reste à percevoir » offered
-- [x] (C38) `plugins/hourly-resources/__tests__/ResourceArrivalDialog.test.jsx`, `.paid-before.test.jsx`, `.no-unasked-invoice.test.jsx` — the three former suites, moved onto the visit routes; `arrivalVisitFixtures.jsx` — their shared fixture
-- [x] (C38) `components/__tests__/StandaloneSaleDialog.counter.test.jsx`, `StandaloneSalesTodayCard.list.test.jsx`, `ExternalSaleFields.fields.test.jsx`; `plugins/hourly-resources/__tests__/ResourceBookingDialog.no-show.test.jsx`; `PlanningResourceCard.test.jsx` gains the « Reste » and « Absent » cases; `SuggestedArticlesStep.worst-case.test.jsx` — the break-ui pass (a 120-character label, an emoji-first label, 99, 1, none, a thousand results)
-- [x] (loop t2, rule 51) `ResourceBookingDialog.no-show.test.jsx` (rewritten on the row's `actions`, no second read, 5), `PlanningResourceCard.test.jsx` and `PlanningResourceCard.open-booking.test.jsx` (« Arrivée » on `actions.arrive`), `ResourceArrivalDialog.invoice-reason.test.jsx` (2), `pages/options/__tests__/externalSaleForm.emptied-rate.test.js` (1); named after the fact (P2-2): `ResourceArrivalDialog.withdraw-link.test.jsx` — rule 45 (`access.withdrawLink`)
-- [x] (loop t2, rules 49 reading, 52-54) server `standalone-sale-lowered-line-in-step` (6), `pricing-refunds-document-rows` (7: +1 loop t5 D5-4), plugin `visit-draft-invoiceable` (4); client `ResourceArrivalDialog.invoice-from-server.test.jsx` (2), `ResourceBookingDialog.invoice-from-server.test.jsx` (2); the arrival suites' quote fixtures answer `invoiceable` for a payment typed
-- [x] (loop t3, rule 54 reading) plugin `visit-draft-invoice-reason` (3); client `ResourceArrivalDialog.invoice-answer.test.jsx` (8: +2 loop t4 UI4-3, +1 loop t5 UI5-2, +1 loop t24 UI24-2), `ResourceBookingDialog.invoice-answer.test.jsx` (6: +2 loop t4 UI4-3, +1 loop t24 UI24-2); loop t23 S23-1: the arrival's UI4-3 / UI5-2 and the booking's UI4-3 rewritten for a failed draft that keeps no figure, same counts
-- [x] (loop t25, rule 54 reading of 2026-11-19) `plugins/hourly-resources/__tests__/InvoiceBlock.pending-answer.test.jsx` (4) — the visit's and the booking's « Facture » block pending (checkbox disabled as left, address kept) until the fresh answer for the payment typed, slow and refused
-- [x] (loop t26 UI26-1, plugins-phase-1-sdk rule 54 reading of 2026-11-19) `hooks/__tests__/useLatestPreview.non-amount-fields.test.jsx` (8) — the counter sale (rule 8a): the e-mail, the name and « Enregistrer comme client » typed key by key keep the Total, the payment and the typed tender lines (and, in « Envoyer un lien », the mode switch); the quote carries an address once it is one, « Enregistrer comme client » once a name is there
-- [x] (loop t1, rule 48) `plugins/hourly-resources/__tests__/ResourceBookingDialog.no-show.test.jsx` (rewritten on `actions.noShow`, 4), `ResourceArrivalDialog.invoiceable.test.jsx` (3), `ResourceArrivalDialog.vat-rate.test.jsx` (2), `ResourceArrivalDialog.new-sale.test.jsx` (2); `components/__tests__/SalePaymentLink.expires-label.test.jsx` (3), `StandaloneSalesTodayCard.owed-day.test.jsx` (2), `ExternalSaleFields.server-labels.test.jsx` (2)
-
-### E2E
-- [x] `e2e/specs/planning/outside-visit.spec.js` — book a walk-in session, open « Arrivée » on its day, add 2 drinks, offer 1, partial card payment with reste, card shows « Reste », reopen, pay the reste; with Qonto not connected no invoice reason nor « Créer la facture dans Qonto » is shown (rules 51 b, 54; loop t2); _(the link part is not run: the E2E database never connects a provider; the spec asserts the block absent. A second E2E, `finance/standalone-sale.spec.js`, covers the counter dialog.)_
-
-- [x] (C38) `e2e/specs/finance/standalone-sale.spec.js` — the counter dialog at 1280 and 390 px: quantity bound, invalid e-mail, partial card payment, « Nouvelle vente », the day's list; `e2e/specs/settings/suggested-articles.spec.js` — rule 37: add, reorder, save, the server's order
-
-### Manual UI verification
-- [x] Desktop 1280 px and mobile 390 px: no horizontal scroll, sticky reste, thumb action, 44 px targets _(by E2E, both specs, and `ResourceArrivalDialog.mobile`)_
-- [x] Session paid at booking time + drinks at the counter → reste = drinks only _(server: `visit-legacy-money`; screen: `ResourceArrivalDialog.paid-before`)_
-- [ ] Qonto sandbox: link for the reste, paid after the sas is closed → card « Payé », journal on the payment day; link withdrawn after a line is offered
-- [x] Réglages → Options & ressources → « Proposés à l'arrivée » on desktop and 390 px _(E2E `settings/suggested-articles.spec.js`)_
-- [ ] Reception account: commit inside the window, read-only after `D+1 04:00`
-- [ ] Regression: stay SAS (bath sessions of a stay), booking dialog, planning cards, journal of a past month
+See the other half.
 
 ## 8. Out of scope
 
-- The planning card of a bath booking using the font size and order of information of a check-in card (done in
-  4.0.0).
-- The counter dialog « Vente hors séjour » of Encaissements (refonte PR C) — this spec only reuses its sale service.
-- Mounting the generic « Proposés à l'arrivée » step in the stay arrival SAS (rule 38): a follow-up spec; the design here keeps it open.
-- Any automatic e-mail: the link e-mail is a manual click (rule 42).
-- Line discounts (percent / amount, refonte rule 39) in the mini SAS: « Offrir » and the offered time cover the
-  counter gesture.
-- Tips (« pourboire ») and stock counts of drinks.
-- Booking another session or moving the slot from the mini SAS (invoicing Q10, unchanged).
-- Migrating the money of bookings paid before this release onto documents (rule 34).
-- Credit notes (avoirs): a paid invoice is corrected in Qonto by hand (invoicing §8).
+See the other half.
 
 ## 9. Open questions — resolved
 
-All nine were decided by the owner on **2026-11-12**. Nothing is open.
-
-- **Q1. The sale document of a visit — A.** One standalone sale per visit, the session being one of its lines with
-  the booking as its fulfilment (`fulfilmentRef`). One remaining amount, one invoice, one allocation table (rules
-  10, 34). Amends refonte §8 for new bookings only.
-- **Q2. The day window — A.** The stay SAS window `D 00:00 → D+1 04:00` (rule 5).
-- **Q3. Reception — A.** Reception opens and reopens the mini SAS inside the window; paid-line changes and refunds
-  are admin only (rule 7).
-- **Q4. Client of an outside visit — A.** The booking's registered client; otherwise « Passage », and a record is
-  attached only on an exact e-mail match or created when « Enregistrer comme client » is ticked (rule 8a).
-- **Q5. Which articles are suggested — A, amended by the owner.** A per-resource list « Proposés à l'arrivée », but
-  as a **generic, reusable SAS step** that the stay arrival SAS can mount later: a suggested-articles provider keyed
-  by sale context, a generic settings home, one generic client component (rules 35-38). Mounting it in the stay SAS
-  is a follow-up, not this spec.
-- **Q6. Qonto link for a reste — B.** « Envoyer un lien » when an e-mail is known
-  and online payment is live, on the existing payment-link machinery; the amount is SETTLEMENT's reste; a link paid
-  after closing settles the sale; no e-mail ever leaves by itself (rules 20, 39-42).
-- **Q7. No-show — A.** « Client absent » cancels unpaid lines, keeps money taken, refund only by an explicit admin
-  action (rule 27).
-- **Q8. Account of drinks revenue — A.** A setting of `accounting-export`, empty by default, required before the
-  first export holding a drink (rule 43).
-- **Q9. Delivery — B.** Inside refonte **PR C**, as part of its external-sale
-  work, not a separate PR (§10). PR C grows; the refonte allows cutting the external sale out of C, not adding to
-  it, so the PR C row of `pricing-components.md` §ordering is amended in the same PR (see §10).
+See the other half.
 
 ## 10. Implementation progress
 

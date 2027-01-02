@@ -14,7 +14,7 @@
 > `api.computePlatformCommission` → **`POST /api/reservations/platform-commission`**
 > (`server/src/domains/reservations/routes/reservations.js` → `reservationsController.platformCommission` →
 > `server/src/domains/reservations/utils/platformCommission.js` `computePlatformCommission`), shared with the Booking intake
-> plugin so the two can never disagree ([booking-extranet-intake.md](booking-extranet-intake.md) §4.1).
+> plugin so the two can never disagree ([booking-extranet-intake.md](https://github.com/adn-dev-adrien/guestflow-plugin-booking-intake/blob/main/specs/platforms/booking-extranet-intake.md) §4.1).
 > The formula also gained the tourist tax withheld by the platform:
 > `commission = max(0, round2(gross − payout − touristTax − acompteCommission))` (rule 3 otherwise holds).
 > Request `{ gross, payout, touristTax?, acompteCommission?, expectedNet?, forMark? }` → `{ commission, … }`
