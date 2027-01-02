@@ -21,9 +21,9 @@ const write = (root, file, content) => {
 const commit = (root) => { git(root, 'add', '-A'); git(root, 'commit', '-qm', 'c'); };
 
 const doc = (rules, header = '') => `# T\n\n| **Status** | Implemented |\n${header}\n## 3. Functional rules\n\n${rules.map((n) => `${n}. R.`).join('\n')}\n`;
-const splitRow = '| **Split with** | `guestflow-plugin-sas`: rules 3, 7-9 |\n';
-const movedLine = '- `moved-away` — gone. Code: `scripts/lib/movedSpecs.mjs`. Repo: `guestflow-plugin-sas`.\n';
-const splitLine = '- `halved` — split. Repo: `guestflow-plugin-sas`.\n';
+const splitRow = '| **Split with** | `guestflow-plugin-fx-sas`: rules 3, 7-9 |\n';
+const movedLine = '- `moved-away` — gone. Code: `scripts/lib/movedSpecs.mjs`. Repo: `guestflow-plugin-fx-sas`.\n';
+const splitLine = '- `halved` — split. Repo: `guestflow-plugin-fx-sas`.\n';
 
 /** A GuestFlow tree holding one split spec and the index line of a moved one, committed, then `change` committed on top. */
 function tree(t, change, scripts = ['check-spec-coverage.mjs', 'spec-rule-citations.mjs', 'rewrite-spec-paths.mjs', 'lib/movedSpecs.mjs', 'lib/pluginLockFiles.mjs']) {
@@ -47,7 +47,7 @@ test('rule 7: one parser reads the index line of a moved spec, connector include
   const { movedSpecsIn } = await load('lib/movedSpecs.mjs');
   const text = `${movedLine}- \`booking\` — form. Repo: \`guestflow-wordpress\`.\n- \`stays\` — here. Code: \`x.js\`.\n`;
   assert.deepEqual(movedSpecsIn('a', text), [
-    { name: 'moved-away', path: spec('a/moved-away'), repo: 'guestflow-plugin-sas' },
+    { name: 'moved-away', path: spec('a/moved-away'), repo: 'guestflow-plugin-fx-sas' },
     { name: 'booking', path: spec('a/booking'), repo: 'guestflow-wordpress' },
   ]);
 });
@@ -88,7 +88,7 @@ test('rules 5, 9: a split is accepted and its other half cited; a name taken wit
   assert.match(both.stderr, /règle\(s\) 8 écrite\(s\) ici/);
   const taken = gate(tree(t, (root) => write(root, spec('a/moved-away'), doc([]))));
   assert.equal(taken.status, 1);
-  assert.match(taken.stderr, /« moved-away » au dépôt guestflow-plugin-sas/);
+  assert.match(taken.stderr, /« moved-away » au dépôt guestflow-plugin-fx-sas/);
 });
 
 test('rule 10: a relative link to a moved spec is refused, GitHub would not find it', (t) => {
@@ -98,15 +98,15 @@ test('rule 10: a relative link to a moved spec is refused, GitHub would not find
 });
 
 test('rule 7: a laid plugin may cite a spec or a rule GuestFlow does not hold: a warning, not a refusal', (t) => {
-  const entry = (version) => JSON.stringify({ plugins: { sas: { repo: 'adn-dev-adrien/guestflow-plugin-sas', version, commit: 'a'.repeat(40) } } });
+  const entry = (version) => JSON.stringify({ plugins: { 'fx-sas': { repo: 'adn-dev-adrien/guestflow-plugin-fx-sas', version, commit: 'a'.repeat(40) } } });
   const root = tree(t, (r) => {
     write(r, 'scripts/plugins.lock.json', entry('1.0.0'));
     commit(r);
     git(r, 'branch', '-f', 'base');
     write(r, 'scripts/plugins.lock.json', entry('1.1.0'));
-    write(r, '.gitignore', 'server/src/plugins/sas/\n');
-    write(r, 'server/src/plugins/sas/.plugin-lock.json', JSON.stringify({ files: { 'server/src/plugins/sas/tests/x.unit.test.js': '' } }));
-    write(r, 'server/src/plugins/sas/tests/x.unit.test.js', `// ${spec('a/only-in-the-plugin')} rule 1\n// ${spec('a/halved')} rule ${37}\n`);
+    write(r, '.gitignore', 'server/src/plugins/fx-sas/\n');
+    write(r, 'server/src/plugins/fx-sas/.plugin-lock.json', JSON.stringify({ files: { 'server/src/plugins/fx-sas/tests/x.unit.test.js': '' } }));
+    write(r, 'server/src/plugins/fx-sas/tests/x.unit.test.js', `// ${spec('a/only-in-the-plugin')} rule 1\n// ${spec('a/halved')} rule ${37}\n`);
   });
   const done = gate(root);
   assert.equal(done.status, 0, done.stderr);
