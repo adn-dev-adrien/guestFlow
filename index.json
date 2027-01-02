@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2027-01-02T15:34:20.917Z",
+  "generatedAt": "2027-01-02T15:36:47.642Z",
   "plugins": {
     "airbnb-intake": [
       {
@@ -3737,11 +3737,18 @@
   },
   "connectors": {
     "wordpress": {
-      "version": "1.46.0",
-      "url": "https://github.com/adn-dev-adrien/guestflow-wordpress/releases/download/v1.46.0/guestflow-booking-1.46.0.zip",
-      "sha256": "cc40c68ad74212b3ddb4826b2b2160df4391748d239f8de032915dcc0171bf48",
-      "publishedAt": "2027-01-01T22:44:59.589Z",
+      "version": "1.47.0",
+      "url": "https://github.com/adn-dev-adrien/guestflow-wordpress/releases/download/v1.47.0/guestflow-booking-1.47.0.zip",
+      "sha256": "0f2b870100bbc21a7b06bbf9321b2d902e867b0561ff902a5c19d35334a75410",
+      "publishedAt": "2027-01-02T15:36:47.639Z",
       "notes": [
+        {
+          "version": "1.47.0",
+          "lines": [
+            "Le tunnel de réservation annonce « Linge de lit compris » sous « Options & suppléments », pour les logements où il est offert.",
+            "Le champ « Message » devient « Vous avez une demande spéciale ou un besoin particulier ? Faites-nous-en part. »"
+          ]
+        },
         {
           "version": "1.46.0",
           "lines": [
@@ -3819,12 +3826,6 @@
             "Bon cadeau : un groupe « Facturation » (nom, adresse, code postal, ville, pays) est demandé avant le paiement, en français et en anglais.",
             "Mise à jour refusée si la version publiée ne porte pas la signature de GuestFlow.",
             "Options à quatre prix (journée ou soirée, semaine ou week-end) : sur le site, avant le choix du créneau, la liste des ajouts affiche « dès » devant le prix le plus bas ; sur un bon cadeau, les ajouts sont affichés au prix de la tranche du bon et de la période choisie (semaine ou week-end). Les montants viennent de GuestFlow."
-          ]
-        },
-        {
-          "version": "1.37.0",
-          "lines": [
-            "Séance de bain : « Ajouter à la séance » n’est plus un repli unique. Les options sans catégorie s’affichent d’emblée, puis chaque catégorie (« Boissons », « Restauration »…) forme une section repliée, comme pour un logement, avec le nombre d’options choisies ; une option choisie reste toujours visible. Même présentation avec un bon cadeau. Les prix restent ceux de GuestFlow."
           ]
         }
       ]
