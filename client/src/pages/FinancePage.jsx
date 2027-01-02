@@ -499,7 +499,7 @@ export default function FinancePage() {
                 </Card>
               </Grid>}
               {logementOnly && <Grid size={12}>
-                <BookingPaceCard propertyId={logementParam} refreshKey={paceRefresh} horizon={paceHorizon} onHorizonChange={setPaceHorizon} />
+                <BookingPaceCard propertyId={logementParam} refreshKey={paceRefresh} horizon={paceHorizon} onHorizonChange={setPaceHorizon} onOpenReservation={(id) => navigate(`/reservations/${id}`)} />
               </Grid>}
               <Grid size={12}>
                 <StandaloneSalesTodayCard refreshKey={paceRefresh} reloadKey={salesReload} onNewSale={phone ? undefined : () => setSaleOpen(true)} />
