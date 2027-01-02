@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ludothèque : donner plusieurs jeux</title>
+<style>
+:root{--paper:#F8F5EF;--fir:#2F5D46;--fir-soft:#E7EEE9;--ink:#27251F;--muted:#6E6A5E;--line:#E2DCCF;--err:#8E342C;--err-soft:#F7E6E3}
+*{box-sizing:border-box}body{margin:0;background:#ECE7DC;color:var(--ink);font:16px/1.45 system-ui,sans-serif}
+main{max-width:1040px;margin:0 auto;padding:24px 16px 60px;display:grid;grid-template-columns:390px minmax(0,1fr);gap:32px;align-items:start}
+h1,h2,h3,p{margin:0}h1{font-size:25px;line-height:1.2}h2{font-size:19px}h3{font-size:20px;font-weight:600}
+button,input{font:inherit;color:inherit}button{cursor:pointer}:focus-visible{outline:3px solid var(--fir);outline-offset:2px}
+.panel{display:grid;gap:18px;min-width:0}.box{background:#fff;border:1px solid var(--line);border-radius:10px;padding:16px 18px;display:grid;gap:12px}.muted{color:var(--muted);font-size:14.5px}
+.phone{position:sticky;top:16px;height:min(740px,calc(100vh - 32px));min-height:540px;border:9px solid #20241e;border-radius:36px;overflow:hidden;background:#fff;display:flex;flex-direction:column}
+.phone.home{background:var(--paper)}.head{padding:18px 18px 10px}.body{flex:1;overflow:auto;padding:2px 14px 14px;display:grid;gap:10px;align-content:start}
+.foot{border-top:1px solid var(--line);padding:12px 16px 18px;display:grid;gap:8px}
+.btn{min-height:46px;border-radius:8px;border:1px solid transparent;background:none;color:var(--fir);font-weight:500;padding:0 16px}.btn.main{background:var(--fir);color:#fff}.btn.line{border-color:var(--fir)}.btn:disabled{background:#E6E2D9;color:#77736A;cursor:default}
+.find{width:100%;min-height:46px;border:1px solid #8f8a7d;border-radius:8px;padding:0 12px;font-size:16px}
+.row{display:flex;align-items:center;gap:12px;min-height:60px;padding:6px 8px;border:0;border-radius:8px;background:none;text-align:left;width:100%}.row[aria-checked=true]{background:var(--fir-soft)}.row:disabled{opacity:.45;cursor:default}
+.row span,.it span{flex:1;min-width:0;overflow-wrap:anywhere}.row small,.it small,label small{display:block;color:var(--muted);font-size:14px}
+.ck{flex:none;width:22px;height:22px;border:2px solid var(--muted);border-radius:4px;display:grid;place-items:center;color:#fff;font-size:15px;line-height:1}[aria-checked=true] .ck{background:var(--fir);border-color:var(--fir)}
+.ph{flex:none;width:44px;height:44px;border-radius:6px;display:grid;place-items:center;color:#fff;font-weight:600}
+.it{display:flex;align-items:center;gap:12px;padding:5px 8px}.card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px;display:grid;gap:12px}
+.toast{margin:auto 14px 16px;background:#2b2a26;color:#fff;border-radius:8px;padding:8px 8px 8px 14px;display:flex;align-items:center;gap:8px;font-size:15px}.toast span{flex:1}.toast button{min-height:44px;border:0;background:none;color:#A9D3BC;font-weight:600}
+.alert{background:var(--err-soft);color:var(--err);border-radius:8px;padding:10px 12px;font-size:15px}
+.seg{display:flex;gap:8px}.seg .btn{flex:1;padding:0 8px;border-color:var(--line);color:var(--ink)}.seg [aria-pressed=true]{background:var(--fir-soft);border-color:var(--fir);color:var(--fir)}
+fieldset{border:0;padding:0;margin:0;display:grid;gap:6px}legend{font-weight:600;padding:0;margin-bottom:6px}label{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line);border-radius:8px;cursor:pointer}label input{margin-top:4px;accent-color:var(--fir)}
+pre{white-space:pre-wrap;margin:0;background:var(--paper);padding:12px;border-radius:8px;font:14px/1.5 system-ui,sans-serif}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}.phone{position:relative;top:0;width:100%;max-width:390px;margin:0 auto;height:680px}}
+</style></head><body><main>
+<div class="phone" id="phone" aria-label="Aperçu de GuestFlow sur téléphone"></div>
+<div class="panel">
+<div class="box"><h1>Donner plusieurs jeux d’un coup</h1><p>Cochez les jeux, puis touchez le client. L’aperçu est à essayer : les noms et les prix sont des exemples.</p>
+<p class="muted">Une recherche ne décoche rien. « Annuler », dans le message de fin, reprend tous les jeux donnés ensemble. Pour un seul jeu, il y a un toucher de plus qu’aujourd’hui : « Choisir le client ».</p></div>
+<div class="box"><h2>Vos choix</h2>
+<fieldset><legend>1. Plusieurs jeux payants dans le lot</legend>
+<label><input type="radio" name="pay" value="all" checked><span>Une réponse pour tous (recommandé)<small>Le total à la note, ou tout offrir. Pour mélanger, faites deux dons.</small></span></label>
+<label><input type="radio" name="pay" value="each"><span>Une réponse par jeu<small>« À la note » ou « Offert » sous chaque jeu, puis « Donner ».</small></span></label></fieldset>
+<fieldset><legend>2. Un des jeux vient d’être réservé par un autre client</legend>
+<label><input type="radio" name="gone" value="none" checked><span>Ne rien donner et nommer le jeu (recommandé)<small>Le jeu est décoché, le reste de votre sélection est gardé.</small></span></label>
+<label><input type="radio" name="gone" value="rest"><span>Donner les autres et signaler celui qui manque</span></label></fieldset>
+<label><input type="checkbox" id="sim"><span>Simuler ce cas avec « Dixit »<small>Cochez Dixit et un autre jeu, puis choisissez un client.</small></span></label></div>
+<div class="box"><h2>Résumé à me coller</h2><pre id="sum"></pre><button class="btn main" id="copy">Copier</button></div>
+</div></main>
+<script>
+const G=[[1,'Dixit','2 sur 2 disponibles',0,'#5A6B48'],[2,'Énigme au château','1 sur 1 disponible',400,'#7a4a3e'],[3,'Mölkky','0 sur 1 disponible',0,'#47616b'],[4,'Le trésor du domaine','1 sur 1 disponible',350,'#8A5816'],[5,'Qwirkle','1 sur 1 disponible',0,'#6b4f3f'],[6,'Uno','1 sur 2 disponible',0,'#2F5D46']].map(([id,n,f,c,k])=>({id,n,f,c,k}));
+const C=[['Jean Martin','Le Gîte'],['Claire Petit','La Lodge']];
+const $=(s)=>document.querySelector(s),ph=$('#phone'),val=(n)=>document.querySelector(`[name=${n}]:checked`).value;
+const eur=(c)=>(c/100).toFixed(2).replace('.',',')+' €',norm=(s)=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+const fresh=()=>({step:'home',sel:[],q:'',who:null,bill:{},alert:'',toast:''});let S=fresh(),out=[];
+const esc=(s)=>s.replace(/[&<>"]/g,(c)=>`&#${c.charCodeAt(0)};`);
+const pic=(g)=>`<i class="ph" style="background:${g.k};font-style:normal" aria-hidden="true">${g.n[0]}</i>`,chosen=()=>G.filter((g)=>S.sel.includes(g.id)),nb=(n)=>n+(n>1?' jeux':' jeu');
+const shell=(b,f)=>`<div class="head"><h3>Donner des jeux</h3></div><div class="body">${S.alert?`<div class="alert" role="alert">${S.alert}</div>`:''}${b}</div><div class="foot">${f}</div>`;
+const rows=()=>G.filter((g)=>norm(g.n).includes(norm(S.q))).map((g)=>`<button class="row" role="checkbox" aria-checked="${S.sel.includes(g.id)}" data-g="${g.id}" ${g.id===3?'disabled':''}><i class="ck" style="font-style:normal">✓</i>${pic(g)}<span>${g.n}<small>${g.f}${g.c?' · '+eur(g.c):''}</small></span></button>`).join('')||'<p class="muted">Aucun jeu à ce nom.</p>';
+const close='<button class="btn" data-a="home">Annuler</button>';
+function foot(){const n=S.sel.length;return `${close}<button class="btn main" data-a="who" ${n?'':'disabled'}>${n?`Choisir le client · ${nb(n)}`:'Choisir le client'}</button>`}
+function draw(){
+ ph.className='phone'+(S.step==='home'?' home':'');
+ if(S.step==='home')ph.innerHTML=`<div class="head"><h3>Tableau de bord</h3></div><div class="body"><div class="card"><div><small class="muted">Ludothèque</small><br><b>0 à remettre · ${out.length} chez les clients</b></div><button class="btn main" data-a="pick">Donner des jeux</button>${out.map((o)=>`<div class="it">${pic(o.g)}<span>${o.g.n}<small>${o.who}${o.b?' · '+o.b:''}</small></span></div>`).join('')}</div></div>${S.toast?`<div class="toast" role="status"><span>${S.toast}</span><button data-a="undo">Annuler</button></div>`:''}`;
+ if(S.step==='pick')ph.innerHTML=shell(`<input class="find" type="search" aria-label="Chercher un jeu" placeholder="Chercher un jeu" value="${esc(S.q)}"><div id="rows">${rows()}</div>`,foot());
+ if(S.step==='who')ph.innerHTML=shell(`${chosen().map((g)=>`<div class="it">${pic(g)}<span>${g.n}${g.c?`<small>${eur(g.c)}</small>`:''}</span></div>`).join('')}<button class="btn" data-a="pick">Changer les jeux</button><b>À qui ? Les clients sur place</b>${C.map(([n,l],i)=>`<button class="row" data-c="${i}"><span>${n}<small>${l}</small></span></button>`).join('')}`,close);
+ if(S.step==='pay'){const p=chosen().filter((g)=>g.c),t=eur(p.reduce((a,g)=>a+g.c,0)),each=val('pay')==='each'&&p.length>1;
+  ph.innerHTML=shell(`<p>${p.length>1?p.length+' jeux payants':'1 jeu payant'} pour ${C[S.who][0]}.</p>`+p.map((g)=>`<div class="it">${pic(g)}<span>${g.n}<small>${eur(g.c)}</small></span></div>${each?`<div class="seg">${['À la note','Offert'].map((b)=>`<button class="btn" data-b="${g.id}|${b}" aria-pressed="${S.bill[g.id]===b}">${b}</button>`).join('')}</div>`:''}`).join('')+(each?`<button class="btn main" data-a="each" ${p.every((g)=>S.bill[g.id])?'':'disabled'}>Donner</button>`:`<button class="btn main" data-a="note">Ajouter ${t} à la note</button><button class="btn line" data-a="free">Offrir</button>`),close)}
+ const L=(n)=>document.querySelector(`[name=${n}]:checked`).parentNode.querySelector('span').firstChild.textContent.replace(' (recommandé)','');
+ $('#sum').textContent=`Ludothèque, donner plusieurs jeux :\n1. Jeux payants : ${L('pay')}\n2. Jeu réservé entre-temps : ${L('gone')}`}
+function send(bills){let list=chosen(),miss='';
+ if($('#sim').checked&&list.some((g)=>g.id===1)){if(val('gone')==='none'||list.length===1){S.sel=S.sel.filter((i)=>i!==1);S.step='pick';S.alert='« Dixit » : plus d’exemplaire libre. Aucun jeu n’a été donné.';return draw()}list=list.filter((g)=>g.id!==1);miss=' « Dixit » n’est plus libre.'}
+ const who=C[S.who][0];out=list.map((g)=>({g,who,b:g.c?(bills(g)==='Offert'?'Offert':eur(g.c)+' sur la note'):''}));S=fresh();S.toast=(list.length>1?nb(list.length)+' remis':list[0].n+' remis')+` à ${who}.${miss}`;draw()}
+ph.addEventListener('click',(e)=>{const b=e.target.closest('button');if(!b||b.disabled)return;const d=b.dataset;
+ if(d.g){const i=+d.g;S.sel=S.sel.includes(i)?S.sel.filter((x)=>x!==i):[...S.sel,i];b.setAttribute('aria-checked',S.sel.includes(i));ph.querySelector('.foot').innerHTML=foot();return}
+ if(d.c){S.who=+d.c;if(chosen().some((g)=>g.c)){S.step='pay';return draw()}return send(()=>'')}
+ if(d.b){const[i,v]=d.b.split('|');S.bill[i]=v;return draw()}
+ if(d.a==='home')S=fresh();if(d.a==='undo'){out=[];S=fresh()}if(d.a==='pick'||d.a==='who'){S.step=d.a;S.alert='';S.toast=''}
+ if(d.a==='note')return send(()=>'À la note');if(d.a==='free')return send(()=>'Offert');if(d.a==='each')return send((g)=>S.bill[g.id]);draw()});
+ph.addEventListener('input',(e)=>{S.q=e.target.value;$('#rows').innerHTML=rows()});
+document.querySelectorAll('.panel input').forEach((i)=>i.addEventListener('change',draw));
+$('#copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('#sum').textContent);$('#copy').textContent='Copié'}catch{getSelection().selectAllChildren($('#sum'));$('#copy').textContent='Texte sélectionné'}});
+draw();
+</script></body></html>
