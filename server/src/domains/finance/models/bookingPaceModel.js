@@ -55,7 +55,10 @@ function createBookingPaceModel(database, finance) {
     if (!c.ok) return c;
     return {
       ok: true,
-      data: pace.buildMonthPace({ stays: c.stays, month, today: c.today, metric: c.metric, coverageMonth: c.coverageMonth }),
+      data: pace.buildMonthStays({
+        stays: c.stays, month, today: c.today, metric: c.metric, coverageMonth: c.coverageMonth,
+        endMonth: c.endMonth, bookingTrustedFrom: finance.getPaceStart(),
+      }),
     };
   }
 

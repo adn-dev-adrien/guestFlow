@@ -137,25 +137,47 @@ commissions, caisse interne excluded ([finance-overview-rework.md](../accounting
 17. **« Encaissé » detail**: the existing payments ledger, grouped by month (most recent first) with
     the month's subtotal; footer total equal to the tile.
 18. **Cash projection chart « Trésorerie de l'exercice »** — a card placed directly under the tile
-    row, full width, always visible once the exercise is loaded:
+    row, full width, always visible once the exercise is loaded (amended 2027-01-02: the monthly bars are
+    gone, last year is drawn; decisions in §9):
     - x axis: the exercise's months, plus one « après » column when expected payments of the
       exercise's stays fall after its end (platform payouts of the last month);
     - one cumulative line, one y axis: **solid** (sapin) = money actually received, by payment date,
       up to today; **dashed** (miel) = received + expected, by expected date, from today to the end;
       the end point equals the window's revenue;
-    - monthly bars underneath on their own axis (separate small chart, never a second y scale):
-      received (sapin) for past months, expected (miel) for future months, the current month split;
+    - **last year** as a thin grey dashed line (rule 21);
+    - **no monthly bars**: « Revenu par mois » is the page's one chart per month; the money received and
+      expected month by month is read in the details of « Encaissé » and « Reste à encaisser » (rules 16-17);
     - lines are **steps** (across, then up on the payment day), never diagonals; the dashed line leaves the solid one
-      where it ends and steps up by what is late or due now; the y axis covers the highest cumulative value;
+      where it ends and steps up by what is late or due now; the y axis covers the highest value drawn, last year's
+      included, with the tightest maximum whose quarters are round figures (a curve ending at 15 k€ reads on a 16 k€ axis, not 40 k€);
+     on a phone every other month is named, starting from the first month of the page's window;
     - a « Aujourd'hui » marker, only while today is inside the exercise;
     - a **date cursor** (tap / drag on the chart, or a date field) reading « D'ici le {date} :
       {cumulative} € encaissés, dont {expected} € encore attendus »; default cursor: the last payment (the exercise's end, « après » included, so the answer equals the revenue);
-    - hover / tap on a month: tooltip with that month's received and expected amounts;
+      last year's amount under it (rule 22);
     - the months outside a narrower window (a month selected) are dimmed, like « Revenu par mois ».
 19. The whole series, the cursor's answer for every month end, and all labels come from the server;
     the client only draws (fat backend). The cursor's date between month ends is answered by the
     server's daily cumulative series (one point per day with movement).
 20. A logement filter applies to tiles, details and chart alike.
+21. **Last year's line** (2027-01-02) — the money **received** for the same window one year earlier, drawn a
+    year later day for day, in `chart.lastYearEdge`, dashed and thin like on « Revenu par mois », named by last
+    year's exercise (« 2025-2026 ») in the legend and at its end. Same basis as this year's line: the
+    payments of the stays attributed to that window, by payment date, net of commissions, the plugins' entries
+    included under « Tout le domaine ». What is still owed for last year is not in it. It starts on the first
+    day last year is covered (the comparison's coverage month,
+    [finance-last-year-whole-exercise.md](../accounting/finance-last-year-whole-exercise.md) rule 1) or on the
+    exercise's first day; a payment dated before that day counts on it, one dated after the exercise's last day
+    counts on the last day. Last year still running (the next exercise picked in advance) → the line stops on
+    today's date a year later. Nothing comparable → no line, no legend entry. Its name sits above its end, or
+    under it where this year's line or « Aujourd'hui » would cross it.
+22. **Last year in the cursor's answer** (2027-01-02) — under the answer, « L'an dernier à la même date : {n} € »,
+    « L'an dernier, au final : {n} € » when the cursor is on the end. Up to today (every date of a past
+    exercise) a year-over-year pill follows, comparing what was **received** by that date in both years; after
+    today the amount stands alone, this year not being over. Last year at 0 € → no pill. Last year known for a
+    part of the page's window only → both years are compared over the months it has (Adrien, 2027-01-02: « affiche-le sur les données que
+    tu as »), on the same basis as the « Encaissé » tile, never twelve months against three: « L'an dernier, au final (depuis juillet 2025) :
+    {n} € · ↑ +233,3 % · {m} € cette année sur les mêmes mois », {m} being this year's stays attributed to those months. Where the line is not drawn, the sentence is absent.
 
 **Edge cases:**
 - Exercise with no stay → tiles at 0 €, chart replaced by « Aucun séjour sur cet exercice ».
@@ -176,7 +198,7 @@ commissions, caisse interne excluded ([finance-overview-rework.md](../accounting
 | Layer | File | Responsibility |
 |---|---|---|
 | utils | `server/src/domains/payments/utils/expectedPayments.js` (**new**) | Pure: one stay row → its dated expected payments (rule 14), Σ = `remainingToPay(r)` guaranteed by a residual line. |
-| utils | `server/src/domains/finance/utils/cashProjection.js` (**new**) | Pure: ledger rows + expected payments + exercise months + today → monthly received/expected, daily cumulative series, « après » column, late total. |
+| utils | `server/src/domains/finance/utils/cashProjection.js` (**new**) | Pure: ledger rows + expected payments + exercise months + today → monthly received/expected, daily cumulative series, « après » column, late total; last year's receipts merged into the daily series (rules 21-22). |
 | models | `server/src/domains/finance/models/financeDashboardModel.js` | Tiles `collected` / `toCollect` on the window's stays (rules 10–12); detail `toCollect` → expected payments grouped by month (rule 16); detail `collected` grouped by month (rule 17); `dashboard.cashProjection` payload (rule 18). |
 | models | `server/src/domains/finance/models/financeModel.js` | Unchanged: the expected payments read the unpaid installment rows themselves (`expectedOf` in `financeDashboardModel`, like `paymentsLedger` does for the paid ones). No rule moved. |
 | routes / controllers | unchanged | `/api/finance/dashboard` and `/detail/:tile` keep their shape, with the new fields. |
@@ -192,7 +214,7 @@ commissions, caisse interne excluded ([finance-overview-rework.md](../accounting
 | components | `client/src/components/PaymentDeadlinesAlert.jsx`, `client/src/components/CancellationCompensationsPendingAlert.jsx`, `client/src/components/UpdateAvailableAlert.jsx`, iCal / new reservations / repaired numbers alerts | Use `ReservationLinkLine` / add the page action (rules 6–7). |
 | plugins | `client/src/plugins/sdk` + each plugin alert | Re-export `ReservationLinkLine` via the SDK; plugin alerts use it (rule 8). |
 | pages | `client/src/pages/FinancePage.jsx` | Tile labels / captions (rules 10–11), the projection card (rule 18). |
-| components | `client/src/components/CashProjectionChart.jsx` (**new, generic**) | Recharts cumulative line (solid / dashed) + monthly bars small chart + today marker + date cursor; renders the server series only. |
+| components | `client/src/components/CashProjectionChart.jsx` (**new, generic**) | SVG cumulative line (solid / dashed), last year's dashed line, today marker, date cursor and its answer; renders the server series only. |
 | components | `client/src/components/FinanceDetailPanel.jsx` | Month-grouped tables for `collected` and `toCollect` (rules 16–17). |
 | constants | `client/src/constants/financeDefinitions.js` | New « i » definitions of the two tiles and the chart. |
 
@@ -208,12 +230,13 @@ commissions, caisse interne excluded ([finance-overview-rework.md](../accounting
 "cashProjection": {
   "today": "2026-11-22", "total": 52880.4,
   "todayMonth": "2026-11", "todayX": 325, "from": "2026-01-01", "to": "2026-12-31", "end": "2027-01-08", "endCaption": "toutes les échéances", "xMax": 396, "empty": false,
-  "months": [ { "key": "2026-01", "label": "janv.", "title": "janvier 2026", "x": 0, "end": "2026-01-31", "received": 3120.0,
-                 "late": 0, "upcoming": 0, "expected": 0, "cumulative": 3120.0, "inWindow": true }, … ,
-              { "key": "after", "label": "après", … "received": 0, "expected": 640.0, "inWindow": true } ],
+  "months": [ { "key": "2026-01", "label": "janv.", "title": "janvier 2026", "x": 0, "received": 3120.0,
+                 "expected": 0, "cumulative": 3120.0, "previous": 2210.0, "inWindow": true }, … ,   // previous: received that month a year earlier, null before the line starts
+              { "key": "after", "label": "après", … "received": 0, "expected": 640.0, "previous": null, "inWindow": true } ],
   "daily": [ { "date": "2026-01-04", "label": "4 janv. 2026", "x": 3, "received": 300.0, "expected": 0, "cumulative": 300.0,
-                 "receivedCumulative": 300.0, "expectedCumulative": 0, "solid": 300.0, "dashed": null }, … ],
-  "lateAmount": 480.0
+                 "receivedCumulative": 300.0, "expectedCumulative": 0, "solid": 300.0, "dashed": null,
+                 "previous": 120.0, "previousChange": 150.0, "compared": null }, … ],   // rules 21-22; previousChange in %, null after today; compared: this year over the same months, when last year is known in part
+  "lateAmount": 480.0, "previousSince": null   // « juin 2025 » when last year is known for a part of the window only (rule 22)
 }
 ```
 
@@ -229,7 +252,7 @@ commissions, caisse interne excluded ([finance-overview-rework.md](../accounting
 
 `detail/collected` keeps `rows` and `totals` and adds `groups` (same shape, months descending) and a `dateLabel` per row. The old `projection` (« Encaissable d'ici le », `until` parameter) of `detail/toCollect` is removed with the table it fed.
 
-The daily series holds one point per day with movement plus three anchors (exercise start, today, exercise end); `x` is the day offset from the exercise start (the « après » column spans 31 more days); `solid` / `dashed` are the two line series (null outside their range); the cursor answers from the last point not after its date. A payment received before the exercise starts counts on its first day; one dated after today counts today.
+The daily series holds one point per day with movement, this year's or last year's, plus the anchors (exercise start, today, exercise end, the start of last year's line); `x` is the day offset from the exercise start (the « après » column spans 31 more days); `solid` / `dashed` are the two line series (null outside their range); the cursor answers from the last point not after its date. A payment received before the exercise starts counts on its first day; one dated after today counts today.
 
 ## 5. Data model
 
@@ -243,8 +266,7 @@ See the interactive mock-up. Mobile specifics:
 - Home: the identity line wraps on two lines rather than truncating; the chevron stays at the end
   of the first line.
 - Finance: tiles 2 per row on `xs` as today; the projection card takes the full width, chart 220 px
-  high, the monthly bars 90 px; the cursor answer sits above the chart (never under the finger);
-  tap selects a month; a mouse moves the cursor at once, a finger on a tap or a clearly horizontal drag (a vertical scroll never moves it); the detail lists become stacked cards
+  high; the cursor answer sits above the chart (never under the finger); a mouse moves the cursor at once, a finger on a tap or a clearly horizontal drag (a vertical scroll never moves it); the detail lists become stacked cards
   (date · amount on line 1, client · logement · kind on line 2) under their month header.
 - `prefers-reduced-motion`: no line drawing animation, cursor moves without transition.
 
@@ -256,6 +278,9 @@ See the interactive mock-up. Mobile specifics:
   Σ = `remainingToPay` on randomised fixtures.
 - `server/src/tests/cash-projection.unit.test.js` — monthly split, today split, « après » column,
   cumulative end = revenue, late counted on today, empty exercise.
+- `server/src/tests/cash-projection-last-year.unit.test.js` — rules 21-22: the line, its start on the coverage, the pill's
+  change up to today only, a partly known year compared over its own months like the « Encaissé » tile, last year's window on a month, a last year still running,
+  the plugins' entries.
 - `server/src/tests/finance-dashboard.unit.test.js` (existing file of the feature) — tiles on the
   window's stays, invariant Encaissé + Reste = revenue, logement filter; payload pin updated.
 
@@ -267,6 +292,8 @@ See the interactive mock-up. Mobile specifics:
 - `components/__tests__/PaymentDeadlinesAlert.fiche-link.test.jsx` — identity link, buttons don't
   navigate.
 - `components/__tests__/CashProjectionChart.test.jsx` — renders server series, cursor answer.
+- `components/__tests__/CashProjectionChart.last-year.test.jsx` — rules 21-22: line, legend, sentence, pill, tight axis, the line's name
+  and the months named on a phone.
 - `components/__tests__/FinanceDetailPanel.exercise-cash.test.jsx` — month groups, order, totals.
 
 ### Manual / Playwright
@@ -291,11 +318,18 @@ None open.
 4. Remaining money listed **one line per payment**, not per reservation (rule 16).
 5. Home links: the identity line is the link, buttons stay apart (rule 5) — not the whole card.
 
+**Resolved (2027-01-02, Adrien, on an interactive before / after page):** the same money was drawn four times on the Suivi
+financier (two cumulative curves, two charts per month; on 2025-2026 the two monthly charts matched to the euro on 8 months
+of 12, and disagreed in the current exercise because they date a stay differently).
+1. The hero's curve is removed wherever this card is shown (`finance-dashboard-redesign` rule 9).
+2. The monthly bars of this card are removed (supersedes point 1 of 2026-11-23).
+3. Last year reads as an amount, with the change up to today only (rule 22).
+
 ## 10. Implementation notes
 
 - **Server**: `utils/expectedPayments.js`, `utils/cashProjection.js` (pure), wired in `financeDashboardModel` (`expectedOf`, `toCollectTile`, `cashProjectionOf`, `groupByMonth`). New tests: `expected-payments` (13), `cash-projection` (16), `finance-dashboard-exercise-cash` (12); `finance-dashboard-detail`, `finance-dashboard`, `finance-overdue-payout-net` updated to the new tile / detail; payload pin and VAT golden (12 finance captures) regenerated, diff checked: only `tiles.toCollect`, `cashProjection` and the `collected` / `toCollect` details moved.
 - **Client**: `ReservationLinkLine`, `CashProjectionChart` (plain SVG, not Recharts: the cursor drag and the two stacked charts are simpler to keep exact), month-grouped lines in `FinanceDetailPanel` (with a « Plateforme » column from md), `FinancePage` card under the tiles. 5 new suites + 8 existing suites updated; full vitest green (counts in the report), `npm run build` green.
-- **Deviations**: expected payments read the unpaid installments in `financeDashboardModel` (not `financeModel`); months also carry `late`, `upcoming`, `end` (late segment of the bars, month tap); a typed cursor date is written with `Intl` on the client (presentational), the figures still come from the daily series; the fixed top inset is applied to the app bar, the main margin and the page bar's `top`, but `--gf-page-bar-bottom` (read as a number by the planning) stays inset-free (insets are 0 in default iOS standalone).
+- **Deviations**: expected payments read the unpaid installments in `financeDashboardModel` (not `financeModel`); a typed cursor date is written with `Intl` on the client (presentational), the figures still come from the daily series; the fixed top inset is applied to the app bar, the main margin and the page bar's `top`, but `--gf-page-bar-bottom` (read as a number by the planning) stays inset-free (insets are 0 in default iOS standalone).
 - **SDK**: `ReservationLinkLine` exported at SDK 2.34.0; manifests of airbnb-intake, booking-intake, gate-access, gites-de-france-intake, online-payment (sdk `^2.34.0`) and guest-app (builds in `theme` / `PageActionBar`) bumped with their French changelog lines.
 - Review round (2026-11-23): rule 15 reworded (late = « En retard »), « À recevoir maintenant » group, past-exercise placement, step lines, axis, touch gestures, `--gf-page-bar-bottom` now published from the app bar's real bottom edge, full-screen dialog insets in `theme.js` only (top included; per-dialog duplicates removed), « Ouvrir » hidden for roles that cannot open its page, booking-intake link guarded.
 - Rule 9 (« Retour » goes home) is verified by hand: fiche opened from the home with `?from=%2F`, back returns to `/`.

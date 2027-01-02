@@ -2,8 +2,8 @@
  * CashProjectionChart — « Trésorerie de l'exercice » of the Suivi financier
  * (specs/planning/mobile-dashboard-exercise-cash.md rule 18): the cumulative money of an exercise as one line —
  * solid (sapin) for what was received up to today, dashed (miel) for what is still expected — with a
- * date cursor answering « D'ici le … : N € encaissés, dont M € encore attendus », and the monthly
- * received / expected bars on their own small chart underneath (never a second y scale).
+ * date cursor answering « D'ici le … : N € encaissés, dont M € encore attendus », and last year's money
+ * received as a thin grey dashed line with its own sentence under the answer (rules 21-22).
  *
  * Feature-agnostic: it only draws the series it is given. Every figure, label and ordering comes from the
  * server (`dashboard.cashProjection`); the component maps them to pixels (axis scale, cursor position) and
@@ -12,8 +12,9 @@
  * Props:
  *   projection:    dashboard.cashProjection (months, daily, today, from, to, end, xMax, todayX, empty…)
  *   formatAmount:  (n) => string   the page's currency format
+ *   previousYear:  string          legend of last year's line (e.g. « 2025 »)
  *
- * Cursor: drag or tap the curve, tap a month's bar, or type a date. The answer sits above the chart, never
+ * Cursor: drag or tap the curve, or type a date. The answer sits above the chart, never
  * under the finger. A visually hidden table repeats the months for assistive technology.
  */
 import React, { useEffect, useRef, useState } from 'react';
@@ -21,29 +22,28 @@ import { Box, Typography } from '@mui/material';
 import useElementWidth from '../hooks/useElementWidth';
 import { chart as c } from '../utils/chartColors';
 import { visuallyHidden } from '../utils/visuallyHidden';
-
 import DateField from './DateField';
+import YearOverYearBadge from './YearOverYearBadge';
+
 const PAD_R = 10;
 const FALLBACK_WIDTH = 640;
-const LATE = '#A8433A';
 
-// A rounded-up axis maximum with four even steps (the tightest of 1…10 × 10ⁿ that holds the value): pixel layout only.
+// A rounded-up axis maximum with four even steps (the tightest of these steps × 10ⁿ that holds the value): pixel layout only.
 function niceMax(v) {
   if (!(v > 0)) return 1;
   const pow = 10 ** Math.floor(Math.log10(v));
-  const step = [1, 1.25, 1.5, 2, 2.5, 3, 4, 5, 6, 7.5, 10].find((k) => k * pow * 4 >= v);
+  const step = [0.25, 0.3, 0.4, 0.5, 0.6, 0.8, 1, 1.5, 2, 2.5].find((k) => k * pow * 4 >= v);
   return step * pow * 4;
 }
 const kilo = (v) => (v >= 1000 ? `${(Math.round(v / 100) / 10).toLocaleString('fr-FR')} k€` : `${Math.round(v)} €`);
 const longDate = (iso) => new Date(`${iso}T12:00:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
 
-export default function CashProjectionChart({ projection, formatAmount }) {
+export default function CashProjectionChart({ projection, formatAmount, previousYear }) {
   const [boxRef, measured] = useElementWidth();
   const [cursor, setCursor] = useState(null);
-  const [tip, setTip] = useState(null);
   const gesture = useRef(null);
 
-  useEffect(() => { setCursor(null); setTip(null); }, [projection.from, projection.to]);
+  useEffect(() => { setCursor(null); }, [projection.from, projection.to]);
 
   if (projection.empty) {
     return <Typography variant="body2" color="text.secondary" sx={{ py: 3, textAlign: 'center' }}>Aucun séjour sur cet exercice.</Typography>;
@@ -51,7 +51,7 @@ export default function CashProjectionChart({ projection, formatAmount }) {
 
   const phone = (measured || FALLBACK_WIDTH) < 520;
   const W = measured || FALLBACK_WIDTH;
-  const padL = phone ? 36 : 48;
+  const padL = phone ? 40 : 48;
   const plotW = Math.max(40, W - padL - PAD_R);
   const xOf = (offset) => padL + (offset / projection.xMax) * plotW;
   const { daily, months } = projection;
@@ -59,12 +59,13 @@ export default function CashProjectionChart({ projection, formatAmount }) {
   const cursorDate = cursor || projection.end;
   const selected = [...daily].reverse().find((d) => d.date <= cursorDate) || daily[0];
 
-  // Cumulative chart geometry.
+  // Chart geometry.
   const H = phone ? 220 : 240;
   const top = 16;
   const bottom = 22;
   const h = H - top - bottom;
-  const maxV = niceMax(Math.max(...daily.map((d) => d.cumulative)) * 1.04);
+  const lastYear = daily.filter((d) => d.previous != null);
+  const maxV = niceMax(Math.max(...daily.map((d) => Math.max(d.cumulative, d.previous ?? 0))) * 1.04);
   const y = (v) => top + h - (v / maxV) * h;
   // Money only moves on payment days: the lines are steps (across, then up), never a diagonal between two dates.
   const steps = (points, startY, yOf) => points.map((p, i) => (i === 0
@@ -75,16 +76,14 @@ export default function CashProjectionChart({ projection, formatAmount }) {
   // The dashed line leaves the solid one where it stops, then steps up by what is late or due now.
   const solidPath = steps(solid, (p) => p.solid, (p) => p.solid);
   const dashedPath = steps(dashed, (p) => p.receivedCumulative, (p) => p.dashed);
-  const area = (path, points) => `${path} L${xOf(points[points.length - 1].x).toFixed(1)},${y(0)} L${xOf(points[0].x).toFixed(1)},${y(0)} Z`;
+  const lastYearEnd = lastYear[lastYear.length - 1];
   const showToday = projection.todayMonth != null;
+  const todayRight = projection.todayX > projection.xMax / 2;
+  // The year's name sits above its line, under it where this year's line or « Aujourd'hui » would cross it.
+  const lift = lastYearEnd ? y(lastYearEnd.previous) - y(lastYearEnd.cumulative) : 0;
+  const nameUnder = lastYearEnd && ((lift > 0 && lift < 16) || (showToday && todayRight && y(lastYearEnd.previous) < top + 26));
+  const area = (path, points) => `${path} L${xOf(points[points.length - 1].x).toFixed(1)},${y(0)} L${xOf(points[0].x).toFixed(1)},${y(0)} Z`;
 
-  // Bars chart geometry.
-  const BH = phone ? 90 : 110;
-  const bt = 10;
-  const bb = 20;
-  const bh = BH - bt - bb;
-  const bmax = niceMax(Math.max(...months.map((m) => m.received + m.expected)));
-  const by = (v) => bt + bh - (v / bmax) * bh;
   const widthOf = (i) => (i + 1 < months.length ? months[i + 1].x : projection.xMax) - months[i].x;
 
   const moveTo = (event) => {
@@ -115,7 +114,9 @@ export default function CashProjectionChart({ projection, formatAmount }) {
     if (g && !g.drag && Math.abs(e.clientX - g.x) <= SLOP && Math.abs(e.clientY - g.y) <= SLOP) moveTo(e);
   };
 
+  // A phone names every other month, starting from the window's first so the one picked is always named.
   const tickEvery = phone ? 2 : 1;
+  const tickFrom = Math.max(0, months.findIndex((m) => m.inWindow)) % tickEvery;
 
   return (
     <Box ref={boxRef} sx={{ position: 'relative', minWidth: 0 }}>
@@ -139,9 +140,15 @@ export default function CashProjectionChart({ projection, formatAmount }) {
           slotProps={{ htmlInput: { min: projection.from, max: projection.end } }}
           sx={{ ml: { sm: 'auto' }, minWidth: 150 }}
         />
+        {selected.previous != null && (
+          <Typography variant="body2" color="text.secondary" sx={{ flexBasis: '100%', fontVariantNumeric: 'tabular-nums', '& b': { whiteSpace: 'nowrap' } }}>
+            {cursorDate === projection.end ? "L'an dernier, au final" : "L'an dernier à la même date"}{projection.previousSince ? ` (depuis ${projection.previousSince})` : ''} : <b>{formatAmount(selected.previous)}</b>{' '}
+            {selected.previousChange != null && <YearOverYearBadge change={selected.previousChange} showEmpty />}
+            {selected.previousChange != null && selected.compared != null && <> <b>{formatAmount(selected.compared)}</b> cette année sur les mêmes mois</>}
+          </Typography>
+        )}
       </Box>
 
-      <Box sx={{ position: 'relative' }}>
       <svg width={W} height={H} role="img" aria-label="Trésorerie cumulée de l'exercice" style={{ display: 'block', touchAction: 'pan-y' }}>
         {[0, 1, 2, 3, 4].map((i) => (
           <g key={i}>
@@ -149,7 +156,7 @@ export default function CashProjectionChart({ projection, formatAmount }) {
             <text x={padL - 6} y={y((maxV * i) / 4) + 4} textAnchor="end" fontSize={10.5} fill={c.tick}>{kilo((maxV * i) / 4)}</text>
           </g>
         ))}
-        {months.map((m, i) => (i % tickEvery === 0 ? (
+        {months.map((m, i) => (i % tickEvery === tickFrom ? (
           <text key={m.key} x={xOf(m.x + widthOf(i) / 2)} y={H - 6} textAnchor="middle" fontSize={10.5} fill={c.tick} opacity={m.inWindow ? 1 : 0.45}>{m.label}</text>
         ) : null))}
         {months.some((m) => m.key === 'after') && (
@@ -157,15 +164,22 @@ export default function CashProjectionChart({ projection, formatAmount }) {
         )}
         {solid.length > 1 && <path d={area(solidPath, solid)} fill="rgba(47,93,70,.08)" />}
         {dashed.length > 1 && <path d={area(dashedPath, dashed)} fill="rgba(176,127,46,.08)" />}
+        {lastYearEnd && (
+          <g data-testid="cash-last-year">
+            <path d={steps(lastYear, (p) => p.previous, (p) => p.previous)} fill="none" stroke={c.lastYearEdge} strokeWidth={1.5} strokeDasharray="4 3" strokeLinejoin="round" />
+            <text x={xOf(lastYearEnd.x) - 7} y={y(lastYearEnd.previous) + (nameUnder ? 13 : -4)} textAnchor="end" fontSize={10.5} fill={c.tick}>{previousYear}</text>
+          </g>
+        )}
         {dashed.length > 0 && <path d={dashedPath} fill="none" stroke={c.upcoming} strokeWidth={2} strokeDasharray="5 4" strokeLinejoin="round" />}
         {solid.length > 1 && <path d={solidPath} fill="none" stroke={c.current} strokeWidth={2.2} strokeLinejoin="round" />}
         {showToday && (
           <g data-testid="cash-today">
             <line x1={xOf(projection.todayX)} x2={xOf(projection.todayX)} y1={top} y2={y(0)} stroke={c.today} strokeDasharray="2 3" />
-            <text x={xOf(projection.todayX) + (projection.todayX > projection.xMax / 2 ? -4 : 4)} y={top + 9} textAnchor={projection.todayX > projection.xMax / 2 ? 'end' : 'start'} fontSize={10.5} fill="#6F5112">Aujourd'hui</text>
+            <text x={xOf(projection.todayX) + (todayRight ? -4 : 4)} y={top + 9} textAnchor={todayRight ? 'end' : 'start'} fontSize={10.5} fill="#6F5112">Aujourd'hui</text>
           </g>
         )}
         <line x1={xOf(selected.x)} x2={xOf(selected.x)} y1={top} y2={y(0)} stroke={c.value} data-testid="cash-cursor" />
+        {selected.previous != null && <circle cx={xOf(selected.x)} cy={y(selected.previous)} r={4} fill="#fff" stroke={c.lastYearEdge} strokeWidth={1.5} />}
         <circle cx={xOf(selected.x)} cy={y(selected.cumulative)} r={5.5} fill="#fff" stroke={c.value} strokeWidth={2} />
         <rect
           x={padL} y={0} width={plotW} height={H} fill="transparent" style={{ cursor: 'ew-resize' }} data-testid="cash-hit"
@@ -176,94 +190,32 @@ export default function CashProjectionChart({ projection, formatAmount }) {
         />
       </svg>
 
-      <svg width={W} height={BH} role="img" aria-label="Trésorerie par mois" style={{ display: 'block', marginTop: 4 }}>
-        {[0, 0.5, 1].map((f) => (
-          <g key={f}>
-            <line x1={padL} x2={W - PAD_R} y1={by(bmax * f)} y2={by(bmax * f)} stroke={c.grid} />
-            <text x={padL - 6} y={by(bmax * f) + 4} textAnchor="end" fontSize={10.5} fill={c.tick}>{kilo(bmax * f)}</text>
-          </g>
-        ))}
-        {months.map((m, i) => {
-          const colW = (widthOf(i) / projection.xMax) * plotW;
-          const bw = Math.max(4, colW * 0.62);
-          const cx = xOf(m.x + widthOf(i) / 2);
-          let base = 0;
-          const parts = [[m.received, c.current], [m.late, LATE], [m.upcoming, c.upcoming]].filter(([v]) => v > 0);
-          return (
-            <g
-              key={m.key}
-              data-testid={`cash-month-${m.key}`}
-              role="button"
-              tabIndex={0}
-              aria-label={`${m.title} : reçu ${formatAmount(m.received)}, attendu ${formatAmount(m.expected)}`}
-              opacity={m.inWindow ? 1 : 0.35}
-              style={{ cursor: 'pointer', outline: 'none' }}
-              onPointerEnter={() => setTip(m.key)}
-              onPointerLeave={() => setTip(null)}
-              onFocus={() => setTip(m.key)}
-              onBlur={() => setTip(null)}
-              onClick={() => { setCursor(m.end); setTip(m.key); }}
-              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setCursor(m.end); } }}
-            >
-              <rect x={cx - colW / 2} y={0} width={colW} height={BH} fill="transparent" />
-              {parts.map(([v, color], j) => {
-                const segTop = by(base + v);
-                const rect = <rect key={color} x={cx - bw / 2} y={segTop + (j ? 1 : 0)} width={bw} height={Math.max(0, (v / bmax) * bh - (j ? 1 : 0))} fill={color} rx={j === parts.length - 1 ? 3 : 0} />;
-                base += v;
-                return rect;
-              })}
-              {i % tickEvery === 0 && <text x={cx} y={BH - 5} textAnchor="middle" fontSize={10.5} fill={c.tick}>{m.label}</text>}
-            </g>
-          );
-        })}
-      </svg>
-
-      {tip && (() => {
-        const m = months.find((x) => x.key === tip);
-        if (!m) return null;
-        const i = months.indexOf(m);
-        return (
-          <Box
-            role="status"
-            data-testid="cash-tip"
-            sx={{
-              position: 'absolute', bottom: BH + 4, left: Math.min(Math.max(xOf(m.x + widthOf(i) / 2), 80), W - 80), transform: 'translateX(-50%)',
-              bgcolor: c.tooltip, color: '#fff', px: 1.25, py: 0.75, borderRadius: '6px', fontSize: 12, lineHeight: 1.6, whiteSpace: 'nowrap',
-              fontVariantNumeric: 'tabular-nums', pointerEvents: 'none', zIndex: 1,
-            }}
-          >
-            <b>{m.title}</b><br />Reçu {formatAmount(m.received)}
-            {m.late > 0 ? <><br />En retard {formatAmount(m.late)}</> : null}
-            <br />Attendu {formatAmount(m.expected)}
-          </Box>
-        );
-      })()}
-
-      </Box>
-
       <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 2, fontSize: 12, color: 'text.secondary', mt: 1 }}>
         <Legend line={{ borderTop: `3px solid ${c.current}` }}>Encaissé cumulé</Legend>
         <Legend line={{ borderTop: `3px dashed ${c.upcoming}` }}>Projection (encaissé + attendu)</Legend>
-        <Legend sq={c.current}>Reçu dans le mois</Legend>
-        <Legend sq={c.upcoming}>Attendu dans le mois</Legend>
-        <Legend sq={LATE}>En retard</Legend>
+        {lastYearEnd && <Legend line={{ borderTop: `1.5px dashed ${c.lastYearEdge}` }}>{previousYear}, encaissé cumulé</Legend>}
       </Box>
 
       <table style={visuallyHidden}>
         <caption>Trésorerie par mois</caption>
-        <thead><tr><th>Mois</th><th>Reçu</th><th>Attendu</th></tr></thead>
+        <thead><tr><th>Mois</th><th>Reçu</th><th>Attendu</th>{lastYearEnd && <th>Un an plus tôt</th>}</tr></thead>
         <tbody>
-          {months.map((m) => <tr key={m.key}><td>{m.title}</td><td>{formatAmount(m.received)}</td><td>{formatAmount(m.expected)}</td></tr>)}
+          {months.map((m) => (
+            <tr key={m.key}>
+              <td>{m.title}</td><td>{formatAmount(m.received)}</td><td>{formatAmount(m.expected)}</td>
+              {lastYearEnd && <td>{m.previous == null ? '—' : formatAmount(m.previous)}</td>}
+            </tr>
+          ))}
         </tbody>
       </table>
     </Box>
   );
 }
 
-function Legend({ children, line, sq }) {
+function Legend({ children, line }) {
   return (
     <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.75 }}>
-      {line ? <Box component="span" sx={{ width: 18, ...line }} /> : <Box component="span" sx={{ width: 10, height: 10, borderRadius: '3px', bgcolor: sq }} />}
+      <Box component="span" sx={{ width: 18, ...line }} />
       {children}
     </Box>
   );

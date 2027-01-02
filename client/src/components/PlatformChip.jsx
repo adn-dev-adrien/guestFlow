@@ -1,6 +1,6 @@
 /**
  * PlatformChip — the one rendering for a booking-platform badge (specs/design-system/ds-components.md §3.1):
- * filled chip, platform color background, white text. Replaces both the ad-hoc filled Chips and
+ * filled chip, platform color background, the white or ink text that reads on it. Replaces both the ad-hoc filled Chips and
  * the hand-rolled outlined Boxes.
  *
  * The label goes through `formatPlatformLabel`: the server's display name (« Gîtes de France »,
@@ -15,7 +15,7 @@
 import React, { useSyncExternalStore } from 'react';
 import { Chip } from '@mui/material';
 import {
-  getPlatformColor, formatPlatformLabel, subscribePlatformDisplayNames, platformDisplayNamesVersion,
+  getPlatformColor, getPlatformTextColor, formatPlatformLabel, subscribePlatformDisplayNames, platformDisplayNamesVersion,
 } from '../constants/platforms';
 
 export default function PlatformChip({ platform, size = 'small', sx }) {
@@ -25,7 +25,7 @@ export default function PlatformChip({ platform, size = 'small', sx }) {
     <Chip
       size={size}
       label={formatPlatformLabel(platform)}
-      sx={{ bgcolor: getPlatformColor(platform), color: '#fff', fontWeight: 600, ...sx }}
+      sx={{ bgcolor: getPlatformColor(platform), color: getPlatformTextColor(platform), fontWeight: 600, ...sx }}
     />
   );
 }

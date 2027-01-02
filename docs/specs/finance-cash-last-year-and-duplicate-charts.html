@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Suivi financier : trésorerie et doublons</title>
+<meta name="claude:search" content="Page de décision pour le Suivi financier de GuestFlow. On bascule entre l'écran actuel et l'écran proposé, on déplace le curseur de la trésorerie, on compare avec l'exercice précédent en pointillé gris, puis on coche trois choix et on copie le résumé. Maquette avant / après, tableau de bord, graphiques en double.">
+<style>
+:root{color-scheme:light;--fir:#2F5D46;--fir-dark:#214131;--honey:#B07F2E;--paper:#F8F5EF;--ink:#27251F;--muted:#6E6A5E;--last:#8E8470;--grid:#EFEBE3;--band:#F3EFE6;--line:rgba(60,54,36,.1);--serif:"Source Serif 4",Georgia,"Times New Roman",serif}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 1rem/1.5 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;overflow-x:clip}
+main{max-width:1080px;margin:0 auto;padding:32px 24px 72px}
+h1,h2,h3.card-title{font-family:var(--serif);font-weight:600;line-height:1.25;text-wrap:balance}
+h1{font-size:1.9rem;margin:0 0 8px}h2{font-size:1.35rem;margin:40px 0 8px}h3.card-title{font-size:1.25rem;margin:0}
+p{margin:0 0 12px;max-width:72ch}.muted{color:var(--muted)}.small{font-size:.85rem}
+b,.num{font-variant-numeric:tabular-nums}
+.card{background:#fff;border-radius:14px;box-shadow:0 3px 16px rgba(60,54,36,.09);padding:20px;margin-bottom:16px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.two .card{margin:0}
+.two h3{font-size:1rem;font-weight:600;line-height:1.35;margin:0 0 4px}
+button{font:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--fir);outline-offset:2px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff}
+.seg button{border:0;background:none;color:var(--muted);padding:8px 16px;min-height:44px;font-weight:500}
+.seg button[aria-pressed=true]{background:var(--fir);color:#fff;font-weight:600}
+.bar{position:sticky;top:0;z-index:5;background:var(--paper);border-bottom:1px solid var(--line);padding:10px 0;margin-bottom:16px;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}
+.head{display:flex;flex-wrap:wrap;gap:8px 16px;justify-content:space-between;align-items:center}
+.tag{display:inline-block;font-size:.8rem;font-weight:600;border-radius:99px;padding:3px 10px;margin-bottom:8px}
+.dup{background:#F7E8E5;color:#A8433A}.new{background:#E6EFE7;color:#2F6A43}
+.hero{box-shadow:inset 0 3px 0 var(--fir),0 3px 16px rgba(60,54,36,.09)}
+.big{font-weight:700;font-size:2.6rem;line-height:1.1;letter-spacing:-.02em;font-variant-numeric:tabular-nums;margin:6px 0}
+.figs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+.figs b{display:block;font-size:1.15rem}.figs span{font-size:.8rem;color:var(--muted)}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px}
+.tile{text-align:left;background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px;color:inherit}
+.tile[aria-expanded=true]{border-color:var(--fir);box-shadow:inset 0 0 0 1px var(--fir)}
+.tile b{display:block;font-size:1.25rem}.tile span{font-size:.8rem;color:var(--muted);display:block}
+.months{width:100%;border-collapse:collapse;font-size:.9rem}.months td{padding:6px 0;border-top:1px solid var(--line)}.months td:last-child{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+.answer{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;margin:10px 0;min-height:3.4em}
+.answer .v{font-size:1.35rem;font-weight:700;font-variant-numeric:tabular-nums}
+.answer .l2{flex-basis:100%;font-size:.9rem;color:var(--muted)}
+.pill{display:inline-block;font-size:.78rem;font-weight:600;padding:2px 9px;border-radius:99px;background:#E6EFE7;color:#2F6A43;font-variant-numeric:tabular-nums}
+.pill.bad{background:#F7E8E5;color:#A8433A}
+.plot{position:relative}
+svg{display:block;width:100%}svg text{font:500 11px Inter,-apple-system,system-ui,sans-serif;fill:var(--muted);font-variant-numeric:tabular-nums}
+.leg{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:.8rem;color:var(--muted);margin:8px 0 0}
+.leg span{display:inline-flex;align-items:center;gap:6px}.leg i{width:18px;height:0;border-top:3px solid var(--c)}.leg i.d{border-top:2px dashed var(--c)}.leg i.s{width:10px;height:10px;border:0;border-radius:3px;background:var(--c)}
+.tip{position:absolute;top:0;pointer-events:none;background:var(--ink);color:#fff;border-radius:6px;padding:6px 10px;font-size:.78rem;line-height:1.5;white-space:nowrap;font-variant-numeric:tabular-nums;z-index:2}
+.same{display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:space-between;align-items:center;padding:14px 20px}
+.audit{width:100%;border-collapse:collapse;font-size:.92rem}.audit th{text-align:left;font-weight:600;color:var(--muted);font-size:.82rem;padding:0 12px 8px 0}.audit td{padding:10px 12px 10px 0;border-top:1px solid var(--line);vertical-align:top}
+.audit td:last-child{font-weight:600;white-space:nowrap;padding-right:0}.go{color:#A8433A}.stay{color:#2F6A43}
+fieldset{border:0;padding:0;margin:0}legend{float:left;width:100%;font-weight:600;padding:0;margin-bottom:4px}legend~.opt{clear:both}
+.opt{display:flex;gap:10px;border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-top:8px;cursor:pointer;min-height:44px}
+.opt:has(input:checked){border-color:var(--fir);background:#F1F6F2}.opt input{margin:4px 0 0;width:18px;height:18px;accent-color:var(--fir);flex:none}.opt small{display:block;color:var(--muted);font-size:.85rem}
+.copy{background:var(--fir);color:#fff;border:0;border-radius:12px;padding:10px 20px;min-height:44px;font-weight:600}.copy:hover{background:var(--fir-dark)}
+pre{white-space:pre-wrap;background:var(--paper);border-radius:12px;padding:14px;font:.88rem/1.55 ui-monospace,Menlo,monospace;margin:0 0 12px}
+@media(max-width:700px){main{padding:20px 12px 56px}h1{font-size:1.5rem}.two{grid-template-columns:minmax(0,1fr)}.tiles,.figs{grid-template-columns:repeat(2,minmax(0,1fr))}.card{padding:14px}.big{font-size:2.1rem}
+.audit thead{display:none}.audit tr{display:block;border-top:1px solid var(--line);padding:10px 0}.audit td{display:block;border:0;padding:0}.audit td:first-child{font-weight:600}.copy{width:100%}}
+</style>
+</head>
+<body>
+<main>
+<h1>Le même argent est dessiné quatre fois</h1>
+<p>Deux courbes cumulées et deux graphiques par mois racontent le même chiffre d'affaires. Je propose d'en garder un de chaque, et d'ajouter l'exercice précédent en pointillé gris sur la trésorerie.</p>
+<p class="muted small">Décision prise le 2 janvier 2027 : les trois choix recommandés. Montants fictifs, mêmes formes de courbes ; « aujourd'hui » est le 14 décembre 2026 sur cette page.</p>
+
+<h2>La preuve, graphiques superposés</h2>
+<div class="two">
+  <div class="card">
+    <h3>Les deux courbes cumulées, 2026-2027</h3>
+    <p class="muted small">Elles arrivent toutes les deux à 19 570 €.</p>
+    <div class="plot"><svg id="p1" role="img" aria-label="Courbe du bandeau et courbe de trésorerie superposées : toutes deux finissent à 19 570 euros"></svg></div>
+    <div class="leg"><span><i style="--c:var(--fir)"></i>Trésorerie</span><span><i style="--c:var(--honey)"></i>Courbe du bandeau</span></div>
+  </div>
+  <div class="card">
+    <h3>Les deux graphiques par mois, 2025-2026</h3>
+    <p class="muted small">Identiques à l'euro près 8 mois sur 12, et 170 € d'écart au plus.</p>
+    <div class="plot"><svg id="p2" role="img" aria-label="Trésorerie par mois et revenu par mois superposés, presque identiques"></svg></div>
+    <div class="leg"><span><i class="s" style="--c:var(--fir)"></i>Trésorerie par mois</span><span><i style="--c:var(--ink)"></i>Revenu par mois, date de paiement</span></div>
+  </div>
+</div>
+<p class="small" style="margin-top:12px">En cours d'exercice, les deux graphiques par mois s'écartent, ce qui est plus gênant encore : novembre 2026 affiche <b>5 350 €</b> dans l'un et <b>4 150 €</b> dans l'autre. La trésorerie compte chaque paiement le jour où il arrive. « Revenu par mois » range le séjour entier au mois de son solde, ou de son départ s'il n'a pas de solde.</p>
+
+<h2>Avant et après, à manipuler</h2>
+<div class="bar">
+  <div class="seg" role="group" aria-label="Version affichée"><button type="button" id="v-avant" aria-pressed="false">Avant</button><button type="button" id="v-apres" aria-pressed="true">Après</button></div>
+  <span class="muted small" id="count"></span>
+</div>
+<div id="screen">
+  <section class="card hero">
+    <span class="muted small">Chiffre d'affaires · Exercice 2026-2027</span>
+    <div class="big">19 570 €</div>
+    <div class="figs"><div><b>58</b><span>nuits vendues</span></div><div><b>12 %</b><span>taux d'occupation</span></div><div><b>340 €</b><span>revenu moyen / nuit</span></div><div><b>40 %</b><span>en direct</span></div></div>
+    <div id="hero-curve" style="margin-top:16px">
+      <span class="tag dup">Doublon : même courbe que la trésorerie</span>
+      <div class="plot"><svg id="c-hero" role="img" aria-label="Chiffre d'affaires cumulé, avec l'an dernier"></svg></div>
+      <div class="leg"><span><i style="--c:var(--fir)"></i>Cumulé</span><span><i class="d" style="--c:var(--last)"></i>Même période, an dernier</span><span><i class="d" style="--c:var(--honey)"></i>À venir</span></div>
+    </div>
+  </section>
+
+  <div class="tiles">
+    <button type="button" class="tile" id="t-in" aria-expanded="false"><span>Encaissé</span><b>11 610 €</b><span>59 % du chiffre d'affaires</span></button>
+    <button type="button" class="tile" id="t-out" aria-expanded="false"><span>À encaisser</span><b>7 960 €</b><span>11 paiements</span></button>
+    <div class="tile"><span>En retard</span><b>0 €</b><span>rien à relancer</span></div>
+    <div class="tile"><span>Séjours</span><b>15</b><span>7 à venir</span></div>
+  </div>
+  <div class="card" id="detail" hidden></div>
+
+  <section class="card">
+    <span class="tag new" id="tag-new">Nouveau : 2025-2026 en pointillé gris</span>
+    <h3 class="card-title">Trésorerie de l'exercice</h3>
+    <p class="muted small" style="margin:2px 0 0">Argent reçu jusqu'à aujourd'hui, puis argent attendu à la date de chaque échéance · montants nets de commissions</p>
+    <div class="answer" aria-live="polite" id="answer"></div>
+    <div class="plot"><svg id="c-cash" role="slider" tabindex="0" aria-label="Date lue sur la trésorerie" aria-valuemin="0" style="touch-action:pan-y;cursor:ew-resize"></svg></div>
+    <div id="cash-bars" style="margin-top:12px"><span class="tag dup" id="tag-bars">Doublon : mêmes mois que « Revenu par mois »</span><div class="plot"><svg id="c-bars" role="img" aria-label="Trésorerie par mois"></svg></div></div>
+    <div class="leg" id="cash-leg"></div>
+  </section>
+
+  <section class="card">
+    <div class="head"><h3 class="card-title">Revenu par mois</h3><div class="seg" role="group" aria-label="Mois de rattachement du revenu"><button type="button" id="r-pay" aria-pressed="true">Date de paiement</button><button type="button" id="r-stay" aria-pressed="false">Date de séjour</button></div></div>
+    <div class="leg" style="margin:8px 0"><span><i class="s" style="--c:var(--fir)"></i><span id="lg-past"></span></span><span><i class="s" style="--c:var(--honey)"></i><span id="lg-next"></span></span><span><i class="d" style="--c:var(--last)"></i>2025-2026</span></div>
+    <div class="plot"><svg id="c-rev" role="img" aria-label="Revenu par mois, avec l'an dernier en pointillé"></svg></div>
+  </section>
+  <div class="card same"><b>Taux d'occupation</b><span class="muted small">inchangé</span></div>
+  <div class="card same"><b>Réservations à venir, à date</b><span class="muted small">inchangé</span></div>
+</div>
+
+<h2>Ce que dit chaque graphique de la page</h2>
+<div class="card"><table class="audit"><thead><tr><th>Graphique</th><th>La question à laquelle il répond</th><th>Proposition</th></tr></thead><tbody id="audit"></tbody></table></div>
+
+<h2>Le détail et le risque</h2>
+<p>Aucun calcul existant ne bouge. La ligne de l'an dernier additionne les paiements reçus pour les séjours de 2025-2026, un an plus tôt jour pour jour. Sur la page 2025-2026, elle ne démarre qu'en juillet 2025, premier mois connu, comme sur les autres graphiques.</p>
+<p>Je corrige aussi l'échelle de la trésorerie. Aujourd'hui l'axe monte à 40 k€ pour une courbe qui finit à 20 k€, d'où une courbe écrasée en bas : regarde « Avant ».</p>
+<p>La courbe du bandeau reste pour « Bain nordique » et « Bons cadeaux », qui n'ont pas de trésorerie. Ce qu'on perd en la retirant ailleurs : la courbe jour par jour quand tu choisis un seul mois.</p>
+
+<h2>Tes trois choix</h2>
+<p class="muted small">L'écran « Après » suit tes réponses.</p>
+<div id="qs"></div>
+<div class="card"><pre id="sum"></pre><button type="button" class="copy" id="copy">Copier mes choix</button> <span class="small muted" id="copied" role="status"></span></div>
+</main>
+<script>
+{
+const D={"today":74,"xMax":365,"total":19570,"months":[{"l":"oct.","t":"octobre 2026","x":0,"r":5400,"late":0,"u":0,"pr":560},{"l":"nov.","t":"novembre 2026","x":31,"r":5350,"late":0,"u":0,"pr":950},{"l":"déc.","t":"décembre 2026","x":61,"r":860,"late":0,"u":140,"pr":2740},{"l":"janv.","t":"janvier 2027","x":92,"r":0,"late":0,"u":1460,"pr":4660},{"l":"févr.","t":"février 2027","x":123,"r":0,"late":0,"u":0,"pr":1610},{"l":"mars","t":"mars 2027","x":151,"r":0,"late":0,"u":0,"pr":3480},{"l":"avr.","t":"avril 2027","x":182,"r":0,"late":0,"u":0,"pr":2290},{"l":"mai","t":"mai 2027","x":212,"r":0,"late":0,"u":1190,"pr":4460},{"l":"juin","t":"juin 2027","x":243,"r":0,"late":0,"u":1480,"pr":1910},{"l":"juil.","t":"juillet 2027","x":273,"r":0,"late":0,"u":1260,"pr":6530},{"l":"août","t":"août 2027","x":304,"r":0,"late":0,"u":2430,"pr":9590},{"l":"sept.","t":"septembre 2027","x":335,"r":0,"late":0,"u":0,"pr":3240}],"daily":[[0,1120,0],[4,1470,0],[11,3330,0],[25,5400,0],[32,5810,0],[33,8270,0],[36,8290,0],[42,9140,0],[45,9990,0],[49,10750,0],[74,11610,0],[84,11610,90],[86,11610,100],[90,11610,140],[100,11610,1600],[230,11610,2780],[253,11610,2900],[265,11610,4270],[280,11610,4270],[293,11610,5530],[314,11610,7960],[364,11610,7960]],"prev":[[0,0],[26,560],[38,1520],[71,2260],[84,4260],[93,5760],[100,6870],[119,7850],[120,8920],[137,9810],[148,10530],[161,11810],[162,13150],[177,14010],[190,14770],[197,15500],[204,16290],[218,17090],[226,17940],[229,18140],[232,19290],[233,19610],[239,20760],[247,20970],[257,21070],[258,21730],[261,22070],[264,22310],[271,22660],[274,23510],[278,23820],[285,24080],[288,25420],[292,25530],[296,27040],[302,29190],[306,29750],[307,29770],[308,29800],[313,30340],[315,30660],[320,31040],[324,35240],[327,35460],[328,36430],[331,38390],[334,38790],[343,40280],[352,41700],[359,41930],[364,42030]],"hero":[[0,1120,null,0],[7,1880,null,0],[14,2880,null,0],[21,2880,null,0],[28,4970,null,560],[35,7520,null,560],[42,8370,null,1520],[49,9120,null,1520],[56,9120,null,1520],[63,9120,null,1520],[70,9120,null,1520],[74,11730,null,2260],[77,null,11730,2260],[84,null,11730,4260],[91,null,13200,4260],[98,null,13200,5760],[105,null,13200,6870],[112,null,13200,6870],[119,null,13200,7850],[126,null,13200,8920],[133,null,13200,8920],[140,null,13200,9810],[147,null,13200,9810],[154,null,13200,10530],[161,null,13200,11810],[168,null,13200,13150],[175,null,13200,13150],[182,null,13200,14010],[189,null,13200,14010],[196,null,13200,14770],[203,null,13200,15500],[210,null,13200,16290],[217,null,13200,16290],[224,null,14390,17090],[231,null,14390,18140],[238,null,14390,19610],[245,null,14390,20760],[252,null,14390,21070],[259,null,15870,21820],[266,null,15870,22160],[273,null,15870,22600],[280,null,15870,23760],[287,null,17130,24070],[294,null,17130,25630],[301,null,17130,27140],[308,null,19560,29900],[315,null,19560,30750],[322,null,19560,31140],[329,null,19560,36530],[336,null,19560,38850],[343,null,19560,40380],[350,null,19560,40380],[357,null,19560,41800],[364,null,19570,42030]],"rev":[[4970,0,560],[4150,0,950],[2600,1470,2740],[0,0,4660],[0,0,1610],[0,0,3480],[0,0,2290],[0,1190,4460],[0,1480,1850],[0,1260,6700],[0,2430,9540],[0,0,3180]],"revN":[[2400,0,560],[1570,0,1670],[1020,6290,3390],[0,270,2080],[0,0,4030],[0,0,850],[0,750,3630],[0,1160,4140],[0,1440,2210],[0,3610,5480],[0,0,11840],[0,0,2650]],"proof":[["oct.",560,560],["nov.",950,950],["déc.",2740,2740],["janv.",4660,4660],["févr.",1610,1610],["mars",3480,3480],["avr.",2290,2290],["mai",4460,4460],["juin",1910,1850],["juil.",6530,6700],["août",9590,9540],["sept.",3240,3180]]};
+const $=i=>document.getElementById(i),eur=v=>Math.round(v).toLocaleString('fr-FR')+' €',kilo=v=>v>=1000?(Math.round(v/100)/10).toLocaleString('fr-FR')+' k€':Math.round(v)+' €';
+const C={fir:'#2F5D46',honey:'#B07F2E',last:'#8E8470',grid:'#EFEBE3',ink:'#27251F',band:'#F3EFE6'};
+const Q=[
+ {k:'bandeau',t:"La courbe du bandeau, tout en haut",o:[['retirer','La retirer (recommandé)',"La trésorerie, juste dessous, montre la même courbe avec les vraies dates et l'an dernier."],['garder','La garder','Les deux courbes restent, avec l\'an dernier sur chacune.']]},
+ {k:'barres',t:'Les barres par mois sous la trésorerie',o:[['retirer','Les retirer (recommandé)','Le reçu et l\'attendu par mois restent dans les tuiles « Encaissé » et « À encaisser » : touche-les dans la maquette.'],['garder',"Les garder, avec l'an dernier en pointillé","La page garde deux graphiques par mois aux chiffres proches mais différents."]]},
+ {k:'lecture',t:"L'an dernier dans la phrase au-dessus de la courbe",o:[['ecart',"Montant, et écart jusqu'à aujourd'hui (recommandé)","Après aujourd'hui, le montant seul : l'année n'est pas finie, un pourcentage serait trompeur."],['montant','Montant seul','Jamais de pourcentage.'],['courbe','Rien','Seulement la ligne sur le graphique.']]}];
+const st={view:'apres',rev:'pay',x:D.daily.at(-1)[0],tile:null,bandeau:'retirer',barres:'retirer',lecture:'ecart'};
+try{const s=JSON.parse(localStorage.getItem('gf-cash')||'{}');for(const q of Q)if(q.o.some(o=>o[0]===s[q.k]))st[q.k]=s[q.k];}catch{}
+const at=(a,x)=>a.findLast(p=>p[0]<=x)||a[0];
+const dateOf=x=>new Date(2026,9,1+x,12).toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'});
+const nice=v=>{const p=10**Math.floor(Math.log10(v));return [1,1.25,1.5,2,2.5,3,4,5,6,7.5,10].find(k=>k*p*4>=v)*p*4};
+const tight=v=>{const p=10**(Math.floor(Math.log10(v))-1);return [1,1.25,1.5,2,2.5,3,4,5,6,7.5,10,12.5,15,20,25].find(k=>k*p*4>=v)*p*4};
+const el=(t,a,s='')=>`<${t} ${Object.entries(a).map(([k,v])=>`${k}="${v}"`).join(' ')}>${s}</${t}>`;
+const L=46,R=10;
+function frame(id,H,max,n=4,lab=true){const s=$(id),W=s.clientWidth||600,T=14,B=22,h=H-T-B;s.setAttribute('height',H);s.setAttribute('viewBox',`0 0 ${W} ${H}`);
+ const X=x=>L+x/D.xMax*(W-L-R),Y=v=>T+h-v/max*h;let g='';
+ for(let i=0;i<=n;i++)g+=el('line',{x1:L,x2:W-R,y1:Y(max*i/n),y2:Y(max*i/n),stroke:C.grid})+(lab?el('text',{x:L-6,y:Y(max*i/n)+4,'text-anchor':'end'},kilo(max*i/n)):'');
+ D.months.forEach((m,i)=>{if(W>520||i%2===0)g+=el('text',{x:X(m.x+15),y:H-5,'text-anchor':'middle'},m.l)});
+ return{s,W,X,Y,g,T,H}}
+const step=(p,X,Y)=>p.map((q,i)=>i?`H${X(q[0]).toFixed(1)}V${Y(q[1]).toFixed(1)}`:`M${X(q[0]).toFixed(1)},${Y(q[1]).toFixed(1)}`).join('');
+const line=(p,X,Y)=>p.map((q,i)=>`${i?'L':'M'}${X(q[0]).toFixed(1)},${Y(q[1]).toFixed(1)}`).join('');
+const path=(d,c,w,dash)=>el('path',{d,fill:'none',stroke:c,'stroke-width':w,'stroke-linejoin':'round',...(dash?{'stroke-dasharray':dash}:{})});
+const today=(f)=>el('line',{x1:f.X(D.today),x2:f.X(D.today),y1:f.T,y2:f.Y(0),stroke:C.honey,'stroke-dasharray':'2 3'})+el('text',{x:f.X(D.today)+5,y:f.T+9,style:'fill:#6F5112'},"Aujourd'hui");
+const total=D.daily.map(q=>[q[0],q[1]+q[2]]);
+const solid=D.daily.filter(q=>q[0]<=D.today).map(q=>[q[0],q[1]]);
+const dashed=[[D.today,solid.at(-1)[1]],...total.filter(q=>q[0]>=D.today)];
+
+function proof(){
+ let f=frame('p1',200,tight(D.total*1.04));
+ f.s.innerHTML=f.g+path(line(D.hero.map(q=>[q[0],q[1]??q[2]]),f.X,f.Y),C.honey,2)+path(step(total,f.X,f.Y),C.fir,2.2);
+ const mx=nice(Math.max(...D.proof.map(p=>p[1])));f=frame('p2',200,mx);const w=(f.W-L-R)/12;
+ f.s.innerHTML=f.g+D.proof.map((p,i)=>{const x=L+w*i+w*.18,bw=w*.64;return el('rect',{x,y:f.Y(p[1]),width:bw,height:f.Y(0)-f.Y(p[1]),fill:C.fir,rx:2,opacity:.75})+el('line',{x1:x-3,x2:x+bw+3,y1:f.Y(p[2]),y2:f.Y(p[2]),stroke:C.ink,'stroke-width':2.5})}).join('');
+}
+function hero(){const f=frame('c-hero',150,tight(D.prev.at(-1)[1]*1.04),2,false);
+ f.s.innerHTML=f.g+path(line(D.hero.filter(q=>q[3]!=null).map(q=>[q[0],q[3]]),f.X,f.Y),C.last,2,'6 4')+path(line([[D.today,D.hero.find(q=>q[0]===D.today)[1]],...D.hero.filter(q=>q[2]!=null).map(q=>[q[0],q[2]])],f.X,f.Y),C.honey,2.6,'6 4')+path(line(D.hero.filter(q=>q[1]!=null).map(q=>[q[0],q[1]]),f.X,f.Y),C.fir,2.6)+today(f)}
+let cashX;
+function cash(after){
+ const f=frame('c-cash',$('c-cash').clientWidth<520?220:250,after?tight(Math.max(D.total,D.prev.at(-1)[1])*1.04):nice(D.total*1.04));cashX=f;
+ const x=st.x,cur=at(D.daily,x),v=cur[1]+cur[2],pv=at(D.prev,x)[1],end=x>=D.daily.at(-1)[0];
+ const area=(p,c)=>el('path',{d:step(p,f.X,f.Y)+`V${f.Y(0)}H${f.X(p[0][0])}Z`,fill:c});
+ f.s.innerHTML=f.g+area(solid,'rgba(47,93,70,.08)')+area(dashed,'rgba(176,127,46,.08)')
+  +(after?path(step([...D.prev,[364,D.prev.at(-1)[1]]],f.X,f.Y),C.last,1.8,'4 3')+el('text',{x:f.X(364)-4,y:f.Y(D.prev.at(-1)[1])-6,'text-anchor':'end'},'2025-2026'):'')
+  +path(step(dashed,f.X,f.Y),C.honey,2,'5 4')+path(step(solid,f.X,f.Y),C.fir,2.2)+today(f)
+  +el('line',{x1:f.X(x),x2:f.X(x),y1:f.T,y2:f.Y(0),stroke:C.ink})
+  +(after?el('circle',{cx:f.X(x),cy:f.Y(pv),r:4,fill:'#fff',stroke:C.last,'stroke-width':2}):'')
+  +el('circle',{cx:f.X(x),cy:f.Y(v),r:5.5,fill:'#fff',stroke:C.ink,'stroke-width':2});
+ let h=`<span>${end?"<b>À la fin de l'exercice</b>":`D'ici le <b>${dateOf(x)}</b>`}</span><span class="v">${eur(v)}</span><span class="muted">encaissés${cur[2]>0?`, dont <b>${eur(cur[2])}</b> encore attendus`:''}</span>`;
+ if(after&&st.lecture!=='courbe'){const lab=end?"L'an dernier, exercice entier":"L'an dernier à la même date";let p='';
+  if(st.lecture==='ecart'&&x<=D.today&&pv>0){const c=(cur[1]-pv)/pv*100;p=` <span class="pill ${c<0?'bad':''}">${c<0?'↓ −':'↑ +'}${Math.abs(c).toFixed(0)} %</span>`}
+  h+=`<span class="l2">${lab} : <b>${eur(pv)}</b>${p}</span>`}
+ $('answer').innerHTML=h;const s=$('c-cash');s.setAttribute('aria-valuemax',D.daily.at(-1)[0]);s.setAttribute('aria-valuenow',x);s.setAttribute('aria-valuetext',$('answer').textContent);
+ const keep=!after||st.barres==='garder';$('cash-bars').hidden=!keep;$('tag-bars').hidden=after;
+ if(keep)bars('c-bars',D.months.map(m=>[m.r,m.u,after?m.pr:null]),130,m=>['Reçu','Attendu'],2);
+ $('cash-leg').innerHTML=`<span><i style="--c:${C.fir}"></i>Encaissé cumulé</span><span><i class="d" style="--c:${C.honey}"></i>Projection (encaissé + attendu)</span>${after?`<span><i class="d" style="--c:${C.last}"></i>2025-2026, encaissé cumulé</span>`:''}${keep?`<span><i class="s" style="--c:${C.fir}"></i>Reçu dans le mois</span><span><i class="s" style="--c:${C.honey}"></i>Attendu dans le mois</span>`:''}`;
+}
+function bars(id,rows,H,names,n=4){const mx=nice(Math.max(...rows.map(r=>Math.max(r[0]+r[1],r[2]||0)))),f=frame(id,H,mx,n),w=(f.W-L-R)/12,nm=names();let s=f.g;
+ rows.forEach((r,i)=>{const x=L+w*i+w*.18,bw=w*.64,t=r[0]+r[1];
+  if(r[0])s+=el('rect',{x,y:f.Y(r[0]),width:bw,height:f.Y(0)-f.Y(r[0]),fill:C.fir,rx:r[1]?0:3});
+  if(r[1])s+=el('rect',{x,y:f.Y(t),width:bw,height:Math.max(0,f.Y(r[0])-f.Y(t)-(r[0]?2:0)),fill:C.honey,rx:3})});
+ const pts=rows.map((r,i)=>[i,r[2]]).filter(p=>p[1]!=null);
+ if(pts.length)s+=path(pts.map((p,i)=>`${i?'L':'M'}${L+w*(p[0]+.5)},${f.Y(p[1])}`).join(''),C.last,1.5,'4 3')+pts.map(p=>el('circle',{cx:L+w*(p[0]+.5),cy:f.Y(p[1]),r:2.6,fill:'#fff',stroke:C.last,'stroke-width':1.5})).join('');
+ rows.forEach((r,i)=>s+=el('rect',{x:L+w*i,y:0,width:w,height:H,fill:'transparent','data-i':i}));
+ f.s.innerHTML=s;const box=f.s.parentNode;
+ const hide=()=>box.querySelector('.tip')?.remove();
+ f.s.onpointerleave=hide;f.s.onpointermove=f.s.onpointerdown=e=>{const i=e.target.dataset?.i;hide();if(i==null)return;const r=rows[i],t=document.createElement('div');t.className='tip';
+  t.innerHTML=`<b>${D.months[i].t[0].toUpperCase()+D.months[i].t.slice(1)} : ${eur(r[0]+r[1])}</b><br>${nm[0]} ${eur(r[0])} · ${nm[1]} ${eur(r[1])}${r[2]!=null?`<br>Un an plus tôt : ${eur(r[2])}`:''}`;
+  box.append(t);t.style.left=Math.max(0,Math.min(f.W-t.offsetWidth,L+w*(+i+.5)-t.offsetWidth/2))+'px'}}
+function draw(){
+ const after=st.view==='apres',h=!after||st.bandeau==='garder';
+ $('v-avant').setAttribute('aria-pressed',!after);$('v-apres').setAttribute('aria-pressed',after);
+ $('hero-curve').hidden=!h;$('hero-curve').querySelector('.tag').hidden=after;$('tag-new').hidden=!after;if(h)hero();
+ cash(after);
+ const n=2+(h?1:0)+(!after||st.barres==='garder'?1:0);$('count').textContent=`${n} graphiques pour l'argent`;
+ $('r-pay').setAttribute('aria-pressed',st.rev==='pay');$('r-stay').setAttribute('aria-pressed',st.rev!=='pay');
+ const nm=st.rev==='pay'?['Payé ou passé','À venir']:['Nuits passées','Nuits à venir'];$('lg-past').textContent=nm[0];$('lg-next').textContent=nm[1];
+ bars('c-rev',st.rev==='pay'?D.rev:D.revN,230,()=>nm);
+ for(const[k,id]of[['in','t-in'],['out','t-out']])$(id).setAttribute('aria-expanded',st.tile===k);
+ $('detail').hidden=!st.tile;if(st.tile)$('detail').innerHTML=`<b>${st.tile==='in'?'Encaissé':'À encaisser'} par mois</b><p class="muted small" style="margin:0 0 6px">Le tableau actuel de la tuile, réduit à ses sous-totaux.</p><table class="months">${D.months.map(m=>[m.t,st.tile==='in'?m.r:m.u+m.late]).filter(r=>r[1]).map(r=>`<tr><td>${r[0]}</td><td>${eur(r[1])}</td></tr>`).join('')}</table>`;
+ $('sum').textContent='Suivi financier, trésorerie et doublons :\n'+Q.map((q,i)=>`${i+1}. ${q.t} : ${q.o.find(o=>o[0]===st[q.k])[1].replace(' (recommandé)','')}`).join('\n');
+}
+$('audit').innerHTML=[
+ ['Courbe du bandeau',"Où en est l'argent cumulé, face à l'an dernier ?",'go','À retirer'],
+ ['Trésorerie, courbe',"Où en est l'argent cumulé, et quand arrive le reste ?",'stay',"Gardée, avec l'an dernier"],
+ ['Trésorerie, barres par mois','Combien par mois ?','go','À retirer'],
+ ['Revenu par mois',"Combien par mois, face à l'an dernier ?",'stay','Gardé'],
+ ["Taux d'occupation, global puis par logement",'Quand les logements sont-ils pleins ?','stay','Gardé'],
+ ['Réservations à venir, courbe et mois',"Réserve-t-on plus tôt que l'an dernier ? La mesure « CA des nuits » redonne par mois les montants de « Revenu par mois, date de séjour », mais sa courbe suit la date de réservation, et la comparaison à la même date arrive le 10 avril 2027.",'stay','Gardé'],
+].map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td class="${r[2]}">${r[3]}</td></tr>`).join('');
+$('qs').innerHTML=Q.map(q=>`<fieldset class="card"><legend>${q.t}</legend>${q.o.map(o=>`<label class="opt"><input type="radio" id="${q.k}-${o[0]}" name="${q.k}" value="${o[0]}" ${st[q.k]===o[0]?'checked':''}><span>${o[1]}<small>${o[2]}</small></span></label>`).join('')}</fieldset>`).join('');
+$('qs').onchange=e=>{st[e.target.name]=e.target.value;st.view='apres';try{localStorage.setItem('gf-cash',JSON.stringify(Object.fromEntries(Q.map(q=>[q.k,st[q.k]]))))}catch{}draw()};
+$('v-avant').onclick=()=>{st.view='avant';draw()};$('v-apres').onclick=()=>{st.view='apres';draw()};
+$('r-pay').onclick=()=>{st.rev='pay';draw()};$('r-stay').onclick=()=>{st.rev='stay';draw()};
+$('t-in').onclick=()=>{st.tile=st.tile==='in'?null:'in';draw()};$('t-out').onclick=()=>{st.tile=st.tile==='out'?null:'out';draw()};
+const s=$('c-cash'),last=D.daily.at(-1)[0];let drag=false;
+const move=e=>{const r=s.getBoundingClientRect();st.x=Math.max(0,Math.min(last,Math.round((e.clientX-r.left-L)/(r.width-L-R)*D.xMax)));cash(st.view==='apres')};
+s.onpointerdown=e=>{drag=true;move(e)};s.onpointermove=e=>{if(drag||e.pointerType==='mouse')move(e)};addEventListener('pointerup',()=>drag=false);s.onpointercancel=()=>drag=false;
+s.onkeydown=e=>{const d={ArrowLeft:-7,ArrowRight:7,Home:-999,End:999}[e.key];if(d){e.preventDefault();st.x=Math.max(0,Math.min(last,st.x+d));cash(st.view==='apres')}};
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('sum').textContent);$('copied').textContent='Copié. Colle-le dans la conversation.'}catch{getSelection().selectAllChildren($('sum'));$('copied').textContent='Texte sélectionné : copie-le avec Cmd + C.'}};
+let w0=0;const ro=new ResizeObserver(()=>{const w=document.querySelector('main').clientWidth;if(w!==w0){w0=w;proof();draw()}});ro.observe(document.querySelector('main'));
+}
+</script>
+</body>
+</html>

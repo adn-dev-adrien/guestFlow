@@ -123,7 +123,7 @@ behind.
 > are replaced by `specs/pricing/booking-pace-readability.md` — one answer, one cumulative curve, one row per month, no
 > horizontal scroll. The counting rules (§3.1, 3.3, 3.6), rule 12 (pickup) and rule 16 (stale answers) still hold.
 
-13. Clicking a month opens its **montée en charge**: the cumulative value on the books for that month
+13. *(Replaced 2027-01-02: a month now opens the list of its stays, `booking-pace-readability.md` rules 7 and 10.)* Clicking a month opened its **montée en charge**: the cumulative value on the books for that month
     by **days before the first of the month** (from 365 down to 0), this year solid up to today, last
     year dashed over the whole span, with a vertical « aujourd'hui » marker. It shows whether the gap
     comes from early bookings or from the last weeks.
@@ -150,7 +150,7 @@ behind.
     bold sapin and underlined, as on « Revenu par mois ». Today the current month is always the first
     column (rule 5), so the scroll starts at the left edge; the rule holds if the window ever starts
     earlier.
-15. **One tap, one click** opens a month's pickup curve (rule 13), on every breakpoint: the month is read
+15. **One tap, one click** opens a month (its list of stays since 2027-01-02, `booking-pace-readability.md` rule 10; its pickup curve before, rule 13), on every breakpoint: the month is read
     from where the pointer lands on the plot, not from the tooltip's hover state (a click without a
     prior hover opened nothing; a phone needed two taps). **A phone has no tooltip** — the scroll box
     clipped it to a few pixels —: the open month's « Montée en charge » header prints the same lines
@@ -176,7 +176,7 @@ behind.
 
 ## 4. Architecture
 
-> Fat backend: every figure, the comparability, the summary sentence and the pickup curve are
+> Fat backend: every figure, the comparability, the summary sentence and the curve are
 > computed on the server. The client draws bars and lines from ready values.
 
 ### 4.1 Server side (`server/src/`)
@@ -188,7 +188,7 @@ behind.
 | `server/src/domains/reservations/models/` | `server/src/domains/finance/models/bookingPaceModel.js` | C | Reads the stays (live rows + pace ledger), their « total de séjour » through `financeModel`'s helper, calls the pure utils, returns the payload |
 | `server/src/domains/finance/models/` | `server/src/domains/finance/models/financeModel.js`, `server/src/domains/finance/models/financeOutlookModel.js` | T | `getPaceStays({ propertyId })`: live + manually cancelled stays with their « total de séjour » (same refund / commission columns as `getSummary`), so pace never re-derives a stay's amount |
 | `server/src/domains/calendar/models/` | `server/src/domains/calendar/models/icalCancellationModel.js` | T | Before the `DELETE`, write the stay to the pace ledger (§5) |
-| `server/src/domains/finance/utils/` | `server/src/domains/finance/utils/bookingPace.js` | C | Pure: on-the-books at a date, night split per month, revenue spread, comparability, écart, reste à prendre, pickup windows, pickup curve; 2026-10-19 `months[].isCurrent`, `hasComparison` (rules 14-15) |
+| `server/src/domains/finance/utils/` | `server/src/domains/finance/utils/bookingPace.js` | C | Pure: on-the-books at a date, night split per month, revenue spread, comparability, écart, reste à prendre, pickup windows, curve; 2026-10-19 `months[].isCurrent`, `hasComparison` (rules 14-15) |
 | `server/src/database.js` | `server/src/database.js` | T | Table `booking_pace_cancellations` + index on `reservations(createdAt)` |
 
 ### 4.2 Client side (`client/src/`)
@@ -214,7 +214,7 @@ behind.
 | Method | Endpoint | Query | Response |
 |---|---|---|---|
 | GET | `/api/finance/pace` | `propertyId?`, `metric=reservations\|nights\|revenue` (default `reservations`) | see below |
-| GET | `/api/finance/pace/:month` | `propertyId?`, `metric` | `{ month, label, lastYearLabel, metric, todayDaysBefore, points: [{ daysBefore, current, lastYear }] }` (a point every 5 days, 365 → 0) |
+| GET | `/api/finance/pace/:month` | `propertyId?`, `metric` | the month's stays, this year and last: `specs/pricing/booking-pace-readability.md` §4.3 |
 
 ```json
 {
@@ -260,7 +260,7 @@ See the interactive mock-up. One card, full width, under « Revenu par mois » /
 - Two chips: « Pris ces 7 jours » / « ces 30 jours », with last year.
 - Tooltip: « Octobre 2026 · À date : 18 nuits · Octobre 2025 à la même date : 14 nuits · Octobre 2025
   au final : 21 nuits · Déjà 86 % du final de l'an dernier · reste 3 nuits ».
-- Click a month → its pickup curve below the chart, full width, on every breakpoint (2026-09-30:
+- *(Replaced 2027-01-02 by the list of its stays, `booking-pace-readability.md` rule 10.)* Click a month → its pickup curve below the chart, full width, on every breakpoint (2026-09-30:
   `FormDialog` always carries an « Enregistrer » action, meaningless on a read-only curve; the card
   is already full width on a phone). Clicking the same month closes it.
 - Not comparable: last year's same-date bar is absent, the month carries no écart (`booking-pace-readability` rule 6), rule 10 line.
@@ -274,7 +274,7 @@ See the interactive mock-up. One card, full width, under « Revenu par mois » /
 
 ## 7. Test plan
 
-### Server unit tests — `server/src/tests/booking-pace.unit.test.js` (12 tests)
+### Server unit tests — `server/src/tests/booking-pace.unit.test.js` (11 tests)
 
 - On the books at D: booked before / on / after D; cancelled before / on / after D; devis ignored.
 - Night split across a month boundary; revenue spread over nights, rounding sums back to the total.
@@ -282,7 +282,7 @@ See the interactive mock-up. One card, full width, under « Revenu par mois » /
 - Same date last year on 29 Feb.
 - Comparability: before `paceStart + 1 year` → no `sameTimeLastYear`, `lastYearFinal` still present.
 - Écart and % (0 → no %), reste à prendre never negative.
-- Pickup 7/30 days net of cancellations; pickup curve monotonic except cancellations.
+- Pickup 7/30 days net of cancellations; the curve monotonic except cancellations.
 - Ledger: an approved iCal cancellation writes its row and keeps counting before its `cancelledAt`.
 - Endpoint: `400` on a bad metric / month; logement filter.
 

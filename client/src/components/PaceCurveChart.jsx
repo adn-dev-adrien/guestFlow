@@ -5,7 +5,7 @@
  * « aujourd'hui » marker with both values and the gap between them, and last year's final as an open circle.
  * Every point, the gap's label and tone and the final's label come from the server; last year's line is
  * only drawn where the server sends values (never before it is comparable). Feature-local: it renders
- * `/finance/pace` (or `/pace/:month`) `curve` as is.
+ * `/finance/pace` `curve` as is.
  *
  * Hover or tap reads the date, this year's value (up to today) and last year's at the same date.
  *
@@ -51,7 +51,7 @@ export default function PaceCurveChart({ curve, formatValue, formatShort, ariaLa
   const box = useRef(null);
   const [width, setWidth] = useState(0);
   const [hover, setHover] = useState(null);
-  // A new curve (another month, measure or horizon) drops the reading of the previous one: a tap leaves no pointer-leave behind.
+  // A new curve (another measure or horizon) drops the reading of the previous one: a tap leaves no pointer-leave behind.
   useEffect(() => { setHover(null); }, [curve]);
 
   useLayoutEffect(() => {

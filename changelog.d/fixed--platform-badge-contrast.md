@@ -1,0 +1,1 @@
+- **Platform badges readable on light colours** (spec `ds-components.md` rule 4). « Gîtes de France », Abritel, GreenGo and Pitchup badges carry dark text everywhere, like their bars on the calendar; they were white on yellow, sky blue, light green and orange.

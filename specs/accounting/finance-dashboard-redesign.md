@@ -77,6 +77,9 @@ without losing anything today's page shows.
    year solid; last year dashed **only when every month of the window is comparable** (§3.6).
    Otherwise the legend says the curve comes once the whole period has a year of history.
    Its graduations follow rule 30.
+   > 2027-01-02: drawn **only when the page has no « Trésorerie de l'exercice »** (a plugin card selected:
+   > bath, gift vouchers). Elsewhere that card, just below, draws the same cumulative money with last year's line
+   > (`specs/planning/mobile-dashboard-exercise-cash.md` rules 18, 21-22), and the hero ends on its figures.
 10. Hovering the curve shows the date, this year's cumulated revenue and, when drawn, last year's.
 
 ### 3.3 Faits marquants

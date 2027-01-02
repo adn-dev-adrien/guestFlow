@@ -33,7 +33,7 @@ export const PLATFORM_COLORS = {
 
 export const DEFAULT_PLATFORM_COLOR = '#6E6A5E';
 
-// The text colour each platform's bar carries (white or ink), decided by the server from the colour
+// The text colour each platform's bar and badge carry (white or ink), decided by the server from the colour
 // (specs/planning/calendar-property-parity.md rule 5) and pushed here with the colour listing by App. The client
 // does no contrast math: a platform not in the map reads as white, the colour of the default grey.
 export const PLATFORM_TEXT_COLORS = {
@@ -74,6 +74,8 @@ export function getPlatformColor(platform) {
   if (!key) return DEFAULT_PLATFORM_COLOR;
   return PLATFORM_COLORS[key] || DEFAULT_PLATFORM_COLOR;
 }
+
+export const getPlatformTextColor = (platform) => PLATFORM_TEXT_COLORS[normalizePlatformKey(platform)] || '#FFFFFF';
 
 // specs/platforms/platform-settings-relay-and-review.md rule 12 — the display names the server serves with the
 // platform colours (`displayNames`, keyed by slug here), loaded once by App. A component that must

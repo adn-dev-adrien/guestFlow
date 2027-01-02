@@ -1,9 +1,9 @@
 /**
  * BookingPaceCard — « Réservations à venir, à date » of the Suivi financier
  * (specs/pricing/booking-pace-readability.md): one answer (ahead of / behind last year at the same date),
- * one cumulative curve, one bullet row per month and the 7 / 30 days pickup. A month tapped swaps the
- * answer and the curve to that month; tapped again, back to the horizon. Every sentence, tone, figure,
- * aria label and curve point comes from `/finance/pace`; the card only formats numbers with their unit.
+ * one cumulative curve, one bullet row per month and the 7 / 30 days pickup. A month tapped opens the
+ * list of its stays under the card's figures; the answer and the curve never change. Every sentence, tone,
+ * figure, aria label and curve point comes from `/finance/pace`; the card only formats numbers with their unit.
  * Feature-local.
  *
  * Props:
@@ -11,14 +11,16 @@
  *   refreshKey:      number   bumped by the page's refresh action
  *   horizon:         'fy' | 'rolling'   kept in the URL by the page (`pace=`)
  *   onHorizonChange: (horizon) => void
+ *   onOpenReservation: (id) => void   a line of a month's list
  */
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { Box, Card, CardContent, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material';
 import LoadingState from './LoadingState';
 import ErrorAlert from './ErrorAlert';
 import YearOverYearBadge from './YearOverYearBadge';
 import PaceCurveChart from './PaceCurveChart';
 import PaceMonthRows from './PaceMonthRows';
+import PaceMonthStays from './PaceMonthStays';
 import { formatCurrencyRounded } from '../utils/formatters';
 import { financeApi } from '../services/financeApi';
 import useLatestRequest from '../hooks/useLatestRequest';
@@ -39,7 +41,6 @@ const CAPTIONS = {
 const NUMBER = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 });
 const THOUSANDS = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 1 });
 const plural = (n, one, many) => `${NUMBER.format(n)} ${Math.abs(n) > 1 ? many : one}`;
-const capitalise = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
 
 export function paceFormatters(metric) {
   const formatValue = (v) => {
@@ -76,7 +77,7 @@ function LegendItem({ swatch, label }) {
   );
 }
 
-export default function BookingPaceCard({ propertyId, refreshKey, horizon = 'fy', onHorizonChange }) {
+export default function BookingPaceCard({ propertyId, refreshKey, horizon = 'fy', onHorizonChange, onOpenReservation }) {
   const [metric, setMetric] = useState('nights');
   const [paceAnswer, setPaceAnswer] = useState(null);
   const [horizons, setHorizons] = useState(null);
@@ -85,6 +86,8 @@ export default function BookingPaceCard({ propertyId, refreshKey, horizon = 'fy'
   const [monthAnswer, setMonthAnswer] = useState({ key: null, data: null, error: false });
   const beginPace = useLatestRequest();
   const beginMonth = useLatestRequest();
+  const panelId = useId();
+  const rowsBox = useRef(null);
 
   const paceKey = `${propertyId}|${metric}|${horizon}`;
   const monthKey = `${selected}|${propertyId}|${metric}`;
@@ -118,22 +121,24 @@ export default function BookingPaceCard({ propertyId, refreshKey, horizon = 'fy'
 
   useEffect(() => { load(); }, [load]);
   useEffect(() => { loadMonth(); }, [loadMonth]);
+  useEffect(() => { setSelected(null); }, [horizon]);
 
   const { formatValue, formatShort } = paceFormatters(metric);
+  const focusMonth = (m) => rowsBox.current?.querySelector(`[data-month="${m}"]`)?.focus();
   const selectMonth = (next) => {
     setMonthAnswer({ key: null, data: null, error: false });
     setSelected((current) => (current === next ? null : next));
+    focusMonth(next); // Safari gives a clicked button no focus
   };
-  const changeHorizon = (next) => {
+  const retryMonth = () => {
+    setMonthAnswer({ key: null, data: null, error: false });
+    loadMonth();
+  };
+  const closeList = () => {
+    focusMonth(selected);
     setSelected(null);
-    onHorizonChange(next);
   };
-
-  // The scope the answer and the curve speak of: the open month once it is here, the horizon otherwise.
-  const monthScope = selected && !month.error;
-  const scope = monthScope ? month.data : pace;
-  const scopeLabel = monthScope ? capitalise(month.data ? month.data.label : selected) : pace && pace.horizon.label;
-  const hasLastYearLine = scope && scope.curve.points.some((p) => p.lastYear != null);
+  const hasLastYearLine = pace && pace.curve.points.some((p) => p.lastYear != null);
 
   return (
     <Card>
@@ -142,12 +147,12 @@ export default function BookingPaceCard({ propertyId, refreshKey, horizon = 'fy'
           <Box>
             <Typography variant="sectionHeader">Réservations à venir, à date</Typography>
             <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
-              Comparées à l'an dernier à la même date · un mois touché ouvre sa courbe, touché à nouveau il referme
+              Comparées à l'an dernier à la même date · un mois touché ouvre la liste de ses séjours
             </Typography>
           </Box>
           <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
             {horizons && (
-              <ToggleButtonGroup exclusive size="small" value={horizon} aria-label="Horizon" onChange={(_, next) => { if (next) changeHorizon(next); }} sx={SWITCH_SX}>
+              <ToggleButtonGroup exclusive size="small" value={horizon} aria-label="Horizon" onChange={(_, next) => { if (next) onHorizonChange(next); }} sx={SWITCH_SX}>
                 {horizons.map((h) => <ToggleButton key={h.kind} value={h.kind}>{h.label}</ToggleButton>)}
               </ToggleButtonGroup>
             )}
@@ -161,47 +166,47 @@ export default function BookingPaceCard({ propertyId, refreshKey, horizon = 'fy'
         {!error && !pace && <LoadingState py={4} />}
         {!error && pace && (
           <>
-            {selected && month.error && <ErrorAlert message="Impossible de charger ce mois." onRetry={loadMonth} sx={{ mt: 2 }} />}
-            {selected && !month.error && !month.data && <LoadingState py={4} />}
-            {scope && (
-              <>
-                <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1.5 }}>{scopeLabel}</Typography>
-                <Box sx={{ fontSize: 17, fontWeight: 600, lineHeight: 1.4, display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
-                  <span data-testid="pace-answer-title">{scope.answer.title}</span>
-                  <YearOverYearBadge change={scope.answer.change} />
-                </Box>
-                {scope.answer.text && <Box sx={{ fontSize: 14, lineHeight: 1.5, color: 'text.secondary', mt: 0.25 }}>{scope.answer.text}</Box>}
-                {scope.answer.notice && (
-                  <Box sx={{ bgcolor: 'info.soft', color: 'info.text', borderRadius: '10px', px: 1.5, py: 1, fontSize: 13, mt: 1 }}>
-                    {scope.answer.notice}
-                  </Box>
-                )}
-                <Box sx={{ mt: 1.5 }}>
-                  <PaceCurveChart curve={scope.curve} formatValue={formatValue} formatShort={formatShort} ariaLabel={`${scope.answer.title}. ${scope.answer.text}`} />
-                  <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap', fontSize: 12, color: 'text.secondary', mt: 0.5 }}>
-                    <LegendItem swatch={{ bgcolor: chart.current, height: 3 }} label="Cette année, réservé à date" />
-                    {hasLastYearLine && <LegendItem swatch={{ borderTop: `2px dashed ${chart.lastYearEdge}`, height: 0, borderRadius: 0 }} label="L'an dernier, même calendrier" />}
-                    <LegendItem swatch={{ bgcolor: chart.today, width: 3 }} label="Aujourd'hui" />
-                  </Box>
-                </Box>
-              </>
+            <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1.5 }}>{pace.horizon.label}</Typography>
+            <Box sx={{ fontSize: 17, fontWeight: 600, lineHeight: 1.4, display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
+              <span data-testid="pace-answer-title">{pace.answer.title}</span>
+              <YearOverYearBadge change={pace.answer.change} />
+            </Box>
+            {pace.answer.text && <Box sx={{ fontSize: 14, lineHeight: 1.5, color: 'text.secondary', mt: 0.25 }}>{pace.answer.text}</Box>}
+            {pace.answer.notice && (
+              <Box sx={{ bgcolor: 'info.soft', color: 'info.text', borderRadius: '10px', px: 1.5, py: 1, fontSize: 13, mt: 1 }}>
+                {pace.answer.notice}
+              </Box>
             )}
+            <Box sx={{ mt: 1.5 }}>
+              <PaceCurveChart curve={pace.curve} formatValue={formatValue} formatShort={formatShort} ariaLabel={`${pace.answer.title}. ${pace.answer.text}`} />
+              <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap', fontSize: 12, color: 'text.secondary', mt: 0.5 }}>
+                <LegendItem swatch={{ bgcolor: chart.current, height: 3 }} label="Cette année, réservé à date" />
+                {hasLastYearLine && <LegendItem swatch={{ borderTop: `2px dashed ${chart.lastYearEdge}`, height: 0, borderRadius: 0 }} label="L'an dernier, même calendrier" />}
+                <LegendItem swatch={{ bgcolor: chart.today, width: 3 }} label="Aujourd'hui" />
+              </Box>
+            </Box>
 
-            <Box sx={{ display: 'flex', flexDirection: { xs: 'column', md: 'row' }, gap: { xs: 1.5, md: 3 }, mt: 2, alignItems: { md: 'flex-start' } }}>
-              <Box sx={{ flex: 1, minWidth: 0 }}>
-                <PaceMonthRows months={pace.months} selected={selected} onSelectMonth={selectMonth} />
+            {/* The open list follows the bars it explains: before the pickup chips on a phone, full width under both from `md`. */}
+            <Box sx={{ display: 'flex', flexDirection: { xs: 'column', md: 'row' }, flexWrap: { md: 'wrap' }, gap: { xs: 1.5, md: 3 }, mt: 2, alignItems: { md: 'flex-start' } }}>
+              <Box ref={rowsBox} sx={{ flex: { md: '1 1 0' }, minWidth: 0 }}>
+                <PaceMonthRows months={pace.months} selected={selected} panelId={panelId} onSelectMonth={selectMonth} />
                 <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap', fontSize: 12, color: 'text.secondary', mt: 0.75, px: 0.75 }}>
                   <LegendItem swatch={{ bgcolor: chart.lastYear, opacity: 0.6 }} label="L'an dernier, au final" />
                   <LegendItem swatch={{ bgcolor: chart.current }} label="Réservé à date" />
                   {pace.comparable && <LegendItem swatch={{ bgcolor: chart.value, width: 3 }} label="L'an dernier à la même date" />}
                 </Box>
+                <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1, px: 0.75 }}>{CAPTIONS[metric]}</Typography>
               </Box>
+              {selected && (
+                <Box sx={{ order: { md: 1 }, flexBasis: { md: '100%' }, minWidth: 0 }}>
+                  <PaceMonthStays id={panelId} stays={month.data} error={month.error} onRetry={retryMonth} onClose={closeList} onOpenReservation={onOpenReservation} />
+                </Box>
+              )}
               <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row', md: 'column' }, gap: 1.25, width: { md: 250 }, flexShrink: 0 }}>
                 <PickupChip label="Pris ces 7 derniers jours" figure={pace.pickup.last7} formatValue={formatValue} />
                 <PickupChip label="Pris ces 30 derniers jours" figure={pace.pickup.last30} formatValue={formatValue} />
               </Box>
             </Box>
-            <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1 }}>{CAPTIONS[metric]}</Typography>
           </>
         )}
       </CardContent>

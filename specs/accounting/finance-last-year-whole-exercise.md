@@ -57,6 +57,10 @@ operator wants the year to read whole: last year as it ended, every month, next 
 
 ### 3.2 Cumulative curve
 
+> 2027-01-02: the hero's curve is now drawn for a plugin card only (`specs/accounting/finance-dashboard-redesign.md` rule 9);
+> elsewhere last year's cumulative money is the grey dashed line of « Trésorerie de l'exercice »
+> (`specs/planning/mobile-dashboard-exercise-cash.md` rules 21-22). Rules 4-5 hold for the curve where it is drawn.
+
 4. **Last year's whole curve.** The hero's dashed last-year line is drawn over the whole window as soon
    as one month of the window is comparable (was: only once the whole window was over). Each point is
    last year's final revenue attributed on or before the same day a year back; points before the

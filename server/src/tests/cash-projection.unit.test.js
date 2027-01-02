@@ -99,14 +99,6 @@ test('the daily points carry a French label and a day offset from the exercise s
   assert.equal(p.daily.find((d) => d.date === '2026-02-10').expectedCumulative, 0);
 });
 
-test('each month carries its late part, its on-time part and its last day', () => {
-  const p = build({ expected: [{ date: '2026-03-01', amount: 480, late: true }, { date: '2026-06-20', amount: 70 }] });
-  const june = month(p, '2026-06');
-  assert.deepEqual([june.expected, june.late, june.upcoming, june.end], [550, 480, 70, '2026-06-30']);
-  assert.equal(month(p, '2026-02').end, '2026-02-28');
-  assert.equal(month(p, '2026-12').end, '2026-12-31');
-});
-
 test('a due-now payment (past date, not late) is counted on today but is not late', () => {
   const p = build({ expected: [{ date: '2026-05-01', amount: 100, dueNow: true }] });
   assert.equal(p.lateAmount, 0);
@@ -125,7 +117,7 @@ test('a past exercise with money still owed counts it on its last day, inside th
   assert.equal(p.end, '2026-12-31');
   assert.equal(p.total, 500);
   assert.equal(p.lateAmount, 200);
-  assert.equal(month(p, '2026-12').late, 200);
+  assert.equal(month(p, '2026-12').expected, 200);
   const pivot = p.daily.find((d) => d.date === '2026-12-31');
   assert.deepEqual([pivot.solid, pivot.dashed], [300, 500]);
   assert.equal(p.daily.find((d) => d.date === '2026-05-05').dashed, null);

@@ -28,16 +28,6 @@ test('typing a date moves the cursor to the last point not after it', () => {
   expect(answer).not.toHaveTextContent('encore attendus');
 });
 
-test('tapping a month\'s bar puts the cursor on that month\'s last day and shows its figures', () => {
-  renderChart();
-  fireEvent.click(screen.getByTestId('cash-month-2026-06'));
-  expect(screen.getByTestId('cash-answer')).toHaveTextContent('30 juin 2026');
-  const tip = screen.getByTestId('cash-tip');
-  expect(tip).toHaveTextContent('juin 2026');
-  expect(tip).toHaveTextContent('Reçu 3000 €');
-  expect(tip).toHaveTextContent('Attendu 0 €');
-});
-
 test('dragging on the curve moves the cursor along the server\'s day offsets', () => {
   renderChart();
   const hit = screen.getByTestId('cash-hit');
@@ -58,8 +48,8 @@ test('the today marker is drawn when today is inside the exercise, not otherwise
 
 test('a month outside the window is dimmed', () => {
   renderChart({ ...CASH_PROJECTION, months: CASH_PROJECTION.months.map((m) => ({ ...m, inWindow: m.key === '2026-07' })) });
-  expect(screen.getByTestId('cash-month-2026-06')).toHaveAttribute('opacity', '0.35');
-  expect(screen.getByTestId('cash-month-2026-07')).toHaveAttribute('opacity', '1');
+  expect(screen.getByText('juin')).toHaveAttribute('opacity', '0.45');
+  expect(screen.getByText('juil.')).toHaveAttribute('opacity', '1');
 });
 
 test('the months are also written in a table for assistive technology', () => {

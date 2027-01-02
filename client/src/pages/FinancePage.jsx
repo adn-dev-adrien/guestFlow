@@ -334,6 +334,7 @@ export default function FinancePage() {
 
             <FinanceHero
               hero={d.hero}
+              showCurve={!d.cashProjection}
               showHt={d.showHt}
               windowLabel={d.window.label}
               asOf={d.window.asOf < d.window.to ? d.window.asOf : null}
@@ -424,7 +425,7 @@ export default function FinancePage() {
                 <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 1 }}>
                   Argent reçu jusqu'à aujourd'hui, puis argent attendu à la date de chaque échéance · montants nets de commissions
                 </Typography>
-                <CashProjectionChart projection={d.cashProjection} formatAmount={formatCurrencyRounded} />
+                <CashProjectionChart projection={d.cashProjection} formatAmount={formatCurrencyRounded} previousYear={d.fiscalYear.previousLabel} />
               </CardContent>
             </Card>}
 
@@ -499,7 +500,7 @@ export default function FinancePage() {
                 </Card>
               </Grid>}
               {logementOnly && <Grid size={12}>
-                <BookingPaceCard propertyId={logementParam} refreshKey={paceRefresh} horizon={paceHorizon} onHorizonChange={setPaceHorizon} />
+                <BookingPaceCard propertyId={logementParam} refreshKey={paceRefresh} horizon={paceHorizon} onHorizonChange={setPaceHorizon} onOpenReservation={(id) => navigate(`/reservations/${id}`)} />
               </Grid>}
               <Grid size={12}>
                 <StandaloneSalesTodayCard refreshKey={paceRefresh} reloadKey={salesReload} onNewSale={phone ? undefined : () => setSaleOpen(true)} />

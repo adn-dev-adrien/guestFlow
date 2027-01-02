@@ -31,8 +31,17 @@ export const paceFixture = (o = {}) => ({
   ...o,
 });
 
-export const monthPaceFixture = (o = {}) => ({
-  month: '2027-06', past: false, label: 'juin 2027',
-  answer: answerFixture({ title: "En avance sur l'an dernier à la même date", change: 50, text: "Au 7 déc. : 6 nuits réservées, contre 4 l'an dernier à la même date. L'an dernier a fini à 6 : déjà 100 % atteints." }),
-  curve: curveFixture({ stayFrom: '2027-06-01', to: '2027-06-30' }), ...o, // date-literal-ok: pure inputs
+export const stayRow = (o = {}) => ({
+  id: 41, clientName: 'Camille Roux', platform: 'airbnb', datesLabel: '14 juin → 17 juin', nightsLabel: '3 nuits',
+  bookedLabel: 'réservé le 2 déc. 2026', amount: 710, amountMissing: false, ...o,
+});
+
+export const stayList = (o = {}) => ({
+  label: 'Exercice 2026-2027 · juin 2027', countLabel: '1 séjour', total: 710, emptyText: null, rows: [stayRow()], ...o,
+});
+
+export const monthStaysFixture = (o = {}) => ({
+  month: '2027-06', title: 'Séjours de juin', thisYear: stayList(),
+  lastYear: stayList({ label: "L'an dernier · juin 2026", countLabel: '0 séjour', total: 0, emptyText: 'Aucun séjour.', rows: [] }),
+  ...o,
 });
