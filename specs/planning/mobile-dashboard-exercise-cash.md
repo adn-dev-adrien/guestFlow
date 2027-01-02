@@ -187,7 +187,8 @@ commissions, caisse interne excluded ([finance-overview-rework.md](../accounting
     instrument spent on a stay is taken back on the day it paid, not on the stay's date. The notice under the hero, which names whole months, ends
     « « Encaissé » se compare à la même date. » when its span is shorter than the page's dates. The home's « Encaissé ce mois » reads the same figure. The other figures (revenue, stays, nights,
     occupancy, RevPAR, caisse interne) keep the whole months up to the current one
-    ([finance-channels-and-stays.md](../accounting/finance-channels-and-stays.md) rule 1), and a page whose dates have not started still compares nothing.
+    ([finance-channels-and-stays.md](../accounting/finance-channels-and-stays.md) rule 1). On dates not started yet the tile
+    stays « — vs N-1 », like every figure of the page; the sentence alone says what was received by the same day.
 
 **Edge cases:**
 - Exercise with no stay → tiles at 0 €, chart replaced by « Aucun séjour sur cet exercice ».
