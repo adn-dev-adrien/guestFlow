@@ -18,8 +18,8 @@ const CITATION = new RegExp(
 );
 
 // « 4-5 » désigne les règles 4 ET 5 ; « 28 + 30b » en désigne deux. Une plage entre deux identifiants
-// suffixés (« 2bis-4 ») n'a pas de sens : on ne garde alors que les bornes.
-export function expandGroup(group) {
+// suffixés (« 2bis-4 ») n'a pas de sens : on ne garde alors que les bornes. `maxSpan` écarte les faux intervalles de la prose.
+export function expandGroup(group, maxSpan = 50) {
   const out = [];
   const parts = String(group).split(/\s*(?:[+,]|et|and)\s*/i).filter(Boolean);
   for (const part of parts) {
@@ -28,7 +28,7 @@ export function expandGroup(group) {
       const a = Number.parseInt(range[1], 10);
       const b = Number.parseInt(range[2], 10);
       const plain = /^\d+$/.test(range[1]) && /^\d+$/.test(range[2]);
-      if (plain && Number.isFinite(a) && Number.isFinite(b) && b >= a && b - a <= 50) {
+      if (plain && Number.isFinite(a) && Number.isFinite(b) && b >= a && b - a <= maxSpan) {
         for (let n = a; n <= b; n += 1) out.push(String(n));
         continue;
       }

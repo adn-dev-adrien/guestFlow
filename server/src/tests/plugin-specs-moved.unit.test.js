@@ -55,7 +55,6 @@ test('rule 7: one parser reads the index line of a moved spec, connector include
 test('rules 4, 8: the same path and the bare name of a moved spec are accepted; an unknown name is refused', (t) => {
   const cite = (name) => (root) => {
     write(root, 'server/src/tests/x.unit.test.js', `// ${spec(`a/${name}`)} rule 4\n// ${spec('a/halved')} rule 1\n// ${name} rule 12\n`);
-    write(root, spec('a/halved'), `${doc(['1'], splitRow)}\nSee [it](${name}.md).\n`);
   };
   const ok = gate(tree(t, cite('moved-away')));
   assert.equal(ok.status, 0, ok.stderr);
@@ -80,9 +79,39 @@ test('rules 5, 9: a split is accepted and its other half cited; a name taken wit
   assert.equal(ok.status, 0, ok.stderr);
   const beyond = gate(tree(t, (root) => write(root, 'server/src/tests/x.unit.test.js', `// ${spec('a/halved')} rule 12\n`)));
   assert.match(beyond.stderr, /halved\.md règle 12 \(règle inexistante\)/);
+  const wide = gate(tree(t, (root) => {
+    write(root, spec('a/halved'), doc(['1'], splitRow.replace('7-9', '7-90')));
+    write(root, 'server/src/tests/x.unit.test.js', `// ${spec('a/halved')} rule 60\n`);
+  }));
+  assert.equal(wide.status, 0, wide.stderr);
+  const both = gate(tree(t, (root) => write(root, spec('a/halved'), doc(['1', '8'], splitRow))));
+  assert.match(both.stderr, /règle\(s\) 8 écrite\(s\) ici/);
   const taken = gate(tree(t, (root) => write(root, spec('a/moved-away'), doc([]))));
   assert.equal(taken.status, 1);
   assert.match(taken.stderr, /« moved-away » au dépôt guestflow-plugin-sas/);
+});
+
+test('rule 10: a relative link to a moved spec is refused, GitHub would not find it', (t) => {
+  const linked = gate(tree(t, (root) => write(root, spec('a/halved'), `${doc(['1'], splitRow)}\nSee [it](moved-away.md).\n`)));
+  assert.equal(linked.status, 1);
+  assert.match(linked.stderr, /moved-away\.md » ne désigne aucun fichier/);
+});
+
+test('rule 7: a laid plugin may cite a spec or a rule GuestFlow does not hold: a warning, not a refusal', (t) => {
+  const entry = (version) => JSON.stringify({ plugins: { sas: { repo: 'adn-dev-adrien/guestflow-plugin-sas', version, commit: 'a'.repeat(40) } } });
+  const root = tree(t, (r) => {
+    write(r, 'scripts/plugins.lock.json', entry('1.0.0'));
+    commit(r);
+    git(r, 'branch', '-f', 'base');
+    write(r, 'scripts/plugins.lock.json', entry('1.1.0'));
+    write(r, '.gitignore', 'server/src/plugins/sas/\n');
+    write(r, 'server/src/plugins/sas/.plugin-lock.json', JSON.stringify({ files: { 'server/src/plugins/sas/tests/x.unit.test.js': '' } }));
+    write(r, 'server/src/plugins/sas/tests/x.unit.test.js', `// ${spec('a/only-in-the-plugin')} rule 1\n// ${spec('a/halved')} rule ${37}\n`);
+  });
+  const done = gate(root);
+  assert.equal(done.status, 0, done.stderr);
+  assert.match(done.stderr, /⚠ .*only-in-the-plugin/);
+  assert.match(done.stderr, new RegExp(`⚠ .*règle ${37}`));
 });
 
 test('rule 7: the architecture check asks no file for a moved spec and still judges its Code: paths', async () => {

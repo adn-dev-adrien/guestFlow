@@ -58,13 +58,20 @@ export function duplicateSpecNames(entries) {
 
 /**
  * specs/plugins/plugin-specs-in-their-repositories.md rule 5 — une spec coupée dit dans son en-tête quelles règles vivent
- * dans l'autre dépôt : `| **Split with** | `guestflow-plugin-<id>`: rules 3, 7-12 |`.
+ * dans l'autre dépôt : `| **Split with** | `guestflow-plugin-<id>`: rules 3, 7-12 |` (`guestFlow` dans la moitié du plugin).
  *
  * @returns {Set<string>|null} les règles tenues par l'AUTRE moitié ; null sans cette ligne
  */
 export function splitRules(markdown) {
-  const row = String(markdown || '').match(/^\|\s*\*\*Split with\*\*\s*\|\s*`guestflow-(?:plugin-[a-z0-9-]+|wordpress)`\s*:\s*rules?\s+([^|]+?)\s*\|/m);
-  return row ? new Set(expandGroup(row[1])) : null;
+  const row = String(markdown || '').match(/^\|\s*\*\*Split with\*\*\s*\|\s*`(?:guestFlow|guestflow-(?:plugin-[a-z0-9-]+|wordpress))`\s*:\s*rules?\s+([^|]+?)\s*\|/m);
+  return row ? new Set(expandGroup(row[1], Infinity)) : null;
+}
+
+/** Rule 5 — les règles écrites ici que l'en-tête donne à l'autre moitié : un numéro vit d'un seul côté. */
+export function rulesInBothHalves(entries) {
+  return entries
+    .map(([f, markdown]) => ({ spec: f.replace(/\.md$/, ''), rules: parseSpecRules(markdown).map((r) => r.id).filter((id) => splitRules(markdown)?.has(id)) }))
+    .filter(({ rules }) => rules.length);
 }
 
 /** Rule 9 — les specs d'ici dont l'index donne le nom à un autre dépôt, sans que leur en-tête déclare la coupe. */
@@ -406,9 +413,8 @@ function specConventionFailures(mb, root = ROOT) {
   const touched = status.filter(([code]) => !code.startsWith('D')).map((cols) => ({ file: cols[cols.length - 1], before: cols[0].startsWith('R') ? cols[1] : cols[cols.length - 1] }));
   const baseFiles = new Set(git(['ls-tree', '-r', '--name-only', mb], root).split('\n').filter(Boolean));
   const baseDirs = new Set([...baseFiles].flatMap((f) => { const parts = f.split('/'); return parts.slice(0, -1).map((_, i) => parts.slice(0, i + 1).join('/')); }));
-  const moved = new Set([...movedIn(root).values()].map((m) => m.path));
   // Nothing above the repository: a link that climbs out of it designates no file of it.
-  const hasNow = (rel) => !rel.startsWith('..') && (moved.has(rel) || fs.existsSync(path.join(root, rel)));
+  const hasNow = (rel) => !rel.startsWith('..') && fs.existsSync(path.join(root, rel));
   const hasBefore = (rel) => baseFiles.has(rel) || baseDirs.has(rel);
   for (const f of notMarkdownUnderSpecs(touched.map((t) => t.file))) failures.push(`${f} : seul du Markdown vit sous specs/.`);
   for (const { file, before } of touched.filter((t) => /\.md$/.test(t.file))) {
@@ -418,8 +424,9 @@ function specConventionFailures(mb, root = ROOT) {
     const alreadyBroken = new Set(brokenRelativeLinks(was, before, hasBefore));
     for (const target of brokenRelativeLinks(text, file, hasNow).filter((t) => !alreadyBroken.has(t))) failures.push(`${file} : le lien relatif « ${target} » ne désigne aucun fichier.`);
     if (!NOT_A_SPEC.test(path.basename(file))) {
-      const indexFile = path.posix.join(path.posix.dirname(file), 'INDEX.md');
-      if (hasNow(indexFile) && missingIndexLine(file, fs.readFileSync(path.join(root, indexFile), 'utf8'))) failures.push(`${file} : aucune ligne « - \`${path.posix.basename(file, '.md')}\` » dans ${indexFile}.`);
+      // A plugin's repository has one index for all its domains.
+      const indexFile = [path.posix.join(path.posix.dirname(file), 'INDEX.md'), 'specs/INDEX.md'].find(hasNow);
+      if (indexFile && missingIndexLine(file, fs.readFileSync(path.join(root, indexFile), 'utf8'))) failures.push(`${file} : aucune ligne « - \`${path.posix.basename(file, '.md')}\` » dans ${indexFile}.`);
     }
   }
   // A spec the PR does not touch still links the file the PR deletes or renames.
@@ -627,22 +634,27 @@ function changedRules(base, root = ROOT) {
  * `origin/main` : règle ajoutée sans test, code contre une spec non livrée, numéro pris deux fois, conventions des specs.
  * Les tests sont ceux du dépôt (`.core/`, ignoré par git, n'en est pas).
  *
- * @returns {{skipped: string}|{failures: string[]}}
+ * @returns {{skipped: string}|{failures: string[], uncommitted: boolean}}
  */
 export function cloneGate(clone, base = 'origin/main') {
   if (!fs.existsSync(path.join(clone, 'specs'))) return { skipped: 'no specs/' };
   if (!fs.existsSync(path.join(clone, '.git'))) return { skipped: 'not a git clone' };
   try { git(['rev-parse', '--verify', '-q', base], clone); } catch { return { skipped: `no ${base}` }; }
+  let mb;
+  try { mb = git(['merge-base', base, 'HEAD'], clone).trim(); } catch { return { skipped: `no common history with ${base} (shallow clone)` }; }
   const files = git(['ls-files', '-z', '--cached', '--others', '--exclude-standard'], clone).split('\0')
     .filter((f) => f && !/(^|\/)node_modules\//.test(f) && isTestFile(`/${f}`) && fs.existsSync(path.join(clone, f)));
   const { addedRules, modifiedRules, codeCitations } = changedRules(base, clone);
   const citedAfter = new Set(readCitations(knownSpecNames(clone), clone, files).map((c) => `${c.spec}:${c.rule}`));
+  const entries = readSpecEntries(path.join(clone, 'specs'));
   return {
+    uncommitted: git(['status', '--porcelain', '--', 'specs'], clone).trim() !== '',
     failures: [
       ...gateVerdict({ addedRules, modifiedRules, citedAfter }).failures.map((f) => `${f.spec} rule ${f.rule}: added without a test citing it`),
       ...codeCitations.map((c) => `${c.file} cites ${c.spec}, which is not delivered (Status Draft or Approved)`),
-      ...specsWithDuplicates(readSpecEntries(path.join(clone, 'specs'))).map((d) => `${d.spec}: rule ${d.rules.join(', ')} numbered twice`),
-      ...specConventionFailures(git(['merge-base', base, 'HEAD'], clone).trim(), clone),
+      ...rulesInBothHalves(entries).map((d) => `${d.spec}: rule ${d.rules.join(', ')} belongs to the other half (« Split with »)`),
+      ...specsWithDuplicates(entries).map((d) => `${d.spec}: rule ${d.rules.join(', ')} numbered twice`),
+      ...specConventionFailures(mb, clone),
     ],
   };
 }
@@ -711,6 +723,11 @@ function gate(base) {
     console.error('  (« | **Split with** | `guestflow-plugin-<id>`: rules 3, 7-12 | », les règles tenues par l\'autre moitié).');
     return 1;
   }
+  const twoHalves = rulesInBothHalves(entries);
+  if (twoHalves.length) {
+    for (const d of twoHalves) console.error(`✗ ${shown(d.spec)} : règle(s) ${d.rules.join(', ')} écrite(s) ici et données à l'autre moitié par « Split with ».`);
+    return 1;
+  }
   const duplicates = specsWithDuplicates(entries);
   if (duplicates.length) {
     for (const d of duplicates) console.error(`✗ ${shown(d.spec)} : numéro(s) porté(s) par plusieurs règles du §3 : ${d.rules.join(', ')}.`);
@@ -740,15 +757,18 @@ function gate(base) {
     try { before = git(['show', `${mb}:${file}`]); } catch { return new Set(); }
     return new Set(parseCitations(before, knownSpecNames()).map((c) => `${c.spec}:${c.rule}`));
   };
-  const orphans = [...new Map(newOrphans(buildCoverage(readSpecs(), readCitations(knownSpecNames()), { moved: movedIn(ROOT), elsewhere: elsewhereIn(entries) }).orphans, changedFiles, citedAtBase)
+  const laid = new Set(laidFiles(ROOT));
+  const allOrphans = [...new Map(newOrphans(buildCoverage(readSpecs(), readCitations(knownSpecNames()), { moved: movedIn(ROOT), elsewhere: elsewhereIn(entries) }).orphans, changedFiles, citedAtBase)
     .map((o) => [`${o.file}|${o.spec}|${o.rule}`, o])).values()];
+  // A laid plugin cites its own specs, which GuestFlow does not hold: its own gate judges them (plugin-specs-in-their-repositories.md rules 7, 12).
+  for (const o of allOrphans.filter((x) => laid.has(x.file))) console.error(`⚠ ${o.file} cite ${shown(o.spec)} règle ${o.rule} (${o.why} ici).`);
+  const orphans = allOrphans.filter((o) => !laid.has(o.file));
   if (orphans.length) {
     for (const o of orphans) console.error(`✗ ${o.file} cite ${shown(o.spec)} règle ${o.rule} (${o.why}).`);
     console.error('\n  Une citation doit retomber sur une règle : corrigez le numéro, ou nommez la bonne spec sur la ligne.');
     return 1;
   }
   // In a laid plugin it only warns: the lock moves once the version is published, and a published version never changes.
-  const laid = new Set(laidFiles(ROOT));
   const changedStale = trackedStalePaths().filter((x) => changedFiles.has(x.file));
   for (const x of changedStale.filter((s) => laid.has(s.file))) console.error(`⚠ ${x.file} cite ${x.path}, qui n'existe pas (à corriger dans le dépôt du plugin).`);
   const stalePaths = changedStale.filter((x) => !laid.has(x.file));

@@ -210,7 +210,7 @@ export function runKit({ kit, clone, deps }) {
   console.log(`\n${id} · core ${version} · ${ok ? 'green' : 'RED'}`);
   console.log(`tests: ${sum('passed')} passed, ${sum('failed')} failed, ${sum('skipped')} skipped (${wanting.length} for want of another plugin)`);
   console.log(reach.line);
-  console.log(rules.skipped ? `spec rule gate skipped: ${rules.skipped}` : ['spec rule gate: ' + (rules.failures.length ? 'RED' : 'green'), ...rules.failures].join('\n  '));
+  console.log(rules.skipped ? `spec rule gate skipped: ${rules.skipped}` : [`spec rule gate: ${rules.failures.length ? 'RED' : 'green'}${rules.uncommitted ? ' (specs/ has uncommitted changes, not judged)' : ''}`, ...rules.failures].join('\n  '));
   if (!ok) return 1;
   // Rule 2: a red run leaves the folder to look into; a green one leaves nothing (guest-app installs 600 MB there).
   fs.rmSync(core, { recursive: true, force: true });

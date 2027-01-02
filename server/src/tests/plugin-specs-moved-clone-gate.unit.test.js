@@ -77,6 +77,25 @@ test('rule 12: without specs/, without git or without origin/main the gate is sk
   assert.deepEqual(cloneGate(bare), { skipped: 'no origin/main' });
 });
 
+test('rule 12: a history cut before the common commit skips the gate; uncommitted specs are announced', async (t) => {
+  const { cloneGate } = await load('check-spec-coverage.mjs');
+  const root = clone(t, { 'x.txt': '' });
+  assert.equal(cloneGate(root).uncommitted, false);
+  write(root, added);
+  assert.equal(cloneGate(root).uncommitted, true);
+  git(root, 'checkout', '-q', '--orphan', 'cut');
+  commit(root);
+  assert.match(cloneGate(root).skipped, /no common history/);
+});
+
+test('rules 5, 12: a number the other half holds is refused, and a new spec needs its line in specs/INDEX.md', async (t) => {
+  const half = doc(['1. Old, no test.', '3. Mine.', '> **Sans test** — wording.']).replace('\n\n## 3', '\n| **Split with** | `guestFlow`: rules 2-3 |\n\n## 3');
+  assert.deepEqual(await failures(t, { [spec('a/s')]: half }), ['s: rule 3 belongs to the other half (« Split with »)']);
+  const found = await failures(t, { [spec('INDEX')]: '- `s` — old.\n', [spec('a/new')]: doc([]) });
+  assert.equal(found.length, 1);
+  assert.match(found[0], /new.*INDEX\.md/);
+});
+
 test('rule 12: the plugin’s npm test is red on an uncited rule, with its suites green', (t) => {
   const kit = fs.mkdtempSync(path.join(os.tmpdir(), 'gf-clone-kit-'));
   t.after(() => fs.rmSync(kit, { recursive: true, force: true }));
