@@ -58,8 +58,8 @@
     },
     "hourly-resources": {
       "repo": "adn-dev-adrien/guestflow-plugin-hourly-resources",
-      "version": "1.52.2",
-      "commit": "d57c5389aa8a9478d2532ba791d578405f385511"
+      "version": "1.52.3",
+      "commit": "4c7f3dabfb1a11aaf1932012ab120019626a4764"
     },
     "linen": {
       "repo": "adn-dev-adrien/guestflow-plugin-linen",
@@ -78,8 +78,9 @@
     },
     "online-payment": {
       "repo": "adn-dev-adrien/guestflow-plugin-online-payment",
-      "version": "1.25.1",
-      "commit": "872949abc5905db63c25689745935f98273c9e48"
+      "version": "1.26.2",
+      "commit": "c37e16538d442b970ae10ea4c3c5fc36f652d63a",
+      "sha256": "11b4d01036c817e658802a9be2a7b8d662b4af55c03a7d8240f27765779f378a"
     },
     "promo-codes": {
       "repo": "adn-dev-adrien/guestflow-plugin-promo-codes",
@@ -88,8 +89,9 @@
     },
     "sas": {
       "repo": "adn-dev-adrien/guestflow-plugin-sas",
-      "version": "1.21.1",
-      "commit": "ff2542310b8069705faa878a3268d9cc45d73ade"
+      "version": "1.22.0",
+      "commit": "bd502b9a18def3cb5735720e2e382db93626dba7",
+      "sha256": "dbdf6191fd92023e6856216c865ce9bd8e65126cb19d62ad8c3f4d4b1dc45271"
     },
     "school-holidays": {
       "repo": "adn-dev-adrien/guestflow-plugin-school-holidays",
@@ -98,8 +100,9 @@
     },
     "stay-invoices": {
       "repo": "adn-dev-adrien/guestflow-plugin-stay-invoices",
-      "version": "1.3.0",
-      "commit": "070af990fd4b672cc4dcb2168b8774f705961e70"
+      "version": "1.4.0",
+      "commit": "f84a059b3e9ebaa0e38711745847663837ffa41b",
+      "sha256": "c66801620ae00963d5d87d2bd63f2bda6e7034a4440f0262502db13463ac78c5"
     },
     "tariff-recipes": {
       "repo": "adn-dev-adrien/guestflow-plugin-tariff-recipes",
@@ -121,8 +124,9 @@
   "connectors": {
     "wordpress": {
       "repo": "adn-dev-adrien/guestflow-wordpress",
-      "version": "1.45.0",
-      "commit": "b105eeee9bc27652d2bd447bf725fdbfe436bda8"
+      "version": "1.46.0",
+      "commit": "c56fb90d7071fcb96343430f9d330993ae0532fe",
+      "sha256": "cc40c68ad74212b3ddb4826b2b2160df4391748d239f8de032915dcc0171bf48"
     }
   }
 }

@@ -4,6 +4,48 @@ All notable changes to GuestFlow are documented in this file. Format: [Keep a Ch
 
 ## [Unreleased]
 
+## [5.2.0] - 2027-01-02
+
+### Summary
+- Accueil : « Sur place » ouvre le séjour en cours, ou déplie la liste quand il y en a plusieurs ; sur téléphone, le calendrier ne bloque plus la page.
+- Appli séjour : ludothèque, « Préparer votre séjour » et demande de recharge électrique ; le Studio s'ouvre depuis le bandeau du haut.
+- Factures : ce qu'un voyageur de plateforme paie directement a sa facture Qonto, jointe au bon versement ; les chèques aussi.
+- Sas sur iPhone : « CB » ouvre Tap to Pay et affiche le nom du compte Qonto ; les versements de cartes sur place se rapprochent seuls.
+- Site internet : une demande suspecte est notée « À vérifier », sans lien de paiement ni mail (connecteur WordPress 1.46.0).
+- Serveur : chaque mise à jour enregistre la configuration en cours, qui ne revient plus en arrière après un redémarrage.
+
+### Added
+- **Home — « Sur place » opens the stays** (spec `dashboard-on-site-list-and-phone-scroll.md`). With one stay on site the tile opens its reservation; with several it unfolds their list (name, logement, people), each row opening its reservation. Static for reception, which is not sent the stays.
+- **Plugin `guest-app`** — A guest asks for an electric-vehicle charge from the stay app, the staff phones are notified, a charge that resumes after a break asks who pays, and every charge is listed with its times and kWh.
+- **Plugin `guest-app`** — The « Départ » card with its later-departure offer shows only from the eve of the departure.
+- **Plugin `guest-app`** — The Studio holds the report « Utilisation de l'appli ».
+- **Plugin `guest-app`** — The staff are notified of every bed plan and of every shop order with the guest, the stay and the detail.
+- Guest app « Ludothèque » (plugin guest-app 1.44.0): games to borrow or play online, free or paid, with their loans on the home and in the departure SAS. The project skill `game-library` prepares games as a `.zip` to import.
+- Guest app « Préparer votre séjour » (plugin guest-app 1.46.0): a home card before the arrival, with what the lodging has, what to pack and what to know.
+- **Invoices for what a platform guest pays directly** (spec `platform-stay-direct-payment-invoices.md`): a mid-stay note paid from the guest app names its payment link, so its Qonto invoice reaches the right credit. The invoices themselves ship with the plugin `stay-invoices`. +1 server test.
+- **Public demo mode** (spec `public-demo-mode.md`). `GUESTFLOW_DEMO=1` turns an instance into a demo with a published
+  account: nothing leaves the machine, e-mails are only simulated, sensitive writes and uploads are refused, and
+  `server/scripts/seed-demo.js` builds a fictional database through the real API. Off, nothing changes.
+
+### Changed
+- The end-to-end suites and the plugin removal matrix live in their own repository, `guestflow-e2e`: `npm run verify` no longer runs them, and a release requires two proofs, `local/verify` and `local/e2e`.
+- Guest app « Ludothèque » (plugin guest-app 1.48.1): the Studio counts the games in two sections, online and drafts, each with its icon; the games are in alphabetical order in the Studio and in the guest app; the open game stays in view beside a long list.
+- Guest app « Ludothèque » (plugin guest-app 1.47.0): one band to search a game by name or by who plays (players, youngest age), and its switch in each lodging’s « Modules » screen.
+- A plugin may place one of its pages in the top bar; « Studio de l'appli » leaves the side menu for the top bar (plugin guest-app 1.45.0).
+- Publishing a plugin no longer waits for a GuestFlow release when a core test describes what the plugin used to hold: the plugin declares that test outdated in its own repository, and every other test still judges it.
+- Online payment: the name of the connected Qonto account is read with its address and shows in the SAS under « CB », in place of its identifier.
+- **Plugins `sas` 1.22.0 and `online-payment` 1.26.2** — On an iPhone, « CB » in the SAS shows the amount and the Qonto account, opens Tap to Pay, then asks whether the payment was accepted. A « Paiements en personne » credit reconciles itself when a single combination of stays makes its amount.
+- **Plugin `website-booking` 1.19.0 and WordPress connector 1.46.0** — A request sent from outside an ordinary browser is marked « À vérifier » on the quote, with no payment link and no automatic e-mail; an e-mail address whose domain receives no mail is refused in the form.
+
+### Fixed
+- `publish-plugin.mjs publish wordpress` reads the released connector back through GitHub's redirect: it always failed there, and the version was never listed.
+- **Home on a phone — the page can be scrolled back up from the calendar** (spec `dashboard-on-site-list-and-phone-scroll.md`). The calendar takes 65 % of the height under the page bar instead of all of it, so a swipe above it scrolls the page.
+- **Invoices joined in Qonto** (specs `stay-invoices.md` rule 11, `qonto-online-payouts.md` rule 11): the invoice block names the cheque instead of a transfer. The joining itself (cheques, links paid on a quote or for an installment) ships with the plugins `stay-invoices` and `online-payment`.
+- **A server reboot no longer brings back an old configuration**: each update now saves the PM2 process list, so the environment of `ecosystem.config.js` (plugin registry, HTTPS settings) survives a reboot.
+
+### Removed
+- **`ci lite` no longer counts the month's GitHub Actions consumption** (spec `ci-lite-local-proof.md` rule 18 retired, 2026-12-31). The step, `scripts/check-actions-usage.mjs`, its test and the `actions: read` permission are gone; no merge waits on a run or minute ceiling any more.
+
 ## [5.1.0] - 2026-12-30
 
 ### Summary

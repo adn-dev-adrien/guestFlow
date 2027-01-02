@@ -1,1 +1,0 @@
-- **Invoices joined in Qonto** (specs `stay-invoices.md` rule 11, `qonto-online-payouts.md` rule 11): the invoice block names the cheque instead of a transfer. The joining itself (cheques, links paid on a quote or for an installment) ships with the plugins `stay-invoices` and `online-payment`.
