@@ -11,7 +11,7 @@
  * page (rule 13). A page mounts when first opened and stays, so a draft survives a switch of plugin.
  *
  * Updates (`usePluginUpdate`): a tile and the plugin page offer « Mettre à jour », a banner « Tout mettre à jour » from
- * two updates on; « Rechercher des mises à jour » reads the registry again. An update restarts the instance: the page
+ * the first update on; « Rechercher des mises à jour » reads the registry again. An update restarts the instance: the page
  * says « Redémarrage en cours » and reloads once the server answers again. An install in a release reloads the page,
  * so the browser loads the new plugin's bundle.
  *
@@ -288,7 +288,7 @@ export default function PluginsPage(restart) {
       backTo={adding ? PLUGINS : '/settings'}
       onBack={known ? () => navigate(PLUGINS) : undefined}
     >
-      {listing && manageable && status && status.banner && status.updates > 1 && (
+      {listing && manageable && status && status.banner && (
         <Alert
           severity="info"
           sx={{ mb: 2, flexWrap: 'wrap', alignItems: 'center', '& .MuiAlert-message': { flex: 1 } }}

@@ -117,7 +117,7 @@ test('rule 22: an update whose version needs a newer GuestFlow shows why, and ca
   expect(within(linen).queryByRole('button', { name: /Mettre à jour/ })).toBeNull();
 });
 
-test('specs/plugins/plugin-updates-signalled.md rule 11: « Tout mettre à jour » from two updates on, above the tiles', async () => {
+test('specs/plugins/plugin-updates-signalled.md rule 11: « Tout mettre à jour » updates every plugin, above the tiles', async () => {
   api.getPlugins.mockResolvedValue([plugin('linen', 'Linge et blanchisserie', 'active', { update: UPDATE }), plugin('neat', 'Neat', 'active', { update: UPDATE })]);
   api.getPluginsStatus.mockResolvedValue({ ...STATUS, updates: 2, banner: '2 mises à jour disponibles' });
   api.updateAllPlugins.mockResolvedValue({ restarting: true });
@@ -128,11 +128,12 @@ test('specs/plugins/plugin-updates-signalled.md rule 11: « Tout mettre à jour 
   expect(await screen.findByText('Redémarrage en cours')).toBeInTheDocument();
 });
 
-test('specs/plugins/plugin-updates-signalled.md rule 11: a single update is served by its own tile', async () => {
+test('specs/plugins/plugin-updates-signalled.md rule 11: « Tout mettre à jour » is there from a single update on, beside its tile', async () => {
   api.getPlugins.mockResolvedValue([plugin('linen', 'Linge et blanchisserie', 'active', { update: UPDATE })]);
   renderPage({ at: '/parametres/plugins' });
   await updateButton();
-  expect(screen.queryByRole('button', { name: 'Tout mettre à jour' })).toBeNull();
+  expect(screen.getByText('1 mise à jour disponible')).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Tout mettre à jour' })).toBeEnabled();
 });
 
 test('rule 9: « Rechercher des mises à jour » reads the registry again; the last read is said discreetly', async () => {
