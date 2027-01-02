@@ -53,8 +53,8 @@ recoverable screen; statuses and platforms have exactly one chip rendering each;
 3. **`ErrorAlert`** — standardized `Alert severity="error"` + optional « Réessayer » button
    (`onRetry`); message defaults to « Impossible de charger les données. ». Kills silent-error
    pages during sweeps.
-4. **`PlatformChip`** — one rendering for platform badges (filled chip, white text,
-   `getPlatformColor()`); replaces the filled-Chip and hand-rolled-Box variants.
+4. **`PlatformChip`** — one rendering for platform badges (filled chip, `getPlatformColor()`, its text
+   in `getPlatformTextColor()`: white, or ink on a light colour like « Gîtes de France », as on the calendar's bars, 2027-01-02); replaces the filled-Chip and hand-rolled-Box variants.
 5. **`UnsavedChangesDialog`** — merges the two divergent dialogs (`PropertyDetail` vs
    `ReservationPage`): title « Modifications non enregistrées », verb « Enregistrer », stay-button
    first. Both pages migrate to it **in this phase** (they are the only two implementations).

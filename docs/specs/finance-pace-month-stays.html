@@ -64,7 +64,7 @@ pre{white-space:pre-wrap;background:var(--paper);border-radius:12px;padding:14px
 <p><b>Ce que tu perds :</b> la courbe d'un seul mois, que le clic affichait jusqu'ici.</p>
 
 <h2>Tes trois choix</h2>
-<p><b>Décision du 2 janvier 2027 :</b> côte à côte, total du séjour, arrivée et départ avec la date de réservation.</p>
+<p><b>Décision du 2 janvier 2027 :</b> côte à côte, total du séjour net de commission, arrivée et départ avec la date de réservation.</p>
 <p class="muted small">La maquette suit tes réponses.</p>
 <div id="qs"></div>
 <div class="card"><pre id="sum"></pre><button type="button" class="copy" id="copy">Copier mes choix</button> <span class="small muted" id="copied" role="status"></span></div>
@@ -92,7 +92,7 @@ const V={nuits:(m)=>inMonth(m).reduce((n,s)=>n+nights(s,m),0),resas:m=>S.filter(
 const ML={nuits:'Nuits',resas:'Réservations',ca:'CA des nuits'};
 const Q=[
  {k:'vue',t:'Les deux années',o:[['cote','Côte à côte (recommandé)',"Sur téléphone, l'une sous l'autre : cette année d'abord."],['bascule','Une à la fois, avec un bouton','Plus court sur téléphone, mais on ne compare plus d\'un coup d\'œil.']]},
- {k:'montant',t:'Le montant de chaque séjour',o:[['total','Le total du séjour (recommandé)','Le même que sur la fiche. Pour un séjour à cheval, les nuits du mois sont précisées.'],['part','La part du mois seulement','Le total retombe sur la barre « CA des nuits », mais ne correspond plus à la fiche.']]},
+ {k:'montant',t:'Le montant de chaque séjour',o:[['total','Le total du séjour (recommandé)','Net de commission, comme le reste du Suivi financier. Pour un séjour à cheval, les nuits du mois sont précisées.'],['part','La part du mois seulement','Le total retombe sur la barre « CA des nuits », mais ne correspond plus à la fiche.']]},
  {k:'date',t:'La date affichée',o:[['sejour','Arrivée et départ (recommandé)',''],['resa','Arrivée et départ, plus la date de réservation',"Inconnue pour les séjours d'avant le 10 avril 2026 : la ligne n'en dirait rien."]]}];
 const st={metric:'nuits',open:'2027-05',year:'now',vue:'cote',montant:'total',date:'resa'};
 try{const s=JSON.parse(localStorage.getItem('gf-pace')||'{}');for(const q of Q)if(q.o.some(o=>o[0]===s[q.k]))st[q.k]=s[q.k]}catch{}

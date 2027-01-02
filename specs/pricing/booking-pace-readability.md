@@ -78,8 +78,8 @@ date, sees it on one curve, and sees which months make the difference.
       in the month for « Nuits » and « CA des nuits », an arrival in the month for « Réservations ». Sorted by arrival. A stay across two
       months is in both. Two fiches on the same nights (an imported duplicate) are both listed, where « Nuits » counts the night once.
     - **Each line**: first name and last name; the platform badge; arrival → departure and its nights (« 3 nuits », or « 2 de ses 3 nuits ce
-      mois-ci » when it crosses the month); « réservé le 2 déc. » (with the year when it is not the arrival's); the stay's whole « total de séjour », the same as on its fiche
-      (« Montant à saisir » for a platform stay with no amount). The line opens the fiche.
+      mois-ci » when it crosses the month); « réservé le 2 déc. » (with the year when it is not the arrival's); the stay's whole « total de séjour » as the rest of the page
+      counts it, net of commission and without the caisse interne (« Vous percevez » of a platform fiche, not what the guest pays) (« Montant à saisir » for a platform stay with no amount). The line opens the fiche.
     - **The booking date is left out when it is not one**: a fiche created on the import day (`booking-pace.md` rule 8, read over the whole estate, so a stay never
       loses its date under a logement filter), or created after the arrival (a stay entered afterwards).
     - **Head of each list**: « 3 séjours · 1 950 € », the sum of the exact amounts, each shown to the euro. It is not the bar's « CA des nuits » when a stay crosses the month.
@@ -165,7 +165,7 @@ longer the calendar stay year (rule 1) · the months are standing bars side by s
 chips and every other part of the card stay exactly as they are (place, height, format) · « 12 prochains mois » stays as the second horizon. The `year` horizon
 kind becomes `fy`; `horizons` reads « Exercice 2026-2027 » / « 12 prochains mois ».
 
-**Decisions of 2027-01-02** (mock-up `docs/specs/finance-pace-month-stays.html`): the two years side by side · the amount is the stay's whole total ·
+**Decisions of 2027-01-02** (mock-up `docs/specs/finance-pace-month-stays.html`): the two years side by side · the amount is the stay's whole total, as the operator earns it (255 € for a 300 € stay with 45 € of commission) ·
 arrival and departure, plus the booking date. The curve of a single month is given up.
 
 ## 10. Implementation notes and deviations (2026-12-07)
