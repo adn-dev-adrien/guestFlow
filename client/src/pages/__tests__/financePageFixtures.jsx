@@ -19,9 +19,9 @@ export const CASH_PROJECTION = {
   xMax: 61, total: 3600, empty: false, lateAmount: 0,
   months: [
     // date-literal-ok: a server payload the component renders as given; nothing compares it with today
-    { key: '2026-06', label: 'juin', title: 'juin 2026', x: 0, end: '2026-06-30', received: 3000, late: 0, upcoming: 0, expected: 0, inWindow: true, cumulative: 3000 },
+    { key: '2026-06', label: 'juin', title: 'juin 2026', x: 0, received: 3000, expected: 0, previous: null, inWindow: true, cumulative: 3000 },
     // date-literal-ok: a server payload the component renders as given; nothing compares it with today
-    { key: '2026-07', label: 'juil.', title: 'juillet 2026', x: 30, end: '2026-07-31', received: 0, late: 0, upcoming: 600, expected: 600, inWindow: true, cumulative: 3600 },
+    { key: '2026-07', label: 'juil.', title: 'juillet 2026', x: 30, received: 0, expected: 600, previous: null, inWindow: true, cumulative: 3600 },
   ],
   daily: [
     // date-literal-ok: a server payload the component renders as given; nothing compares it with today

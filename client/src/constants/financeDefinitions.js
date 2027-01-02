@@ -19,7 +19,7 @@ export const TILE_DEFINITIONS = {
 };
 
 // specs/planning/mobile-dashboard-exercise-cash.md rule 18 — the « Trésorerie de l'exercice » card.
-export const CASH_PROJECTION_DEFINITION = `${STAYS_SOURCE} : l'argent reçu jusqu'à aujourd'hui (trait plein), puis l'argent attendu à la date de chaque échéance (pointillés) : acompte, solde, échéances, versement de la plateforme après le départ. Un paiement déjà en retard compte aujourd'hui. Montants nets de commissions.`;
+export const CASH_PROJECTION_DEFINITION = `${STAYS_SOURCE} : l'argent reçu jusqu'à aujourd'hui (trait plein), puis l'argent attendu à la date de chaque échéance (pointillés) : acompte, solde, échéances, versement de la plateforme après le départ. Un paiement déjà en retard compte aujourd'hui. Montants nets de commissions. Pointillés gris : l'argent reçu un an plus tôt pour la même période.`;
 
 export const HERO_DEFINITIONS = {
   nights: 'Nuits des séjours de la période, une seule fois par logement et par nuit.',

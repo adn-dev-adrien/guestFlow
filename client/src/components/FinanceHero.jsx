@@ -17,6 +17,7 @@
  *   comparisons?:  { nights, occupancy, revenuePerNight, revPar } — each the year-over-year pill props
  *                  (`utils/comparisonPill`), drawn under its figure (specs/accounting/finance-revpar-year-over-year.md rule 16)
  *   definitions?:  { nights, occupancy, revenuePerNight, revPar, openNights } — the « i » of each figure
+ *   showCurve?:    boolean  default true; false where the page draws the same money elsewhere (rule 9, 2027-01-02)
  *
  * Under the figure, the HT collection band (specs/accounting/finance-ht-collection-and-last-year-line.md rules 6-11, 13) draws `hero.htCollection`
  * as the server wrote it: a two-segment bar (encaissé sapin, reste miel) and « CA HT », « encaissé HT », « reste à encaisser HT ».
@@ -140,7 +141,7 @@ function activityFigures(activity, format) {
   return out;
 }
 
-export default function FinanceHero({ hero, showHt = true, windowLabel, asOf, propertyName, fiscalYearLabel, format, comparisons = {}, definitions = {} }) {
+export default function FinanceHero({ hero, showHt = true, windowLabel, asOf, propertyName, fiscalYearLabel, format, comparisons = {}, definitions = {}, showCurve = true }) {
   const hasPrevious = hero.cumulative.some((p) => p.previous != null);
   const hasUpcoming = hero.cumulative.some((p) => p.upcoming != null);
   const points = withUpcoming(hero.cumulative);
@@ -227,42 +228,44 @@ export default function FinanceHero({ hero, showHt = true, windowLabel, asOf, pr
           )}
         </Box>
       </Box>
-      <Box ref={curveRef} sx={{ mt: 2, pt: 0.75, borderTop: 1, borderColor: 'divider' }}>
-        <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap', fontSize: 12, color: 'text.secondary', my: 0.75 }}>
-          <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.75 }}><Box component="span" sx={{ width: 10, height: 10, borderRadius: '3px', bgcolor: chart.current }} />Cumulé</Box>
-          {hasPrevious
-            && <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.75 }}><Box component="span" sx={{ width: 16, borderTop: `2.5px dashed ${chart.lastYearEdge}` }} />Même période, an dernier</Box>}
-          {hasUpcoming
-            && <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.75 }}><Box component="span" sx={{ width: 16, borderTop: `2.5px dashed ${chart.upcoming}` }} />À venir</Box>}
-        </Box>
-        <ResponsiveContainer width="100%" height={hero.curveCompact ? CURVE_HEIGHT_COMPACT : CURVE_HEIGHT}>
-          <AreaChart data={points} margin={{ top: 6, right: 4, bottom: 0, left: 4 }}>
-            <defs>
-              <linearGradient id="heroFill" x1="0" x2="0" y1="0" y2="1">
-                <stop offset="0" stopColor={chart.current} stopOpacity={0.18} />
-                <stop offset="1" stopColor={chart.current} stopOpacity={0} />
-              </linearGradient>
-            </defs>
-            <CartesianGrid horizontal={false} stroke={chart.grid} />
-            <XAxis
-              type="number" dataKey="x" domain={['dataMin', 'dataMax']}
-              ticks={axisTicks} tickFormatter={(x) => labels.get(x)} interval={typeof axisInterval === 'number' ? 0 : axisInterval}
-              tickLine={false} axisLine={false} tick={{ fontSize: 11, fill: chart.tick, textAnchor: 'start' }}
-            />
-            <YAxis hide domain={[0, 'auto']} />
-            <Tooltip content={<CurveTooltip format={format} />} cursor={{ stroke: chart.lastYearEdge }} />
-            {todayX != null && (
-              <ReferenceLine
-                x={todayX} stroke={chart.today} strokeWidth={1}
-                label={narrow ? undefined : { value: "aujourd'hui", position: 'insideTopRight', fontSize: 11, fill: chart.today }}
+      {showCurve && (
+        <Box ref={curveRef} sx={{ mt: 2, pt: 0.75, borderTop: 1, borderColor: 'divider' }}>
+          <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap', fontSize: 12, color: 'text.secondary', my: 0.75 }}>
+            <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.75 }}><Box component="span" sx={{ width: 10, height: 10, borderRadius: '3px', bgcolor: chart.current }} />Cumulé</Box>
+            {hasPrevious
+              && <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.75 }}><Box component="span" sx={{ width: 16, borderTop: `2.5px dashed ${chart.lastYearEdge}` }} />Même période, an dernier</Box>}
+            {hasUpcoming
+              && <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.75 }}><Box component="span" sx={{ width: 16, borderTop: `2.5px dashed ${chart.upcoming}` }} />À venir</Box>}
+          </Box>
+          <ResponsiveContainer width="100%" height={hero.curveCompact ? CURVE_HEIGHT_COMPACT : CURVE_HEIGHT}>
+            <AreaChart data={points} margin={{ top: 6, right: 4, bottom: 0, left: 4 }}>
+              <defs>
+                <linearGradient id="heroFill" x1="0" x2="0" y1="0" y2="1">
+                  <stop offset="0" stopColor={chart.current} stopOpacity={0.18} />
+                  <stop offset="1" stopColor={chart.current} stopOpacity={0} />
+                </linearGradient>
+              </defs>
+              <CartesianGrid horizontal={false} stroke={chart.grid} />
+              <XAxis
+                type="number" dataKey="x" domain={['dataMin', 'dataMax']}
+                ticks={axisTicks} tickFormatter={(x) => labels.get(x)} interval={typeof axisInterval === 'number' ? 0 : axisInterval}
+                tickLine={false} axisLine={false} tick={{ fontSize: 11, fill: chart.tick, textAnchor: 'start' }}
               />
-            )}
-            {hasUpcoming && <Line dataKey="upcomingLine" stroke={chart.upcoming} strokeWidth={2.6} strokeDasharray="6 4" dot={false} connectNulls={false} isAnimationActive={false} />}
-            {hasPrevious && <Line dataKey="previous" stroke={chart.lastYearEdge} strokeWidth={2} strokeDasharray="6 4" dot={false} isAnimationActive={false} />}
-            <Area dataKey="current" stroke={chart.current} strokeWidth={2.6} fill="url(#heroFill)" connectNulls={false} dot={false} isAnimationActive={false} />
-          </AreaChart>
-        </ResponsiveContainer>
-      </Box>
+              <YAxis hide domain={[0, 'auto']} />
+              <Tooltip content={<CurveTooltip format={format} />} cursor={{ stroke: chart.lastYearEdge }} />
+              {todayX != null && (
+                <ReferenceLine
+                  x={todayX} stroke={chart.today} strokeWidth={1}
+                  label={narrow ? undefined : { value: "aujourd'hui", position: 'insideTopRight', fontSize: 11, fill: chart.today }}
+                />
+              )}
+              {hasUpcoming && <Line dataKey="upcomingLine" stroke={chart.upcoming} strokeWidth={2.6} strokeDasharray="6 4" dot={false} connectNulls={false} isAnimationActive={false} />}
+              {hasPrevious && <Line dataKey="previous" stroke={chart.lastYearEdge} strokeWidth={2} strokeDasharray="6 4" dot={false} isAnimationActive={false} />}
+              <Area dataKey="current" stroke={chart.current} strokeWidth={2.6} fill="url(#heroFill)" connectNulls={false} dot={false} isAnimationActive={false} />
+            </AreaChart>
+          </ResponsiveContainer>
+        </Box>
+      )}
     </Box>
   );
 }
