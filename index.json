@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2027-01-01T23:55:18.575Z",
+  "generatedAt": "2027-01-02T15:34:20.917Z",
   "plugins": {
     "airbnb-intake": [
       {
@@ -3613,6 +3613,125 @@
         },
         "publishedAt": "2027-01-01T12:56:39.983Z",
         "url": "https://github.com/adn-dev-adrien/guestflow-plugin-website-booking/releases/download/v1.19.0/website-booking-1.19.0.tgz"
+      },
+      {
+        "version": "1.20.0",
+        "sha256": "f988f086d46b3aa91eeb0bfbd53a6da4efa766fd594a0bfd0e8d9c48e9083ec9",
+        "size": 68606,
+        "manifest": {
+          "id": "website-booking",
+          "name": "Réservation depuis le site",
+          "version": "1.20.0",
+          "description": "Le moteur de réservation du site WordPress.",
+          "icon": "language",
+          "group": "sales-channels",
+          "surfaces": [
+            "L’alerte « Demandes du site »",
+            "Le badge et le filtre « Site internet » des devis",
+            "La ligne d’acceptation des CGV de la fiche",
+            "L’API publique appelée par le site"
+          ],
+          "requires": [],
+          "guestflow": ">=3.10.0",
+          "sdk": "^2.102.0",
+          "changelog": {
+            "1.20.0": [
+              "Le tunnel de réservation du site peut dire « Linge de lit compris » quand le linge de lit est offert avec le logement.",
+              "Demande le SDK 2.102.0 de GuestFlow."
+            ],
+            "1.19.0": [
+              "Formulaires du site : une adresse dont le domaine ne reçoit pas de courrier est refusée sous le champ e-mail.",
+              "Une demande envoyée hors d’un navigateur habituel est notée « À vérifier » sur le devis, sans lien de paiement ni mail automatique (avec le connecteur WordPress à jour).",
+              "Demande le SDK 2.102.0 de GuestFlow."
+            ],
+            "1.18.1": [
+              "L'interface du plugin est reconstruite avec des outils à jour ; rien ne change à l'écran.",
+              "Demande le SDK 2.102.0 de GuestFlow."
+            ],
+            "1.18.0": [
+              "Les détails d’une mise à jour de l’extension WordPress montrent ses propres notes, quand elle est publiée depuis son dépôt.",
+              "Demande le SDK 2.99.0 de GuestFlow."
+            ],
+            "1.17.0": [
+              "Le devis public indique ce que les nuits dégressives font économiser (`degressiveSaving` et la phrase « Vous économisez … »).",
+              "Le devis public accepte la prime et le taux de TVA de la marge fournis par le prestataire d'assurance.",
+              "Le site ne propose ni ne facture l'assurance annulation le jour de l'arrivée ; la remise d'un code promo est jugée avant le prix de l'assurance.",
+              "Un code promo à usage limité reste valable pour le voyageur qui modifie ou renvoie sa demande de séjour.",
+              "Le moyen de paiement prépayé du devis (« Bon cadeau ») se dit en anglais sur une page anglaise.",
+              "Demande le SDK 2.97.0 de GuestFlow."
+            ],
+            "1.16.0": [
+              "Le client créé par une demande du site suit la fiche conservée quand deux fiches sont fusionnées.",
+              "Demande le SDK 2.96.0 de GuestFlow."
+            ],
+            "1.15.0": [
+              "L’assurance annulation affiche son pourcentage total avant le choix des dates et le lien vers la notice d’information quand le plugin d’assurance les fournit.",
+              "Copie des réglages depuis l'ancienne table retirée ; les réglages restent dans le plugin.",
+              "Le plugin se règle dans Paramètres › Plugins, avec les autres plugins.",
+              "Un devis non réglé garde son code promotionnel, même passé sa date de validité : seule la suppression du devis ou la libération à la main le rend.",
+              "Demande le SDK 2.92.0 de GuestFlow."
+            ],
+            "1.14.5": [
+              "Tunnel de réservation d'un logement : le peignoir n'est plus proposé parmi les options (il reste vendu avec le bain, au SAS d'arrivée et dans l'appli séjour).",
+              "Demande le SDK 2.91.0 de GuestFlow."
+            ],
+            "1.14.4": [
+              "Lit le catalogue du cœur par les vues publiées.",
+              "Lit les réservations du cœur par les vues publiées.",
+              "Lit les paiements du cœur par les vues publiées.",
+              "Lit les e-mails du cœur par les vues publiées.",
+              "Demande le SDK 2.90.0 de GuestFlow."
+            ],
+            "1.14.3": [
+              "Lit les clients du cœur par la vue publiée.",
+              "Demande le SDK 2.86.0 de GuestFlow."
+            ]
+          },
+          "hostImports": {
+            "@mui/material": [
+              "Alert",
+              "Box",
+              "Button",
+              "Card",
+              "CardContent",
+              "Divider",
+              "FormControlLabel",
+              "Stack",
+              "Switch",
+              "Typography"
+            ],
+            "guestflow/sdk": [
+              "AttentionCard",
+              "ConfirmDialog",
+              "ErrorAlert",
+              "ReservationLinkLine",
+              "SecretRevealField",
+              "api",
+              "devisPath",
+              "displayDateShort",
+              "relativeFromNow",
+              "useAppDialogs",
+              "useToast"
+            ],
+            "react": [
+              "lazy",
+              "useCallback",
+              "useEffect",
+              "useState"
+            ],
+            "react-router": [
+              "useNavigate"
+            ],
+            "react/jsx-runtime": [
+              "Fragment",
+              "jsx",
+              "jsxs"
+            ]
+          },
+          "contentHash": "18c9639029afc0cd22b72cfbc0ed8a99946a897f1542a1d280efc444c95a1892"
+        },
+        "publishedAt": "2027-01-02T15:34:20.916Z",
+        "url": "https://github.com/adn-dev-adrien/guestflow-plugin-website-booking/releases/download/v1.20.0/website-booking-1.20.0.tgz"
       }
     ]
   },
