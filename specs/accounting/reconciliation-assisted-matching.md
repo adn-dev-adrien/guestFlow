@@ -89,6 +89,7 @@ on the right account, on the fiche, in the finance pages and in the accounting e
 ## 3. Functional rules
 
 ### 3.4 Platform penalties (Lot 3 — E)
+
 23. **What a penalty is.** An amount a platform keeps on a stay's payout for a reason other than its
     commission or the tourist tax (host cancellation fee, relocation costs, non-compliance…). It is declared
     on the platform stay whose payout it reduced. Core feature (any platform, any accommodation); offered
@@ -182,25 +183,7 @@ on the right account, on the fiche, in the finance pages and in the accounting e
 
 | Category | Components | Notes |
 |---|---|---|
-| **Consumed (existing generic)** | `PageActionBar`, `FormDialog`, `ConfirmDialog`, `StatusBadge`, `EmptyState`, `ErrorAlert`, `LoadingState`, `PageTabs`, `TableCard`, `PlatformChip`, `AttentionCard`, `useToast` | Through the SDK for the plugin. |
 | **Created (new generic)** | `FilterChip` — « Écarts · 9 ✕ » active-filter chip with a close button and `Échap` handling. | Generic: the Clients page (« passés masqués ») and the finance tables need the same « active filter, one click to leave » pattern. `client/src/components/FilterChip.jsx`, JSDoc. |
-| **Specific (kept feature-local)** | `LinkTransactionDialog`, `BulkConfirmDialog`, `PlatformPenaltyDialog` | Each is bound to one server payload (allocation preview, bulk summary, penalty preview); their parts are compositions of `FormDialog`, MUI `Checkbox`, `TextField`. |
-
-### 4.3 API contract
-
-| Method | Endpoint | Request | Response |
-|---|---|---|---|
-| GET | `/api/payments/reconciliation/candidates?transactionId=&q=&offset=` | — | Rule 14: `{ likely: [Receipt], others: { total, offset, items }, query }`, `Receipt = { key, reservationId, ledgerKey, reservation, label, expectedCents, openCents, anchorDateLabel }`. |
-| GET | `/api/payments/reconciliation/reservations/:id/credits?q=&offset=` | — | `{ receipts: [{ key, label, openCents, anchorDateLabel }], likely: [Credit], others: { total, offset, items: [Credit] }, query: { tokens: [{ kind: 'date'\|'amount'\|'text', value }] } }`, `Credit = { transactionId, amountCents, remainingCents, dateLabel, counterparty, reference, reasons: ['exact'\|'amount'\|'name'], fitsKey, proposedElsewhere, partlyUsed }`. 422 `RESERVATION_OUT_OF_SCOPE`. |
-| POST | `/api/payments/reconciliation/allocation-preview` | `{ reservationId?, transactionIds: [id], receiptKeys?: [key], pairs?: [{ transactionId, reservationId, ledgerKey, amountCents }], proposalId? }` — `reservationId` allocates over that fiche's open receipts, `receiptKeys` alone over those receipts (credit → fiches); `pairs` validates typed amounts; `proposalId` also checks the shares of a group (rule 18) | `{ valid, pairs: [...], receipts: [{ key, label, expectedCents, coveredCents, after: 'covered'\|'partial', statusLabel }], leftover: [{ transactionId, cents, dateLabel, message }], totalCents, creditCount, summaryLabel, errors: [{ code, field, message }] }` — never writes. |
-| POST | `/api/payments/reconciliation/links/batch` | `{ pairs: [{ transactionId, reservationId, ledgerKey, amountCents }], proposalId? }` (≤ 10 credits; `proposalId` of a group = its shares must sum to the credit) | 201 `{ ok, marked, notWritten }`; 422 `ALLOCATION_EXCEEDS_TRANSACTION`, `ALLOCATION_EXCEEDS_RECEIPT`, `SHARES_DO_NOT_SUM`, `INVALID_ALLOCATION`; core refusals pass through; nothing stored on any error. |
-| GET | `/api/payments/reconciliation?view=&filter=` | — | v1 payload + `filter` echoed (null when unknown) + `bulk: { proposalIds, count, totalCents, amounts, toVerify: { same shape } }` + `autoConfirmed: { count, at }` (last read). A proposal item gains `parts[]` (several credits), `pairs[]` and `needsShares`; a reconciled line gains `auto` and `alsoCovers`. |
-| POST | `/api/payments/reconciliation/confirm-all` | `{ proposalIds: [id], amounts?: { [id]: totalCents } }` | 200 `{ confirmed: [{ proposalId, keys }], skipped: [{ proposalId, reason: 'changed'\|'refused', message }], totalCents }`. |
-| GET | `/api/dashboard/payment-deadlines` (core) | — | Each row may carry `bank: { state: 'proposed'\|'nothing', label, proposalId, amountCents }` when a decorator is registered. |
-| GET | `/api/reservations/:id/platform-penalties` (core) | — | `{ items: [{ id, amount, reason, date, dateLabel, payoutAdjusted }], total, canDeclare, suggestions: [string] }` |
-| POST | `/api/reservations/:id/platform-penalties/preview` | `{ amount, reason, date, payoutIncludesPenalty? , source? }` | `{ valid, needsChoice, before: { payout, commission, netReceived }, after: {…}, warnings: [string], errors: [{ field, message }] }` |
-| POST | `/api/reservations/:id/platform-penalties` | same body | 201 `{ item, reservation: { platformPayoutAmount, platformCommissionAmount, platformPenaltyAmount }, warnings }`; 422 `PENALTY_NOT_PLATFORM`, `PENALTY_EXCEEDS_PAYOUT`, `COMMISSION_NEGATIVE`, `INVALID_PENALTY`; 409 on a cancelled stay. |
-| DELETE | `/api/reservations/:id/platform-penalties/:penaltyId` | — | 200 `{ ok, payoutRestored: boolean, message? }` |
 
 ## 5. Data model
 

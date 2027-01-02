@@ -48,6 +48,7 @@ fiche in production that day):
 ## 3. Functional rules
 
 ### Save refusals (point 3)
+
 7. **A refusal that can be lifted is a confirmation**: « Forcer l'enregistrement » (saves anyway) and « Annuler »
    (closes, nothing saved). The beds above a one-property fiche's inventory join that family, like the capacity:
    forcing lifts the beds guard too, on the server. A devis saved with forced beds converts with them.
@@ -80,13 +81,6 @@ fiche in production that day):
 | root | `client/src/services/devisApi.js` | T | Rule 7: `convertDevisToReservation(id, { forceCapacity })` posts `{ forceCapacity: true }` |
 | `client/src/components/` | `client/src/components/PricingSummary.jsx` / `client/src/components/reservation/CompositionLines.jsx` | T | Rule 11: per-property detail of the timed line; rules 5bis/5quater: the per-property « Surcoût voyageurs » row (uses `ExtraGuestRow`, its « Offrir » toggle) |
 | `client/src/components/` | `client/src/components/ExtraGuestRow.jsx` | C | Rules 5bis/5quater: one extra-guest supplement row (label, caption, chip, « Offrir » toggle, struck amount) |
-
-### 4.3 API contract
-
-| Method | Endpoint | Change |
-|---|---|---|
-| POST/PUT | `/api/reservations`, `/api/devis` | `forceCapacity: true` also lifts the beds guard (rule 7) |
-| POST | `/api/pricing/calculate` | On a composed stay, the timed lines carry `perProperty: [{ propertyId, propertyName, amount }]` (rule 11) |
 
 ## 5. Data model
 

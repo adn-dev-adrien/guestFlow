@@ -38,6 +38,7 @@ From the fiche's « Logement » field, the operator picks one property, **severa
 ## 3. Functional rules
 
 ### Departure from the minimum stay (every fiche)
+
 24. **When the arrival is set or changed**, the fiche sets the departure to arrival + the minimum nights of the arrival's season, **when the departure is empty or shorter than that minimum**. A longer stay already entered is kept.
     - The helper under the dates says why: « Départ posé à 3 nuits : minimum La Granja en haute saison. »
     - Changing the property, ticking a property in multi or switching to a privatization re-applies the rule when the stay has become too short.
@@ -80,16 +81,6 @@ From the fiche's « Logement » field, the operator picks one property, **severa
 | `client/src/services/catalogueApi.js` | — | T | `getMinNights(arrival, propertyIds)` |
 | `client/src/components/QuantityField.jsx` | — | T | Rule 33: generic `keepInPlace` prop — after a commit the field keeps its place on screen |
 | `client/src/hooks/useKeepInPlace.js` | — | C | Rule 33: generic hook — scrolls the page by the distance an element moved until the layout is quiet; the operator's scroll ends it |
-
-### 4.3 API contract
-
-| Method | Endpoint | Request | Response | Notes |
-|---|---|---|---|---|
-| GET | `/api/properties/min-nights` | `arrival`, `propertyIds` (comma list) | `{ minNights, propertyId, propertyName, seasonLabel }` | Rule 26; `minNights` 1 when no rule |
-| POST/PUT | `/api/devis`, `/api/reservations` | `stayComposition` gains `mode: 'privatization'\|'multi'`; option lines gain `propertyId` | unchanged | Refusal codes add `EMPTY_PROPERTY`, `NONE_CHOSEN`, `PROPERTY_TAKEN` |
-| POST | `/api/devis`, `/api/reservations` quote bodies | an option line of a composed stay may carry its own `offered` | option lines carry `propertyId` and their own `offered`; the quote adds `composedCleaning: { total, lines[] }` (rule 18); the tariff snapshot keys a composed line's free units by `<propertyId>:<optionId>` | Rule 17 |
-| POST | `/api/privatizations/placement` | each `properties[]` row may carry `babyBeds` (null/absent = one per baby); `resetBabyBeds: true` for « Répartir automatiquement » | `placed[]` rows gain `babyBeds` (null = untyped) and `babyBedsNote` | Rule 32 |
-| POST | `/api/privatizations/quote` | same + `mode`; rows may carry `babyBeds` | each `optionGroups[].beds` gains `cots: { value, max, typed, price, helper } \| null`; a typed number above its bound adds the refusal `properties.<id>.babyBeds` | adds `availability:[{ propertyId, taken:{ label, startDate, endDate }\|null }]`, `bedInventory:{ doubleBeds, singleBeds, babyBeds, extraBeds }`, `optionGroups:[{ propertyId, name, lines[] }]`, `fee:{ perNight, amount }` | Live preview |
 
 ## 5. Data model
 

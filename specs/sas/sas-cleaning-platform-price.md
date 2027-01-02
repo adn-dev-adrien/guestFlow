@@ -57,17 +57,8 @@ Airbnb guest at the Gîte).
 5. A line already written keeps its price (frozen lines, `guest-app.md` rule 74).
 
 ### Guest app shop
-
 8. Nothing else moves: one cleaning per order (`quantityBoundOf` = 1), the departure SAS still never bills a ménage
    on a chore-free channel (`airbnb-no-checkout-chores` rule 7), the e-mails are unchanged.
-
-**Edge cases:**
-- Malformed `platformCleaningFees` JSON → catalogue price (as `platformPrices` treats it).
-- Platform with a fee but a 0 % commission → gross = net, whole euro up.
-- Reservation with no platform (direct) → catalogue price.
-- Demo stay of the guest app → catalogue price (no platform).
-
----
 
 ## 4. Architecture
 

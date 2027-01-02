@@ -37,6 +37,7 @@ screen, and the stay's two daily tools in the tab bar.
 ## 3. Functional rules
 
 ### 3.A Dashboard
+
 1. A row of the dashboard's arrival list is drawn by a plugin when it carries a `pluginId` (set by
    `utils/dayArrivals.js`), never because it carries a `kind`. A reservation is always drawn as a stay row.
 

@@ -276,16 +276,6 @@ add the phone and e-mail from Airbnb. When the mail cannot be applied, the fiche
 | ~~`IntakeBannerSlot.jsx`~~ → `reservation.banners` | Fetches the banner payload, renders `IntakeBanner`. |
 | `client/src/plugins/index.js`, `client/src/constants/plugins.js`, `client/src/services/calendarApi.js` | Registration and the calls of §4.4. |
 
-### 4.4 API contract (behind auth, 404 `PLUGIN_INACTIVE` when inactive)
-
-| Method | Endpoint | Body | Response |
-|---|---|---|---|
-| GET | `/api/airbnb-intake/reservation/:reservationId` | — | `{ intake: { id, status, error, receivedLabel, code, airbnbUrl, details[] } \| null }` |
-| POST | `/api/airbnb-intake/:intakeId/apply` | — | `{ status }` (`applied` when already applied, nothing written: rule 14) or 400 `{ error }` (« Saisie ignorée » when dismissed) |
-| POST | `/api/airbnb-intake/:intakeId/dismiss` | — | `{ ok }` |
-| GET | `/api/airbnb-intake` | — | `{ items }` (dashboard) |
-| POST | `/api/airbnb-intake/run` | — | `{ read, applied, proposed, pending, error, ignored }` or `{ skipped }` |
-
 ## 5. Data model
 
 See the other half.

@@ -105,6 +105,7 @@ all-inclusive pricing as the first such recipe.
     down 2026-11-26, like rule 12bis.)_
 
 ### 3.4 Minimum nights and changeover day
+
 20. **Minimum nights already exist per season and per date range** and keep their current semantics: a
     range override wins over the season default, and the requirement over a stay is the maximum across
     the nights it touches ([pricing-min-nights-per-range.md](pricing-min-nights-per-range.md)). A
@@ -148,6 +149,7 @@ all-inclusive pricing as the first such recipe.
     that is a valid arrival or departure carries a marker. A legend names every marker on the calendar.
 
 ### 3.6 The Aventura Lodge recipe — pricing model
+
 31. **Displayed price = net grossed up by the channel commission, rounded UP to the whole euro:**
     `displayed = ceil(net / (1 − commission/100))`.
 32. **The direct channel carries a fixed per-stay cost.** Direct bookings include a welcome pack
@@ -198,6 +200,7 @@ all-inclusive pricing as the first such recipe.
     commissions. _(Owner's call, 2026-08-12.)_
 
 ### 3.8 Services included in the rate
+
 47. **Cleaning and linen are included, not deleted.** They stay as options on the Lodge, configured as
     property defaults marked « offered », which the engine already tags `includedInRate` and the summary
     already renders « Comprise » at 0 € ([pricing.js:1387](../../server/src/domains/pricing/utils/pricing.js#L1387)).
@@ -228,6 +231,7 @@ all-inclusive pricing as the first such recipe.
     and bath-linen counters keep working exactly as today.
 
 ### 3.9 Welcome pack — own-channel bookings only
+
 51. **Included by the unit, not by the line.** The pack is first-morning breakfast for 2 + a 1 L
     bottle of Pressoir du Pilat apple juice: **25 € of displayed value, 9,32 € of real cost**. It is
     not a « Pack accueil » option — it is `freeUnits` on two existing options (2 on « Petit
@@ -248,6 +252,7 @@ all-inclusive pricing as the first such recipe.
     [`isDirectChannel`](../../server/src/domains/catalogue/utils/platformNameFormat.js), owns the list.
 
 ### 3.10 Reference totals
+
 54. **Channel totals** —
     `total = round((displayed × nights + extraGuests × extra × nights) × (1 − discount[nights]))`.
     **All eight cases of the source document's §14 are reproduced exactly:**
@@ -276,7 +281,38 @@ all-inclusive pricing as the first such recipe.
 
     The engine works in cents; whole-euro rounding is a channel-configuration concern, not a billing one.
 
+**Edge cases:**
+- Recipe with two seasons at the same rank, or a period naming an unknown season → rejected at load with
+  its own error; the other recipes still load.
+- Recipe declaring a `between` anchor whose bounds resolve to an empty span → that period produces no
+  range; the base season keeps those days.
+- Applying a recipe to a property whose seasons are all manual → every one appears as « sera
+  supprimée »; the operator sees the full extent before confirming.
+- A recipe removed from `data/recipes/` while a property still references it → the property keeps its
+  seasons; the tariff page shows « Recette introuvable » and offers to detach.
+- A recipe updated to a new version → the property still shows the applied version; the diff on
+  re-apply is what surfaces the change.
+- Raised block straddling the closure boundary → only the open nights are raised (rule 17).
+- Two holidays in one block (2027's Ascension and 8 May) → one merged range, never two overlapping.
+- Holiday block straddling 31 December → each year's generation owns its own days: the nights of 29-31 December before a Monday / Tuesday 1 January are raised by the plan of the year that holds them, with the block's minimum (2026-12-17, `season-plan-new-year-bridge.unit.test.js`, 3).
+- Stay spanning two seasons → each night takes its own season's tier; night 1 of the stay is the
+  full-price night whichever season it falls in.
+- Stay longer than the last configured tier → last tier repeats (rule 39).
+- Occupancy ≤ 2 → no extra-guest line, unchanged.
+- Extra-guest supplement offered → billed 0, real value in `extraGuestSurchargeOriginal`, unchanged.
+- Included options worth more than the accommodation on a very short discounted stay → tax base floored
+  at 0, never negative.
+- Past reservation with a frozen tourist tax
+  ([tourist-tax-freeze-past-with-refresh.md](../tourist-tax/tourist-tax-freeze-past-with-refresh.md)) → the frozen
+  amount wins; the deduction does not rewrite an already-declared tax.
+- Platform reservation with `platformGrossAmount` set → the pinned gross drives the tax base, minus the
+  included-option deduction.
+- Channel with commission ≥ 100 % → no price, existing `grossFromNet` contract, unchanged.
+- Changeover rule on a 1-night stay → arrival and departure rules both apply and can be mutually
+  impossible; the preview warns when a recipe declares such a combination.
+
 ### 3.11 Fixed at the 2026-10-27 audit
+
 56. **A sold option keeps its value over every save, free units included.** A line stores its total
     net of the free units the rate includes (rule 52bis) while `billedUnits` stays gross. The replay
     adds back, at the stored unit price, the free units the tariff snapshot says were deducted, before
@@ -321,6 +357,7 @@ all-inclusive pricing as the first such recipe.
     by the model any more.)_
 
 ### 3.13 Clarified at the 2026-10-27 spec review
+
 63. **The seasons table of « Gestion tarifaire » shows only what can still be sold**, the Tarifs tab of the
     logement shows the stored ranges. A season stored 01/01/2026 → 31/12/2026 therefore reads 29/10/2026 →
     31/12/2026 in « Gestion tarifaire » on 27/10/2026 when 27-28/10 are closed: its past dates are hidden
@@ -328,6 +365,7 @@ all-inclusive pricing as the first such recipe.
     not a bug; the stored range is unchanged and the Tarifs tab is where the full span is read.
 
 ### 3.14 Fixed at the adversarial review of the 2026-10-27 spec-review fixes
+
 66. **The free units a stay was granted survive every save; « granted » and « consumed » are two maps.**
     Rule 62 made every save store the snapshot it priced with, and the snapshot's `freeUnitsByOption`
     was built from the units the current lines CONSUMED, while rule 12bis reads an option absent from
@@ -356,6 +394,8 @@ all-inclusive pricing as the first such recipe.
     with: moving the arrival reprices the nights (rule 57) and the per-night seasons (rule 58), not the
     property-level half (rule 62), so it re-sells nothing here. `reservationsModel.refreshTariffSnapshot`
     no longer merges anything (its « keep stored tiers » branch was dead code).
+
+---
 
 68. **A tariff change alone never raises the fiche's stored-amounts switch** (2026-10-28,
     [reservation-payment-ledger.md](../payments/reservation-payment-ledger.md) rule 57). The snapshot of rule 12bis is

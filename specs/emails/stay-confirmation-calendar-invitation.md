@@ -83,7 +83,6 @@ mechanics and the review fixes of #1243.
    No confirmation sent → the notice leaves as today, with nothing for the calendar. Its text does not move.
 
 ### Session cancellation
-
 9. **New outside-stay mail « Annulation de séance »** (`session_cancellation_notice`), FR/EN, editable in Mails,
    recorded in the « Historique des emails » with « Renvoyer », carrying the cancel of the session's event
    (same `UID` as its confirmation: `session-<order ref>` for a site order, `voucher-use-<id>` for « Mon bain »).
@@ -100,16 +99,6 @@ mechanics and the review fixes of #1243.
    {{senderName}}
    ```
    EN in the same shape. No sentence about the calendar (decided 2026-12-10: Gmail shows the event cancelled rather than removing it).
-**Edge cases:**
-- Stay crossing the October DST change → each end at its own Paris offset (VTIMEZONE).
-- Names or addresses with `;` `,` or accents → escaped and folded.
-- Dates changed after the confirmation → the guest's event is stale until the confirmation is re-sent (same UID,
-  higher SEQUENCE, the event moves).
-- Confirmation re-sent twice, then cancelled → the cancel's `SEQUENCE` is above both requests (the plain count: 0, 1, then 2 for the cancel; a stay's e-mail rows are kept until arrival + 3 days, so the count never falls
-  before a cancel that matters — _corrected 2026-12-10, loop 2 r4, emails-e3: the clock floor is the session path's, purged at 30 days_). A confirmation re-sent after the cancel (crafted API call on a cancelled stay) ties with the cancel's figure.
-- Stay cancelled before any confirmation (devis, platform stay) → no cancel part.
-- « Renvoyer » of a session cancellation → the same mail and cancel again.
-
 ## 4. Architecture
 
 ### 4.1 Server side (`server/src/`)

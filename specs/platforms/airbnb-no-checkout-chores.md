@@ -58,12 +58,14 @@ The arrival SAS never asks the operator to give an Airbnb guest a checkout chore
    Adrien on 2026-10-26: the listings were rewritten the same day, a date cut would only keep a reminder
    the listing no longer announces).
 ### Added after review (2026-10-26)
+
 6. **No written chore request to an Airbnb guest.** The e-mail context counts a free cleaning line
    (« Frais de ménage (Airbnb) », matched by `isCleaningOption` as the SAS does) as a booked ménage, so
    the J-2 says « le ménage est pour nous » / « vous avez choisi l'option ménage ». On an Airbnb stay
    without any cleaning line, the J-2 cleaning paragraph is empty and the J-1 `hasCleaningOption` flag is
    true, so neither mail says the ménage is « à votre charge ».
 ### Added at the `inte/plugins` sync (2026-10-27)
+
 8. **A platform setting, not a platform name.** GuestFlow is sold to other operators
    (`specs/plugins/plugins-phase-p-productisation.md`): no channel is recognised by its name in the code. Each
    platform carries `forbidsGuestChores` (« Sans corvées de départ », Paramètres › Plateformes, a switch
@@ -83,6 +85,20 @@ The arrival SAS never asks the operator to give an Airbnb guest a checkout chore
     written — and a row unticked in the same batch takes them. Before, the check read the state before the
     save and stored a hidden « Sans corvées » flag that would wake up the day the row stopped counting as
     direct. Test: `tests/platform-settings-post-save-own-channel.unit.test.js`.
+
+**Edge cases:**
+- Airbnb stay, cleaning not included (booking made before the fee existed) → ménage offer page as
+  today; no reminder anywhere (there was none in that branch already).
+- `platform` null or empty → treated as direct (same rule as `isDirectChannel`) → reminder kept.
+- An iCal source labelled « Airbnb Tente » is stored `AirbnbTente`, a platform row of its own: the
+  migration ticks it (rule 9), but a NEW Airbnb-named row created later is not ticked until the operator
+  switches it on — the code no longer knows the name.
+- An Airbnb stay still recorded as `Lodgify` (booked through Lodgify before 2026-10-15 and never
+  relabelled, `specs/platforms/lodgify-decommission.md`) keeps the reminder: those bookings predate the policy.
+- The « ✅ Le ménage est inclus » variant of the arrival ménage page is unreachable today (the step is
+  dropped when the cleaning is included); its reminder is gated anyway, so it cannot come back unguarded.
+
+---
 
 ## 4. Architecture
 
@@ -106,13 +122,6 @@ The arrival SAS never asks the operator to give an Airbnb guest a checkout chore
 |---|---|---|---|
 | `client/src/pages/settings/` | `client/src/pages/settings/PlatformsSettingsPage.jsx` | T | « Sans corvées » column (table) / « Sans corvées de départ » switch (cards), « — » on an own channel (rule 8). |
 | `client/src/pages/settings/__tests__/` | `client/src/pages/settings/__tests__/PlatformsSettingsPage.chore-free.test.jsx` | C | The switch reads, saves, and is absent on `direct`. |
-
-### 4.3 API contract
-
-| Method | Endpoint | Response change |
-|---|---|---|
-| GET | `/api/reservations/:id/sas` | `cleaning` gains `guestReminder` and `billableAtDeparture` (booleans). Additive. |
-| GET / PUT | `/api/platforms/settings` | each row gains `forbidsGuestChores` (boolean; `null` on an own channel). Additive. |
 
 ## 5. Data model
 

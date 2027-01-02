@@ -93,6 +93,12 @@ the first page and the last email.
     the pages. « Plugin WordPress » stays where it names the plugin's own version.
 
 ### Carrying the language beyond the site — **specified, not built**
+
+_(Added 2026-09-24 at Adrien's request. Everything in this sub-section is a **contract on paper**.
+No code in this spec's implementation touches the gate. It is written down now so the language does
+not have to be retrofitted the day the gate app is built, and so the Sowel side has something to
+build against.)_
+
 14. The guest's language is part of the stay, not of the website. Any GuestFlow surface a guest
     reaches during their stay must be able to read it, and the gate is the first one coming:
     `guest-gate-access` (PR #547, closed unmerged; the shipped gate is `specs/guest-app/gate-access-sowel-connector.md`) ships a guest-facing page (`/gate/v1/session`) plus a Sowel-facing
@@ -116,6 +122,11 @@ the first page and the last email.
     > **Sans test** — consigne de tenue de spec, pas un comportement du logiciel
 
 ### What the operator sees in GuestFlow
+
+_(Added 2026-09-24 at Adrien's request. The first version of this spec declared the back-office out
+of scope; an operator about to write to a guest must be able to see which language that message will
+leave in, without opening another screen.)_
+
 18. The reservation fiche states, beside the guest's name, **the language that guest is written to
     in**, and says where it comes from. It is the client's `emailLanguage`, because that is what
     every sending path resolves first (`controllers/emailsController.js:72`) — not the reservation's
@@ -168,18 +179,6 @@ the first page and the last email.
 | `client/src/pages/` | `client/src/pages/ReservationPage.jsx` | T | Shows the request's language on the fiche; the FR/EN quote-language toggle stops being devis-only; `EMPTY_CLIENT` gains `emailLanguage` (bug below) |
 | `client/src/components/` | `client/src/components/EmailManualSendDialog.jsx` | T | States the language the message will be sent in, and lets the operator change it **for that send** — the server already accepts `lang` (`server/src/domains/emails/controllers/emailsController.js:143`,`:159`) and the dialog simply never sent it |
 | `client/src/components/` | `client/src/components/LanguageBadge.jsx` | **C** | Generic `FR`/`EN` marker, built on the existing `StatusBadge` grammar; used by the fiche and reusable by any list later |
-
-### 4.3 WordPress plugin (`integrations/wordpress/guestflow-booking/`)
-
-| File | T/C | Responsibility |
-|---|---|---|
-| `languages/guestflow-booking-en_GB.po` | **C** | The English translation, reviewable in the diff |
-| `languages/guestflow-booking-en_GB.mo` | **C** | Its compiled form, loaded by `load_plugin_textdomain()` |
-
-### 4.4 Solio site (`integrations/wordpress/solio-site/mu-plugins/` — in the deployment's private repository since 2026-10-19 ([phase P](../plugins/plugins-phase-p-productisation.md) rule 30))
-
-| File | T/C | Responsibility |
-|---|---|---|
 
 ## 5. Data model
 

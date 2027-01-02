@@ -30,8 +30,16 @@ Until heating starts, guests move any bath session of their stay to any free slo
    A session moved the same day keeps « Démarrer »; moved to another day, its tick is cleared (the bath must be lit again). Never read from a guest's request.
    The guest's heating shift passes the same lock from its own controller, for the exact session and target judged under rule 2.
 ### 3.D Latest arrival
+
 15. `properties.latestCheckIn` defaults to **17:00** (schema, migration, new lodging, form, fallbacks); a lodging whose default arrival is later
     gets its default arrival. No released version carries 20:00, so no stored choice is overwritten.
+
+**Edge cases**
+- The bath starts heating while the sheet is open → 409 `SLOT_UNAVAILABLE` with the fresh targets.
+- Two sessions side by side: each moves alone; a session is not its own neighbour.
+- A block placed as two touching halves (guest-app rule 82) moves half by half.
+- A card payment awaited, and the session moved otherwise meanwhile → `paid_conflict`, as today.
+- A resource without heat-up: free until the start, then rule 4.
 
 ## 4. Architecture
 

@@ -53,6 +53,7 @@ at the desk has its invoice too, unless its money stayed in the caisse interne.
 ## 3. Functional rules
 
 ### 3.F Seeing and sending the invoice (Adrien, 2026-12-07)
+
 23. **Three actions on every issued invoice**, on the bath booking and on the gift voucher alike, beside its
     number: « Voir la facture », « Ouvrir dans Qonto », « Envoyer par mail ». They apply to any invoice the two
     plugins issued, by hand or automatically, whatever its attachment state. A cancelled invoice keeps « Voir »
@@ -81,6 +82,28 @@ at the desk has its invoice too, unless its money stayed in the caisse interne.
 28. **Traced and resendable.** The mail is written to the outside-stay mail history (`outsideStayMailLog.record`,
     kind `invoice`), shown in the fiche's mail list, and sendable again from there (`ctx.mail.onResend`), with the
     PDF fetched again at that moment.
+**Edge cases:**
+- Qonto disconnected at payment → no attempt; the job issues once it is reconnected (rule 2). The booking or
+  voucher shows « Facturation Qonto non connectée ».
+- Qonto connection without `attachment.write` → `ISSUER_REAUTH`: the invoice is issued, and the attachment waits
+  with « Reconnecter Qonto dans Paramètres › Paiements en ligne ».
+- Payment confirmed after the link was withdrawn (late confirmation, gift-vouchers rule 45) → the voucher is
+  issued, so it is invoiced.
+- Session refused at payment (`unhonoured`: slot taken, price changed) → no booking, so no invoice; the money owed
+  back follows its existing path.
+- Voucher amount with 3 VAT rates and a rounding cent → the issuer's per-group solver (`toExcludingVatByGroup`)
+  must reach `amountCents` exactly, or the invoice is refused (`ISSUER_AMOUNT_MISMATCH`, rule 2 retry is useless:
+  shown as an error with the Qonto message).
+- Buyer name of 1 character, or 200 characters → sent as typed; Qonto's own limit, if any, comes back as a refusal
+  shown on the voucher.
+- Qonto disconnected when « Voir », « Ouvrir » or « Envoyer » is clicked → « Facturation Qonto non connectée »;
+  the invoice number stays shown.
+- Customer with no e-mail (desk sale, voucher bought by phone) → the recipient field is empty and must be typed.
+- A Mollie payment the sync cannot pair (`splitId` null) → no attachment; the invoice turns `failed` after 10
+  days, and « Choisir la transaction » remains.
+
+---
+
 ## 4. Architecture
 
 ### 4.1 Server side (`server/src/`)
@@ -116,23 +139,7 @@ at the desk has its invoice too, unless its money stayed in the caisse interne.
 
 | Category | Components | Notes |
 |---|---|---|
-| **Consumed (existing generic)** | `FieldNote`, `StatusBadge`, MUI `Alert` | Already in use on both screens. |
 | **Moved to generic** | `BookingInvoiceBlock` → `client/src/components/InvoiceAttachmentBlock.jsx` (stored-invoice part only) | Two plugins now show the same invoice states; the draft part (checkbox, pending height reserve) stays in `hourly-resources`. Exposed through the SDK. |
-
-### 4.3 API contract
-
-| Method | Endpoint | Request body | Response | Notes |
-|---|---|---|---|---|
-| GET | `/api/resource-bookings/:id` | — | `invoice.attachment` becomes `{ state, creditLabel, parts: [{ part, settledOn, state }] }`, plus `invoice.autoState` | Additive; `state` keeps its values. |
-| POST | `/api/resource-bookings/:id/invoice/attach` | `{ transactionId? }` | unchanged | Now routes by rule 12. |
-| GET | `/api/gift-vouchers/:id` | — | adds `invoice: { number, state, error, attachment } \| null`, `internalCash` | |
-| POST | `/api/gift-vouchers/:id/invoice` | `{ billing? }` | `{ ok, invoice }` or `{ error, code }` | « Réessayer » / address given. Admin. |
-| POST | `/api/gift-vouchers/:id/invoice/attach` | `{ transactionId? }` | `{ ok, attachment }` | « Choisir la transaction ». Admin. |
-| GET | `/api/resource-bookings/:id/invoice/pdf` · `/api/gift-vouchers/:id/invoice/pdf` | — | `application/pdf` (inline) or 409 `ISSUER_PDF_PENDING` | Rule 24. Admin. |
-| GET | `…/invoice/app-url` (both) | — | `{ url }` | Rule 25. Admin. |
-| POST | `…/invoice/mail/preview` (both) | `{ to?, lang? }` | `{ to, lang, subject, text, attachmentName }` or 422 `ENGLISH_MISSING` | Rule 27. |
-| POST | `…/invoice/mail` (both) | `{ to, lang }` | `{ sent: true, to }` or 400 `INVALID_EMAIL` / 502 `MAIL_FAILED` | Rules 26-28. |
-| POST | `/api/gift-vouchers` (desk sale) | adds `internalCash: boolean` | unchanged | Refused unless `paymentMethod === 'cash'`. |
 
 ## 5. Data model
 

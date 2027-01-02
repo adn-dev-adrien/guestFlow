@@ -49,6 +49,7 @@ phone preview from the information GuestFlow returns. The Studio holds no subjec
 ## 3. Functional rules
 
 ### A. The interface and who implements it
+
 1. **A Studio subject is declared through the plugin SDK**, `ctx.studioSubject(declaration)`, a keyed
    multi-declarer registry (the `suggestionContexts` pattern, `sdk/createContext.js`): a `type` is unique across
    plugins; a subject disappears from the Studio, with its screens, when its plugin is off, uninstalled or out of
@@ -97,28 +98,6 @@ phone preview from the information GuestFlow returns. The Studio holds no subjec
 | core | `server/src/index.js` (or the plugin boot) | T | Registers the core's subjects |
 | hourly-resources | `server/src/plugins/hourly-resources/studioSubject.js` | C | The bath declaration: instances, `session` card sample, bath modules, Contacts / Écran de fin sections, facts (gate access, sold items) |
 | hourly-resources | `server/src/plugins/hourly-resources/index.js`, `server/src/plugins/hourly-resources/manifest.json` | T | Declares it; version bump, French changelog |
-
-### 4.2 Client side — the Studio (`apps/studio/src`)
-
-| Layer | File | T/C | Responsibility |
-|---|---|---|---|
-| pages | `ModulesPage`, `PlaceInfoPage`/`LodgingInfoPage`, `BookletPage`, `ShopItemsPage`, `HomeAutomationPage`, `Bath*Page`, `ServicePage`, `PlacesPage`, `SettingsPage`, `MediaLibraryPage` | removed | Replaced by `SubjectScreen` + renderers |
-
-| Category | Components | Notes |
-|---|---|---|
-| Consumed | `PageActionBar`, `ErrorAlert`, `LoadingState`, `EmptyState`, `ConfirmDialog`, `StudioPage`, `Section`, `SortableList`, `BilingualField`, `MediaPicker`, `RangesEditor`, guest components of rule 18 | unchanged look |
-| Created (generic) | `SubjectScreen`, `FieldRenderer`, one renderer per field type | the Studio's whole surface; any subject uses them |
-
-### 4.3 API contract (admin session, `/api/guest-app`)
-
-| Method | Endpoint | Body | Response |
-|---|---|---|---|
-| GET | `/studio/subjects` | — | `{ groups: [{ key: 'places'\|'settings', title, subjects: [{ type, slug, label, icon, singleton, instances: [{ id, name, enabled, stateLabel }], screens: [{ key, title, icon }] }] }] }` |
-| GET | `/studio/subjects/:type/:id/screens/:screen` | — | `{ title, chip, save, preview, actions, sections }` (rule 6), values included |
-| PUT | `/studio/subjects/:type/:id/screens/:screen` | `{ values }` | `200 { screen, instance: { enabled, stateLabel } }` · `422 { message, errors }` |
-| POST | `/studio/subjects/:type/:id/screens/:screen/preview` | `{ values, lang, focus? }` | `200 { model }` · `422 { message, errors }` |
-| POST | `/studio/subjects/:type/:id/screens/:screen/actions/:action` | `{ values? }` | `{ screen?, open?, message? }` |
-| POST | `/studio/subjects/:type/:id/fields/:field/ops/:op` | per op | per op (composite types) |
 
 ## 5. Data model
 

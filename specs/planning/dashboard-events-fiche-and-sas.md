@@ -86,18 +86,6 @@ a separate button runs its SAS. A departure appears once its arrival is done. A 
    The tile gets no `role="button"`, no pointer cursor. Ticks keep working as today (specs/sas/reception-role-checkin-only.md
    locks). This replaces the « tap = SAS » of upcoming-events rule 10 and of `Dashboard.jsx` `openStay`.
 
-### 3.C A compact bath tile (client)
-
-**Edge cases:**
-- Stay departing today, arrival never recorded (platform stay never ticked, SAS skipped) → no departure tile (Q2).
-  It still shows on the Planning.
-- Unticking « Arrivé » on a stay later on → its departure disappears at the next load of the home.
-- A bath marked absent (`noShowAt`) → no tile at all, as today.
-- Departure SAS of a bath for a reception account: the former « inert before arrival » interpretation of the
-  upcoming-events spec becomes moot (no departure tile before the arrival).
-- SAS plugin off → no button on stay tiles; tiles still open the fiche (administrator) or stay inert (reception).
-- Hourly-resources plugin off → no bath tile, as today.
-
 ## 4. Architecture
 
 ### 4.1 Server side (`server/src/`)

@@ -78,22 +78,7 @@ single booking-request endpoint.
 | `server/src/database.js` | `server/src/database.js` | T | Idempotent migration: add `reservations.requestOrigin TEXT` (NULL); if hold enabled, add hold columns/table. |
 | `server/src/index.js` | `server/src/index.js` | T | Mount `app.use('/public/v1', require('./routes/public'))` **before** the `/api` guard block; add `trust proxy` already present. |
 
-### 4.2 Client side (`client/src/`)
-
-| Layer | File | T/C | Responsibility in this change |
-|---|---|---|---|
-
 ### 4.3 API contract
-
-| Method | Endpoint | Scope | Auth | Body | Response | Notes |
-|---|---|---|---|---|---|---|
-| GET | `/public/v1/properties` | public | key | — | `{ data: [PublicProperty] }` | List of bookable properties. |
-| GET | `/public/v1/properties/:id` | public | key | — | `{ data: PublicPropertyDetail }` | 404 if unknown. |
-| GET | `/public/v1/properties/:id/options` | public | key | — | `{ data: [PublicOption] }` | Options applicable to the property = linked + global ("Tous les logements"). **Ordered cheapest-first** (by `price` ascending). |
-| GET | `/public/v1/properties/:id/resources` | public | key | — | `{ data: [PublicResource] }` | Resources applicable to the property (`resource_properties` pivot, empty = global), with the **effective per-property price** (`property_resource_prices`). `PublicResource = { id, name, description, priceType, price, priceUnitLabel, quantityLabel, showsSchedulingNote, freeLabel }` — stock/slots/opening hours stripped. `freeLabel` (2026-09-23) is the ready-to-render sentence for what a stay gets without paying, from `property_resource_prices.freeMinutes` (« 1 h offerte par séjour »), `null` when nothing is offered — never the raw minute count. **Ordered cheapest-first** (by `price` ascending). |
-| GET | `/public/v1/properties/:id/availability?from=&to=` | public | key | — | `{ data: PublicAvailability }` | Consolidated blocked dates; defaults today…+12mo; max 365d. |
-| POST | `/public/v1/quote` | public | key | `QuoteRequest` | `{ data: PublicQuote }` | Computes via engine; no persistence. `QuoteRequest`/booking accept `resources: [{resourceId, quantity}]` (sanitised like options); `PublicQuote` adds `resources[]` + `resourcesTotal`. Each resource line carries `{ resourceId, name, quantity, billedQuantity, offeredNote, unitPrice, total, offered }` — `billedQuantity` is what is charged once the free allowance is taken off and `offeredNote` the sentence naming the free share of a partly-offered line (« 1 h offerte »), `null` when the line is billed in full or offered in full (2026-09-23). |
-| POST | `/public/v1/booking-requests` | public | key | `BookingRequest` | `201 { data: BookingRequestReceipt }` | Pending devis; rate-limited + anti-spam. |
 
 #### Endpoint detail
 

@@ -35,6 +35,7 @@ can be delivered. Everything goes back to normal by itself.
 ## 3. Functional rules
 
 ### The absence
+
 1. An absence has a label (default « Absence »), a start and an end, each a date and an hour (Europe/Paris wall clock).
    It may run over midnight or several days. The end is after the start and in the future.
 2. It concerns the whole establishment. It closes no night: calendars, iCal, prices and occupancy do not read it.
@@ -42,6 +43,7 @@ can be delivered. Everything goes back to normal by itself.
 4. Changing or deleting an absence takes effect at once. A past absence blocks nothing and stays listed.
 
 ### Before saving
+
 16. The dialog lists the sessions already booked that rules 5-6 would refuse, and the orders to deliver during the
     absence, the mornings of ordered breakfasts included. It warns and never blocks the save.
 
@@ -78,16 +80,6 @@ can be delivered. Everything goes back to normal by itself.
 | pages | `client/src/pages/OperatorAbsencesPage.jsx` | C | The « Absences » section: list and dialog (`closures-absences-split`, which replaced the shared closures list and the « Journées entières / À l'heure » choice). |
 | components | `client/src/components/AbsenceFields.jsx` | C | Departure and return, date and hour, the effect lines and the warnings of rule 16. |
 | services | `client/src/services/calendarApi.js` | T | The calls of §4.3. |
-
-### 4.3 API contract
-
-| Method | Endpoint | Request body | Response | Notes |
-|---|---|---|---|---|
-| GET | `/api/absences` | — | `[{ id, label, startAt, endAt, periodLabel, past }]` | |
-| GET | `/api/absences/conflicts?startAt&endAt` | — | `{ sessions: [], orders: [] }` | Rule 16, read-only. |
-| POST | `/api/absences` | `{ label, startAt, endAt }` | `{ id }` | 400 `INVALID_RANGE`, 409 `ABSENCE_OVERLAP` |
-| PUT | `/api/absences/:id` | same | `{ ok: true }` | 404 when unknown |
-| DELETE | `/api/absences/:id` | — | `{ ok: true }` | |
 
 ## 5. Data model
 

@@ -84,7 +84,10 @@ measured requires it.
 18. Attribution is **read-only** in the back-office. It records how the guest arrived, not an
     operator setting. Reservations created by hand or imported by iCal have none.
 
+> **Sans test** — no back-office route writes these columns: the public controller (rule 17) and the conversion carry-over are the only writers, and both are tested.
+
 ### D. Back-office views
+
 19. The reservation page, which also opens a devis, shows an **"Origine"** chip next to the existing
     "Site internet" badge. The devis list shows the same chip on the rows that carry the badge when the record has a channel: channel label + detail, e.g.
     "Réseaux sociaux · Instagram", "Campagne · lancement-2026", "Recherche · Google",
@@ -92,6 +95,8 @@ measured requires it.
     A public request without attribution shows "Origine inconnue".
 20. The devis list's "Origine" filter (`specs/reservations/admin-public-request-visibility.md`) is unchanged.
     Filtering by channel is out of scope.
+
+> **Sans test** — states that the existing filter is unchanged; its behaviour is covered by the admin-public-request-visibility tests.
 
 21. The Finance page gains a **"Canaux de réservation"** card for the selected period (same period
     selector and the same "sur la période / depuis le début de l'exercice" tabs as the per-lodging
@@ -120,17 +125,6 @@ measured requires it.
 
 ## 4. Architecture
 
-### 4.0 Infrastructure (outside this repository, recorded in `~/.claude/notes/migration-proxmox/`)
-
-| Where | What | T/C | Responsibility |
-|---|---|---|---|
-| Proxmox `pve01` | LXC `stats` | C | Umami + PostgreSQL, native, systemd. Fleet integration per rule 1 |
-| LXC `stats` | `/etc/cron.daily/umami-retention` | C | Deletes events older than 25 months (rule 7) |
-| LXC 101 `edge` | `Caddyfile` | T | `handle_path /_s/*` on the `domainesolio.com` block → Umami; `stats.maison.adn-dev.fr` internal block |
-| LXC 101 `edge` | `101.fw` | T | Egress rule to the `stats` LXC |
-| LXC 109 `intra` | internal names | T | `stats.maison.adn-dev.fr` |
-| VM 108 | `blackbox_exporter`, `prometheus.yml`, `rules/adn-rules.yml` | C/T | Probes and alerts, rules 25–27 |
-
 ### 4.1 Server side (`server/src/`)
 
 | Layer | File | T/C | Responsibility in this change |
@@ -156,25 +150,6 @@ measured requires it.
 | `client/src/pages/` | `client/src/pages/ReservationPage.jsx` | T | Shows `OriginBadge` next to the "Site internet" badge |
 | `client/src/pages/` | `client/src/pages/DevisPage.jsx` | T | Same chip on the list rows badged "Site internet" (the list payload carries `originLabel`) |
 | `client/src/pages/` | `client/src/pages/FinancePage.jsx` | T | Adds `ChannelBreakdownCard` under the per-lodging chart, fed by the summary payload |
-
-| Category | Components | Notes |
-|---|---|---|
-| **Consumed** | `TableCard`, `EmptyState`, `PageTabs`, existing `LanguageBadge` placement | |
-| **Created (generic)** | `OriginBadge` | Chip + tooltip for a labelled origin. Reused on two pages now |
-| **Specific** | `ChannelBreakdownCard` | Bound to the finance payload shape. It is kept feature-local because one page uses it |
-
-### 4.3 WordPress (`integrations/wordpress/`)
-
-| Where | File | T/C | Responsibility |
-|---|---|---|---|
-
-### 4.4 API contract
-
-| Method | Endpoint | Change |
-|---|---|---|
-| POST | `/public/v1/booking-requests` | Optional `attribution: { referrer?, utmSource?, utmMedium?, utmCampaign?, utmContent?, utmTerm?, landingPath?, firstSeenAt? }`. It is additive and backward-compatible: older plugins send nothing, and the response is unchanged |
-| GET | `/api/reservations/:id`, `/api/devis/:id`, `/api/devis` (list rows) | Adds `attributionChannel`, `attributionLabel`, `attribution` (raw object), `originLabel`, `originDetail` |
-| GET | `/api/finance/summary` | Adds `revenueByChannel`, `yearToDateByChannel`, each `{ site: { rows, subtotal }, others, total }`. A row is `{ key, group: 'platform'\|'site'\|'direct', channel, label, reservations, nights, revenue, revenueHt }`. Site rows and the site subtotal add `requests`, `converted` and `conversionRate` (a percentage with one decimal, `null` when there are no requests) |
 
 ## 5. Data model
 

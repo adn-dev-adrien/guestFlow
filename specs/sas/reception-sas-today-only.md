@@ -50,6 +50,7 @@ operational status toggles. Admins are unaffected — they keep the full re-edit
 ## 3. Functional rules
 
 ### 3.1 The edit window
+
 1. **Definition.** The SAS of a reservation dated `D` (the `startDate` for an arrival, the `endDate`
    for a departure) is editable by reception from **`D` 00:00** until **`D+1` 04:00**, server local
    time. Outside that window it is locked.
@@ -83,10 +84,30 @@ operational status toggles. Admins are unaffected — they keep the full re-edit
     l'arrivée » (resp. « … du départ »). Inside the window they behave exactly as today, committed
     SAS or not (rule 6).
 ### 3.4 Out of the lock (explicitly unchanged)
+
 16. The Planning housekeeping cards (laundry, breakfast, linen inventory, option / resource « fait »
     toggles) are untouched — they are not per-reservation SAS work.
 17. The reception Dashboard keeps its date navigator: browsing another day is allowed, only *acting*
     on it is not.
+
+**Edge cases:**
+- Reception commits today's arrival → the ✓ turns green **and disabled** immediately (reason `done`);
+  the status toggles stay editable until the window closes.
+- 00:15, a guest who arrived yesterday at 23:00 → still inside the window (until 04:00), SAS
+  committable. At 04:00 it flips to `past`.
+- A one-night stay (arrives `D`, departs `D+1`): on `D` the arrival is editable and the departure is
+  `future`; on `D+1` the arrival is `past` (after 04:00) and the departure is editable.
+- The payload flags are computed **at fetch time**: a Planning left open across the 04:00 boundary
+  shows a stale ✓ until the next reload. The server refusal is the real guard — the click then fails
+  with the French message (rule 14). Acceptable: the Planning reloads on every SAS commit and on
+  every date change.
+- `arrivalSasDoneAt` NULL but `checkInDone = 1` (status ticked by hand) → the SAS is **not** `done`;
+  it is editable if the date window is open.
+- reception + admin on one account → admin wins: no lock anywhere.
+- A reception user opens the deep-link for a locked SAS → locked dialog (rule 13), not a 403 (the
+  read is allowed).
+
+---
 
 ## 4. Architecture
 
@@ -116,20 +137,7 @@ operational status toggles. Admins are unaffected — they keep the full re-edit
 
 | Category | Components | Notes |
 |---|---|---|
-| **Consumed (existing generic)** | `Tooltip`, `IconButton`, `Checkbox` (MUI), `useToast` | Nothing new needed for a disabled control. |
 | **Created (new generic)** | — | The locked panel is a handful of lines inside `ReservationSasDialog`; the copy lives in `client/src/constants/receptionSasLock.js`, not in a component. |
-| **Specific (kept feature-local)** | locked state inside `ReservationSasDialog` | Tied to the wizard's own state machine. |
-
-### 4.3 API contract
-
-| Method | Endpoint | Request body | Response | Notes |
-|---|---|---|---|---|
-| GET | `/api/reservations` | — | + `arrivalSasLock`, `departureSasLock`, `checkInStatusEditable`, `checkOutStatusEditable` | Reception view only; absent for admin / accountant. |
-| GET | `/api/reservations/:id` | — | idem | idem. |
-| GET | `/api/reservations/:id/sas` | — | + `receptionLock: { arrival, departure }` | `null` for a non-reception requester. Allowed even when locked. |
-| POST | `/api/reservations/:id/sas/arrival` | unchanged | `200 { ok, complementAmount }` / **`403 { error: 'SAS_LOCKED', reason }`** | `reason ∈ done \| past \| future`. Reception-only. |
-| POST | `/api/reservations/:id/sas/departure` | unchanged | `200 { ok }` / **`403 { error: 'SAS_LOCKED', reason }`** | idem. |
-| PATCH | `/api/reservations/:id/payment` | unchanged | `200` / **`403 { error: 'STATUS_LOCKED', reason }`** | Reception-only, out-of-window status write. `reason ∈ past \| future`. |
 
 ## 5. Data model
 

@@ -50,6 +50,7 @@ Whoever works in a plugin's repository finds there, and updates there, the specs
 
 7. **GuestFlow's domain `INDEX.md` keeps the line** of a moved spec, with `Repo: guestflow-plugin-<id>` (`guestflow-wordpress` for the connector).
    Finding a spec still takes two reads. A spec created later in a plugin needs no line here unless GuestFlow cites it.
+   A laid plugin that cites a spec or a rule GuestFlow does not hold is a warning here; its own gate judges it (rule 12).
 8. **A citation of a moved spec is valid in GuestFlow** when its index line names a repository: neither a stale path nor an unknown rule. A name found nowhere is still refused.
 9. **A spec's name is unique across GuestFlow and the plugins**, the two halves of a split excepted. GuestFlow refuses a new spec whose name an index line gives to another
    repository, unless its header declares the split.
@@ -60,6 +61,8 @@ Whoever works in a plugin's repository finds there, and updates there, the specs
 11. **A change to a plugin updates its spec in the plugin's repository**, in the same pull request. A change that only touches specs needs no `versions.d/` fragment and no publication.
     **Sans test** — a way of working.
 12. **The plugin's `npm test` refuses a rule added without a test**, as `ci lite` does here (`specs/tech/spec-rule-coverage.md` §3.2), for the specs of that repository against its `origin/main`.
+    It also refuses a rule number the other half of a split holds, and a spec without its line in `specs/INDEX.md`. It is skipped, and says so, where `origin/main`
+    or a common history with it is missing (shallow clone); it judges commits, and says when `specs/` has uncommitted changes.
     It works from the first GuestFlow release whose core kit carries it.
 13. **Specs are not shipped**: neither the plugin package nor the GuestFlow archive contains them, and `fetch-plugins` does not lay them.
 
@@ -68,7 +71,8 @@ Whoever works in a plugin's repository finds there, and updates there, the specs
 14. Plugin repositories first (the specs are added there), then one GuestFlow pull request that removes them, updates the indexes and the tooling. A spec is never
     absent from both. Nothing is merged into GuestFlow while a `release:` pull request is open.
     **Sans test** — an order of work.
-15. A check before the GuestFlow merge: every rule number present before is present after, once, across all repositories.
+15. A check before the GuestFlow merge: every rule number present before is present after, once, across all repositories,
+    with the same « Sans test » and « Pending » notes.
     **Sans test** — run once by a throwaway script, its result goes in the pull request.
 
 **Edge cases:**

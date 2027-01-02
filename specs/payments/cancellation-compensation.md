@@ -117,7 +117,6 @@ quoi elle apparaît dans l'aperçu du journal et dans le CSV des ventes du **moi
     `ical_import_events`, suppression Google Calendar en fire-and-forget.
 
 ### 3.3 Comptabilité
-
 20. La page **Comptabilité** gagne une section **« Indemnités d'annulation »** qui liste, pour le
     mois sélectionné : les indemnités **encaissées ce mois-là** (avec leur total) et — hors mois,
     toujours visibles — les indemnités **en attente** (elles n'ont pas de date comptable).

@@ -69,8 +69,6 @@ shouts « facturée » or « encaissé ».
 
 **Top of the session fiche**
 
-**Coverage in the summary**
-
 4. Every priced line of the summary (session, equipment, each option, each line of a moment group) carries the
    server's `coverage`: `{ state, settledCents, totalCents, payments: [{ paymentKey, label, paidAt, amountCents }] }`
    with `state` ∈ `paid` (settled to the cent), `partial` (settled > 0 and < total), `none`, `offered` (offered

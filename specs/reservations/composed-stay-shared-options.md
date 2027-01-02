@@ -37,6 +37,7 @@ On a composed fiche the operator reads each property in its own card, with only 
    - **Arrival and departure articles created later** (a new property gets its own « Arrivée anticipée » / « Départ tardif ») are created ticked.
    - **New option:** the checkbox starts ticked when the category typed already holds a stay-wide option, unticked otherwise. The server says which categories these are (`stayWideCategories` in the options list payload); the form does not derive it.
 ### Titles (whole application)
+
 17. **`sectionHeader` = serif 600, 1.3 rem (1.2 rem on xs), line-height 1.25** — the `h2` of every card (Séjour, Client, a property, Options du séjour, Finance, Notes…) and of empty states (Adrien, Q5: everywhere).
 18. **New variant `subsectionHeader` = Inter 600, 1 rem, line-height 1.35, ink** — the `h3` inside a card: « Options », « Paiements », « Options personnalisées », « Ressources », an option category's title. Mapped to `h3`.
 19. **No local `fontSize` on a title.** The `sx={{ fontSize: … }}` overrides on `sectionHeader` in the reservation components go; a sub-title uses `subsectionHeader`. `DESIGN.md` § Typography records both variants and this rule.
@@ -65,15 +66,6 @@ On a composed fiche the operator reads each property in its own card, with only 
 | `client/src/components/reservation/OptionRow.jsx` | — | T | The linen line of a property card shows the doubles/singles counters bound to that property (rule 12); the cot counter as third counter, or on the « Lit bébé » row of a property with no linen option (rule 16) |
 | `client/src/components/reservation/OptionCategorySection.jsx`, `client/src/components/reservation/FinanceSection.jsx`, other reservation cards | — | T | Sub-titles → `subsectionHeader`; no local `fontSize` (rule 19) |
 | `client/src/components/PricingSummary.jsx` | — | T | Stay-wide line without property suffix (rule 11) |
-| `pages/options/…` (the option form) | — | T | « Commune à tout le séjour » checkbox, default from `stayWideCategories` (rules 1, 2) |
-
-### 4.3 API contract
-
-| Method | Endpoint | Change |
-|---|---|---|
-| GET/POST/PUT | `/api/options` | `stayWide` (boolean) on an option; the list adds `stayWideCategories: string[]` |
-| POST/PUT | `/api/devis`, `/api/reservations` (+ quote bodies) | an option line may carry `stayWide: true` (composed stays only; refused elsewhere, `OPTION_STAY_WIDE`); `stayComposition.properties[]` gains `doubleBeds`, `singleBeds` (null = suggested) |
-| POST | `/api/privatizations/quote` | each property row gains `beds: { doubleBeds, singleBeds, suggested, maxDoubleBeds, maxSingleBeds, note? }`; `optionGroups` gains a `stay` group with the stay-wide lines (price, free units, quantity — the client sums nothing) |
 
 ## 5. Data model
 

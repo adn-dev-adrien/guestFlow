@@ -207,18 +207,6 @@ choice in one click.
 | `client/src/plugins/index.js`, `client/src/constants/plugins.js` | Registration, `PLUGIN_IDS`. |
 | `client/src/services/calendarApi.js` | The seven calls of §4.4. |
 
-### 4.4 API contract (plugin routes, behind auth, 404 `PLUGIN_INACTIVE` when the plugin is not live)
-
-| Method | Endpoint | Body | Response |
-|---|---|---|---|
-| GET | `/api/gdf-intake/reservation/:reservationId` | — | `{ intake: { id, status, error, receivedAt, receivedLabel, dossierNumber, netRent, rentCandidates: [{ rent, commission }], customLines: [{ label, amount }], iteaUrl } \| null }` — the banner, ready to render |
-| POST | `/api/gdf-intake/:intakeId/apply` | `{ rent? }` | `{ status }` (`rent` chooses between two candidates; without one, a written intake answers its status and writes nothing, rule 12; « Saisie ignorée » when dismissed; 400 + `{ error }` on refusal) |
-| POST | `/api/gdf-intake/:intakeId/dismiss` | — | `{ ok }` |
-| GET | `/api/gdf-intake` | — | `{ items }` — intakes in error, or pending > 24 h (dashboard) |
-| POST | `/api/gdf-intake/run` | — | `{ read, applied?, needs_rent?, proposed?, pending?, error?, ignored? }` or `{ skipped }` (« Relever maintenant ») |
-| POST | `/api/gdf-intake/test-mailbox` | — | `{ ok, error? }`, never echoes the password |
-| GET | `/api/gdf-intake/mailbox` | — | `{ host, port, user, hasPassword, lastRunAt }` |
-
 ## 5. Data model
 
 See the other half.

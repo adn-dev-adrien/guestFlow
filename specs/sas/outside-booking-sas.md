@@ -82,6 +82,7 @@ once on the server by the refonte's components.
 ## 3. Functional rules
 
 ### 3.D The lines
+
 11. **The articles on offer.** The extras picker lists only articles with `sellableExternally = true` (refonte
     rule 53) of a family that needs no stay (`fixed`, `per_unit`); `hourly` is not listed (another session is
     booked from the planning, where conflicts are judged). The articles suggested for the resource's context
@@ -100,6 +101,7 @@ once on the server by the refonte's components.
     be removed or offered (journaled); a paid one follows rule 25.
 
 ### 3.E The remaining amount and the payment
+
 15. **What is left to pay is SETTLEMENT's answer.** `remainingCents = Σ line totals (offered lines at 0) − Σ
     payment allocations − Σ refund allocations` of the document, computed once by SETTLEMENT on the stored lines
     and returned with every quote and read (`totals: { totalCents, paidCents, remainingCents, refundOwedCents }`).
@@ -127,6 +129,7 @@ once on the server by the refonte's components.
     `refundOwedCents`. The refund itself is executed through the refonte's refund path (means, date), never typed
     as a negative payment here.
 ### 3.H VAT, accounting, invoice, card batch
+
 28. **VAT of an outside client.** Every line of the document is a `TaggedAmount` with `customerContext =
     'external'` and its article's `vatClass`; the VAT component resolves `vat.rate.<vatClass>.external` (the
     session: `resources.external` = today's `standaloneVatRate`, read through the settings provider (the adapter over the plugin's setting) — delivered by PR C, it did not move in PR B; drinks:
@@ -142,6 +145,7 @@ once on the server by the refonte's components.
     `revenue:resources` to 70601000 as today and `revenue:drinks` to the account set in rule 43 (decided, Q8 A). Offered lines
     are not journaled. No exporter recomputes anything.
 ### 3.J Decisions of 2026-11-12 (appended; rule numbers are identities)
+
 35. **« Proposés à l'arrivée » is a generic SAS step** (decided 2026-11-12, Q5 A, amended by the owner). It is one
     step — « Proposés à l'arrivée » — that shows the articles suggested for a **sale context**, lets the operator add
     them with a quantity, offer them (rule 13) and see the server's refusals. It knows nothing of baths, drinks,
@@ -391,6 +395,8 @@ once on the server by the refonte's components.
     day but the back-dated one rewritten), `invoice-issuer-folded-rounding` (4 000-basket fuzz against the ungrouped solver),
     `booking-invoice-vat-booking-journal` (the 606-breakdown sweep widened, wire and fold).
 
+---
+
 ## 4. Architecture
 
 ### 4.1 Server side (`server/src/`)
@@ -405,7 +411,6 @@ once on the server by the refonte's components.
 | `server/src/domains/emails/routes/` | `server/src/domains/emails/routes/suggestedArticles.js` | C | thin: §4.3 |
 | `server/src/domains/payments/utils/` | `server/src/domains/payments/utils/standaloneSaleLinks.js` | C | mints / reuses / withdraws the reste link through the payment-provider path (rule 40); the paid effect of the `standalone-sale` basket (rule 41); sends the manual e-mail on click (rule 42) |
 | `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/defaultEmailTemplatesRegistry.js` | T | seeds `visit_payment_request`, `sendMode: 'manual'` (rule 42) |
-| plugin `accounting-export` | `settings` + exporters | T | `drinksRevenueAccount` and the `DRINKS_ACCOUNT_REQUIRED` guard (rule 43) |
 | `server/src/domains/payments/models/` | `server/src/domains/payments/models/standalonePaymentsModel.js` | C | writes `standalone_sale_payments` and their allocations (`payment_allocations`) inside the sale transaction; `recordRefund` writes a `lineLowered` row's refund allocations (rule 48); `recordTransfer` writes the transfer of rule 52; `documentsPaidBetween` lists the documents with a payment, a refund, a transfer or a kept surplus in the window, each allocation with its row id (loop t5, rule 57 a) |
 | `server/src/domains/payments/controllers/` | `server/src/domains/payments/controllers/standaloneSalesController.js` (from PR C) | T | the counter dialog's routes (§4.3): `GET /` (« Ventes du jour »), the quote's and the sale's `paymentLink` block, the three link routes of a counter sale (C38); exposes the actions above to the SDK |
 | `server/src/domains/catalogue/utils/` | `server/src/domains/reservations/utils/saleDetail.js` (from PR B) | T | `saleDetail({ documentRef })` for a standalone document: lines, statuses, `totals { totalCents, paidCents, remainingCents, refundOwedCents }` from SETTLEMENT and REFUNDS |
@@ -433,38 +438,6 @@ once on the server by the refonte's components.
 | component | `client/src/components/TenderLines.jsx` | — | consumed as is, `dueCents = remainingCents`, shortfall `due` only (prop `shortfallKinds={['due']}` added, generic) |
 | component | `client/src/components/StatusBadge.jsx`, `ConfirmDialog`, `LoadingState`, `ErrorAlert` | — | consumed |
 | `client/src/services/paymentsApi.js`, `client/src/services/reservationsApi.js`, `client/src/services/settingsApi.js` / plugin sdk | `getResourceVisit`, `searchResourceVisitArticles`, `quoteResourceVisit`, `commitResourceVisit`, `patchResourceVisitLine`, `markResourceNoShow`, `mintVisitPaymentLink`, `withdrawVisitPaymentLink`, `emailVisitPaymentLink`, `getSuggestedArticlesSettings`, `getSuggestedArticlesCatalogue`, `saveSuggestedArticles`, `getStandaloneSales`, `quoteStandaloneSale`, `sellStandaloneSale`, the three standalone link calls, `getStandaloneVatRates` | T | plumbing; the commit carries the payment, so no separate `payResourceVisit` call is made by the screen |
-
-| Category | Components | Notes |
-|---|---|---|
-| **Consumed (existing generic)** | `TenderLines`, `StatusBadge`, `ConfirmDialog`, `FormDialog`, `LoadingState`, `ErrorAlert`, `PageActionBar`, `UnsavedChangesDialog`, `EmptyState` | `OfferableLine` of the `sas` plugin is **not** imported (a plugin never requires another plugin); « Offrir » is a prop of `SuggestedArticlesStep` and of the dialog's session block. `SaleDetailList` (a stay's lines) is not used: see the §4.2 table. |
-| **Created (new generic)** | `SuggestedArticlesStep` (the owner asked for a generic step, Q5), `SalePaymentLink`, `ExternalSaleFields`; `TenderLines` gains a generic `shortfallKinds` prop; `BookingPaymentFields` gains `whole` / `shortfallKinds` | named by what they do, not by who uses them; a second use is real (the counter dialog mounts the step and the link block beside the mini SAS; the option and the resource editors share the catalogue fields; the stay SAS, rule 38) |
-| **Specific (kept feature-local)** | `useVisitQuote`, `StandaloneSaleDialog`, `StandaloneSalesTodayCard` | `useVisitQuote` debounces one plugin's quote endpoint; the counter dialog and its card belong to the one « Vente hors séjour » feature; `ResourceArrivalDialog` composes the generic components above. |
-
-### 4.3 API contract
-
-| Method | Endpoint | Request | Response | Notes |
-|---|---|---|---|---|
-| GET | `/:id/visit` | — | `{ booking, document: { ref, id, status, version, client: { id, label, kind } }, lines: [{ id, ref, kind: 'session'\|'extra', label, detail, components: [{ key, label, detail, amountCents }], quantity, unitCents, totalCents, catalogueCents, offered, status: 'paid'\|'due'\|'offered'\|'cancelled', statusLabel, settledCents, vatRate, legacy, draft }], groups, totals: { totalCents, paidCents, remainingCents, refundOwedCents }, vatByRate: [{ rate, vatCents }], suggestions: [{ articleRef, label, unitCents, max }], paymentLink: { available, reason, email, open: { id, url, amountCents, expiresAt } \| null }, window: { open, reason: null\|'future'\|'past'\|'noShow' }, invoice: { number, cancelled } \| null, history: [{ at, text, actor }], session: { offeredMinutes, editable } }` | before the first write `document.ref` / `id` are null and the session is a `draft` line; `legacy` marks a session paid on the booking (rule 34); for the reception `refundOwedCents` and `history` are left out and `booking` keeps the door fields only (no phone, no notes) |
-| POST | `/:id/visit/quote` | `{ offeredMinutes?, sessionOffered?, extras: [{ articleRef, quantity, offered? }], customer?: { email?, name?, registerAsClient? } }` | same shape as GET, `quoted: true`, `refusals: [{ field, code, error }]` | no write; a stored line changes through PATCH, never through the quote (rule 23) |
-| POST | `/:id/visit` | quote body + `version?`, `acceptedTotalCents?`, `payment: { tenders, shortfall: { kind: 'due' } \| null, paidAt? } \| null`, `invoice?: boolean`, `billing?` | `{ visit, invoice: { ok, number? , code?, error? } \| null }` | 409 `PRICE_CHANGED`, `ARRIVAL_NOT_TODAY`, `BOOKING_HAS_STAY`, `BOOKING_NO_SHOW`, `BOOKING_INVOICED` « Facturée : nouvelle vente séparée. », `SESSION_SOLD`, `NOTHING_DUE`; 400 tender refusals (`TENDERS_INVALID`, `WAIVED_REFUSED`), article refusals (`refusals`); `invoice` not boolean → 400 (invoicing rule 45) |
-| POST | `/:id/visit/payment` | `{ tenders, shortfall, paidAt?, version? }` | `{ visit }` | collects a reste; the document is born here when the visit has none; 409 `NOTHING_DUE` for a session paid on the booking and no extra |
-| PATCH | `/:id/visit/lines/:lineId` | `{ offered?: bool, remove?: true, confirmRefund?: true, version? }` | `{ visit }` | 409 `LINE_PAID` without `confirmRefund`, `SESSION_LINE` (the session is not retired alone); 403 `ADMIN_ONLY` for the reception on a paid line or with `confirmRefund` |
-| POST | `/:id/no-show` | — | `{ booking }` | rule 27, admin (403 `ADMIN_ONLY`); 409 `BOOKING_ARRIVED` once arrived, `NO_SHOW_TOO_EARLY` « Client absent : à partir du jour de la séance. » before its day |
-| POST | `/:id/visit/payment-link` | `{ email? }` | `{ visit, link: { id, url, amountCents, expiresAt, status, reused } }` | rules 39-40; 409 `NOTHING_DUE`, `NO_EMAIL`, `PROVIDER_NOT_READY` refused before anything is written; 400 `EMAIL_INVALID`; the amount is never in the request |
-| DELETE | `/:id/visit/payment-link/:linkId` | — | `{ visit }` | « Retirer le lien »; 409 `LINK_ALREADY_PAID` (lifecycle rule 42) |
-| POST | `/:id/visit/payment-link/:linkId/email` | — | `{ sent, recipientEmail }` | rule 42, explicit click only; 409 `NO_EMAIL`, `TEMPLATE_DISABLED`, `LINK_NOT_OPEN` |
-| POST | `/:id/invoice` | `{ billing? }` | unchanged | basis = document lines (rule 31); 409 `REMAINING_DUE` « Reste à payer : facture après le solde. » |
-
-| Method | Endpoint | Request | Response | Notes |
-|---|---|---|---|---|
-| POST | `/api/standalone-sales/quote` | `{ lines: [{ articleRef, quantity, offered? }], customer?: { name?, email?, registerAsClient? }, saleId? }` | `{ document, customer: { clientId, label, kind: 'passage'\|'match'\|'new'\|'registered' }, refusals: [{ articleRef, code, message }], quoted: true }` | no write; `refusals`: `ARTICLE_UNKNOWN`, `NOT_SELLABLE`, `NEEDS_STAY`, `QUANTITY_OUT_OF_BOUNDS` « Quantité : 1 à 99. », `VAT_RATE_UNKNOWN` |
-| POST | `/api/standalone-sales` | the quote body + `acceptedTotalCents?`, `version?` (with `saleId`, to append), `payment?: { tenders, shortfall: { kind: 'due' } \| null, paidAt? }` | `{ document }` | 400 with the first refusal's `code` and `refusals`; 409 `PRICE_CHANGED` « Prix modifié — relire le panier »; 400 `NAME_REQUIRED`, `EMAIL_INVALID`, `TENDERS_INVALID`, `WAIVED_REFUSED`; `standaloneSale.sold` after the commit |
-
-| Method | Endpoint | Request | Response | Notes |
-|---|---|---|---|---|
-| GET | `/api/suggested-articles?kind=&id=&customerContext=` | — | `{ suggestions: [{ articleRef, label, unitCents, max }] }` | rule 36; the same call the stay SAS follow-up will make |
-| GET | `/api/settings/suggested-articles` | — | `{ kinds: [{ kind, label, contexts: [{ id, label, articleRefs: [] }] }] }` | admin; rule 37 |
-| PUT | `/api/settings/suggested-articles/:kind/:id` | `{ articleRefs: [] }` | `{ context }` | admin; ≤ 12, 400 `ARTICLE_UNKNOWN` (body `{ error: 'L’article n’existe plus dans le catalogue. Retirer pour enregistrer.', code: 'ARTICLE_UNKNOWN', articleRef }`), 404 for a context no provider lists |
 
 ## 5. Data model
 

@@ -75,38 +75,6 @@ options and resources appear once, at their real amount, only when they were rea
 
 ## 3. Functional rules
 
-### The ventilation (defect 2)
-
-**Edge cases:**
-- Pre-arrival revenue = 0 (everything in the complement) but an acompte was collected → the whole
-  encaissement credits accommodation (defensive; cannot happen with a consistent fiche).
-- Offered lines (0 €) never enter any bucket, so they cannot dilute a ventilation.
-- A refund keeps its own path (`buildRefundEntry`, per-line, already correct).
-- A stay cancelled after collection keeps its entries in their original month, unchanged.
-
-### Paid, then reduced (2026-10-18)
-
-> **Why this was added.** The review of 2026-10-18 (F2) found a stay paid, then saved with fewer
-> guests and less breakfast, booking `46710000 C-88,80`. The contribs captured when the solde was
-> ticked described the bigger stay; used as they were, they overflowed the entry, and the export put
-> the gap on its last credit, the tourist tax. An online payment goes through the same recorder as the
-> manual tick (`specs/plugins/plugins-phase-3a-online-payment.md` rule 1), so it reached the bug too. Before
-> that recorder, an online payment captured nothing and was booked pro-rata, which gave the right
-> journal.
-
-### A gross-up entry that captured contribs (2026-10-19)
-
-> **Why this was added.** The review of 2026-10-19 ticked the solde of réservation #13 (Gîtes de
-> France, `clientGrossAmount` era: 706 € solde net, 907,20 € paid by the guest, no entered commission)
-> on a copy of the Solio base. The tick captured contribs from the stored solde — 706 € of
-> accommodation — and the contrib path used them as they were, while the entry's CA is grossed up to
-> 907,20 € (rule 4, `specs/accounting/accounting-encaissement-effective-percent.md` rule 1). The 201,20 € of
-> commission the contribs leave out fell on the last credit, the VAT line:
-> `CDAUSQU D706 | 622600 D201,20 | 70600000 C641,82 | 44571100 C265,38` — 41 % of VAT. Rule 10 of the
-> effective-percent spec assumed every contrib row was a current-model row (ratio 1); a legacy row
-> ticked today is not. The same row without contribs books `70600000 C824,73 | 44571100 C82,47`, which
-> is what its five paid siblings (#1-#4, #8) already book.
-
 ### Money already collected never moves (2026-10-27)
 
 > **Why this was added.** The spec review of 2026-10-27 paid a 515 € stay (acompte 150, solde 365 with
@@ -129,16 +97,6 @@ options and resources appear once, at their real amount, only when they were rea
     `utils/installmentPaidSplit.js`, `specs/payments/direct-installments.md` rule 47). The export books that split
     verbatim; a later save of the fiche moves no installment entry. An installment collected before the
     column existed (none in production) keeps the live split.
-
-### Contribs that under-describe the entry (2026-10-28)
-
-> **Why this was added.** The money audit of 2026-10-28 replayed the journal over the Solio base. Rule 11
-> only refused contribs that EXCEED the entry; contribs that fall SHORT of it passed, and the gap was
-> absorbed on the last credit, the VAT line. Réservation #13 (October 2026: solde saved at 907,20 € after
-> a 706 € contrib was captured, no gross-up any more) booked `44571100 C265,38` on `70600000 C641,82`
-> (+182,91 € of VAT); #22298 (September 2026: a custom option added after the capture, so with no
-> contrib) booked C37,13 on C177,00 (+17,66 €). Rule 12's test modelled #13 with a ratio ≠ 1 and missed
-> the shape the row has today.
 
 ### What a booked entry keeps (2026-11-05)
 

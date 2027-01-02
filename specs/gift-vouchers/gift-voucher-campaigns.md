@@ -97,6 +97,7 @@ What exists and is reused:
     - *(The move of the voucher orders' own `termsVersionId` / `termsAcceptedAt` columns into
       `terms_acceptances` has run in production and was deleted, 2026-12-18; specs/tech/prune-run-migrations.md.)*
 ### 3.O Booking horizons (added 2026-11-18)
+
 51. **How far ahead the public may book is a setting**, never a constant (owner decision of
     2026-11-18).
     - **Lodging**: Réglages → Établissement (section « Réservation en ligne » — there is no separate
@@ -149,7 +150,6 @@ What exists and is reused:
 | component | `client/src/components/ImageDropField.jsx` | C (generic) | Upload field with preview, refusal from the server (exported by the SDK) |
 | component | `client/src/components/MonthJumpCalendar.jsx` | C (generic) | Month chips + month grid with disabled days, for long horizons |
 | page | `client/src/pages/settings/TermsSettingsPage.jsx` | T | One tab per activity |
-| page | settings « Établissement » (`SettingsBookingSection`) | T | Lodging booking horizon |
 
 ### 4.3 WordPress (`integrations/wordpress/guestflow-booking/`)
 
@@ -166,40 +166,6 @@ What exists and is reused:
 | `integrations/wordpress/guestflow-booking/includes/class-gf-rest-proxy.php` | T | New routes; `PLUGIN_INACTIVE` → empty render (rule 40) |
 | `integrations/wordpress/guestflow-booking/includes/class-gf-rest-proxy.php` | T | `/gift-vouchers/campaigns/<slug>/visual`: the front's bytes and cache header as they come (rule 62) |
 | `integrations/wordpress/guestflow-booking/assets/voucher-card.js` (new), `integrations/wordpress/guestflow-booking/assets/fonts/` (new, Latin subsets + OFL), `integrations/wordpress/guestflow-booking/blocks/gift-voucher/view.js`, `integrations/wordpress/guestflow-booking/assets/style.css`, `integrations/wordpress/guestflow-booking/includes/class-gf-blocks.php`, `integrations/wordpress/guestflow-booking/includes/class-gf-rest-proxy.php`, `languages/*en_GB.{po,mo}`, plugin 1.25.0 | C/T | The card that turns, front and back, before and after payment; the grey ticket removed; `/gift-vouchers/logo` and `/gift-vouchers/orders/:id/front` proxied (rule 66) |
-
-### 4.4 API contract
-
-| Method | Path | Body / query | Answer |
-|---|---|---|---|
-| GET | `/public/v1/gift-vouchers/offer` | — | `{ campaigns: [{ slug, kind, title, contents, contentsByPeriod, periods:[{ period, priceCents, label, hint }] (cheapest first), addOns:[{ articleRef, label, maxQty, unitLabel, linear, prices:[{ qty, cents }] }], extraTime:{ maxMinutes, stepMinutes, prices:[{ minutes, cents }], pricesByPeriod }, band:{ from, to } }] }` (prices: rule 64; `contents`, `extraTime.prices` and `totalCents` are those of the first, cheapest period; `hint` says what the period means) |
-| — | (rule 66, added to the two answers above and below) | — | `/offer` gains `back: { layout, texts, design: { layout, voucherLayout, texts }, logoUrl, companyName, identity, website, link, previewQrSvg }` (`layout` and `texts` are the drawing 4.7.0 sent, kept key for key for a connector before 1.27.0; the redrawn back is `design`, week-weekend spec K10) and, on each campaign, `back: { lines \| lineTemplate, linesByPeriod, titles, title, steps, validUntil }` (`linesByPeriod` and `titles` per offered period for a campaign that sells two, `title` and `steps` of a lodging campaign, which a GuestFlow before 1.27.0 does not send: the connector then draws its own stay steps); `GET /orders/:id` gains `voucher.back: { lines, validUntil, link, qrSvg, front }` with the real redemption QR (`front`: the voucher has a frozen front, to read at `/orders/:id/front`); each campaign's `back` also carries `extraTime` and `addOns` (the line of each step); `layout` also carries the PDF's `lineHeight` (pdfkit's line pitch, ems). No `back` anywhere when the company has no website |
-| GET | `/public/v1/gift-vouchers/orders/:id/front?token=` | — | The voucher's frozen front as the 720 px web JPEG (`private, no-store`), 404 when none (rule 66) |
-| GET | `/public/v1/gift-vouchers/logo?v=<hash>` | — | The company logo as PNG (immutable), 404 when none (rule 66) |
-| POST | `/public/v1/gift-vouchers/offer/price` | `{ slug, period?, extraMinutes, addOns:[{ articleRef, qty }] }` (`period`: the cheapest offered one when a public caller sends none, K1 of the week-weekend spec) | `{ lines, totalCents, extrasCents, vat:[{ rate, cents }] }` (`extrasCents`: rule 64) or `PRICE_UNAVAILABLE` whose `refusals[]` carry `SESSION_BAND_NOT_SOLD` (`{ code, message, period? }`) when a band or a period of the outside grid has no first-hour price |
-| POST | `/public/v1/gift-vouchers/orders` | as today + `slug`, `extraMinutes`, `addOns`, `termsVersionId`; `recipientFirstName`, `recipientLastName` replace `recipientName` (required; refusals `RECIPIENT_FIRST_NAME_REQUIRED`, `RECIPIENT_LAST_NAME_REQUIRED` with their `field`) | as today |
-| POST | `/public/v1/gift-vouchers/use` | `{ code }` | `{ kind, contents, names, expiresOn, addOns, extraTime, horizonUntil }` or a refusal — `addOns`/`extraTime` priced as in `/offer` (rule 64) |
-| POST | `/public/v1/gift-vouchers/use/slots` | `{ code, from, to, extraMinutes? }` | `{ days:[{ date, slots:[{ start, end, tag, supplementCents, supplementLabel, dueCents, evening }] }] }` — `tag`: `in` \| `supplement` \| `drink` \| `twoHoursDrink` \| `twoHours`; `end` is the doubled end of a `twoHours*` slot (week-weekend spec rule 17) |
-| POST | `/public/v1/gift-vouchers/use/quote` | `{ code, start: 'YYYY-MM-DDTHH:MM', extraMinutes, addOns }` | `{ date, start, end, included, supplement, gifts, extras, extrasCents, extraTimePrices:[{ minutes, cents }], dueCents, totalCents, vat }` (`extrasCents`, `extraTimePrices`: rule 64; `end` is the doubled end when the offered hour applies; `supplement` and `gifts` the week-weekend spec's rules 15-17; refusals include `EXTRA_TIME_UNAVAILABLE`, `SLOT_TAKEN`, `BAND_NOT_SOLD`, and `PRICE_UNAVAILABLE` with a `SESSION_BAND_NOT_SOLD` refusal when the slot falls in a band or a period with no outside price) |
-| POST | `/public/v1/gift-vouchers/use/confirm` | quote + `{ end?, email, phone, termsVersionId }` | `{ booked }` or `{ payUrl, heldUntil }` |
-| GET | `/public/v1/gift-vouchers/links/:slug` | — | `{ target }` |
-| GET | `/public/v1/gift-vouchers/campaigns/:slug/visual` | `?v=<versionId>` | The campaign's voucher front, web JPEG, immutable (rule 62); each `/offer` campaign carries `visual: { versionId, width, height } \| null` |
-| GET | `/public/v1/terms` | `?activity=resource` | current version of the activity |
-
-| Method | Path | Purpose |
-|---|---|---|
-| GET | `/api/gift-vouchers/catalogue` | Elements with tariff modes (rule 4) |
-| GET/POST/PUT | `/api/gift-vouchers/campaigns[/:id]`, `/:id/duplicate`, `/:id/merchant-card.pdf` | Campaigns, printer PDF |
-| POST | `/api/gift-vouchers/campaigns/preview-price` | The engine's price of a composition being edited |
-| GET/POST/PUT/DELETE | `/api/gift-vouchers/visuals[/:id]` | Visual library |
-| GET | `/api/gift-vouchers/offer` · POST `/offer/price` | The same `offerService` payloads as the public routes |
-| POST | `/api/gift-vouchers` | `{ slug | composition, extraMinutes, addOns, names, outcome: paid|offered|link }` |
-| POST | `/api/gift-vouchers/:id/cancel` | `{ force?, reason? }` → refund line (rule 54) |
-| POST | `/api/gift-vouchers/:id/refunds/:rid/settle` | The operator made the transfer: the refund line is settled (rule 54) |
-| GET · POST | `/api/gift-vouchers/:id/pdf` · `/:id/resend` | The voucher PDF; the mail again, `{ email? }`, for a usable voucher (rules 48–49) |
-| GET | `/api/gift-vouchers/campaigns/:id/recipe.zip` · POST `/campaigns/import` | Recipe export and import, all-or-nothing (rule 10) |
-| — | *Payload additions read by the screens* | Campaign: `summary` (contents in one line), `links: { offer, use }`; catalogue modes: `degressiveText`; admin `GET /offer`: `paymentMethods`; voucher list: `contentsText`, `usedOn`, `bookingId`, filters `campaignId` / `kind`, `campaigns: [{ id, name, kind }]`; voucher detail: `contentLines`, `refundCents` |
-| GET | `/api/resource-bookings/:id/fiche` | Fiche passage with history (rule 53) |
-| POST | `/api/resource-bookings/:id/visit/lines/:lineId/not-taken` | An element paid in advance that the client did not take (rules 15, 36) |
 
 ## 5. Data model
 

@@ -40,6 +40,7 @@ to prepare the stay (orders, bath, options, baby cot) and discover the estate.
 ## 3. Functional rules
 
 ### 3.B A confirmation for every channel
+
 4. **Who.** `reservation_confirmation` is due for every live reservation **that has a client e-mail address**, whatever
    its channel (`guest-email-sequence.md` §3.1 row 1 and rule 2 amended: « every channel », no longer « direct channels
    only »). Airbnb stays receive none because they have no address (`noEmail`, as today for any stay without one);

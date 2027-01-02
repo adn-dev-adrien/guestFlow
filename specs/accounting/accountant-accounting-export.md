@@ -54,32 +54,63 @@ standard).
 ## 3. Functional rules
 
 ### 3.1 VAT model (foundational refactor)
+
 1. VAT is configured by **two global rates** in app settings, common to every property:
    **`vatRateAccommodation`** (default **10%**) and **`vatRateStandard`** (default **20%**).
 
+> **Sans test** — modèle à deux taux, remplacé le 2026-06-03 par
+> [single-vat-rate.md](single-vat-rate.md) : le comptable a tranché que toute l'offre relève du taux
+> réduit unique, et `vatRateStandard` a quitté le schéma. Cette règle ne décrit plus le système — la
+> prouver demanderait de ressusciter la colonne. Le comportement d'aujourd'hui est couvert par
+> `single-vat-rate.md`. *(Relevé le 2026-09-01 en mesurant la couverture.)*
+
 2. **Accommodation** (the nightly stay, incl. extra-guest surcharge) uses `vatRateAccommodation`.
    **Everything else billable** — options, custom options, resources — uses `vatRateStandard`.
+
+> **Sans test** — modèle à deux taux, remplacé le 2026-06-03 par
+> [single-vat-rate.md](single-vat-rate.md) : le comptable a tranché que toute l'offre relève du taux
+> réduit unique, et `vatRateStandard` a quitté le schéma. Cette règle ne décrit plus le système — la
+> prouver demanderait de ressusciter la colonne. Le comportement d'aujourd'hui est couvert par
+> `single-vat-rate.md`. *(Relevé le 2026-09-01 en mesurant la couverture.)*
 
 3. The pricing engine, the reservation/devis quote, the **devis PDF** and the reservation **TVA summary**
    must read these two global rates. The three per-property VAT columns are **dropped** (migrated
    first, see §5).
 
+> **Sans test** — modèle à deux taux, remplacé le 2026-06-03 par
+> [single-vat-rate.md](single-vat-rate.md) : le comptable a tranché que toute l'offre relève du taux
+> réduit unique, et `vatRateStandard` a quitté le schéma. Cette règle ne décrit plus le système — la
+> prouver demanderait de ressusciter la colonne. Le comportement d'aujourd'hui est couvert par
+> `single-vat-rate.md`. *(Relevé le 2026-09-01 en mesurant la couverture.)*
+
 4. **No price total may change** for an existing reservation purely because of this refactor *unless* its
    stored property rates already differed from 10/20 — and any such change must be surfaced, never silent.
    Tourist tax stays out of VAT entirely (unchanged).
 
+> **Sans test** — modèle à deux taux, remplacé le 2026-06-03 par
+> [single-vat-rate.md](single-vat-rate.md) : le comptable a tranché que toute l'offre relève du taux
+> réduit unique, et `vatRateStandard` a quitté le schéma. Cette règle ne décrit plus le système — la
+> prouver demanderait de ressusciter la colonne. Le comportement d'aujourd'hui est couvert par
+> `single-vat-rate.md`. *(Relevé le 2026-09-01 en mesurant la couverture.)*
+
 ### 3.2 Payment dates (real encaissement date)
+
 5. Marking the **deposit** or **balance** as paid records a real **payment date** (`depositPaidDate` /
    `balancePaidDate`), defaulting to **today**, editable. Un-marking clears it.
 ### 3.3 Platform gross/commission
+
 7. *(Retired 2026-11-26 — the « prix payé par le client » input was removed on 2026-06-21: the platform commission is now typed by the operator; see
    `specs/platforms/platform-commission-line.md` revision 2026-06-21 and `platform-per-echeance-commission.md`.)* `reservations.platformGrossAmount` /
    `clientGrossAmount` remain only as the platform's recorded gross (the journal's « Prix payé client » column).
+
+> **Sans test** — retired rule
 
 8. *(Rewritten.)* `finalPrice` is the **total séjour** the guest is billed (the engine no longer stores the net in the
    solde: `platform-per-echeance-commission.md` rule 2). The commission is **operator-entered** per échéance
    (`acompteCommissionAmount`, `platformCommissionAmount`), never derived as gross − net, and the old « gross < net → 400 » validation
    no longer exists (`accounting-platform-commission-and-no-deposit.md` rule 11).
+
+> **Sans test** — retired rule
 
 ### 3.5 Accountant access (role + page)
 17. A new **`accountant`** role exists. An accountant logs in like anyone, can **change their own
@@ -133,7 +164,6 @@ standard).
 | ~~`server/src/middleware/requireRole.js`~~ | — | C | `requireRole('admin')`; plus an accountant allow-list guard. |
 | `server/src/domains/settings/utils/requireAuth.js` | `server/src/domains/settings/utils/requireAuth.js` | T | Keep auth gate; expose `req.user.role` for the role guards mounted per-router in `server/src/index.js`. |
 | `server/src/index.js` | `server/src/index.js` | T | Mount accounting/self routes for any authenticated user; wrap all other business routers in `requireRole('admin')` (fail-closed for `accountant`). |
-| _(none)_ | — | — | A `create-accountant` CLI was not built: the Settings section was chosen (§9). |
 
 ### 4.2 Client side (`client/src/`)
 
@@ -146,23 +176,6 @@ standard).
 | `client/src/components/PricingSummary.jsx` (+ TVA display) | `client/src/components/PricingSummary.jsx` | T | **Audit & fix** the TVA lines to reflect the 2-rate model (user explicitly asked to check this). |
 | `client/src/App.jsx` / routing + `client/src/hooks/useAuth.jsx` | `client/src/App.jsx`, `client/src/hooks/useAuth.jsx` | T | Role-aware routing: accountant sees a minimal sidebar (Comptabilité, Mot de passe, Se déconnecter) and is redirected to `/comptabilite` from any path outside `[/comptabilite, /settings/password]`. Admin sidebar nests the Comptabilité link under **Suivi financier** and adds **Mot de passe** under **Paramètres**. |
 | `client/src/services/financeApi.js`, `client/src/services/reservationsApi.js`, `client/src/services/settingsApi.js` | `client/src/services/financeApi.js`, `client/src/services/reservationsApi.js`, `client/src/services/settingsApi.js` | T | `downloadAccountingSalesCsv(month,year)`, `getAccountingSales(...)` (structured JSON for the visual preview), `getAccountingPlatforms(...)`, settings VAT fields, `listUsers` / `createUser` / `resetUserPassword`, payment-date in `markPayment`. |
-
-| Category | Components | Notes |
-|---|---|---|
-| **Consumed (existing generic)** | `PageActionBar`, `FormDialog`, `HelpedTextField`, `EmptyState`, `LoadingState`, `ErrorAlert`, `TableCard`/`DataPageScaffold`, `PasswordField` | The Comptabilité page and Settings additions render with existing generics. |
-| **Created (new generic)** | `MonthYearPicker` | Shared month + year selector card. Created during the Suivi taxe de séjour visual-alignment pass (2026-05-30) — now used by both `/comptabilite` and `/finance/tourist-tax` for visual coherence. Both selectors share the same `180 px` width on `sm+`; the row is `alignItems: flex-start` so any `helperText` hangs below "Mois" without pushing "Année" down. Exposes `toYearMonth`/`fromYearMonth` helpers so callers hitting endpoints expecting `YYYY-MM` (tourist tax) can convert without owning the format logic. Supports `maxMonth` to disable forward months (tourist tax = past months only). |
-| **Specific (kept feature-local)** | `PlatformCommissionPreview` (table inside AccountingPage) | Tied to the accounting payload; a `TableCard` composition. |
-
-### 4.3 API contract
-
-| Method | Endpoint | Request | Response | Notes |
-|---|---|---|---|---|
-| GET | `/api/accounting/sales.csv?month=MM&year=YYYY` | — | `text/csv` attachment | Auth: admin **or** accountant. Balanced journal lines for the month. |
-| GET | `/api/accounting/sales?month=MM&year=YYYY` | — | `{ entries:[…], totals:{ entriesCount, totalDebits, totalCredits, allBalanced } }` | Auth: admin **or** accountant. Structured JSON mirror of the CSV (one entry per encaissement, lines classified `client`/`revenue`/`vat`, each carrying its `accountLabel`). Drives the visual journal preview. |
-| GET | `/api/accounting/platforms?month=MM&year=YYYY` | — | `{ rows:[{client,platform,gross,commission,net,date}], totals }` | Preview/JSON for the page table. |
-| GET/PUT | `/api/settings` | `{ vatRateAccommodation, vatRateStandard, … }` | settings | Admin-only; validate 0–100. |
-| GET/POST/PUT | `/api/users` | `{ email, role, password? }` | safe user(s) | **Admin-only**; create/reset accountant. |
-| PATCH | `/api/reservations/:id/payment` | `{ depositPaid?, depositPaidDate?, balancePaid?, balancePaidDate? }` | shaped reservation | Records real payment date. |
 
 ## 5. Data model
 

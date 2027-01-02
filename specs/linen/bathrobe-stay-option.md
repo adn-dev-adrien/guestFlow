@@ -31,6 +31,9 @@ followed at the laundry and in the stock.
 ## 3. Functional rules
 
 ### 3.A One article, two prices
+
+*(Decided by Adrien on 2026-12-03: one article and one stock for the stays and the nordic bath.)*
+
 1. The bathrobe is **one catalogue article**, the one the bath already uses as its « équipement par
    personne ». It stays priced per unit (`per_stay`, family `fixed`): one unit = one bathrobe. It is typed
    by the operator's choice (`countsAsBathrobe = 1`, switch « Peignoir » in the « Linge » section of the option editor, listed for every option while the `linen` plugin is on — `specs/options/option-day-evening-prices.md` rule 11), never by
@@ -44,6 +47,7 @@ followed at the laundry and in the stock.
 3. The operator links the article to the gîte and L'Estiva; nothing shows elsewhere.
 
 ### 3.A bis The count
+
 4. Taking the article pre-fills the count with **adults + teens** of the reservation: neither children nor
    babies. It can be lowered or raised, from 1 up to `max(party, property capacity)`; 0 is removing it. A
    party with no adult or teen pre-fills 1. The server computes the default (a line sent without a count).
@@ -100,17 +104,6 @@ followed at the laundry and in the stock.
 | `client/src/pages/options/` | `client/src/pages/options/OptionEditorPanel.jsx`, `client/src/pages/options/OptionSpecialSections.jsx`, `client/src/pages/options/optionForm.js` | T | Switch « Peignoir » (count UI in `client/src/components/reservation/OptionRow.jsx`) |
 | `client/src/plugins/sas/` | `client/src/plugins/sas/ReservationSasDialog.jsx`, `client/src/plugins/sas/arrivalDraft.js`, `client/src/plugins/sas/SettingsBillableAmountsSection.jsx` | T | Rules 7, 9, 10 |
 | `client/src/components/` | `client/src/components/EmailMentionsPanel.jsx` | T | Label of the new confirmation item |
-
-### 4.3 API contract
-
-| Method | Endpoint | Change |
-|---|---|---|
-| GET/PUT | `/api/options` | + `countsAsBathrobe` |
-| GET | arrival SAS payload | + `bathrobe` offer (same shape as `bathLinen`) |
-| POST | arrival SAS preview/commit | + `bathrobeAdded`, offered `{ kind: 'upsell', key: 'bathrobe' }` |
-| GET/PUT | laundry endpoints | + `bathrobes` |
-| POST | `/api/reservations` (create, update, price, mid-stay note), devis | + optional `stayCount` on a bathrobe option line: the stay part; the server adds the sessions' units (§10 « The preview is the save ») |
-| POST | `/public/v1/**` quote, booking | + optional `persons` on an option line (bath linen); count omitted = server default. Additive: a connector that sends neither keeps today's result |
 
 ## 5. Data model
 

@@ -116,7 +116,6 @@ emails, settings, or any monetary figure beyond *the caution and complement to c
    branch is reduced.
 
 ### 3.4 Planning for reception (`/planning`)
-
 7. Reception gets the **full Planning** (arrivals `ReservationCard`, departures `DepartureMiniRow`,
    plus the housekeeping cards: laundry / breakfast / linen inventory / option & resource cards —
    all operational, no money). The **only** page render changes for reception:

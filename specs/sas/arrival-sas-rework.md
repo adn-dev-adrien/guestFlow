@@ -81,7 +81,6 @@ remind the guest of it; one place to share and find the Mon séjour app; the bat
 | `server/src/domains/reservations/models/` | `server/src/domains/reservations/models/reservationsModel.js` | T | Arrival-complement card settlement + settled mid-stay note from a paid link |
 | `server/src/database.js` | `server/src/database.js` | T | `reservations.breakfastComposedAt TEXT` |
 | `server/src/domains/dashboard/utils/` | `server/src/domains/dashboard/utils/dashboardAttention.js` (+ `ctx.attention` of plugin `sas`) | T | « En attente » subject and its actions (rule 38) |
-| plugin `online-payment` | reconciliation expected receipts | T | A mid-stay note settled through a link is one receipt (rule 37) |
 | `server/src/domains/emails/utils/` | `server/src/domains/emails/utils/notificationService.js` | T | « Note réglée en ligne » on `stay-payments` (rule 36) |
 | `server/src/domains/reservations/utils/` | `server/src/domains/reservations/utils/arrivalTimeChange.js` | T | `sessionAdds` (a first session) and `author` (the history says « SAS d'arrivée ») on `quote` / `apply` |
 
@@ -94,21 +93,6 @@ remind the guest of it; one place to share and find the Mon séjour app; the bat
 | plugin `gate-access` | ~~`client/src/plugins/gate-access/GateAccessCard.jsx`~~ | removed | Rule 20 |
 | plugin `hourly-resources` | `client/src/plugins/hourly-resources/SasBathPage.jsx` + `client/src/plugins/hourly-resources/DayStrip.jsx` + `client/src/plugins/hourly-resources/sasBath.js` | C | Booked / not booked views + inline day strip and slot grid (replaces `SasSchedulingStep` / `SasResourceSchedulingPage`, deleted) |
 | pages | `client/src/pages/ReservationPage.jsx` | T | Bar icon via a plugin slot (`reservation.barActions`) |
-
-### 4.3 API contract
-
-| Method | Endpoint | Request | Response | Notes |
-|---|---|---|---|---|
-| POST | `/api/reservations/:id/sas/arrival` | settlement may be `'pending'` | as today | Rules 3, 6 |
-| GET | `/public/v1/guest/me` | — | `+ notices[]`, `+ noteBalance { amount, text }` | Rules 13, 42, 45 |
-| GET | `/public/v1/guest/note` | — | `{ due: {lines, total}, paid: {lines, total}, payable }` | Rules 14, 30 |
-| POST | `/public/v1/guest/note/pay` | — | `{ paymentUrl }` | Rules 31-34 |
-| POST | `/public/v1/guest/orders` | breakfast line `+ composition {coffee, tea, chocolate, milk, pastries, cereals, note}` | as today | Rules 26-27 |
-| POST | `/api/guest-app/orders/:id/cancel` | — | `{ order, refunded: false }` | Rule 11 |
-| GET | `/api/guest-app/reservations/:id/bath/shifts?resourceId=&date=&start=` | — | the guest app's `shifts` payload (days, slots, `priceLabel`, `pickLabel`; also the slots that cannot be chosen, `unavailable` + `reasonLabel`). Without `date`/`start`: the slots of a first session (`mode: 'plan'`) | Rule 23 |
-| POST | `/api/guest-app/reservations/:id/bath/move[/quote]` | `{ resourceId, date, start, to, toDate, force?, acceptedTotal }` (a first session: `resourceId, to, toDate` only; `acceptedTotal` required on `move`) | quote `{ total, totalLabel, supplementNotice, bathNotice }` / `{ ok }`; `409` `SLOT_UNAVAILABLE`, `SESSION_HEATING` / `SESSION_STARTED` (+ `warning`), `PRICE_CHANGED` (+ the fresh price and its notices) | Rules 23-24 |
-| GET | `/api/dashboard/attention` | — | `+ subject « En attente »` | Rule 38 |
-| POST | `/api/reservations/:id/pending/settle` | `{ item: 'caution'\|'complement', mode: 'received'\|'waived'\|'card'\|'cash'\|'end' }` | updated pending list | Rule 38 |
 
 ## 5. Data model
 

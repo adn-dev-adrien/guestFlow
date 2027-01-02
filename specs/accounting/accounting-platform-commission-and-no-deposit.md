@@ -119,6 +119,7 @@ Make every monthly CSV match the écriture model the accountant validated:
 ## 3. Functional rules
 
 ### 3.1 Data model — per **platform** commission config (deduped across iCal sources)
+
 1. **New `platforms` table** — the single source of truth for "per-platform
    accounting config", deduplicated across every iCal source and including
    `direct` for visual consistency:
@@ -155,6 +156,7 @@ Make every monthly CSV match the écriture model the accountant validated:
      reservation stays visible (operator can manually delete from the new
      page if they want).
 ### 3.2 Data model — `clientGrossAmount` on direct bookings
+
 24. (Test: `client-gross-on-every-stay.unit.test.js`.) `reservations.clientGrossAmount` is now **populated for every reservation**
    (not only platform). For a direct booking, `clientGrossAmount = finalPrice`
    at save time. Migrated for existing data on boot: `UPDATE reservations SET
@@ -164,6 +166,7 @@ Make every monthly CSV match the écriture model the accountant validated:
    gross = net.
 
 ### 3.3 Data model — no deposit on platform reservations
+
 5. Adding a new platform reservation (form save where `platform !== 'direct'` **and the platform does not take an acompte**, `platforms.platformTakesDeposit = 0`, the default — `specs/platforms/platform-deposit-toggle.md`; a platform that does keeps the normal acompte/solde split, rules 5-8 do not apply to it):
    server enforces `depositAmount = 0`, `depositPaid = 0`, `depositPaidDate =
    NULL`, `depositDueDate = NULL`. Whatever the client sent is overridden
@@ -180,6 +183,7 @@ Make every monthly CSV match the écriture model the accountant validated:
    new deposit manually if they want.
 
 ### 3.4 Legacy migration on boot
+
 9. **One-time migration** at server start (idempotent — protected by a
    schema-version flag `migrations.platform_no_deposit_done = 1`):
    - For every `kind='reservation'` row with `platform != 'direct'` AND
@@ -203,6 +207,7 @@ Make every monthly CSV match the écriture model the accountant validated:
      CSV was already imprecise per the accountant's feedback; a one-shot wave of
      corrected lines is the cleanest break).
 ### 3.8 Reservation form UI
+
 25. **FinanceSection** — when `platform !== 'direct'`:
     - The whole **Acompte block** is hidden (title, amount input, "Marquer
       payé" toggle, "Payé le" date). A subtle caption replaces the block:
@@ -223,6 +228,35 @@ Make every monthly CSV match the écriture model the accountant validated:
     server-side enforcement (rule 5). The opposite direction (platform →
     direct) shows a snackbar: *"Tu peux maintenant ajouter un acompte si
     besoin"*.
+
+**Edge cases:**
+- **Platform reservation with `clientGrossAmount` not yet entered** (legacy or
+  fresh import): `commissionTtc = 0`, the entry behaves like a direct (CA HT
+  on the net). A warning chip on the journal card surfaces the missing gross:
+  *"Brut client non renseigné — commission non comptabilisée"*. Operator fills
+  it → next export run picks it up.
+- **`clientGrossAmount` < `finalPrice`** on a platform: already a 400
+  validation error (original rule 8). Unchanged.
+- **`hasVatOnCommission = 1` but `commissionTtc = 0`** (zero-commission
+  platform, e.g. a partner gift): no commission lines emitted; the entry
+  shape collapses to a direct's. Verified by a test case.
+- **Tourist tax in complement** on a platform reservation: the complement
+  entry has 0 commission (host-billed), 0 tax-collected-on-arrival routing
+  only applies to deposit/balance pro-rata, complement's tax stays on
+  46710000. No change to the existing rule.
+- **Legacy reservation with no `clientGrossAmount`** and `platform !=
+  'direct'`: after the migration the deposit collapses into the balance but
+  the `clientGrossAmount` migration only fires for directs (§3.2). The
+  operator has to fill the field to unlock commission accounting. Surfaced
+  via the existing "Prix payé par le client" required field.
+- **A platform reservation imported via iCal** (current PR #106 flow): the
+  iCal sync sets `platform` from the source's name; the sync now also sets
+  `depositAmount = 0` (already de facto since iCal sync doesn't set deposit
+  fields). No code change in the iCal worker.
+
+**Review fixes (2026-10-18, mega review #5)**
+
+---
 
 ## 4. Architecture
 
@@ -252,16 +286,6 @@ Make every monthly CSV match the écriture model the accountant validated:
 | `client/src/components/reservation/FinanceSection.jsx` | T | Hide Acompte block when platform !== direct; surface the resolved commission account + computed TTC/HT/VAT under the gross field. |
 | `client/src/pages/ReservationPage.jsx` | T | Client-side auto-collapse deposit → balance on platform change + snackbar for the opposite direction (rule 22). |
 | `client/src/services/financeApi.js` | T | New `getPlatformAccounts()` / `savePlatformAccounts({…})` clients. |
-
-### 4.3 API contract changes
-
-| Method | Endpoint | Role | Request changes | Response changes |
-|---|---|---|---|---|
-| GET | `/api/accounting/platform-accounts` | admin **or** accountant | — | `{ defaultAccount, defaultHasVat, platforms: [{ id, name, account, hasVat, ratePercent, isDirect }, …] }` |
-| PUT | `/api/accounting/platform-accounts` | admin **or** accountant | `{ defaultAccount, defaultHasVat, platforms: [{ id, account, hasVat, ratePercent }, …] }` (writes targeting `isDirect=true` row are silently ignored) | updated `{ … }` |
-| GET | `/api/settings` | admin | — | unchanged externally (defaults are read via the dedicated endpoint above) |
-| GET | `/api/accounting/sales.csv` | admin **or** accountant | — | CSV now includes commission debit lines on non-direct entries |
-| GET | `/api/accounting/sales` | admin **or** accountant | — | JSON mirror — `entries[i].lines[]` includes lines with `type='commission_charge' / 'commission_vat'`; existing revenue / vat / tax_pass_through line types unchanged |
 
 ## 5. Data model
 

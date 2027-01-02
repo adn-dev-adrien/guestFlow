@@ -41,6 +41,7 @@ The recipe declares what a ménage costs and which channels bill it as a separat
 ## 3. Functional rules
 
 ### 3.3 Grid
+
 8. `GET /api/properties/:id/platform-prices` serves, per platform, `cleaningFee`: the whole-euro
    gross `grossFromNet(net, commissionPercent)` (rounded up, the same function as the nightly prices),
    and `cleaningFeeDetail`: `{ cleaningNet, choresNet, net }`. `null` for a channel without an entry.
@@ -64,19 +65,6 @@ The recipe declares what a ménage costs and which channels bill it as a separat
 |---|---|---|---|
 | `client/src/components/` | `client/src/components/PlatformPriceCard.jsx` | T | « Ménage / séjour » column with the detail in a tooltip (rule 10). |
 | `client/src/components/__tests__/` | `client/src/components/__tests__/PlatformPriceCard.cleaning-fee.test.jsx` | C | Column shown / hidden, « — » cell. |
-
-### 4.3 API contract
-
-| Method | Endpoint | Response change |
-|---|---|---|
-| GET | `/api/properties/:id/platform-prices` | Each `platforms[]` item gains `cleaningFee: number \| null` and `cleaningFeeDetail: { cleaningNet, choresNet, net } \| null`. Additive. |
-| GET | recipe preview (unchanged route) | Gains `cleaningFees` and `cleaningFeeChanges` (rule 11). |
-
-### 4.4 Skills and docs
-
-| File | Change |
-|---|---|
-| `.claude/skills/tariff-recipe/SKILL.md` | Documents the `cleaning` block next to `welcomePack`. |
 
 ## 5. Data model
 

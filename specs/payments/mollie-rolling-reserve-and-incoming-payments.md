@@ -118,6 +118,7 @@ brought it; and the accountant receives entries that explain every Mollie credit
 ## 3. Functional rules
 
 ### 3.5 Suivi financier — « Versements à venir »
+
 21. The Vue générale gets a tile **« Versements à venir »**: the total still to arrive on the bank, the
     number of clients, and the next date (« 1 842,30 € · 6 clients · prochain le 18/11 »). It ignores the
     period selector (like « En attente de règlement »): it is a state, not a window.
@@ -172,18 +173,6 @@ brought it; and the accountant receives entries that explain every Mollie credit
 | `client/src/components/finance/` | `client/src/components/finance/IncomingPaymentsTable.jsx` | C | Rules 22-24: grouped table (md+), cards (xs), kind filter chips, recent toggle, row → fiche. Feature-specific. |
 | `client/src/plugins/accounting-export/` | `client/src/plugins/accounting-export/MollieJournalCard.jsx` (C), `client/src/plugins/accounting-export/MollieClearingCard.jsx` (C) | | Mollie journal settings with their own « Enregistrer »; clearing balance + unattached credits (rules 30-31). |
 | `client/src/services/paymentsApi.js` | — | T | `finance.incoming`, Mollie test, reserve attention. |
-
-### 4.3 API contract
-
-| Method | Endpoint | Response | Notes |
-|---|---|---|---|
-| GET | `/api/finance/incoming[?recent=1]` | `{ totals: { amount, amountCents, clients, nextDate, nextDateLabel }, kinds: [{ key, label, count }], clients: [{ clientId, name, totalCents, nextDate, nextDateLabel, late, stays: [{ reservationId (null for a sale outside a stay), saleKey (null for a stay), label, startDate, endDate, items: [{ key, kind, label, icon, natureLabel, natureDetail, amountCents, expectedDate, receivedDate, dateLabel, state, stateLabel, tone, refs: { qonto, mollieSettlement, molliePayment } }] }] }] }` | Admin + accounting role (`enforceRoleAccess`: accountant `GET /finance/incoming`). |
-| GET | `/api/finance/dashboard` | `tiles.incoming: { amount, clients, nextDate, nextDateLabel }` | Added field; `nextDateLabel` « jeu. 11/02 ». Each `clients[]` group of `/api/finance/incoming` also carries a unique `key`. |
-| GET | `/api/payments/reconciliation/reserve-attention` | `{ count, items: [{ reservationId, saleKey, clientName, saleLabel, amountCents, amount, amountLabel, expectedDate, expectedDateLabel, line }] }` | One item per fiche (or sale), oldest expected date first (rule 13); same role access as the other reconciliation GETs (admin). |
-| GET | `/api/reservations/:id` (ledger) | rows gain `bankTranches[]`, summary gains `schedule` | Additive. |
-| GET | reconciliation payload | `mollie: { configured, profileId, lastRead: { at, settlements, unknownPayments, balances }, lastError, balance: { pendingCents, pendingAmount, availableCents, at } or null, settlements }` | `balance` added (rule 14); the plugin setting `mollieBalance` (JSON) carries the same for the settings card. |
-| POST | `/api/payments/reconciliation/discards` | 201 / 404 `UNKNOWN_RESERVATION` | `reservationId` 0 accepted for a sale outside a stay (rule 8). |
-| PUT | plugin settings | 400 `{ error }` on rule 3 / 15 refusal | |
 
 ## 5. Data model (plugin `online-payment`, migration `reconciliation_v3`)
 

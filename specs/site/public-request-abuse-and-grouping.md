@@ -102,16 +102,6 @@ someone else is attacking. One guest asking twice for the same stay gets one quo
 | `client/src/pages/` | `client/src/pages/DevisPage.jsx`, `client/src/pages/ReservationPage.jsx` | T | « Modifiée par le client après envoi » badge (14) — `StatusBadge`, existing component. |
 | `client/src/components/reservation/` | `client/src/components/HistoryPanel.jsx` | T | Title of the `public_update` history entry. |
 
-### 4.3 API contract
-
-| Method | Endpoint | Change |
-|---|---|---|
-| GET | `/public/v1/booking-requests/challenge` | New. `{ data: { challengeId, salt, difficulty, issuedAt, expiresAt, signature } }`, `Cache-Control: no-store`. Records the plugin version the proxy reports. |
-| POST | `/public/v1/booking-requests` | Carries `challenge` (the object received, verbatim) and `nonce` (base 36). May carry `publicToken` (the quote the drawer created). Returns `updated` (boolean), `messageAdded` (rule 21; a boolean on every message-only answer, `false` past the cap — rule 30) and `requestedOn` (`YYYY-MM-DD` of the first request); for an existing quote, `requestId` / `reference` / `finalPrice` / `publicToken` only to the token's holder (rule 20). New errors `403 CHALLENGE_INVALID` (`details[0].issue` ∈ missing · forged · expired · tooFast · wrong · used · tooEasy; `tooEasy` removed by rule 29, back with rule 32), `429 TOO_MANY_REQUESTS` per e-mail, `422 VALIDATION_FAILED` on a message over 2 000 characters. |
-| GET | `/api/settings/website-connection` | Gains `antiBot: { active, pluginVersion, requiredVersion }`. |
-| GET | `/api/dashboard/public-devis-pending` | Gains `requestsLastHour`. |
-| GET | `/api/devis/:id` | Stamps `operatorSeenAt` the first time. The devis rows carry `publicUpdatedAfterSendAt`. |
-
 ## 5. Data model
 
 See the other half.

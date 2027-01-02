@@ -102,6 +102,7 @@ offers **only slots that are genuinely bookable** — open, free, not in the pas
 ## 3. Functional rules
 
 ### 3.1 Selling the hours (devis and reservation fiche)
+
 1. **Quantity is the default sale unit for an hourly-scheduled resource.** When the operator enables a
    resource with `showsPlanningCard = 1` + `priceType = 'per_hour'` and **no session is scheduled**, the
    engine prices it from its **quantity in hours** over the day-rate grid, and returns a normal
@@ -128,6 +129,7 @@ offers **only slots that are genuinely bookable** — open, free, not in the pas
    `reservation_resources`.
 
 ### 3.2 Making the resources reachable (defects 2 and 3)
+
 8. **`GET /api/properties/:id` returns `resources`.** `propertiesModel.getByIdWithDetails` gains a
    `resources` array (the property-applicable catalogue with its resolved per-property `price` and
    `freeMinutes`), so `loadPropertyContext`'s existing branch finally has data and the Ressources block
@@ -146,6 +148,20 @@ offers **only slots that are genuinely bookable** — open, free, not in the pas
     turnover-aware overlaps, so a standalone booking can no longer be created on top of a guest session
     — and vice versa. Both `resourceBookingsModel.createBooking/update` and the SAS commit go through it.
 ### 3.6 The evening is billed once (fix, 2026-10-05)
+
+Found while mapping phase 3c of the plugins (`specs/plugins/plugins-phase-3c-hourly-resources.md` §1, defects
+1–2). Three money defects, all from the same seam between the line and the supplement:
+
+- **The evening was billed twice.** After the SAS placed an evening hour (supplement on the
+  complement), the next fiche save re-sent the sessions and the engine re-priced the SOLD line at the
+  evening rate — rule 22 says the quoted price is never re-played, and the sessions branch skipped the
+  locked snapshot every other sold line goes through.
+- **A re-opened SAS doubled the supplement.** The dialog kept the old supplement as a preserved custom
+  line and sent it back; the server appended the fresh one.
+- **A re-opened SAS deleted the hours already placed.** Rule 26 was never wired: the picker started
+  empty and listed only the resources with hours left, so the commit — which replaces the sessions —
+  kept only the new blocks. A later fiche save then shrank the sold hours to the hours placed.
+
 30. **A sold line is never re-priced by its sessions.** While a resource line has a locked snapshot,
     its sessions only say when the hours are used: the engine prices it like any sold line — its hours
     through `mergeLineWithLockedSnapshot` — and carries `sessions` and `scheduledHours` for display. An
@@ -166,7 +182,40 @@ offers **only slots that are genuinely bookable** — open, free, not in the pas
     first, then its label case and spacing aside), and the marker, the plugin key and the count ride that row. A line
     the caller appends never takes a removed SAS line's marker; a re-cased SAS line, or one renamed under its id, keeps it.
 
+**The recap shows the supplement the server bills.** `getSas` returns each resource's current
+`supplement` and its `supplementLabel`; `GET /api/resources/:id/free-slots` returns the supplement of
+the blocks on the picker. The recap lists « + <resource> — supplément soirée » from those amounts
+(never offerable) and counts it in the total to collect — it used to show nothing on a first SAS and
+the stale preserved line on a re-opened one.
+
+Rule 26 is now wired: `getSas` returns each resource's placed sessions with their own supplement
+badge, the dialog starts from them (`seedResourceBlocks`), and the step lists every sold resource, so
+a placed block can be removed or moved. The dialog also clears its blocks when it opens on another stay.
+
+**Edge cases:**
+- Resource enabled, quantity 0 → no line (unchanged; the Switch always sets ≥ 1).
+- Every session invalid after a resource reconfiguration → falls back to quantity pricing (rule 2)
+  rather than vanishing. Applies to legacy rows like devis 22213 (`sessions = NULL`, quantity 1).
+- Guest arrives at 16:00, bath cold, `heatUpMinutes = 240` → the arrival day offers nothing before
+  20:00; days 2+ are unaffected (`notBefore + heatUp` is long past).
+- Another client used the bath until 14:00, retention 8 h, turnover 15 min → the 16:00 slot is `free`
+  **and** `warm` even though the guest only arrived at 16:00 — the cold path never applies.
+- Prior use ends at 22:00 on day 1, retention 8 h, resource opens at 11:00 → the 11:00 slot on day 2 is
+  **cold** (13 h gap), the montée en chauffe applies. Cross-midnight look-back must be exercised.
+- `heatRetentionMinutes = 0` → every slot takes the cold path, whatever the neighbours.
+- `heatUpMinutes = 0` → identical to today (rule 16).
+- Stay entirely on `closedDays` / outside `openDays` → all slots `closed`; the step is skippable and
+  the hours stay unplaced.
+- Remaining hours smaller than `minimumUsageMinutes` (0,5 h left, minimum 1 h) → no block can be built;
+  the card explains it and the step is skippable.
+- Free-hour property (Gîte): the 0 € line is still placeable — the free hour occupies a real slot.
+- A block that straddles `hourlyEveningStart` is billed pro-rata: only the minutes after the switch
+  carry the supplement.
+- `complementPaid = 1` already → the supplement is still recorded and the recap warns about the delta
+  to collect, per §3 edge cases of the SAS spec.
+
 ### 3.7 The fiche save checks the other uses too (fix, 2026-10-27 spec review)
+
 34. **« And vice versa », on the fiche as well.** Rule 28 stopped an external booking from being created
     over a guest session, and the SAS commit re-checks capacity, but a **fiche save**
     (`POST /api/reservations`, `PUT /api/reservations/:id`) only compared the stay's own sessions with
@@ -236,24 +285,6 @@ offers **only slots that are genuinely bookable** — open, free, not in the pas
 | `client/src/pages/` | `client/src/pages/ReservationPage.jsx` | T | Rule 9: effect re-running `loadResourcesAvailability` when both dates are set. |
 | `client/src/pages/` | `client/src/pages/ResourcesPage.jsx` | T | Rule 11: « Montée en chauffe (min) » + « Reste chaude (min) » fields for `per_hour` resources, wired through `resourceToPayload`. |
 | `client/src/services/reservationsApi.js` | `client/src/services/reservationsApi.js` | T | `getResourceFreeSlots`; `commitArrivalSas` carries `resourceBlocks`. |
-
-| Category | Components | Notes |
-|---|---|---|
-| **Consumed (existing generic)** | `AnswerButtons` (SAS footer), MUI `Chip`/`Card`, `EmptyState`, `ErrorAlert`, `LoadingState` | Pre-existing. |
-| **Created (new generic)** | `SlotPickerGrid` | Generic « pick a time slot in a day » grid driven entirely by a server-supplied slot list (`{ start, end, state, warm, supplement }`). Second consumer already identified: `ResourceBookingDialog` (standalone bookings) hand-rolls the same grid today and should migrate — out of scope here, noted in §8. |
-| **Specific (kept feature-local)** | `SasResourceSchedulingPage` | One SAS step, like every other ~~`components/sas/*Page`~~. It is a composition of `SlotPickerGrid` + the SAS shell; nothing else in the app schedules *purchased* hours. |
-
-### 4.3 API contract
-
-| Method | Endpoint | Request | Response | Notes |
-|---|---|---|---|---|
-| GET | `/api/properties/:id` | — | `{ …, resources: [{ id, name, price, freeMinutes, priceType, showsPlanningCard, slotDuration, openTime, closeTime, minimumUsageMinutes, quantity }] }` | Rule 8, additive. |
-| GET | `/api/resources/:id/free-slots` | query `reservationId, pending=<json blocks>` | `{ days: [{ date, weekdayLabel, closed, occupancy: [{ start, end }], slots: [{ start, end, state, warm, supplement }] }], supplement }` | Rules 12-15, 19, 21-22, 25, 32 (`supplement`: what the `pending` blocks owe). `state ∈ free \| taken \| heating \| past \| closed`. `occupancy` carries **no** client identity and **excludes** the in-run `pending` blocks (rule 19). The stay range and the property come from the reservation — the client passes neither. |
-| GET | `/api/reservations/:id/sas?mode=arrival` | — | `{ …, resourceScheduling: { applicable, resources: [{ resourceId, name, hoursSold, hoursPlaced, hoursRemaining, slotDuration, minimumUsageMinutes, sessions: [{ date, start, end, supplement }], supplement, supplementLabel, days: […] }] } }` | Rules 17-18, 26, 32, additive to the existing payload; `days` has the same shape as `free-slots`. |
-| POST | `/api/reservations/:id/sas/arrival` | `{ …, resourceBlocks: [{ resourceId, date, start, end }] }` | `{ ok, complementAmount, eveningSupplement }` | Rules 24, 26-27. `409 { error: 'SLOT_CONFLICT', block, reason }` with `reason ∈ taken \| heating \| past \| closed \| budget \| duration`; writes nothing. |
-| GET | `/api/resource-bookings?resourceId&weekStart` | — | `[{ …, kind: 'booking' \| 'session', reservationId, turnoverMinutes }]` | Rule 29, unified occupancy. |
-| PUT/POST | `/api/resources/:id` | `{ …, heatUpMinutes, heatRetentionMinutes }` | resource | Rule 11, additive. |
-| POST / PUT | `/api/reservations`, `/api/reservations/:id` | `{ …, resources: [{ resourceId, sessions }] }` | unchanged | Rule 34 (2026-10-27): `409 { error: '<French sentence>', code: 'RESOURCE_SLOT_TAKEN', conflict: { resourceId, date, start, end, elsewhere: true } }` when a session takes a slot held elsewhere. |
 
 ## 5. Data model
 

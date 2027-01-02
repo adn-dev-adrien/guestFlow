@@ -52,6 +52,7 @@ data already stored.
 ## 3. Functional rules
 
 ### 3.5 The client record's history
+
 17. **Every change to a client record is traced** _(Arbitrage D, decided 2026-12-10)_. A new core table
     `client_history` keeps one entry per write: creation, an edit through the client dialog (Clients
     page, reservation, devis, session), a completion or a rename by an online booking (rules 11-12), the
@@ -104,16 +105,6 @@ data already stored.
 | `client/src/pages/` | `client/src/pages/ReservationPage.jsx` | T | Import path of `HistoryPanel` only |
 | `client/src/components/` | `client/src/components/ClientFormFields.jsx` | T | `emailRequired` → required label + helper |
 | `client/src/services/reservationsApi.js` | `client/src/services/reservationsApi.js` | T | `issueResourceBookingInvoice` without `billing` |
-
-### 4.3 API contract
-
-| Method | Endpoint | Request body | Response | Notes |
-|---|---|---|---|---|
-| POST | `/api/resource-bookings` | `{ …, clientId }` (outside) | `201` / `400 CLIENT_REQUIRED` / `400 CLIENT_EMAIL_REQUIRED` | `clientName`, `clientPhone` no longer accepted |
-| PUT | `/api/resource-bookings/:id` | same | same | |
-| GET | `/api/clients/:id/history` | — | `{ entries: [{ id, eventType, title, source, createdAt, changes }] }` newest first | rule 18 |
-| POST | `/api/resource-bookings/:id/invoice` | `{}` | unchanged | `billing` removed |
-| public | `bookOutside` (site, « Mon bain », vouchers) | `customer: { firstName?, lastName?, name?, email, phone?, language? }` | `400 EMAIL_REQUIRED` when missing | e-mail was already sent by every channel; now required |
 
 ## 5. Data model
 

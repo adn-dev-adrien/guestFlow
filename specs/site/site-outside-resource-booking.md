@@ -60,6 +60,15 @@ online in full or with a gift voucher code — with the operator told, by push a
     non-shared key stays unique (unchanged).
 
 ### 3.H The site's options, chosen in GuestFlow on one page (amendment 2026-11-26)
+
+Owner request of 2026-11-26: choose in GuestFlow, on one page and never option by option, which options the « Bain nordique » page
+sells, and show them on the site the way the gift vouchers show theirs. Measured before: the page already offered the resource's
+« Proposés à l'arrivée » list (`suggested_articles`, `specs/sas/outside-booking-sas.md` rules 36-37), but no screen said so; the
+settings picker added one article at a time and closed; an article the engine refuses outside a stay could be listed and then
+vanished from the site without a word; the site called every price « l'unité » and its limit « N au maximum par bon ». Owner
+choices (chat + mock-up): **one list, the existing one** — no second list, no migration — centralised and made easier to use;
+its order (↑ ↓) is the site's order; the tab is renamed « Options proposées ».
+
 34. **One list.** « Ajouter à la séance » offers the resource's suggested-articles list (kind `resource`, the resource's id), in the
     operator's order, as resolved for the outside customer — the list the arrival dialog shows. No other list is created and no data
     moves. The tab of Options et ressources « Proposés à l'arrivée » is renamed **« Options proposées »**; its intro reads « Articles

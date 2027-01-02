@@ -204,7 +204,6 @@ site the visitor must say **oui** or **non** before paying: the choice can no lo
       rendered in its own block (rule 18).
 
 ### 3.4 WordPress booking funnel
-
 29. **Direct stays only while a processor is live** *(2026-12-26, loop dec3 insurance-4)*: a plugin subscribes policies of direct stays only, so a platform
     stay cannot gain the line (`insuranceOffer.gateSelection`, 422 « Assurance réservée aux séjours en direct. »); a line it already carries is left alone.
 30. **The insured amount is what the guest really pays for the accommodation** *(2026-12-26, loop dec3 insurance-1, decided by the owner)*: after the
@@ -292,8 +291,6 @@ site the visitor must say **oui** or **non** before paying: the choice can no lo
     **409 `AUTO_OPTION_NON_DELETABLE`** like the typed seeds (rule 14) — it archived it; and a percentage
     with more than 2 decimals (4.333) is refused **422 `VALIDATION_FAILED`** (rule 2) — it was accepted.
 
----
-
 ## 4. Architecture
 
 > **Fat backend, thin frontend — holds.** The percentage, its base, the amount, the unit label and
@@ -339,11 +336,6 @@ public preview — that is what makes rule 19's "can never diverge" true. No new
 | **Consumed (existing generic)** | `PricedItemsPage`, `PropertiesMultiSelect`, `OptionPropertyDefaultsMirror`, `FormDialog` | All pre-existing. |
 | **Created (new generic)** | — | None. The percentage input is a prop on `OptionsPage`'s own `PriceInputRow`; nothing here is reusable outside the options catalogue. |
 | **Specific (kept feature-local)** | — | None. |
-
-### 4.3 WordPress plugin (`integrations/wordpress/guestflow-booking/`)
-
-| File | T/C | Responsibility |
-|---|---|---|
 
 ### 4.4 API contract
 

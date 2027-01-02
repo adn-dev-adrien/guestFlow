@@ -38,7 +38,6 @@ bank account, or done.
 ## 3. Functional rules
 
 ### One line per payment
-
 1. A fiche's « Paiements » block lists each due once (stay: acompte, solde, échéance n/N, compléments, notes en séjour,
    caution, remboursements; session: « Séance » and its compléments). The money received for a due is told **on that
    due's row** — its date, its tenders, its bank state, « Modifier » — never as a row of its own.
@@ -73,7 +72,6 @@ bank account, or done.
     but some of it is still awaited by the bank, it reads « Tout est perçu · 50,00 € attendu en banque » (info).
 
 ### The reconciliation card of a stay
-
 14. The home's « Échéances » and the « Rapprochement bancaire » page are unchanged.
 
 ### The source is always named

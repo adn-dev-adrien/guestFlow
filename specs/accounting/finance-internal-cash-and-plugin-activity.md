@@ -124,20 +124,6 @@ sees the nordic bath and the gift vouchers as cards of their own beside the loge
 13. **Plugin switched off**: its cards, amounts and caisse leave the page and every total; nothing is stored by the core; its
     data comes back when it is reactivated (plugin-removal-resilience: no orphan figure, no error).
 
-### 3.4 Gift vouchers (`gift-vouchers`, next MINOR)
-
-**Edge cases:**
-- No caisse movement in the window → no line under the CA, the tile shows « 0 € », its table « Aucun mouvement en caisse sur
-  la période. » (`EmptyState`).
-- A stay entirely paid in the caisse → CA 0 €, its whole amount in the caisse (the case behind the request).
-- A bath session both stay-linked and paid separately cannot exist (rule 46 of `resource-booking-pricing-and-invoicing.md`).
-- Bath plugin live, gift-vouchers off → no voucher card; voucher-paid sessions still count in hours, not in revenue.
-- A plugin card with no entry and no activity in the window → shown with 0 € (the operator sees the bath exists); a plugin
-  that returns no card → nothing.
-- Exercise before the plugin existed → its N-1 is 0 € and the comparison reads « — » (no % over 0), never « +∞ ».
-
----
-
 ## 4. Architecture
 
 > Fat backend: every amount, attribution, total, N-1, measure, caption and table line is computed on the server. The client

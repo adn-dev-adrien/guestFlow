@@ -50,6 +50,7 @@ wizard.
     Only on a **real change** — saving the fiche for an unrelated reason must not silently pull a stay
     collected at the door back into the accounting.
 ### 3.4 « Caisse interne » on the stay
+
 17. A stay bucket flagged `*PaidCash = 1` is treated **exactly like a cash complement**
     ([cash-complement-and-endofstay-finance.md](cash-complement-and-endofstay-finance.md) §3.2):
     - **excluded from the accounting entries** and therefore from the CSV export (`encaissementsByMonth`
@@ -72,6 +73,7 @@ wizard.
     flag. No new fiche control is added — the caisse-interne choice is made at the door, in the SAS.
 
 ### 3.7 Accounting split of a bucket collected at the door (added 2026-10-19)
+
 26. **A bucket collected at the door never lands entirely on the tourist-tax account.** The SAS stay
     payment and the single arrival payment from the fiche (« Encaisser en une fois »,
     `settleArrivalBuckets`) capture a bucket through one shared helper, `captureBucketSplit`
@@ -95,6 +97,20 @@ wizard.
     path, and a NULL acompte paid earlier would then drop out of its (possibly already exported) month.
     The adjustment of a single payment (réduction / pourboire) books on its own entry and is unchanged.
     Existing rows are not rewritten.
+
+**Edge cases:**
+- `stayDue = 0` (prepaid stay, the ordinary case) → no step, no recap block, nothing written. Unchanged
+  SAS.
+- Deposit disabled (`depositDisabled = 1`) → the acompte is not applicable; only the solde counts.
+- A stay whose solde is 0 € and acompte unpaid (rare, over-paid deposit split) → the step shows the
+  acompte alone.
+- `complementPaid = 1` already → unchanged; the complement block keeps its existing « déjà marqué payé »
+  behaviour, the stay block is independent of it.
+- Quitter at any point → nothing written, unchanged.
+- Re-opening a SAS that settled the stay, then quitting → nothing written, the settlement stands.
+- Cancelled reservation (`kind = 'cancelled'`) → the SAS is not reachable; unchanged.
+
+---
 
 ## 4. Architecture
 
@@ -124,18 +140,6 @@ wizard.
 | `client/src/pages/` | — | — | (none) |
 | `services/` `client/src/services/reservationsApi.js` | — | — | (none — the two SAS endpoints are unchanged in shape) |
 | `client/src/utils/` `client/src/constants/` `styles/` | — | — | (none) |
-
-| Category | Components | Notes |
-|---|---|---|
-| **Consumed (existing generic)** | MUI `Stack` / `Typography` / `Button` / `Alert`, the dialog's existing `PaymentModeButtons` | `PaymentModeButtons` is reused verbatim with a third label variant (« Pas maintenant » in place of « En fin de séjour ») — it already takes its defer slot as a prop-driven option. |
-| **Specific (kept feature-local)** | `SasStayPaymentPage` | Renders one SAS step: channel-aware copy + bucket lines + settlement. Not a candidate for generification — it is the SAS's money grammar, not a layout. |
-
-### 4.3 API contract
-
-| Method | Endpoint | Request body | Response | Notes |
-|---|---|---|---|---|
-| GET | `/api/reservations/:id/sas` | — | `{ …, stayPayment: { applicable, total, deposit: { amount, applicable, settled, due, owned, collectible }, balance: {…}, channel: 'direct'\|'platform', platformLabel, paid, paidCash } }` | Additive. Reception-only → `{ applicable: false }`, no amounts. `collectible` = still owed **plus** what this SAS already collected, so a re-opened wizard shows the amount it took instead of 0 €; `owned` = the `*PaidAtArrival` marker. |
-| POST | `/api/reservations/:id/sas/arrival` | `{ …, stayPaid?: boolean, stayPaidCash?: boolean }` | `{ ok, complementAmount, eveningSupplement }` | Additive, tri-state: `stayPaid` absent = the step never ran → the stay buckets are untouched. Reception-only → both fields dropped. No new error shape: a contribution capture that fails is logged, not raised (rule 13). |
 
 ## 5. Data model
 

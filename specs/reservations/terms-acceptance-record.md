@@ -53,6 +53,7 @@ exact version accepted.
 ## 3. Functional rules
 
 ### 3.1 Writing and publishing the CGV (GuestFlow)
+
 1. A new page **Paramètres → Conditions générales** holds the CGV as **Markdown, one text in French and
    one in English**, with a live preview of each.
 2. The text may use **variables** resolved by GuestFlow from its own data: `{{raisonSociale}}`,
@@ -75,6 +76,7 @@ exact version accepted.
    newest first.
 
 ### 3.5 What is recorded, and where it shows
+
 18. An **acceptance** holds: the reservation/devis, the **acceptance instant** (GuestFlow server clock,
     UTC, millisecond precision — never a client time), the **version** accepted, the visitor's **IP**
     and **User-Agent** relayed by the proxy, and the plugin version (`X-GuestFlow-Plugin` header).
@@ -95,6 +97,7 @@ exact version accepted.
     'recorded' | 'missing' | 'not_applicable'`); the client formats nothing.
 
 ### 3.7 Confirmation email
+
 26. The `reservation_confirmation` template (FR and EN) gains a variable **`{{cgvUrl}}`** =
     `<PUBLIC_SITE_ORIGIN>/cgv/?v=<accepted version>` — the online CGV pinned to the version accepted.
     For a reservation without acceptance the variable resolves to the current version's URL.
@@ -110,6 +113,7 @@ exact version accepted.
     `app_settings.publicSiteOrigin`, else `PUBLIC_SITE_ORIGIN`.
 
 ### 3.8 Rollout order (production)
+
 28. (1) Install the release; online booking answers 503 until (2). (2) In Paramètres → Conditions
     générales, publish version 1 (Claude prepares the draft from the current `/cgv/` text, with
     variables in place of the hard-coded facts; Adrien reviews and publishes). (3) Update the plugin to
@@ -119,6 +123,7 @@ exact version accepted.
     > **Sans test** — production procedure, not behaviour of the code.
 
 ### 3.9 A converted request keeps its proof (added 2026-10-01)
+
 29. Converting a website request inserts a new reservation row (`convertToReservation`), and the
     acceptance stays on the devis row, which keeps `convertedReservationId`. Until this rule, the stay
     looked for an acceptance under its own id only: its fiche read « CGV : aucune acceptation
@@ -168,12 +173,6 @@ exact version accepted.
 | `client/src/components/` | `client/src/components/MarkdownEditorField.jsx` | C | Generic: textarea + server-rendered preview; side by side from `md`, « Aperçu » toggle below. |
 | `client/src/services/reservationsApi.js` | `client/src/services/reservationsApi.js` | T | Terms endpoints. |
 
-| Category | Components | Notes |
-|---|---|---|
-| **Consumed** | `PageActionBar`, `ConfirmDialog`, `SummaryItem`, `EmptyState`, `ErrorAlert`, `LoadingState` | |
-| **Created (generic)** | `SandboxedHtmlFrame`, `ArchivedHtmlDialog`, `MarkdownEditorField` | Archived emails (`email_log`) and email-template editing are the next users. |
-| **Specific** | `TermsAcceptanceLine` | Tied to this record's shape. |
-
 ### 4.3 WordPress
 
 | File | T/C | Responsibility |
@@ -186,24 +185,6 @@ exact version accepted.
 | `integrations/wordpress/guestflow-booking/blocks/booking/view.js` | T | Checkbox, refusal on click, `termsVersion`, `TERMS_OUTDATED` handling. |
 | `integrations/wordpress/guestflow-booking/guestflow-booking.php`, `integrations/wordpress/guestflow-booking/readme.txt` | T | 1.8.0 + changelog. |
 | site `integrations/wordpress/solio-site/mu-plugins/gf-seo-reservation.php` (private repository since 2026-10-19) | T | Removes its own checkbox and its gating of « Réserver »; dresses the plugin's checkbox in the site colours. |
-
-### 4.4 API contract
-
-| Method | Endpoint | Response / errors |
-|---|---|---|
-| GET | `/public/v1/terms` | `{ data: { version, publishedAt, html: { fr, en }, currentVersion } }` · `503 TERMS_NOT_CONFIGURED` |
-| GET | `/public/v1/terms/:version` | same shape · `404 TERMS_NOT_FOUND` |
-| POST | `/public/v1/booking-requests` | body + `termsVersion` · new errors `422 TERMS_NOT_ACCEPTED`, `409 TERMS_OUTDATED` (`details[0].currentVersion`), `503 TERMS_NOT_CONFIGURED` |
-
-| Method | Endpoint | Body / response |
-|---|---|---|
-| GET | `/api/terms` | Overview: `draft`, `current`, `nextVersion`, `canPublish`, `publishBlockedReason`, `unknownVariables`, `staleVariables`, `variables`, `versions[{ version, publishedAtLabel, shortHash, acceptanceCount }]`, `requireTermsAcceptance`, `lastSeenPluginVersion`, `pluginOutdated`, `minPluginVersion` |
-| PUT | `/api/terms/draft` | `{ fr, en }` → overview |
-| POST | `/api/terms/preview` | `{ fr, en }` → `{ html: { fr, en }, unknownVariables }` |
-| POST | `/api/terms/publish` | → overview · `422` if empty text, unknown variables or nothing new |
-| PUT | `/api/terms/enforcement` | `{ requireTermsAcceptance: boolean }` → overview |
-| GET | `/api/terms/versions/:version` | `{ version, publishedAtLabel, contentHash, html: { fr, en } }` |
-| GET | `/api/reservations/:id`, `/api/devis/:id` (existing) | + `cgv: { termsAcceptanceState, termsAcceptance }` |
 
 ## 5. Data model
 

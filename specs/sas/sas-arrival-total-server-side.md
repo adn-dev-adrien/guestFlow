@@ -93,6 +93,7 @@ code the commit runs, so that what the operator is told to collect is what the b
 ## 3. Functional rules
 
 ### 3.3 The plugin steps
+
 10. **A plugin's recap lines come from its `sasCommit` hook.** The preview calls
     `sasCommitHooks.prepare({ reservation, pluginSteps: draft.pluginSteps })` exactly like the commit;
     `prepare` returns the items and the stored lines of a plugin that is off (rule 8 of
@@ -163,18 +164,6 @@ code the commit runs, so that what the operator is told to collect is what the b
 |---|---|---|---|
 | `client/src/plugins/hourly-resources/` | `server/src/plugins/hourly-resources/sasStep.js`, `client/src/plugins/hourly-resources/index.js`, ~~`client/src/plugins/hourly-resources/SasSchedulingStep.jsx`~~, ~~`client/src/plugins/hourly-resources/SasResourceSchedulingPage.jsx`~~ | T | Drop `recapLines`, the `supplements` map and the `onSupplement` plumbing that fed it. |
 | `client/src/services/reservationsApi.js` | `client/src/services/reservationsApi.js` | T | `previewArrivalSas(id, draft, { signal })`; `request()` learns `readOnly` so a preview POST does not broadcast « data changed » to the open pages. |
-
-| Category | Components | Notes |
-|---|---|---|
-| **Consumed (existing generic)** | `OfferableLine`, `StatusBadge`, `ErrorAlert`, `PaymentModeButtons` (local) | Unchanged visuals. |
-| **Specific (kept feature-local)** | `useArrivalRecapPreview`, `arrivalDraft` | Only the arrival SAS previews this plan. If the departure follow-up (§8) needs the same plumbing, the hook is generalised then. |
-
-### 4.3 API contract
-
-| Method | Endpoint | Request body | Response | Notes |
-|---|---|---|---|---|
-| POST | `/api/reservations/:id/sas/arrival/preview` | the arrival commit body (below) | `ArrivalRecap` | admin + reception; writes nothing; 404 / 403 `SAS_LOCKED` / plugin 409 as the commit |
-| POST | `/api/reservations/:id/sas/arrival` | same body + settlement fields + `displayedArrivalTotal` | `{ ok, complementAmount, recap: ArrivalRecap, warning: null \| { code: 'ARRIVAL_TOTAL_DIFFERED', displayed, stored }, pluginLines }` | always commits on its own plan; `warning` when displayed ≠ stored by ≥ 0,01 € (rules 22, 22bis) |
 
 ## 5. Data model
 

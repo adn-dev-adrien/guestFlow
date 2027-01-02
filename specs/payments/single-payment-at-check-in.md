@@ -47,6 +47,7 @@ commission) stays exactly as correct as it is today.
 ## 3. Functional rules
 
 ### 3.2 What is written
+
 6. **The buckets are untouched in structure.** A unified settlement writes exactly what the two
    separate ones write today — `depositPaid` / `balancePaid` / `complementPaid`, their dates, their
    cash flags, the `*PaidAtArrival` markers — with **the same date and the same cash flag on every
@@ -85,6 +86,7 @@ commission) stays exactly as correct as it is today.
     the group changes nothing about what is on or off the books.
 
 ### 3.4 The fiche
+
 16. The reservation's finance section gains, above the buckets, a **« Encaissé à l'arrivée »** line
     when a group exists: « Paiement unique de 530,00 € le 30/08 — CB / Chèque », followed by what it
     covered (« solde 480,00 € · complément 50,00 € »). Caisse interne is spelled out when it applies.

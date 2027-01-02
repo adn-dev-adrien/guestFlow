@@ -222,33 +222,6 @@ question or extra request.
     transactional answer to their own request.
     > **Sans test** — a negative: the send path (`sendReservationTemplateEmail`) reads no e-mail preference, as for every transactional guest mail.
 
-### Once per devis
-
-**Edge cases:**
-- A crash between the SMTP acceptance and the moment the entry is settled can send the mail once more after the restart (accepted).
-- Visitor pays 4 minutes after the request → devis converted → no quote mail (rule 5); the
-  confirmation is the mail they receive.
-- Visitor pays 40 minutes after the request → they received the quote at +15 min, then the
-  confirmation. Expected.
-- Operator edits the devis in the app inside the window → the mail carries the edited devis (rule
-  11: the PDF of the moment).
-- Operator deletes a spam request inside the window → nothing sent, no link minted.
-- Visitor clicked « Payer » on the site, did not pay, link 10 min old → the mail reuses it (24 h+
-  left). Link 20 h old → retired, a fresh 36 h link goes in the mail.
-- Visitor pays through the link of the mail → the existing paid-link effect converts the devis and
-  sends the confirmation; nothing new.
-- Link lapsed, visitor replies → the operator sends « Envoyer la demande d'acompte » as today.
-- Arrival in 6 days, solde due 30 days before → single payment, `full` link, no « trois fois »
-  sentence.
-- Template in `manual` and the operator never clicks → the queue row stays until the devis is
-  converted, deleted or expired, then disappears (rule 5 applies to the queue too).
-- *(2026-11-29, loop r3 RL3-20)* The preview of the manual send shows the placeholders of the link and its validity in French on an
-  English mail (`(lien de paiement créé à l'envoi)`): they are replaced at the send, and a hard guard refuses any send that still
-  holds one. Accepted, as for every manual e-mail.
-- Server restart inside the window → the pending entry is in the database; the next tick sends it.
-- English visitor, template without English text (operator emptied it) → no mail, per
-  [email-language-fr-en.md](email-language-fr-en.md); logged.
-
 ## 4. Architecture
 
 > **Fat backend, thin frontend.** Scheduling, eligibility, rendering, the PDF and the send all live

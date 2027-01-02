@@ -112,22 +112,6 @@ added on the Blanchisserie page.
 | `client/src/pages/` | `client/src/pages/OptionsPage.jsx` | T | New `BathMatPerPropertyField` block (per-property quantity, mirrors `OptionPriceSection`'s per-property UX), rendered when `form.countsAsBathMat`. `countsAsBathMat` stays hidden (seed-set), round-tripped via `fromItem`/`toPayload`. Add `propertyBathMats` to the form shape + payload. Price / defaults / mirror sections already render generically — no change. |
 | `client/src/services/settingsApi.js` | `client/src/services/settingsApi.js` | T/— | `linenStock.towelBathMat` flows through existing `getSettings`/`updateSettings`; `propertyBathMats` flows through existing option create/update. |
 
-| Category | Components | Notes |
-|---|---|---|
-| **Consumed (existing generic)** | `OptionPriceSection`, `OptionDefaultsSection`, `OptionPropertyDefaultsMirror`, `FormDialog`/`DataPageScaffold`, `PageActionBar` | The whole "price / offered / default per property" treatment is reused as-is. |
-| **Specific (kept feature-local)** | `BathMatPerPropertyField` | Bath-mat-specific per-property quantity editor inside the option form; mirrors `BathroomTowelCountsFields` (the per-person editor), kept local to OptionsPage like its siblings. |
-
-### 4.3 API contract
-
-| Method | Endpoint | Request body | Response | Notes |
-|---|---|---|---|---|
-| GET | `/api/options` | — | each option includes `countsAsBathMat`, `propertyBathMats: { [propertyId]: qty }` | Additive. |
-| PUT/POST | `/api/options[/:id]` | `{ …, propertyBathMats: { [propertyId]: qty } }` | saved option | Persisted to `property_option_bath_mats`; quantities clamped ≥ 0. Mirrors `propertyPrices`. |
-| GET | `/api/settings` | — | `linenStock: { …, towelBathMat }` | Additive. |
-| PUT | `/api/settings` | `{ linenStock: { towelBathMat } }` | updated settings | Validated 0–999, like the other stock counts. |
-| GET | `/api/planning/laundry` | `from`,`to` | each `dropOff`/`pickUp` block gains `bathMats` | Additive. |
-| GET | `/api/planning/linen-inventory` | — | per-day `clean` snapshot gains `bathMat` | Additive. |
-
 ## 5. Data model
 
 See the other half.

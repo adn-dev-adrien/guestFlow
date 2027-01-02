@@ -52,6 +52,7 @@ change; each lodging and each bath switches the « Venir au domaine » card on o
 ## 3. Functional rules
 
 ### A. One source
+
 1. **The estate's guest-facing facts are GuestFlow's.** Contacts, destination name, GPS position and Google place id
    live in the core settings (`app_settings`) and are edited only in Réglages › Établissement. Every Studio subject
    and every guest payload reads them there; the Studio never writes them.
@@ -103,22 +104,6 @@ change; each lodging and each bath switches the « Venir au domaine » card on o
 | components | `client/src/components/SettingsArrivalSection.jsx` | C | Card « Venir au domaine »: Nom dans la navigation, Position GPS, Identifiant Google |
 | components | `client/src/components/RepeatedRowsField.jsx` | C | Generic ordered rows editor (add, remove, move, per-row errors by path), extracted from the pattern of `SocialLinksField`; first users: contacts, later any list setting |
 | hooks | `client/src/hooks/useSettingsForm.js` | T | Carries the three keys and the path-keyed errors |
-
-| Category | Components | Notes |
-|---|---|---|
-| Consumed | `SettingsFormPage`, `HelpedTextField`, `FieldNote`, `PageActionBar` (through the page), Studio `ReadOnlyField` | |
-| Created (generic) | `RepeatedRowsField` | Any ordered list of small records in a settings form; `SocialLinksField` can move onto it later |
-| Specific | `SettingsArrivalSection`, `SettingsGuestContactsSection` | Thin cards binding three keys / one list to generic fields, like the other `Settings*Section` |
-
-### 4.3 API contract
-
-| Method | Endpoint | Change |
-|---|---|---|
-| GET | `/api/settings` | `company` gains `arrivalName`, `googlePlaceId`, `guestContacts: [{ name, role, phone, whatsapp, email }]` |
-| PUT | `/api/settings` | Accepts them; `400 { code: 'SETTINGS_INVALID', errors: { 'guestContacts.2.name': '…', arrivalName: '…' } }` |
-| GET/PUT | `/api/guest-app/studio/subjects/...` | Same routes; descriptors change (rules 5, 9, 10, 11); `contacts`, `arrival*`, `estatePosition` refused on save |
-| PUT | `/api/guest-app/lodgings/:id`, `/bath-spaces/:rid` | `contacts` refused (« Champ inconnu. ») |
-| GET | `/public/v1/guest/*` | Unchanged shape; `comeToEstate` absent when the place's module is off |
 
 ## 5. Data model
 

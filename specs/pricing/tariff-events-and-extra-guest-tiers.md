@@ -50,6 +50,7 @@ owner's wording: a mechanism to **consult** the dates, not to guess them.
 ## 3. Functional rules
 
 ### 3.1 The extra-guest tier table
+
 1. **A recipe may declare `extraGuest.perNightTiers`** — an ordered list of `{ fromNight, price }`.
    `[{ fromNight: 1, price: 15 }, { fromNight: 2, price: 8 }]` reads « 15 € the first night, 8 € from
    the second ». The last tier carries forward: night 12 costs 8 € like night 2, exactly as
@@ -79,6 +80,15 @@ owner's wording: a mechanism to **consult** the dates, not to guess them.
    the grid grossed up the displayed 15/8 as if net, showing 16/9 on the direct row. The merged
    storage above is the fix, pinned by a grid unit test.)_
 
+**Money impact, stated plainly** — the new model is materially cheaper, which is the owner's
+decision to make, not a side effect to bury:
+
+| Stay (high season, 3 extra guests) | Today (27 €/night × curve) | With 15/8 | Δ |
+|---|---|---|---|
+| 1 night | 81,00 € | 45,00 € | −36,00 € |
+| 2 nights | 123,12 € | 69,00 € | −54,12 € |
+| 7 nights | 311,85 € | 189,00 € | −122,85 € |
+
 7. **Saved reservations are untouched.** Locked pricing snapshots keep the price they were sold at;
    only new quotes and re-quotes use the tiers.
 
@@ -87,6 +97,7 @@ owner's wording: a mechanism to **consult** the dates, not to guess them.
     Saison cell reads « Haute saison · L'Ardéchoise » on that range, so the reason a June week is
     priced high is legible from the table alone, without cross-referencing the calendar.
 ### 3.5 Fixed at the 2026-10-27 spec review
+
 23. **The tier table is stored with the sale even when nobody is billed.** A stay sold for the
     included guests (Lodge booked for 2) used to store `extraGuestTiers: null` in its tariff snapshot,
     because the tiers were only resolved when an extra guest existed; a teen added later then replayed

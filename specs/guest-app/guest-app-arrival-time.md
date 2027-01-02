@@ -51,11 +51,6 @@ surcharge of an early arrival before accepting it, and pay it as they pay a shop
 | utils | `server/src/domains/reservations/utils/stayWindow.js` + its readers' selects | T | Rule 20 |
 | utils | `server/src/domains/emails/utils/guestEmailSequenceTemplates.js`, `server/src/domains/reservations/utils/stayTextCatalogue.js`, `server/src/domains/emails/utils/stayContentContext.js`, `server/src/domains/emails/utils/templateTokens.js` | T | Rules 27-28 |
 
-### 4.2 Client side
-
-| File | T/C | Responsibility |
-|---|---|---|
-
 ## 5. Data model
 
 See the other half.

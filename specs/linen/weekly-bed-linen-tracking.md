@@ -51,6 +51,7 @@ neither.
 ## 3. Functional rules
 
 ### 3.5 Option marking
+
 15. The Option entity gains a boolean flag `countsAsBedLinen`. Default `false`. **The flag is
     NOT exposed in the UI** (2026-06-02 follow-up — Adrien's call: the two typed seeds
     "Linge de lit" + "Linge de toilette" are always present on every install with the
@@ -105,6 +106,7 @@ neither.
     skipping one does not skip the other.
 
 ### 3.7 Per-property option defaults (2026-06-03 follow-up)
+
 28. **Property-scoped default options + offered flag.** Adrien can declare, per logement, that
     one or more linen options are **added by default** on every NEW reservation for that
     property, optionally with the **offered flag pre-set** ("le linge est inclus dans le
@@ -212,29 +214,6 @@ neither.
 | `client/src/pages/PlanningPage.jsx` | `client/src/pages/PlanningPage.jsx` | T | On `from/to` load, calls `api.getLaundryPlanningSummary` alongside the existing reservations fetch (`Promise.all`). Builds a `laundryByDate: Record<dateIso, { dropOff, pickUp }>` from the response. In the day-rendering loop (line ~720), conditionally renders `<LaundryDayCard data={laundryByDate[date]} />` under the day header. |
 | ~~`client/src/components/OptionFormDialog.js`~~ | ~~`OptionFormDialog.js`~~ | T | Adds the `countsAsBedLinen` checkbox + helper text. Threads the boolean through the submit payload. |
 | ~~`client/src/pages/SettingsPage.jsx`~~ | ~~`client/src/pages/SettingsPage.jsx`~~ | T | Originally imported/rendered `SettingsLaundrySection` here. **Moved 2026-06-16** to the « Blanchisserie » page (`LinenStockPage`, next to the linen stock) — see the former « settings-submenu-reorg » spec (deleted 2026-10-27). |
-
-| Category | Components | Notes |
-|---|---|---|
-| **Consumed (existing generic)** | `Card`, `CardContent`, `Chip`, MUI Select, `PageActionBar` (untouched on SettingsPage) | All MUI / pre-existing. |
-| **Specific (kept feature-local)** | `LaundryDayCard`, `SettingsLaundrySection` | Both carry domain-specific French labels and a specific data shape. `LaundryDayCard` could in theory be generalised to "two-column summary card with N badges per side" but that's premature — extract only when the second use case appears (CLAUDE.md §7). |
-
-### 4.3 API contract
-
-| Method | Endpoint | Request | Response | Notes |
-|---|---|---|---|---|
-| GET | `/api/planning/laundry?from=YYYY-MM-DD&to=YYYY-MM-DD` | — | `{ laundryWeekday: 0..6, laundryDays: [{ date: 'YYYY-MM-DD', dropOff: { singleBeds, doubleBeds, babyBeds }, pickUp: { singleBeds, doubleBeds, babyBeds } }, …] }` | Auth required (any role allowed by `requireAuth` — but Planning is admin-facing today, so effectively admin). 400 on missing/invalid `from`/`to` or `from > to`. |
-
-### 4.4 Default "Linge de lit" option (follow-up, 2026-06-02)
-
-| Column | Value |
-|---|---|
-| `title` | `Linge de lit` |
-| `description` | `Parure complète (drap, drap-housse, taie d'oreiller). Compte les parures à apporter / récupérer à la blanchisserie.` |
-| `priceType` | `per_stay` |
-| `price` | `0` (Adrien sets the actual price via the OptionsPage form) |
-| `autoOptionType` | `bed_linen` (drives undeletability) |
-| `autoEnabled` | `0` (no automatic add; Adrien picks the option per reservation) |
-| `countsAsBedLinen` | `1` (drives the LaundryDayCard out of the box) |
 
 ## 5. Data model
 

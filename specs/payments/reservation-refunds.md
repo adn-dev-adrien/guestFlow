@@ -230,26 +230,6 @@ and the monthly accounting export carries a **reversed journal entry (avoir)** d
     _(Reviewed 2026-11-26: a second surface also reads `refundDate`. The VAT-franchise turnover subtracts
     non-`internal` refunds on their own date ([vat-optional-mode.md](../accounting/vat-optional-mode.md) rule 37 c).)_
 
-### 3.4 Accounting — the avoir
-
-**Edge cases:**
-
-- **The trigger case** — early departure, night billed, 2 breakfasts (2 × 12 €) refunded by transfer:
-  the sale stays at its full price, the solde stays « payé » at its full amount, one refund of 24 €
-  is recorded → the fiche shows « Remboursements −24,00 € », the CA of the transfer's month drops by
-  21,82 € HT + 2,18 € de TVA, and the accountant gets a balanced avoir.
-- **Refund recorded before the money is fully collected**: refused above what was collected
-  (rule 50, D10 of 2026-11-05, reversing the earlier « allowed, warning only »); within it, the fiche's
-  « reste à payer » is unaffected.
-- **A refunded line is later shrunk or removed on the fiche**: existing refunds keep their money (it
-  physically left the bank). `refundableTtc` clamps to 0, so no *further* refund is possible on that
-  key.
-- **Tourist-tax refund**: single debit on `46710000`, no VAT, no revenue account touched.
-- **Reservation deleted**: refunds cascade away (`ON DELETE CASCADE`).
-- **Devis (`kind='devis'`)**: no refunds. The endpoints answer 404 « Réservation non trouvée », because
-  `getByIdWithDetails` reads no devis, as every stay write does for a devis id
-  ([reservations-backend-mvc.md](../tech/reservations-backend-mvc.md) rule 25; reviewed 2026-11-26, it used to say 400).
-
 ### 3.5 Taxe de séjour — remboursement et déclaration
 
 27. The tourist tax is refunded **by night, never as a loose amount**: its refundable line carries
