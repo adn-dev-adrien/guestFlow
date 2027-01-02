@@ -395,22 +395,15 @@ Nouvelle `Card` sous « Encaissements du mois », pilotée par le `MonthYearPick
   écriture normale, avec la puce de nature **« Indemnité »** (nouveau libellé dans `KIND_LABELS`,
   badge lettre **I**), et bien sûr dans le CSV téléchargé.
 
-### 6.4 Plan comptable (`/comptabilite/plateformes`) + Réglages
+### 6.4 Plan comptable (`/comptabilite/plateformes`)
 
 Sur le **Plan comptable**, une carte « Indemnités d'annulation » sous « Compte par défaut » :
 
 - `TextField` **« Compte indemnités d'annulation »** — défaut `75880000`, aide : « 6 à 8 chiffres
   (ex. 75880000, produits divers de gestion courante). » Enregistré par le PUT existant de la page.
-- Une ligne **lecture seule** : « TVA appliquée aux indemnités : **0 %** (hors champ) » suivie du lien
-  « ouvrir les Réglages » pour un admin, ou de « (réservé à un administrateur) » pour le comptable.
-  Formulation volontairement distincte de celle de la TVA commissions : deux liens au libellé
-  identique sur la même page seraient ambigus.
-
-Dans **Réglages → Général → Taux de TVA**, un troisième champ sous les deux existants :
-
-- `TextField` numérique **« TVA sur indemnités d'annulation (%) »** — défaut `0`, aide : « 0 % =
-  indemnité hors champ de TVA (recommandé). À changer seulement si votre comptable demande à la
-  soumettre à TVA. »
+- `TextField` numérique **« TVA sur indemnités (%) »**, juste après — défaut `0`, aide : « 0 % = hors
+  champ de TVA. » Modifiable par l'administrateur et le comptable, absent quand l'établissement est
+  « Sans TVA » (règle 19).
 
 ### 6.5 PageActionBar
 

@@ -118,8 +118,9 @@ standard).
 18. The accountant **cannot reach or mutate** anything else: every non-accounting `/api` route is
     **admin-only**; the accountant may only `GET` the accounting endpoints + the self endpoints
     (`me`, `logout`, `change-password`). Enforced **server-side** (fail-closed), not just hidden in the UI.
-19. The **admin** can **create / reset** the accountant account (email + temporary password with forced
-    first-login change) from **Paramètres → Accès comptable** (chosen in §9).
+19. The **admin** can **create / reset** the accountant account (temporary password sent by e-mail, with forced
+    first-login change) from **Paramètres → Utilisateurs**, like any account, with the role « Comptable »
+    (`specs/hosting/admin-account-management.md`). _(Corrected 2027-01-02: the « Accès comptable » section is gone.)_
 20. **Password change is on its own page** — `/settings/password` — and is **accessible to every
     authenticated user** (admin and accountant). It is the only page besides `/comptabilite` that the
     accountant can reach (both server-side via the role guard and client-side via the redirect rule).

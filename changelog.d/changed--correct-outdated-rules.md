@@ -1,0 +1,1 @@
+- Specs: eight specs whose rules described a former screen, route, file or storage now say what the application does. No behaviour change.
