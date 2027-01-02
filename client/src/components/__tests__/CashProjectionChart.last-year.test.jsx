@@ -6,11 +6,11 @@ import theme from '../../theme';
 import CashProjectionChart from '../CashProjectionChart';
 import { CASH_PROJECTION } from '../../pages/__tests__/financePageFixtures';
 
-// Last year received 14 329 by the end: 2 000 by 10 June, change known up to today (15 June) only.
-const LAST_YEAR = [[2000, 50], [2000, 50], [2500, 20], [9000, null], [14329, null]];
+// Last year received 14 200 by the end: 2 000 by 10 June, change known up to today (15 June) only.
+const LAST_YEAR = [[2000, 50], [2000, 50], [2500, 20], [9000, null], [14200, null]];
 const WITH_LAST_YEAR = {
   ...CASH_PROJECTION,
-  months: CASH_PROJECTION.months.map((m, i) => ({ ...m, previous: [2500, 11829][i] })),
+  months: CASH_PROJECTION.months.map((m, i) => ({ ...m, previous: [2500, 11700][i] })),
   daily: CASH_PROJECTION.daily.map((d, i) => ({ ...d, previous: LAST_YEAR[i][0], previousChange: LAST_YEAR[i][1] })),
 };
 
@@ -34,7 +34,7 @@ test('the line, its name and its legend entry are drawn, and the table gains its
 
 test('at the end of the exercise: last year\'s final amount, no change', () => {
   renderChart();
-  expect(answer()).toHaveTextContent("L'an dernier, au final : 14329 €");
+  expect(answer()).toHaveTextContent("L'an dernier, au final : 14200 €");
   expect(answer()).not.toHaveTextContent('%');
 });
 

@@ -149,7 +149,7 @@ commissions, caisse interne excluded ([finance-overview-rework.md](../accounting
       expected month by month is read in the details of « Encaissé » and « Reste à encaisser » (rules 16-17);
     - lines are **steps** (across, then up on the payment day), never diagonals; the dashed line leaves the solid one
       where it ends and steps up by what is late or due now; the y axis covers the highest value drawn, last year's
-      included, with the tightest round maximum (a curve ending at 14 k€ reads on a 16 k€ axis, not 40 k€);
+      included, with the tightest round maximum (a curve ending at 15 k€ reads on a 16 k€ axis, not 40 k€);
     - a « Aujourd'hui » marker, only while today is inside the exercise;
     - a **date cursor** (tap / drag on the chart, or a date field) reading « D'ici le {date} :
       {cumulative} € encaissés, dont {expected} € encore attendus »; default cursor: the last payment (the exercise's end, « après » included, so the answer equals the revenue);
