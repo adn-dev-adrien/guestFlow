@@ -93,6 +93,11 @@ test('rule 7: the architecture check asks no file for a moved spec and still jud
   assert.deepEqual(judged(movedLine), []);
   assert.match(judged(movedLine.replace('movedSpecs.mjs', 'dead.mjs')).join(), /dead\.mjs/);
   assert.match(judged(movedLine.replace(/ Repo:.*/, '')).join(), /matches no spec/);
+  const moved = Object.keys(parseIndexCitations('a', movedLine))[0];
+  const citing = (id) => checkSpecs([{ id: 'a/stays', path: 'a/stays', status: 'Implemented', cited: [{ token: `specs/${id}.md` }] }], files, parseIndexCitations('a', movedLine)).errors;
+  assert.deepEqual(citing(moved), [], 'rule 8: §4 may cite a moved spec');
+  assert.deepEqual(judged(movedLine.replace(/Code:.*?(?= Repo:)/, '')), [], 'a moved line may name no code');
+  assert.match(citing('a/nowhere').join(), /matches no file/);
 });
 
 test('rule 13: a clone laid in GuestFlow brings no specs/, so neither the package nor the archive can hold one', async (t) => {

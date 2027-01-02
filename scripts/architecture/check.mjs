@@ -186,6 +186,7 @@ export function checkSpecs(specs, tree, indexCited = {}) {
   const statusOf = new Map(specs.map((s) => [s.id, s]));
   const judge = (spec, where, c) => {
     if (c.gone || NOT_TRACKED.test(c.token)) return;
+    if (indexCited[c.token.replace(/^specs\/|\.md$/g, '')]?.movedTo) return; // it lives in a plugin's repository
     const strict = BLOCKING_STATUSES.has(spec.status);
     const anchored = isAnchored(c.token);
     if (anchored) {

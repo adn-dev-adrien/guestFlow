@@ -115,11 +115,11 @@ export function parseSpec(rel, markdown) {
 export function parseIndexCitations(domain, markdown) {
   const out = {};
   for (const line of String(markdown).split('\n')) {
-    const m = line.match(/^\s*[-*]\s+`([^`]+)`.*?\bCode:\s*(.*)$/);
+    const m = line.match(/^\s*[-*]\s+`([^`]+)`(?:.*?\bCode:\s*(.*)|.*\bRepo:.*)$/);
     if (!m) continue;
     // A moved spec has no file here (specs/plugins/plugin-specs-in-their-repositories.md rule 7): its line says how strict to be.
     const moved = movedSpecsIn(domain, line)[0];
-    out[`${domain}/${m[1]}`] = Object.assign(pathTokens([m[2]]), moved && { movedTo: moved.repo, status: line.includes('[Draft]') ? 'Draft' : 'Implemented' });
+    out[`${domain}/${m[1]}`] = Object.assign(pathTokens([m[2] || '']), moved && { movedTo: moved.repo, status: line.includes('[Draft]') ? 'Draft' : 'Implemented' });
   }
   return out;
 }
