@@ -64,6 +64,7 @@ pre{white-space:pre-wrap;background:var(--paper);border-radius:12px;padding:14px
 <p><b>Ce que tu perds :</b> la courbe d'un seul mois, que le clic affichait jusqu'ici.</p>
 
 <h2>Tes trois choix</h2>
+<p><b>Décision du 2 janvier 2027 :</b> côte à côte, total du séjour, arrivée et départ avec la date de réservation.</p>
 <p class="muted small">La maquette suit tes réponses.</p>
 <div id="qs"></div>
 <div class="card"><pre id="sum"></pre><button type="button" class="copy" id="copy">Copier mes choix</button> <span class="small muted" id="copied" role="status"></span></div>
@@ -93,7 +94,7 @@ const Q=[
  {k:'vue',t:'Les deux années',o:[['cote','Côte à côte (recommandé)',"Sur téléphone, l'une sous l'autre : cette année d'abord."],['bascule','Une à la fois, avec un bouton','Plus court sur téléphone, mais on ne compare plus d\'un coup d\'œil.']]},
  {k:'montant',t:'Le montant de chaque séjour',o:[['total','Le total du séjour (recommandé)','Le même que sur la fiche. Pour un séjour à cheval, les nuits du mois sont précisées.'],['part','La part du mois seulement','Le total retombe sur la barre « CA des nuits », mais ne correspond plus à la fiche.']]},
  {k:'date',t:'La date affichée',o:[['sejour','Arrivée et départ (recommandé)',''],['resa','Arrivée et départ, plus la date de réservation',"Inconnue pour les séjours d'avant le 10 avril 2026 : la ligne n'en dirait rien."]]}];
-const st={metric:'nuits',open:'2027-05',year:'now',vue:'cote',montant:'total',date:'sejour'};
+const st={metric:'nuits',open:'2027-05',year:'now',vue:'cote',montant:'total',date:'resa'};
 try{const s=JSON.parse(localStorage.getItem('gf-pace')||'{}');for(const q of Q)if(q.o.some(o=>o[0]===s[q.k]))st[q.k]=s[q.k]}catch{}
 const day=d=>new Date(ms(d)).toLocaleDateString('fr-FR',{day:'numeric',month:'short',timeZone:'UTC'}).replace(/ /g,'\u00a0');
 function list(m,title){const r=inMonth(m),amt=s=>st.montant==='total'?s.e:s.e*nights(s,m)/s.t;
@@ -107,7 +108,7 @@ function draw(){
  curve();
  const p=$('panel');p.hidden=!st.open;if(!st.open)return sum();
  const m=st.open,y=back(m),two=st.vue==='cote';
- p.innerHTML=`<div class="top"><h3>Séjours de ${new Date(ms(m+'-01')).toLocaleDateString('fr-FR',{month:'long',timeZone:'UTC'})}</h3>${two?'':`<div class="seg" role="group" aria-label="Année"><button type="button" data-y="now" aria-pressed="${st.year==='now'}">${m.slice(0,4)}</button><button type="button" data-y="last" aria-pressed="${st.year==='last'}">${y.slice(0,4)}</button></div>`}<button type="button" class="x" aria-label="Fermer la liste">✕</button></div><div class="cols ${two?'':'one'}">${two?list(m,`Exercice 2026-2027 · ${name(m)}`)+list(y,`L'an dernier · ${name(y)}`):st.year==='now'?list(m,name(m)):list(y,name(y))}</div>`;
+ p.innerHTML=`<div class="top"><h3>Séjours ${(w=>(/^[ao]/.test(w)?"d'":'de ')+w)(new Date(ms(m+'-01')).toLocaleDateString('fr-FR',{month:'long',timeZone:'UTC'}))}</h3>${two?'':`<div class="seg" role="group" aria-label="Année"><button type="button" data-y="now" aria-pressed="${st.year==='now'}">${m.slice(0,4)}</button><button type="button" data-y="last" aria-pressed="${st.year==='last'}">${y.slice(0,4)}</button></div>`}<button type="button" class="x" aria-label="Fermer la liste">✕</button></div><div class="cols ${two?'':'one'}">${two?list(m,`Exercice 2026-2027 · ${name(m)}`)+list(y,`L'an dernier · ${name(y)}`):st.year==='now'?list(m,name(m)):list(y,name(y))}</div>`;
  sum();
 }
 const sum=()=>$('sum').textContent='Réservations à venir, séjours d\'un mois :\n'+Q.map((q,i)=>`${i+1}. ${q.t} : ${q.o.find(o=>o[0]===st[q.k])[1].replace(' (recommandé)','')}`).join('\n');

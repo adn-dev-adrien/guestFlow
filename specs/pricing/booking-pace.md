@@ -123,7 +123,7 @@ behind.
 > are replaced by `specs/pricing/booking-pace-readability.md` — one answer, one cumulative curve, one row per month, no
 > horizontal scroll. The counting rules (§3.1, 3.3, 3.6), rule 12 (pickup) and rule 16 (stale answers) still hold.
 
-13. Clicking a month opens its **montée en charge**: the cumulative value on the books for that month
+13. *(Replaced 2027-01-02: a month now opens the list of its stays, `booking-pace-readability.md` rules 7 and 10.)* Clicking a month opened its **montée en charge**: the cumulative value on the books for that month
     by **days before the first of the month** (from 365 down to 0), this year solid up to today, last
     year dashed over the whole span, with a vertical « aujourd'hui » marker. It shows whether the gap
     comes from early bookings or from the last weeks.
@@ -150,7 +150,7 @@ behind.
     bold sapin and underlined, as on « Revenu par mois ». Today the current month is always the first
     column (rule 5), so the scroll starts at the left edge; the rule holds if the window ever starts
     earlier.
-15. **One tap, one click** opens a month's pickup curve (rule 13), on every breakpoint: the month is read
+15. **One tap, one click** opens a month (its list of stays since 2027-01-02, `booking-pace-readability.md` rule 10; its pickup curve before, rule 13), on every breakpoint: the month is read
     from where the pointer lands on the plot, not from the tooltip's hover state (a click without a
     prior hover opened nothing; a phone needed two taps). **A phone has no tooltip** — the scroll box
     clipped it to a few pixels —: the open month's « Montée en charge » header prints the same lines
@@ -214,7 +214,7 @@ behind.
 | Method | Endpoint | Query | Response |
 |---|---|---|---|
 | GET | `/api/finance/pace` | `propertyId?`, `metric=reservations\|nights\|revenue` (default `reservations`) | see below |
-| GET | `/api/finance/pace/:month` | `propertyId?`, `metric` | `{ month, label, lastYearLabel, metric, todayDaysBefore, points: [{ daysBefore, current, lastYear }] }` (a point every 5 days, 365 → 0) |
+| GET | `/api/finance/pace/:month` | `propertyId?`, `metric` | the month's stays, this year and last: `booking-pace-readability.md` §4.3 |
 
 ```json
 {
