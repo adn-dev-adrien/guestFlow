@@ -1,1 +1,0 @@
-- Guest app « Ludothèque » (plugin guest-app 1.48.1): the Studio counts the games in two sections, online and drafts, each with its icon; the games are in alphabetical order in the Studio and in the guest app; the open game stays in view beside a long list.

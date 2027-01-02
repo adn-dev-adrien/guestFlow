@@ -1,1 +1,0 @@
-- Guest app « Ludothèque » (plugin guest-app 1.44.0): games to borrow or play online, free or paid, with their loans on the home and in the departure SAS. The project skill `game-library` prepares games as a `.zip` to import.
