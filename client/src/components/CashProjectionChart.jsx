@@ -160,7 +160,7 @@ export default function CashProjectionChart({ projection, formatAmount, previous
         {lastYearEnd && (
           <g data-testid="cash-last-year">
             <path d={steps(lastYear, (p) => p.previous, (p) => p.previous)} fill="none" stroke={c.lastYearEdge} strokeWidth={1.5} strokeDasharray="4 3" strokeLinejoin="round" />
-            <text x={xOf(lastYearEnd.x)} y={y(lastYearEnd.previous) - 4} textAnchor="end" fontSize={10.5} fill={c.tick}>{previousYear}</text>
+            <text x={xOf(lastYearEnd.x) - 7} y={y(lastYearEnd.previous) - 4} textAnchor="end" fontSize={10.5} fill={c.tick}>{previousYear}</text>
           </g>
         )}
         {dashed.length > 0 && <path d={dashedPath} fill="none" stroke={c.upcoming} strokeWidth={2} strokeDasharray="5 4" strokeLinejoin="round" />}

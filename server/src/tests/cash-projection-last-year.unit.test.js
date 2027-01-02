@@ -29,9 +29,10 @@ test('last year is merged into the daily series, with its change up to today onl
 });
 
 test('a line starting after the exercise\'s first day: nothing before it, earlier receipts counted on it', () => {
-  const p = build({ from: '2026-05-01', received: [{ date: '2026-03-10', amount: 80 }] });
+  const p = build({ from: '2026-05-01', received: [{ date: '2026-03-10', amount: 80 }] }, { received: [{ date: '2026-05-10', amount: 200 }] });
   assert.equal(at(p, '2026-01-01').previous, null);
   assert.equal(at(p, '2026-05-01').previous, 80);
+  assert.ok(p.daily.every((d) => d.previousChange === null), 'twelve months are never compared with a partly known year');
   assert.deepEqual([month(p, '2026-04').previous, month(p, '2026-05').previous], [null, 80]);
 });
 

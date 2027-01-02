@@ -120,8 +120,8 @@ function buildCashProjection({ received, expected, exercise, window: win, today,
       solid: date <= now ? receivedCumulative : null,
       dashed: date >= now ? cumulative : null,
       previous: yearBefore,
-      // Up to today only: this year is not over after it.
-      previousChange: yearBefore != null && date <= today ? change(receivedCumulative, yearBefore) : null,
+      // Up to today only: this year is not over after it. Never against a year known from a later month only.
+      previousChange: yearBefore != null && previous.from <= from && date <= today ? change(receivedCumulative, yearBefore) : null,
     };
   });
 

@@ -171,8 +171,9 @@ commissions, caisse interne excluded ([finance-overview-rework.md](../accounting
 22. **Last year in the cursor's answer** (2027-01-02) — under the answer, « L'an dernier à la même date : {n} € »,
     « L'an dernier, au final : {n} € » when the cursor is on the end. Up to today (every date of a past
     exercise) a year-over-year pill follows, comparing what was **received** by that date in both years; after
-    today the amount stands alone, this year not being over. Last year at 0 € → no pill. Before the line
-    starts, the sentence is absent.
+    today the amount stands alone, this year not being over. Last year at 0 €, or known only from a later month
+    than the exercise's first (twelve months against four would read « +621 % ») → no pill. Before the line starts,
+    the sentence is absent.
 
 **Edge cases:**
 - Exercise with no stay → tiles at 0 €, chart replaced by « Aucun séjour sur cet exercice ».
